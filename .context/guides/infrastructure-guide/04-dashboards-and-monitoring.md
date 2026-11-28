@@ -6,7 +6,7 @@ it is, what "normal" looks like, and what to check when it isn't.
 ## GitHub Actions
 
 **What it is:** the repo's Actions tab. Every PR runs `ci.yml`; every merge
-to `main` runs `deploy.yml`.
+to `main` runs `deploy.yml`, which runs `ci.yml` again before it deploys.
 
 **Reading it:**
 - A run is a list of jobs, each with its own log. Green check = passed,

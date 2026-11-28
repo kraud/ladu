@@ -5,15 +5,16 @@
 ```
 feature branch → PR → ci.yml (11 checks, all required) → merge to main
    → deploy.yml runs automatically:
-       1. build images, push to GHCR (tagged by commit SHA)
-       2. deploy to staging, run migrations, health-check
-       3. run the smoke e2e suite against real staging
-       4. deploy to production, run migrations, health-check
+       1. run ci.yml again, on the merged commit
+       2. build images, push to GHCR (tagged by commit SHA)
+       3. deploy to staging, run migrations, health-check
+       4. run the smoke e2e suite against real staging
+       5. deploy to production, run migrations, health-check
 ```
 
 There is **no manual "promote to production" button.** A successful merge to
-`main` reaches real users within a few minutes, gated only by staging's
-health check and the smoke test passing. This was a deliberate choice (see
+`main` reaches real users in about 15 to 20 minutes, gated only by CI,
+staging's health check and the smoke test passing. This was a deliberate choice (see
 `.context/guides/infrastructure-guide/deployment-strategy.md` §1, "Rejected options") — the safety
 net is the automated gate, not a human clicking approve.
 
@@ -92,28 +93,30 @@ starts immediately (`on: push: branches: [main]`), and `concurrency: deploy`
 ensures only one deploy runs at a time (a second merge queues behind it
 rather than racing it).
 
-`deploy.yml`'s four jobs, in order, each depending on the last:
+`deploy.yml`'s five jobs, in order, each depending on the last:
 
-1. **`build-and-push`** — rebuilds `backend`, `web`, `landing` (the exact
-   same Dockerfiles CI already scanned on this commit) and pushes them to
-   GHCR tagged with the full commit SHA. No new Trivy scan here — that
-   already happened, on this exact commit, before merge was even allowed.
-2. **`staging`** — SSHes into the VPS, writes `/opt/ladu/staging/.env` from
+1. **`ci`** — runs all of `ci.yml` again, on the commit that `main` now has.
+   The PR run can be older than `main`, because the ruleset does not require a
+   branch to be up to date. If a job fails, nothing is built or deployed.
+2. **`build-and-push`** — rebuilds `backend`, `web`, `admin` and `landing` (the
+   same Dockerfiles that `ci` scanned) and pushes them to GHCR tagged with the
+   full commit SHA. No new Trivy scan here.
+3. **`staging`** — SSHes into the VPS, writes `/opt/ladu/staging/.env` from
    the `staging` GitHub Environment's secrets, and runs
    `deploy/scripts/deploy.sh staging <sha>`: pull images → run migrations →
    swap containers → poll `/api/health` for up to 60s until it reports the
    new SHA. A failed migration leaves the old containers running. A failed
    health check triggers an automatic rollback to the last known-good SHA.
-3. **`smoke`** — runs `e2e/tests/deployed-smoke.spec.ts` against the real,
+4. **`smoke`** — runs `e2e/tests/deployed-smoke.spec.ts` against the real,
    now-updated `staging.ladu.com.ar`: confirms `/api/health` reports the
    right SHA, then logs in with a persistent smoke-test account, creates a
    word through the real UI, and deletes it. This is the actual gate between
    "code that passed CI" and "code that reaches real users."
-4. **`production`** — identical to step 2, but for `/opt/ladu/prod` and
+5. **`production`** — identical to step 3, but for `/opt/ladu/prod` and
    `app.ladu.com.ar`. Only runs if `smoke` passed.
 
-If any of steps 2–4 fails, later jobs simply never run — production is never
-touched by a deploy whose staging leg or smoke test failed.
+If a step fails, later jobs simply never run — production is never touched by
+a deploy whose CI, staging leg or smoke test failed.
 
 ## "How do I test a feature branch before merging?"
 

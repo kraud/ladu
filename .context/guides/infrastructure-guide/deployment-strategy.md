@@ -113,11 +113,12 @@ PR ──► ci.yml: lint · typecheck · Vitest · e2e · build · docker build
          │  (a ruleset requires all of these checks to pass before merge)
          ▼
 merge to main ──► deploy.yml
-   1. build backend, web, landing images → GHCR  (tag: <sha>)
-   2. staging: migrate → up -d → health check (SHA must match)
-   3. smoke e2e against staging.mydomain.com.ar
-   4. production: migrate → up -d → health check
-   5. if step 2 or 4 fails: deploy the previous SHA again → the workflow fails
+   1. ci.yml again, on the merged commit
+   2. build backend, web, admin, landing images → GHCR  (tag: <sha>)
+   3. staging: migrate → up -d → health check (SHA must match)
+   4. smoke e2e against staging.mydomain.com.ar
+   5. production: migrate → up -d → health check
+   6. if step 3 or 5 fails: deploy the previous SHA again → the workflow fails
 ```
 
 ### `ci.yml` (extends the current `test.yml`)
@@ -134,6 +135,7 @@ Everywhere: Node 24 from `.nvmrc`, npm cache, third-party actions pinned to a co
 ### `deploy.yml`
 
 - Trigger: `push` to `main`. `concurrency: deploy` (never two deploys at the same time).
+- The first job calls `ci.yml` (a reusable workflow). The image build needs it, so a failed check stops the deploy. `ci.yml` has no `push` trigger of its own.
 - Jobs `staging` and `production` use GitHub Environments with the same names. This gives deploy history on the repo page and a separate secret set for each environment.
 - Each deploy job: SSH to the VPS as `deploy` → write `.env` → run `deploy/scripts/deploy.sh <env> <sha>`.
 - `deploy.sh` (in git, copied to the server on each deploy, can also run manually):

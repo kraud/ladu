@@ -1,9 +1,11 @@
 name: CI
 
+# A pull request runs this file directly. A push to main runs it through
+# deploy.yml (workflow_call), so that the deploy waits for it. Do not add a
+# push trigger here: CI would run two times on each merge.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 # No job here pushes anywhere or writes packages — every job only needs to
 # read the checked-out code (flagged by CodeQL: "Workflow does not contain
