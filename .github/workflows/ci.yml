@@ -182,7 +182,10 @@ jobs:
           retention-days: 14
 
   images:
-    name: Docker images (build + Trivy scan)
+    # The "main" ruleset requires these checks by exact name. Without this
+    # form, GitHub adds every matrix value to the name, including the commit
+    # SHA in build-args, and a name that changes cannot be required.
+    name: Docker image (${{ matrix.image }})
     runs-on: ubuntu-latest
 
     strategy:

@@ -3,7 +3,7 @@
 ## The short version
 
 ```
-feature branch → PR → ci.yml (6 checks, all required) → merge to main
+feature branch → PR → ci.yml (11 checks, all required) → merge to main
    → deploy.yml runs automatically:
        1. build images, push to GHCR (tagged by commit SHA)
        2. deploy to staging, run migrations, health-check
@@ -59,9 +59,13 @@ not a guest/AP-isolated network.
 ### 3. Open a PR
 
 Pushing the branch and opening a PR triggers `ci.yml` — eight independent jobs.
-The ruleset requires five of them before merge is allowed: `lint`, `typecheck`,
-`backend`, `frontend` and `e2e`. It does **not** require `admin`, `landing` or
-`images` (checked 2026-11-27), so look at those yourself.
+`images` runs once for each of the four images, so a PR shows eleven checks. The
+ruleset requires all of them before merge is allowed.
+
+The ruleset matches each check by its exact name. If you rename, add or remove a
+job or an image, also change the ruleset (GitHub → Settings → Rules → Rulesets →
+`main`). If not, a PR waits for a check that never reports, or a new check does
+not block the merge.
 
 | Job | What it checks |
 |---|---|
@@ -74,9 +78,12 @@ The ruleset requires five of them before merge is allowed: `lint`, `typecheck`,
 | `e2e` | The full Playwright suite (every `phase-*.spec.ts`) against a real backend + frontend + fresh Postgres, all spun up inside the runner |
 | `images` | Builds the Docker images and scans each with Trivy for HIGH/CRITICAL CVEs with a known fix. It also loads the app inside the backend image, so a missing package fails here and not at deploy time |
 
-If a required job is red, the merge button is disabled — there's nothing to
-argue with, just fix it and push again. A red job that is not required needs the
-same treatment, but nothing stops the merge.
+If a check is red, the merge button is disabled — there's nothing to argue
+with, just fix it and push again.
+
+Trivy can turn an `images` check red when your change is not the cause: a new
+vulnerability with a known fix was published. Update the package. If you cannot
+yet, add the CVE to `.trivyignore` with a comment that gives the reason.
 
 ### 4. Merge
 
