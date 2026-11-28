@@ -30,6 +30,22 @@ has the token or the link.
 
 ---
 
+### "A `deploy.yml` run failed on a `CI /` job, so nothing deployed"
+
+**What happened:** `deploy.yml` runs `ci.yml` on the merged commit before it
+builds an image. One of those jobs failed. Staging and production keep the
+previous release.
+
+**Check:** the log of the failed job. For `E2E (Playwright)`, also download the
+`playwright-report` artifact from the run.
+
+**Fix:** if the code is wrong, fix it through a new PR. If the failure is not
+from the code (an unreliable test, a network error), use "Re-run failed jobs".
+Do this only on the newest `deploy.yml` run: an older run deploys its older
+commit over the newer one.
+
+---
+
 ### "A `deploy.yml` run failed on the `staging` or `production` job, at the migration step"
 
 **What happened:** `deploy.sh` ran `docker compose run --rm backend node
