@@ -198,7 +198,7 @@ npm run lint -w backend
 - Case names agree with `frontend/src/ts/enums.ts`.
 - English verbs: 1 of 95 saved verbs on the local database has no dictionary match ("am").
 - Reflexive verbs: no saved German or Spanish verb (86 and 89 on the local database) matches only with its pronoun. French was not measured (no saved French verb). No pronoun variants were added.
-- `npm run db:generate` failed before this slice: `drizzle-kit` is in the root `node_modules`, `drizzle-orm` only in `backend/node_modules`. The migration was made and applied with a temporary link (review log #10).
+- `npm run db:generate` failed before this slice: `drizzle-kit` is in the root `node_modules`, `drizzle-orm` only in `backend/node_modules`. The migration was made and applied with a temporary link; the install layout was fixed after slice 1 (review log #10).
 
 **Suggested commit message.**
 
@@ -516,4 +516,4 @@ The gaps as found (kept for the record):
 | 7 | Minor | "stroll" is not in the e2e fixture. | The e2e spec uses "run" → German "fließen" ("to flow"). |
 | 8 | Minor | O-2, O-4 to O-8, O-10, O-11: small gaps with one obvious fix. | Option (a) of each (2026-11-29). |
 | 9 | Moderate | Slice 1: the dictionary writes conjunction pairs with `…` and `...`, with different spaces. The plan assumed `…` only. | Try all spellings (user, 2026-11-29). |
-| 10 | Moderate | Slice 1: `drizzle-kit` cannot find `drizzle-orm` since the dependency update of 2026-11-26 (`522364a`), so `db:generate` and `db:migrate` fail. | Fix now, in its own commit after slice 1 (user, 2026-11-29). |
+| 10 | Moderate | Slice 1: `drizzle-kit` cannot find `drizzle-orm` since the dependency update of 2026-11-26 (`522364a`), so `db:generate` and `db:migrate` fail. | Fixed 2026-11-29 in its own commit (user): the `drizzle-orm` entry of `package-lock.json` moved to the root `node_modules`, same version. `npm dedupe` did not move it. If a later update splits the two packages again, move the entry the same way. |
