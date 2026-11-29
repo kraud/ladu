@@ -9,6 +9,7 @@ const { validateChoice, validateCreate, checkCount }: typeof import('../services
 const onboardingService: typeof import('../services/onboardingService') = require('../services/onboardingService');
 const { assertNotDemo }: typeof import('../lib/demo') = require('../lib/demo');
 const { getAccessSettings }: typeof import('../lib/accessGate') = require('../lib/accessGate');
+const { withStatus }: typeof import('../lib/adminRequest') = require('../lib/adminRequest');
 
 const badRequest = (res: any, failure: { code: string; message: string }) =>
     res.status(400).json({ message: failure.message, code: failure.code });
@@ -62,7 +63,7 @@ const createOnboarding = asyncHandler(async (req: any, res: any) => {
     const fits = checkCount(parsed.value.count, onboardingService.capacityFor(account, parsed.value));
     if (!fits.ok) return badRequest(res, fits);
 
-    const result = await onboardingService.createOnboarding(account, parsed.value);
+    const result = await withStatus(res, () => onboardingService.createOnboarding(account, parsed.value));
     if (!result.ok) return notPending(res);
     res.status(201).json({ words: result.words, tags: result.tags });
 });

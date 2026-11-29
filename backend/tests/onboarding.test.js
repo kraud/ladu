@@ -307,6 +307,31 @@ describe('the meaning of the created words (.context/features/autocomplete.md §
     });
 });
 
+describe('a pool concept that breaks the word rules (V-6, .context/features/word-forms/validation.md)', () => {
+    it('refuses the onboarding and creates nothing', async () => {
+        await loadLexiconFile(pool, TRANSLATIONS);
+        const concept = (id, spanish, rank) => ({
+            status: 'keep', id, topic: 'animals', topics: ['animals'], band: 'beginner', partOfSpeech: 'Noun', rank,
+            sense: 'an old label', senseKey: '0.0', flags: [],
+            words: { English: { word: id, gender: null }, Spanish: { word: spanish, gender: 'el' } },
+        });
+        const concepts = [concept('bad', 'casa', 1), ...Array.from({ length: 9 }, (_, i) => concept(`w${i}`, `p${i}`, i + 2))];
+        // The first concept's Spanish forms miss the mandatory article.
+        const forms = Object.fromEntries(concepts.map((c, i) => [c.id, {
+            English: { word: c.id, cases: { singularEN: c.id } },
+            Spanish: { word: c.words.Spanish.word, cases: i === 0 ? { singularES: c.words.Spanish.word } : { genderES: 'el', singularES: c.words.Spanish.word } },
+        }]));
+        setOnboardingData({ pool: concepts, forms });
+
+        const user = await newUser();
+        const res = await request(app).post('/api/onboarding').set(auth(user)).send({ ...choice, count: 10 });
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toBe('Spanish: the field "genderES" is required');
+        expect(await db.select().from(words).where(eq(words.userId, user.id))).toHaveLength(0);
+    });
+});
+
 describe('POST /api/onboarding/skip', () => {
     it('closes the onboarding with nothing created (D6); the login answer then says skipped', async () => {
         const user = await newUser();
