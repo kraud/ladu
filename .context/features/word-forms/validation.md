@@ -21,7 +21,7 @@ Rejected: a smaller server list (`KEY_CASES`, removed) and a check of changed tr
 
 ## Not checked
 
-The server does not check the text rules of the form: no digits, the infinitive endings, and the options of optional radios and selects.
+The server does not check the text rules of the form: no digits, the infinitive endings, and the options of optional radios and selects (`../../backlog/deferred-ideas.md`, I-23).
 
 ## Open items
 
