@@ -25,5 +25,5 @@ The server does not check the text rules of the form: no digits, the infinitive 
 
 ## Open items
 
-- Stored words that are older than the rules are not repaired. Their owner must fill the missing fields at the next edit, and others cannot clone them. Measure staging and production, then decide on a repair.
+- Stored words that are older than the rules are not repaired. Their owner must fill the missing fields at the next edit, and others cannot clone them. List them in staging and production with `scripts/words/check.js` (infrastructure guide 02), then decide on a repair.
 - The pool values that were added by hand (`pool-forms.json`: 8 Estonian comparatives, 3 Spanish gerunds, 2 French feminine forms) are lost when `onboarding-forms.ts` builds the file again: the script then reports these translations as missing.

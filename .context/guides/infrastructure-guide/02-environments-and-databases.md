@@ -234,6 +234,20 @@ Then the same commands with `backend-prod`. Locally: `npm run meaning -w backend
 - Every mode stops with exit code 1 while `lexeme_translations` is empty. After a database restore,
   reload the dictionary first.
 
+## Invalid stored words
+
+The server refuses a word that misses a mandatory field (`features/word-forms/validation.md`).
+Words that were stored before that rule can still fail it: the user must complete them at the next
+edit, and nobody can clone them. This script lists them. **It only reads.**
+
+```bash
+# on the VPS, as deploy. Staging first, then production.
+docker exec backend-staging node scripts/words/check.js --summary   # the number of words per problem
+docker exec backend-staging node scripts/words/check.js             # each word, then the numbers
+```
+
+Then the same commands with `backend-prod`. Locally: `npm run words:check -w backend -- --summary`.
+
 ## First-login onboarding (`users.onboarding_status`)
 
 New accounts (email and Google signup) can get words automatically at their first login
