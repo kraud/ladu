@@ -1,5 +1,5 @@
 // The meaning key after an edit, and PUT /api/words/:id/meaning
-// (.context/plans/word-intake-0-meaning-key.md, slice 3; decisions M-8, M-9).
+// (.context/features/autocomplete.md §6; decisions M-8, M-9).
 const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 

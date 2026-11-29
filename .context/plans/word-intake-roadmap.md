@@ -1,6 +1,6 @@
 # Roadmap: Word intake (add many words fast)
 
-Status: not started. Written on 2026-11-28. No file has been changed yet. This is a roadmap for a feature category, not an implementation plan. Each step gets its own brainstorm and its own plan file in `.context/plans/`.
+Status: in progress. Written on 2026-11-28. Step 0 is built (2026-11-29). This is a roadmap for a feature category, not an implementation plan. Each step gets its own brainstorm and its own plan file in `.context/plans/`.
 
 Goal: a learner reads a poster, a book page or song lyrics, or hears a conversation, and gets all the useful words into Ladu at once. Ladu picks the right words and meanings and shows a short overview. The learner saves the words with a tag. Pasting text is as important as a photo or speech.
 
@@ -41,7 +41,7 @@ Estimated split (each step plan confirms it):
 
 | Step | Size | PRs |
 |---|---|---|
-| 0 | Medium: migration, the 4 places that create words, backfill script, rebuild check. No UI. | 1 |
+| 0 | Medium: migration, the 4 places that create words, backfill script, rebuild check, a sidebar line and a dialog. | 1 |
 | 1 | Large: matcher, warning, merge screen, merge transaction. | 2: 1a matcher and warning, 1b merge |
 | 2 | Large: hiding SQL, index, speed check, Hidden tab, clone review. | 2: 2a follow and Hidden tab, 2b clone review |
 | 3 | Large: batch draft endpoint, the shared review screen. | 1 |
@@ -53,7 +53,7 @@ Estimated split (each step plan confirms it):
 
 | Step | Name | Needs | Status |
 |---|---|---|---|
-| 0 | Store the meaning | — | In progress ([`word-intake-0-meaning-key.md`](./word-intake-0-meaning-key.md)) |
+| 0 | Store the meaning | — | Built 2026-11-29 ([record](../archive/2026-11-word-intake-0-meaning-key.md)) |
 | 1 | Duplicate warning and merge | 0 | Not started |
 | 2 | Duplicates in tags (follow and clone) | 1 | Not started |
 | 3 | Paste a word list (no LLM) | 1 | Not started |
@@ -73,6 +73,8 @@ Order: 0 → 1 → 2 → 3 → 4 → 5. Steps 6 and 7 come after 4. They can mov
 ```
 
 ## Facts from the code (checked on 2026-11-28)
+
+These facts describe the code before step 0. A Word now stores a meaning key (`../features/autocomplete.md`, section 6).
 
 - **A Word stores no dictionary meaning.** A word has a part of speech (`words`, `backend/src/db/schema.ts:365`) and translations per language (`translations`, `:394`). The forms are text rows in `translation_cases.word` (`:406`). So "the user already has this word" is only a text match today. Homographs are a problem ("bank": river or money).
 - **The hiding rule knows only clones.** `notHiddenByOwnCopy` (`backend/services/wordService.ts:460`) hides a followed word only when the user owns a clone of it (`words.source_word_id`). A word with the same content, typed by hand, is not hidden. The word list turns the rule off with a Tags filter and with `owner=others` (comment at `wordService.ts:456`; `features/words-list.md` W-10, W-11). Saved practice lists swap an original for the copy with `ownCopyIdsBySource` (`wordService.ts:476`, W-12).
@@ -125,23 +127,7 @@ These rules apply to every step.
 
 ## Step 0: Store the meaning
 
-**Value on its own:** Ladu knows which meaning each word has. This is the base for every duplicate check.
-
-Scope:
-- A Word saved from the lexicon stores a **stable meaning key** at word level. This covers Start from a word, a type-ahead pick, onboarding, and the tag clone (the clone copies the key).
-- One concept is one meaning, so the key is on the word, not on each translation.
-- The key is a natural key: English entry lemma + part of speech + sense label. The step plan decides the exact shape. It is never a lexeme row id.
-- **Backfill:** run an inference on all existing words. Compare the word's translations with `lexeme_translations` to find its meaning. A word with no match, or with more than one match, gets no key. Almost all words were made by type-ahead, and the only users are the user's own accounts.
-- **Rebuild check:** after each lexicon rebuild, count the stored keys that have no match in the new data. A rebuild can rename a Wiktionary sense label.
-
-Decided:
-- The key is at word level. Rejected: a key per translation. The entry choice per translation ("der See" or "die See") is about forms, not about meaning, and matching does not need it.
-- A word with no match or an unclear match keeps no key. This is an accepted edge case (hand-typed words not in the lexicon).
-
-Open (for the step plan):
-- The exact shape of the key. Note: `SenseKey` uses `entryOrder` and `senseOrder`, and a rebuild can change these numbers. The label is more stable, but labels can be empty or repeat in one entry.
-- Does a word typed by hand get a key inferred at save time?
-- The type-ahead pick selects a row, not a sense. Does the save infer the key from the translations, as the backfill does?
+**Built 2026-11-29.** Each Word stores a meaning key at word level (English entry lemma + part of speech + sense label). Ladu picks it from "Start from a word" and onboarding, or infers it from the translations. The word page shows it, an edit that changes it asks the user, and a script fills old words and checks the keys after a dictionary reload. The rules and decisions M-1 to M-18: `../features/autocomplete.md`, section 6.
 
 ## Step 1: Duplicate warning and merge
 
@@ -167,6 +153,7 @@ Rejected:
 
 Open (for the step plan):
 - Where the user opens the merge screen: from the warning, the word page, or the word list.
+- How much the matcher trusts a key with the status `inferred_tie` (step 0 takes the main sense on a tie, which can be wrong).
 - Which word survives (which id stays).
 - Permissions: only the user's own words can merge.
 
@@ -326,7 +313,7 @@ Scope:
 | WI-3 | 2026-11-28 | All | The LLM layer is one reusable service, not a one-off. | A feature-specific LLM call. |
 | WI-4 | 2026-11-28 | 0 | The meaning key is on the word (one concept = one meaning). | A key per translation (the entry choice is about forms, not meaning). |
 | WI-5 | 2026-11-28 | 0 | The key is a natural key (English lemma + part of speech + sense label; exact shape in the step plan). | A lexeme row id (not stable across rebuilds). |
-| WI-6 | 2026-11-28 | 0 | Backfill by inference. No match or an unclear match keeps no key. | Asking the user for each old word. |
+| WI-6 | 2026-11-28 | 0 | Backfill by inference. No match keeps no key. (Changed 2026-11-29 by M-3: a tie no longer keeps no key; it stores the main sense as `inferred_tie`.) | Asking the user for each old word. |
 | WI-7 | 2026-11-28 | 0 | A count check of unmatched keys after each lexicon rebuild. | No check. |
 | WI-8 | 2026-11-28 | 1 | Three match strengths: meaning, strong text (2+ languages), weak text (1 language). One shared matcher. | A matcher per feature. |
 | WI-9 | 2026-11-28 | 1 | The warning never blocks. A merge screen resolves duplicates. | Blocking duplicates; a warning with no merge. |

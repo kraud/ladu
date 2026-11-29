@@ -71,6 +71,7 @@ Tick each item in the plan. The file paths are from 2026-10-24. Check them again
 ### Backend
 
 - [ ] `controllers/wordController.ts` `getRequiredFieldsData`: the required case per language. Without it the PoS falls to `default` and logs a warning.
+- [ ] `lib/baseForms.ts` `BASE_FORM_CASES`: the base-form case per language. Without it the words of the PoS get no meaning key (`../features/autocomplete.md`, section 6).
 - [ ] `controllers/wordController.ts` search filters (the `not ilike` lists for property cases, two places).
 - [ ] `lib/wordSort.ts`: the sort case per language.
 - [ ] `services/exercises/validate.ts` and `types.ts`: the PoS list.

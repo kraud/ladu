@@ -1,6 +1,6 @@
 /**
  * The meaning keys of the stored words, for the script `scripts/meaning/backfill.js`
- * (.context/plans/word-intake-0-meaning-key.md, M-15):
+ * (.context/features/autocomplete.md §6, M-15):
  *
  * - `runBackfill`: a key for each word that has none, by inference. Idempotent.
  * - `runCheck`: the keys that the dictionary no longer has (a reload can rename a sense label).

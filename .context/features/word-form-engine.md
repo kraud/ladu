@@ -21,7 +21,9 @@ One subsystem replaces about 8,700 lines of copy-paste forms. Config is data; on
 - **Observable contract:** create success morphs the "Saving…" toast into a success toast with a "See details" action, goes to `/word/:id`, then resets the form and stays on `/addWord`. Update success shows a toast, locks the fields, stays on the word. Delete success shows a toast and goes to `/`. Errors show a toast and keep the form. Blank case values are dropped on save (never stored as empty rows). On edit hydration, translations whose language is not in `user.languages` are dropped.
 - **Regression guard:** `getFormConfig(pos, lang)` yup field lists must equal the old forms' lists and order (`word-forms/forms-*.md`). This is the one place old and new are diffed mechanically.
 - Autocomplete rules that stay: filling writes only **empty** fields, never typed values; the debounce is per instance (`lib/useDebouncedCallback.ts`); the Estonian and Spanish-verb sanitizers are query transforms.
-- Invalidation: `createWord`, `updateWord`, `deleteWord` invalidate `['words']`, `['words', id]` and `['metrics']`.
+- Invalidation: `createWord`, `updateWord`, `deleteWord` invalidate `['words']`, `['words', id]` and `['metrics']`. `setWordMeaning` invalidates `['words']`.
+- **`PUT /api/words/:id` (since 2026-11-29):** one transaction for translations, forms, practice stats and the clue. The body cannot change the owner (`user` is ignored) or the part of speech (another value answers 400 "Part of speech cannot be changed"). The meaning check after it: `autocomplete.md` section 6.
+- **Known defect:** for a user who is not the owner, `PUT` and `DELETE /api/words/:id` answer 401, not 403, and the frontend reads 401 as "sign out". The frontend hides these actions from such a user. A word id that is not a UUID answers 500.
 
 ## 2. Decisions
 

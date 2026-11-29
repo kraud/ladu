@@ -1,5 +1,5 @@
-// The meaning keys of stored words (services/dictionary/meaningBackfill.ts; plan
-// word-intake-0-meaning-key.md, slice 6, M-15), with the committed translation fixture.
+// The meaning keys of stored words (services/dictionary/meaningBackfill.ts; .context/features/autocomplete.md §6,
+// M-15), with the committed translation fixture.
 const path = require('path');
 const { eq } = require('drizzle-orm');
 const testDb = require('./db');

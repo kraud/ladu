@@ -2,11 +2,11 @@
 
 ## Summary
 
-When a learner fills a translation card, Ladu can look the word up and fill the grammar fields (cases, conjugations, gender, degrees) from a local dictionary built from Wiktionary, and from the official Estonian dictionary (Ekilex) for Estonian. A type-ahead list suggests words while the learner types. "Start from a word" goes further: the learner types one word in any language, picks one meaning, and Ladu builds a draft with the translations in all of their languages, each with its forms. The learner checks the draft and saves it as a normal word.
+When a learner fills a translation card, Ladu can look the word up and fill the grammar fields (cases, conjugations, gender, degrees) from a local dictionary built from Wiktionary, and from the official Estonian dictionary (Ekilex) for Estonian. A type-ahead list suggests words while the learner types. "Start from a word" goes further: the learner types one word in any language, picks one meaning, and Ladu builds a draft with the translations in all of their languages, each with its forms. The learner checks the draft and saves it as a normal word. Each saved word also keeps its **meaning key** (which dictionary sense it is), which the word page shows.
 
-Live spec. The research, the evidence and every numbered decision (D1 to D34) are kept whole in `.context/research/autocomplete-data-source-strategy.md` (code cites its IDs). This file is the short contract. Built 2026-09-25 to 2026-10-24 (slices 0, A to H, G). Gates: `e2e/tests/autocomplete-*.spec.ts` (g, i, j, start-from-word). Operations: `.context/guides/infrastructure-guide/02-environments-and-databases.md`, "The autocomplete lexicon". Coverage evidence: `research/autocomplete-coverage-report.md` and `research/french-lexicon-coverage.md`.
+Live spec. The research, the evidence and every numbered decision (D1 to D34) are kept whole in `.context/research/autocomplete-data-source-strategy.md` (code cites its IDs). This file is the short contract. Built 2026-09-25 to 2026-10-24 (slices 0, A to H, G). Gates: `e2e/tests/autocomplete-*.spec.ts` (g, i, j, start-from-word) and `e2e/tests/meaning-key.spec.ts`. The meaning key (section 6) is word intake step 0, built 2026-11-29 (record: `archive/2026-11-word-intake-0-meaning-key.md`). Operations: `.context/guides/infrastructure-guide/02-environments-and-databases.md`, "The autocomplete lexicon". Coverage evidence: `research/autocomplete-coverage-report.md` and `research/french-lexicon-coverage.md`.
 
-Code map: backend `backend/routes/dictionaryRoutes.js`, `controllers/dictionaryController.ts`, `services/dictionary/` (`registry.ts` with `findAdapter` and `withPronominalFallback`, `lexicon.ts`, `translate.ts`, `draft.ts`, `eki.ts`), `lib/lexicon/` (`extract`, `ingest`, selectors per language `selectors/{de,es,en,fr}.ts`), `scripts/lexicon/` (download, extract, ingest, ingest-translations, load), `deploy/ansible/lexicon.yml` (role `lexicon`); frontend `frontend/src/features/autocomplete/`, `features/words/form-engine/AutocompleteRow.tsx` (`applyLookup`), `TypeAheadInput.tsx`, `features/words/start-from-word/`; migrations `0021` to `0026` (the `lexemes` and `lexeme_translations` tables and their indexes).
+Code map: backend `backend/routes/dictionaryRoutes.js`, `controllers/dictionaryController.ts`, `services/dictionary/` (`registry.ts` with `findAdapter` and `withPronominalFallback`, `lexicon.ts`, `translate.ts`, `draft.ts`, `eki.ts`), `lib/lexicon/` (`extract`, `ingest`, selectors per language `selectors/{de,es,en,fr}.ts`), `scripts/lexicon/` (download, extract, ingest, ingest-translations, load), `deploy/ansible/lexicon.yml` (role `lexicon`); frontend `frontend/src/features/autocomplete/`, `features/words/form-engine/AutocompleteRow.tsx` (`applyLookup`), `TypeAheadInput.tsx`, `features/words/start-from-word/`; migrations `0021` to `0026` (the `lexemes` and `lexeme_translations` tables and their indexes). Meaning key: `services/dictionary/meaning.ts` and `meaningBackfill.ts`, `lib/baseForms.ts`, `scripts/meaning/backfill.js`, `controllers/wordController.ts` (`meaningOfNewWord`, `withMeaningAfterEdit`, `setWordMeaning`), migration `0035` (`words.meaning_*`); frontend `features/words/meaning.ts`, `components/MeaningChangeDialog.tsx`, `layout/SidebarFields.tsx`.
 
 ## 1. Routes
 
@@ -46,4 +46,47 @@ The server steps (the Ekilex key, the backup script, loading each language file,
 
 ## 5. Open items
 
-None. Closed 2026-11-02 (confirmed by the user): the VPS checklist (section 14 of the research record). The idea "Browse all words" (Slice I) is idea I-2 in `backlog/deferred-ideas.md`.
+- **Meaning key, rollout:** after the merge and deploy, run the backfill on staging, then on production (infrastructure guide 02, "The meaning keys of the words"). The local database was done on 2026-11-29.
+- **Meaning key, strings:** no native speaker has reviewed the new Spanish, German, Estonian and French strings (`wordForm.sidebar.meaningLabel` and `meaningInferred`, and the `meaningChange` group of `wordRelated.json`).
+
+Closed 2026-11-02 (confirmed by the user): the VPS checklist (section 14 of the research record). The idea "Browse all words" (Slice I) is idea I-2 in `backlog/deferred-ideas.md`.
+
+## 6. Meaning key
+
+A Word is one concept, so it stores one **meaning key**: the dictionary sense that it is. Later word-intake steps compare meanings, not only text (`plans/word-intake-roadmap.md`). English is only the hub of the dictionary data: the key does not make English a main language.
+
+### Decisions
+
+| ID | Decision | Rejected |
+|---|---|---|
+| M-1 | Columns on `words`: `meaning_lemma`, `meaning_sense` (may be `''`), `meaning_entry_order`, `meaning_sense_order`, `meaning_status`, `meaning_locked` (NOT NULL, default false). Index on (user, part of speech, lemma, sense). Check constraints: the status values; lemma, sense and status are all null or all set. | A table `word_meanings` (an extra join in each query); a jsonb column (poor for the step 2 SQL match). |
+| M-2 | **The key is part of speech + `meaning_lemma` + `meaning_sense`.** The two orders are position hints only. 26 senses share their key with another sense of the same word; they count as one meaning. | A lexeme row id (rows are new after each reload); `SenseKey` numbers (a rebuild can change them). |
+| M-3 | Statuses `chosen`, `inferred`, `inferred_tie`. A tie stores the main sense (dictionary order, then lemma, then label). Only "no match" stores no key. | No key on a tie (19% to 23% of words would have none). |
+| M-4 | One inference, `inferMeanings` in `services/dictionary/meaning.ts`. The sense that matches the base forms of the most languages wins. Every path that stores or checks a key uses it. | One matcher for each write path. |
+| M-5 | The base-form case names are in `lib/baseForms.ts` (`BASE_FORM_CASES`), apart from `KEY_CASES` (the cases that a saved translation must have). An English plural-only noun uses its plural. | `KEY_CASES` as base forms (it has gender fields). |
+| M-6 | A key **fits** a word when its sense is one of the winners. The main-sense rule applies only to a word with no key. | "Fits = the first winner" (a valid choice in a tie would be replaced). |
+| M-7 | `POST /api/words` takes an optional `meaning: { lemma, sense }`. It is stored as `chosen` only when the dictionary has it and it fits; else the inference. A wrong shape answers 400 "Invalid meaning". | Trusting the client. |
+| M-8 | After `PUT /api/words/:id`: (1) a locked word does not change; (2) a stored key stays when the edit changed **no base form** (capital letters do not count) or the key still fits; (3) a word with no key gets the inferred one, with no question; (4) else the key stays and the answer carries `meaningProposal: { current, proposed or null }`. The user knows best if the meaning changed. | Changing a key silently; checking after each edit (a clue edit would ask, for about 1% of onboarding words). |
+| M-9 | `PUT /api/words/:id/meaning`, `{ action: 'keep' or 'accept', lock }`, owner only (404 unknown word, 403 not the owner, 400 "Invalid meaning action"). `accept` infers again on the server: a stored key that fits stays; else the new sense is stored as `chosen`, or the key is cleared. `lock` sets `meaning_locked`. | A key from the client. |
+| M-10 | Onboarding stores the pool sense (`sense_key`) as `chosen`, with the label that the dictionary has at that place now. A `manual` concept, or a place with no sense, is inferred. No fit check (see M-8). | The label column of `pool.tsv` (can be old). |
+| M-11 | A clone copies the key, the hints and the status, not the lock. The demo template seed infers; the demo copy copies. | Inferring again on a clone (can lose a `chosen` key). |
+| M-12 | Each word response has `meaning: { lemma, sense, status } or null`. A followed word shows the owner's meaning. `GET /api/words/simple` does not send it. | No status (the UI could not say "inferred"). |
+| M-13 | Word sidebar: a read-only line "run (to move quickly on two feet)", with "inferred" for a status that is not `chosen`. It shows in view, edit and a "Start from a word" draft, and is hidden with no meaning. The dictionary text has `lang="en"`. | A change control; no line (commandment 7). |
+| M-14 | A proposal opens a dialog: before and now, "Keep the old meaning", "Use the new meaning", "Do not ask again for this word". Closing it sends nothing, and the next edit that changes a base form asks again. | No question. |
+| M-15 | `scripts/meaning/backfill.js`: no flag (fills words with no key and no lock; idempotent), `--dry-run`, `--check` (keys that the dictionary no longer has), `--repair` (infers those again; a locked word is only listed). Each mode stops while `lexeme_translations` is empty. An unknown argument stops the script. | No check after a reload. |
+| M-18 | A paired conjunction is saved in two parts. The inference tries each spelling of the dictionary: `a … b`, `a ... b`, `a... b`, `a...b`, `a…b`. | Only `a … b` (most pair rows would not match); changing the data at load. |
+
+### Behaviour that the code does not show at a glance
+
+- A draft shows the picked sense, but the save checks it (M-7). If the user changes the draft so that it no longer fits, the saved word has the inferred meaning.
+- A word that is typed by hand shows no meaning before the first save.
+- The backfill and the repair write only while the condition still holds, so a save by a user during a run is kept.
+- Each saved word costs a few more indexed queries. Onboarding and the script do them in batches.
+
+### Traps
+
+- A tie can store the wrong sense (about 23% of the local backfill were ties). The step 1 matcher must treat `inferred_tie` with care.
+- Two dictionary rows have a mark after the second part ("tanto... como..."); a pair does not match them.
+- English verbs have no infinitive case: "I" stands for the base form, so "to be" ("am") does not match in English.
+- A demo template that was seeded before migration `0035` has no keys until the backfill or `demo:template --reset`.
+- The e2e dictionary fixture has no German or Spanish verb forms: `meaning-key.spec.ts` types the required fields of its draft.

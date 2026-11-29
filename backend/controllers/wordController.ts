@@ -699,7 +699,7 @@ const cloneWord = asyncHandler(async (req: any, res: any) => {
 });
 
 /**
- * The meaning key of a new word (word-intake-0-meaning-key.md, M-7). A sense that the client picked is
+ * The meaning key of a new word (.context/features/autocomplete.md §6, M-7). A sense that the client picked is
  * kept as `chosen` only when the dictionary has it and it fits the translations: the pick can be stale
  * (a lexicon reload) or the user can have changed the words after it. Else the inference decides.
  */
@@ -830,7 +830,7 @@ const setWord = asyncHandler(async (req: any, res: any) => {
 });
 
 /**
- * The meaning key after an edit (word-intake-0-meaning-key.md, M-8). In order:
+ * The meaning key after an edit (.context/features/autocomplete.md §6, M-8). In order:
  * 1. A locked word: no change.
  * 2. A stored key stays when the edit changed no base form, or when the key still fits.
  * 3. No stored key: the inferred one is stored, with no question.

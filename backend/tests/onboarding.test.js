@@ -267,7 +267,7 @@ describe('a concept with two topics', () => {
     });
 });
 
-describe('the meaning of the created words (word-intake-0-meaning-key.md, M-10)', () => {
+describe('the meaning of the created words (.context/features/autocomplete.md §6, M-10)', () => {
     const concept = (id, senseKey, spanish, rank) => ({
         status: 'keep', id, topic: 'animals', topics: ['animals'], band: 'beginner', partOfSpeech: 'Noun', rank, sense: 'an old label', senseKey, flags: [],
         words: { English: { word: id, gender: null }, Spanish: { word: spanish, gender: 'el' } },

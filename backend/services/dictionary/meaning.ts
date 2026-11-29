@@ -1,6 +1,6 @@
 /**
  * The meaning of a Word: which dictionary sense it is
- * (.context/plans/word-intake-0-meaning-key.md). The one inference of the app (decision M-4): every
+ * (.context/features/autocomplete.md §6). The one inference of the app (decision M-4): every
  * path that stores or checks a meaning key calls this file.
  *
  * The key is (part of speech, English entry word, Wiktionary sense label). The entry and sense

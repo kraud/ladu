@@ -1,5 +1,5 @@
 /**
- * Which cases of a saved translation hold what (.context/plans/word-intake-0-meaning-key.md, M-5).
+ * Which cases of a saved translation hold what (.context/features/autocomplete.md §6, M-5).
  * Case names are the ones of the frontend enums (`frontend/src/ts/enums.ts`).
  *
  * - `KEY_CASES`: the cases a translation must have to be saved. It includes gender fields, so it is

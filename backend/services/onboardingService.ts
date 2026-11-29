@@ -59,7 +59,7 @@ export const capacityFor = (account: OnboardingAccount, request: ChoiceRequest):
 const CASE_ROWS_PER_INSERT = 5000;
 
 /**
- * The meaning columns of the selected concepts, in their order (word-intake-0-meaning-key.md, M-10).
+ * The meaning columns of the selected concepts, in their order (.context/features/autocomplete.md §6, M-10).
  * A concept with a pool sense key takes the label the dictionary has at that place now (`chosen`);
  * the `sense` column of the pool can be older. A `manual` concept, or a key with no sense there, is
  * inferred from the translations.

@@ -1,4 +1,4 @@
-// The meaning keys of the stored words (.context/plans/word-intake-0-meaning-key.md; the rules are in
+// The meaning keys of the stored words (.context/features/autocomplete.md §6; the rules are in
 // services/dictionary/meaningBackfill.ts). One mode per run:
 //
 //   (no flag)   gives a key to each word that has none, by inference. A second run changes nothing.

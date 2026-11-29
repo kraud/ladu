@@ -1,4 +1,4 @@
-// The meaning inference (services/dictionary/meaning.ts; plan: word-intake-0-meaning-key.md, slice 1),
+// The meaning inference (services/dictionary/meaning.ts; .context/features/autocomplete.md §6),
 // against the real database and the committed translation fixture.
 const path = require('path');
 const db = require('./db');

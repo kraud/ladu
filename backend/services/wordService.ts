@@ -324,7 +324,7 @@ const getWordsByIds = async (wordIds: string[]): Promise<WordRow[]> => {
  * source word row, one hop back).
  *
  * The meaning key is copied with its position hints and status. The lock is not:
- * it is the owner's own choice (word-intake-0-meaning-key.md, M-11).
+ * it is the owner's own choice (.context/features/autocomplete.md §6, M-11).
  *
  * Batch-inserts words/translations/cases (three `INSERT ... RETURNING`
  * calls total, not one per word) — `RETURNING` preserves the input array's

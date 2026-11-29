@@ -131,7 +131,7 @@ export const seedDemoTemplate = async (
     // The first word in the file is the newest, as in the word list (newest first).
     const wordIdByKey = new Map<string, string>();
     const translationIdByWordLanguage = new Map<string, string>();
-    // The meaning keys of all words in one call (word-intake-0-meaning-key.md, M-11).
+    // The meaning keys of all words in one call (.context/features/autocomplete.md §6, M-11).
     const meanings = await inferMeanings(
       tx,
       data.words.map((word) => ({

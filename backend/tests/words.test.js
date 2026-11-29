@@ -377,7 +377,7 @@ describe('PUT /api/words/:id - Update Word', () => {
 });
 
 // ===========================================================================
-// The meaning key (.context/plans/word-intake-0-meaning-key.md, M-7)
+// The meaning key (.context/features/autocomplete.md §6, M-7)
 // ===========================================================================
 describe('POST /api/words - meaning', () => {
     let token;

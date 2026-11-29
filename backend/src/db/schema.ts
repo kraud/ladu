@@ -380,7 +380,7 @@ export const words = pgTable(
         // — deleting the source word must not delete every clone of it.
         sourceWordId:      uuid('source_word_id').references((): AnyPgColumn => words.id, { onDelete: 'set null' }),
         // The meaning key: which dictionary sense the word is
-        // (.context/plans/word-intake-0-meaning-key.md; services/dictionary/meaning.ts).
+        // (.context/features/autocomplete.md §6; services/dictionary/meaning.ts).
         // The key is (partOfSpeech, meaningLemma, meaningSense): the English entry word and the
         // Wiktionary sense label (may be ''). The two orders are position hints only, never part of
         // the key: a lexicon rebuild can change them. No key: lemma, sense and status are all null.
