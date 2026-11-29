@@ -1,0 +1,27 @@
+# Word validation (mandatory fields)
+
+## Summary
+
+The server checks every translation that it writes. A word that misses a mandatory field, or that has an unknown part of speech, language, case name or radio value, is refused. The rules are the rules of the word form.
+
+## Rules
+
+| # | Rule |
+|---|---|
+| V-1 | `backend/lib/wordRules.ts` is the only check. `backend/lib/wordRulesData.json` holds its data: per part of speech and language, the real case names (the enums) and the mandatory fields (the form configs), with their conditions. |
+| V-2 | Do not edit the data file by hand. `serverWordRules.test.ts` (frontend) fails when it differs from the form. After a change of a form config or a case enum, run `npm run test -w frontend -- serverWordRules -u`. |
+| V-3 | A word needs two or more translations, each language once and each case name once. A mandatory field cannot be blank. Every English noun needs `singularEN`. |
+| V-4 | `POST /api/words` and `PUT /api/words/:id` check every translation of the request and answer 400. An edit with no `translations` (a clue, a meaning) is not checked. |
+| V-5 | Clone (a word or a tag) refuses the whole operation when one source word is invalid. |
+| V-6 | Onboarding, the demo template seed and the demo copy use the same check. A stored demo template that is older than the rules stops the demo start until it is rebuilt with `--reset`. |
+
+Rejected: a smaller server list (`KEY_CASES`, removed) and a check of changed translations only.
+
+## Not checked
+
+The server does not check the text rules of the form: no digits, the infinitive endings, and the options of optional radios and selects.
+
+## Open items
+
+- Stored words that are older than the rules are not repaired. Their owner must fill the missing fields at the next edit, and others cannot clone them. Measure staging and production, then decide on a repair.
+- The pool values that were added by hand (`pool-forms.json`: 8 Estonian comparatives, 3 Spanish gerunds, 2 French feminine forms) are lost when `onboarding-forms.ts` builds the file again: the script then reports these translations as missing.
