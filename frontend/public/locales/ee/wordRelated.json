@@ -163,6 +163,15 @@
     "description": "Seo sõnad, mis on sünonüümid või muul viisil seotud.",
     "comingSoon": "Tulekul."
   },
+  "meaningChange": {
+    "title": "Tundub, et selle sõna tähendus on muutunud.",
+    "before": "Enne:",
+    "now": "Nüüd:",
+    "noneFound": "sõnastikust tähendust ei leitud.",
+    "keep": "Jäta vana tähendus",
+    "useNew": "Kasuta uut tähendust",
+    "doNotAskAgain": "Ära küsi selle sõna kohta enam"
+  },
   "wordForm": {
     "hints": {
       "minTranslations": "Lisa enne salvestamist vähemalt 2 tõlget.",
@@ -184,6 +193,8 @@
       "menuTitle": "Lisateave",
       "openMenu": "Ava menüü",
       "closeMenu": "Sulge menüü",
+      "meaningLabel": "Tähendus",
+      "meaningInferred": "tuletatud",
       "tagsEditToChange": "Siltide lisamiseks või eemaldamiseks muuda sõna.",
       "tagsManagedByOwner": "Ainult vaatamiseks — see sõna pärineb jälgitud sildilt. Selle silte haldab sildi omanik.",
       "tagsStagedToast_one": "{{count}} silt lisatud — see salvestatakse koos sõnaga",

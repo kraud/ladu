@@ -44,7 +44,7 @@ const nounBody: CreateWordBody = {
     clue: 'a place to live',
     translations: [
         { language: Lang.EN, cases: [{ caseName: 'singularEN', word: 'house' }] },
-        { language: Lang.ES, cases: [{ caseName: 'singularES', word: 'casa' }] },
+        { language: Lang.ES, cases: [{ caseName: 'genderES', word: 'la' }, { caseName: 'singularES', word: 'casa' }] },
     ],
 };
 
@@ -54,7 +54,7 @@ const seededNoun: SeedWord = {
     partOfSpeech: PartOfSpeech.noun,
     translations: [
         { id: 'trans-en', language: Lang.EN, cases: [{ caseName: 'singularEN', word: 'house' }] },
-        { id: 'trans-es', language: Lang.ES, cases: [{ caseName: 'singularES', word: 'casa' }] },
+        { id: 'trans-es', language: Lang.ES, cases: [{ caseName: 'genderES', word: 'la' }, { caseName: 'singularES', word: 'casa' }] },
     ],
 };
 
@@ -103,7 +103,7 @@ describe('useCreateWord', () => {
                 clue: 'a place to live',
                 translations: [
                     { language: 'English', cases: [{ caseName: 'singularEN', word: 'house' }] },
-                    { language: 'Spanish', cases: [{ caseName: 'singularES', word: 'casa' }] },
+                    { language: 'Spanish', cases: [{ caseName: 'genderES', word: 'la' }, { caseName: 'singularES', word: 'casa' }] },
                 ],
             },
         });
@@ -135,7 +135,7 @@ describe('useUpdateWord', () => {
             partOfSpeech: PartOfSpeech.noun,
             translations: [
                 { language: Lang.EN, cases: [{ caseName: 'singularEN', word: 'home' }] },
-                { language: Lang.ES, cases: [{ caseName: 'singularES', word: 'casa' }] },
+                { language: Lang.ES, cases: [{ caseName: 'genderES', word: 'la' }, { caseName: 'singularES', word: 'casa' }] },
             ],
         });
 

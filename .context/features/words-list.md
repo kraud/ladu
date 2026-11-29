@@ -38,6 +38,8 @@ Code map: backend `backend/controllers/wordController.ts` (`getWordsSimplified`,
 
 `GET /api/words/:id`: a non-owner may read a word on a followed tag or on any Public tag (W-13). It returns `myCloneId` (the caller's copy, or null) for a word of someone else.
 
+Every word response (`GET /api/words/:id`, create, edit, clone) has `meaning: { lemma, sense, status } | null`: the dictionary sense of the word, the owner's one for a followed word. The rules are in `autocomplete.md`, section 6, "Meaning key". `GET /api/words/simple` does not send it. After an edit (`PUT /api/words/:id`) whose new words no longer fit the stored meaning, the answer also has `meaningProposal: { current, proposed | null }`; `PUT /api/words/:id/meaning` (`{ action: 'keep' | 'accept', lock }`, owner only) takes the answer.
+
 `POST /api/words/:id/clone`: the caller must be able to read the word. Own word: 400. Not readable: 403. Already copied: 409. Tag clone and word clone share `cloneWordsForUser`.
 
 `GET /api/practice/configs/:id/words`: W-12. `missingCount` treats a swapped original as present. With more than one copy the oldest is used (`ownCopyIdsBySource`).

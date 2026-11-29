@@ -169,6 +169,15 @@
     "description": "Relie les mots qui sont des synonymes ou qui sont liés d’une autre façon.",
     "comingSoon": "Bientôt disponible."
   },
+  "meaningChange": {
+    "title": "Le sens de ce mot semble avoir changé.",
+    "before": "Avant :",
+    "now": "Maintenant :",
+    "noneFound": "aucun sens trouvé dans le dictionnaire.",
+    "keep": "Garder l’ancien sens",
+    "useNew": "Utiliser le nouveau sens",
+    "doNotAskAgain": "Ne plus demander pour ce mot"
+  },
   "wordForm": {
     "hints": {
       "minTranslations": "Ajoute au moins 2 traductions avant de pouvoir enregistrer.",
@@ -190,6 +199,8 @@
       "menuTitle": "Informations complémentaires",
       "openMenu": "Ouvrir le menu",
       "closeMenu": "Fermer le menu",
+      "meaningLabel": "Sens",
+      "meaningInferred": "déduit",
       "tagsEditToChange": "Modifie le mot pour ajouter ou retirer des étiquettes.",
       "tagsManagedByOwner": "Lecture seule — ce mot vient d’une étiquette suivie. Ses étiquettes sont gérées par le propriétaire de l’étiquette.",
       "tagsStagedToast_one": "{{count}} étiquette ajoutée — elle sera enregistrée avec le mot",

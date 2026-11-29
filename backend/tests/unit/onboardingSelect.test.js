@@ -15,13 +15,22 @@ const { TOPICS } = require('../../scripts/lexicon/onboarding-topics');
 
 const ALL = ['English', 'Spanish', 'German', 'Estonian', 'French'];
 
+/** The cases of a synthetic noun: real names, with the article where the language needs one. */
+const nounCases = (language, word) => ({
+    English: { singularEN: word },
+    Spanish: { genderES: 'la', singularES: word },
+    German: { genderDE: 'das', singularNominativDE: word },
+    Estonian: { singularNimetavEE: word },
+    French: { genderFR: 'le', singularFR: word },
+}[language]);
+
 /** A pool concept + its forms. `langs` = the languages with a word (and forms unless `noForms`). */
 const make = (id, { topic = 'food_drink', topics = [topic], band = 'beginner', rank = 100, pos = 'Noun', langs = ALL, status = 'keep', noForms = [], word } = {}) => ({
     concept: {
         status, id, topic, topics, band, partOfSpeech: pos, rank, sense: '', senseKey: '0.0', flags: [],
         words: Object.fromEntries(langs.map((l) => [l, { word: word ? word(l) : `${id}-${l}`, gender: null }])),
     },
-    forms: Object.fromEntries(langs.filter((l) => !noForms.includes(l)).map((l) => [l, { word: word ? word(l) : `${id}-${l}`, cases: { [`case${l}`]: `${id}-${l}` } }])),
+    forms: Object.fromEntries(langs.filter((l) => !noForms.includes(l)).map((l) => [l, { word: word ? word(l) : `${id}-${l}`, cases: nounCases(l, `${id}-${l}`) }])),
 });
 const build = (...entries) => ({
     pool: entries.map((e) => e.concept),
@@ -71,8 +80,8 @@ describe('selectConcepts — which concepts count', () => {
         expect(selected).toEqual({
             id: 'a', topic: 'food_drink', topics: ['food_drink'], partOfSpeech: 'Noun',
             translations: [
-                { language: 'Spanish', cases: [{ caseName: 'caseSpanish', word: 'a-Spanish' }] },
-                { language: 'English', cases: [{ caseName: 'caseEnglish', word: 'a-English' }] },
+                { language: 'Spanish', cases: [{ caseName: 'genderES', word: 'la' }, { caseName: 'singularES', word: 'a-Spanish' }] },
+                { language: 'English', cases: [{ caseName: 'singularEN', word: 'a-English' }] },
             ],
         });
     });

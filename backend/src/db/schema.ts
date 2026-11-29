@@ -379,11 +379,31 @@ export const words = pgTable(
         // back, not to some ultimate origin. `set null` rather than cascade
         // — deleting the source word must not delete every clone of it.
         sourceWordId:      uuid('source_word_id').references((): AnyPgColumn => words.id, { onDelete: 'set null' }),
+        // The meaning key: which dictionary sense the word is
+        // (.context/features/autocomplete.md §6; services/dictionary/meaning.ts).
+        // The key is (partOfSpeech, meaningLemma, meaningSense): the English entry word and the
+        // Wiktionary sense label (may be ''). The two orders are position hints only, never part of
+        // the key: a lexicon rebuild can change them. No key: lemma, sense and status are all null.
+        meaningLemma:      text('meaning_lemma'),
+        meaningSense:      text('meaning_sense'),
+        meaningEntryOrder: integer('meaning_entry_order'),
+        meaningSenseOrder: integer('meaning_sense_order'),
+        meaningStatus:     varchar('meaning_status', { length: 16 }),
+        // "Do not ask again": an edit never changes or questions the key.
+        meaningLocked:     boolean('meaning_locked').notNull().default(false),
         ...timestamps,
     },
     // Backs the keyset-pagination ORDER BY (created_at DESC, id DESC) used by
     // getWordsSimplified (Phase 3 Slice 5).
-    (table) => [index('words_created_at_id_idx').on(table.createdAt, table.id)],
+    (table) => [
+        index('words_created_at_id_idx').on(table.createdAt, table.id),
+        index('words_meaning_idx').on(table.userId, table.partOfSpeech, table.meaningLemma, table.meaningSense),
+        check('words_meaning_status_check', sql`meaning_status IN ('chosen', 'inferred', 'inferred_tie')`),
+        check(
+            'words_meaning_key_check',
+            sql`(meaning_lemma IS NULL) = (meaning_status IS NULL) AND (meaning_lemma IS NULL) = (meaning_sense IS NULL)`,
+        ),
+    ],
 );
 
 // ---------------------------------------------------------------------------

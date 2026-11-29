@@ -14,6 +14,12 @@ const fs: typeof import('fs') = require('fs');
 const path: typeof import('path') = require('path');
 const { TOPICS, LEVEL_BANDS }: typeof import('../scripts/lexicon/onboarding-topics') = require('../scripts/lexicon/onboarding-topics');
 
+/**
+ * English nouns whose singular is written like their plural, and that have no noun entry in the
+ * English lexicon (Q25 of the 2026-10 refresh): the lookup finds nothing for them.
+ */
+export const SAME_FORM_NOUNS_EN: readonly string[] = ['clothes', 'pants', 'news', 'data', 'stairs'];
+
 export const POOL_FILE = path.resolve(__dirname, '../scripts/onboarding/pool.tsv');
 export const POOL_COLUMNS = [
     'status', 'id', 'topic', 'topics', 'band', 'pos', 'rank', 'en', 'es', 'es_gender', 'de', 'de_gender', 'et', 'fr', 'fr_gender', 'sense', 'sense_key', 'flags',
@@ -105,40 +111,33 @@ export function readPool(file: string = POOL_FILE): PoolConcept[] {
 
 export const FORMS_FILE = path.resolve(__dirname, '../scripts/onboarding/pool-forms.json');
 
-/**
- * The cases a translation must have to be saved: the ones the word list shows for that language and
- * part of speech (wordController `getRequiredFieldsData`). A Spanish adjective needs one of its two.
- */
-export const KEY_CASES: Record<string, Record<string, string[][]>> = {
-    Noun: {
-        English: [['singularEN']], Spanish: [['genderES'], ['singularES']],
-        German: [['genderDE'], ['singularNominativDE']], Estonian: [['singularNimetavEE']],
-        French: [['genderFR'], ['singularFR']],
-    },
-    Verb: {
-        English: [['simplePresent1sEN']], Spanish: [['infinitiveNonFiniteSimpleES']],
-        German: [['infinitiveDE']], Estonian: [['infinitiveMaEE']], French: [['infinitiveFR']],
-    },
-    Adjective: {
-        English: [['positiveEN']], Spanish: [['maleSingularES', 'neutralSingularES']],
-        German: [['positiveDE']], Estonian: [['algvorreEE']], French: [['maleSingularFR']],
-    },
-    Adverb: {
-        English: [['adverbEN']], Spanish: [['adverbES']], German: [['adverbDE']], Estonian: [['adverbEE']], French: [['adverbFR']],
-    },
-};
+// --- Forms added by hand ---------------------------------------------------------------------------
+
+export const OVERRIDES_FILE = path.resolve(__dirname, '../scripts/onboarding/pool-overrides.json');
 
 /**
- * English nouns that exist only as a plural (Q25 of the 2026-10 refresh). The English lexicon has no
- * noun entry for them, so the lookup finds nothing; their word is the plural form itself.
+ * Cases that a person wrote and reviewed, for forms that the lookup does not give: concept id →
+ * language → the pool word they belong to, and the cases.
  */
-export const PLURAL_ONLY_NOUNS_EN: readonly string[] = ['clothes', 'pants', 'news', 'data', 'stairs'];
+export type FormOverrides = Record<string, Record<string, { word: string; cases: Record<string, string> }>>;
+
+export function readOverrides(file: string = OVERRIDES_FILE): FormOverrides {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
 
 /**
- * The cases of a plural-only English noun: the plural is the word itself. `singularEN` repeats it
- * because the word list shows that case (wordController `getRequiredFieldsData`).
+ * The looked-up cases with the cases added by hand. A hand-written case wins. An override of another
+ * word does nothing: the pool word of the concept changed after it was written.
  */
-export const pluralOnlyCases = (word: string): Record<string, string> => ({ singularEN: word, pluralEN: word });
+export function withOverrides(
+    overrides: FormOverrides, conceptId: string, language: string, word: string, cases: Record<string, string>,
+): Record<string, string> {
+    const override = overrides[conceptId]?.[language];
+    return override?.word === word ? { ...cases, ...override.cases } : cases;
+}
+
+/** The cases of a noun of SAME_FORM_NOUNS_EN: the singular and the plural are the word itself. */
+export const sameFormCases = (word: string): Record<string, string> => ({ singularEN: word, pluralEN: word });
 
 const { LANGUAGE_SUFFIX: SUFFIX_BY_LANGUAGE }: typeof import('./languages') = require('./languages');
 const LANGUAGE_SUFFIX: Record<string, string> = SUFFIX_BY_LANGUAGE;
@@ -170,18 +169,6 @@ export function adverbPoolCases(language: string, cases: Record<string, string>)
     const gradable = !!result[`comparative${suffix}`] || !!result[`superlative${suffix}`];
     result[`gradable${suffix}`] = gradable ? 'Gradable' : 'Non-gradable';
     return result;
-}
-
-/**
- * True when `cases` has every key case of the language and part of speech (one of each group).
- * A plural-only English noun (PLURAL_ONLY_NOUNS_EN, needs `word`) may have `pluralEN` instead of
- * `singularEN`; every other noun still needs its singular.
- */
-export function hasKeyCases(partOfSpeech: string, language: string, cases: Record<string, string>, word?: string): boolean {
-    const groups = KEY_CASES[partOfSpeech]?.[language];
-    if (!groups) return false;
-    const pluralOnly = partOfSpeech === 'Noun' && language === 'English' && !!word && PLURAL_ONLY_NOUNS_EN.includes(word.toLowerCase());
-    return groups.every((group) => group.some((caseName) => !!cases[caseName]) || (pluralOnly && !!cases.pluralEN));
 }
 
 /** One concept's precomputed translations: language → the pool word and its cases. */

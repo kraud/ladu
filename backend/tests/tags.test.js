@@ -34,6 +34,7 @@ const request = require('./request');
 const { eq } = require('drizzle-orm');
 const app = require('../app');
 const testDb = require('./db');
+const { completeBody } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
 const {
     tagShares,
@@ -67,13 +68,13 @@ const createWord = async (token, partOfSpeech, caseName, wordValue) => {
     const res = await request(app)
         .post('/api/words')
         .set('Authorization', `Bearer ${token}`)
-        .send({
+        .send(completeBody({
             partOfSpeech,
             translations: [
                 { language: 'English', cases: [{ word: wordValue, caseName }] },
-                { language: 'Estonian', cases: [{ word: wordValue + 'EE', caseName: 'infinitiveMaEE' }] },
+                { language: 'Estonian', cases: [{ word: wordValue + 'EE', caseName: partOfSpeech === 'Verb' ? 'infinitiveMaEE' : 'singularNimetavEE' }] },
             ],
-        });
+        }));
     return res.body;
 };
 
@@ -669,7 +670,7 @@ describe('Tag sharing lifecycle', () => {
     });
 
     const createSharedTag = async () => {
-        const word = await createWord(owner.token, 'Verb', 'infinitiveNonFiniteSimpleEN', 'to run');
+        const word = await createWord(owner.token, 'Verb', 'simplePresent1sEN', 'to run');
         const res = await createTag(owner.token, { label: 'Shared', wordIds: [word.id] });
         return res.body;
     };
@@ -818,7 +819,7 @@ describe('POST /api/tags/:id/clone - Clone a Public tag', () => {
             .send({ visibility });
 
     it('clones a Public tag with the caller\'s chosen visibility, not the source\'s', async () => {
-        const word = await createWord(owner.token, 'Noun', 'singularNominative', 'book');
+        const word = await createWord(owner.token, 'Noun', 'singularEN', 'book');
         const tag = await createTag(owner.token, { label: 'PublicTag', visibility: 'Public', wordIds: [word.id] });
 
         const res = await cloneTag(stranger.token, tag.body.id, 'Private');
@@ -857,8 +858,8 @@ describe('POST /api/tags/:id/clone - Clone a Public tag', () => {
     // Regression guard for the per-word-loop -> batch-insert rewrite: two
     // words, each with its own translations, must not cross-contaminate.
     it('clones multiple words with each word\'s own translations intact', async () => {
-        const cat = await createWord(owner.token, 'Noun', 'singularNominative', 'cat');
-        const dog = await createWord(owner.token, 'Noun', 'singularNominative', 'dog');
+        const cat = await createWord(owner.token, 'Noun', 'singularEN', 'cat');
+        const dog = await createWord(owner.token, 'Noun', 'singularEN', 'dog');
         const tag = await createTag(owner.token, { label: 'Animals', visibility: 'Public', wordIds: [cat.id, dog.id] });
 
         const res = await cloneTag(stranger.token, tag.body.id);
@@ -979,7 +980,7 @@ describe('GET /api/tags/:id - Private tag hides existence from a non-author', ()
     it('returns 404 (not 401) for a non-author viewing a Private tag', async () => {
         const owner = await registerAndLogin('Owner2', 'owner2clone@test.com', 'owner2clone');
         const stranger = await registerAndLogin('Stranger2', 'stranger2clone@test.com', 'stranger2clone');
-        const word = await createWord(owner.token, 'Noun', 'singularNominative', 'book');
+        const word = await createWord(owner.token, 'Noun', 'singularEN', 'book');
         const tag = await createTag(owner.token, { label: 'Hidden3', visibility: 'Private', wordIds: [word.id] });
 
         const res = await request(app)

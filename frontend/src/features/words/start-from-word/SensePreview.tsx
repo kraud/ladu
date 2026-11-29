@@ -222,7 +222,15 @@ export function SensePreview({
                 <Button
                     type="button"
                     disabled={picks.length === 0 || draft.isPending}
-                    onClick={() => draft.mutate({ partOfSpeech: suggestion.partOfSpeech, picks }, { onSuccess: onDraft })}
+                    onClick={() =>
+                        draft.mutate(
+                            { partOfSpeech: suggestion.partOfSpeech, picks },
+                            {
+                                onSuccess: (looked) =>
+                                    onDraft({ ...looked, meaning: { lemma: suggestion.english, sense: suggestion.sense } }),
+                            },
+                        )
+                    }
                 >
                     {draft.isPending ? t('wordRelated:startFromWord.creating') : t('wordRelated:startFromWord.createDraft')}
                 </Button>

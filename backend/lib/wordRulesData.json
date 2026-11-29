@@ -1,0 +1,706 @@
+{
+  "Noun": {
+    "Spanish": {
+      "cases": [
+        "regularityES",
+        "genderES",
+        "singularES",
+        "pluralES"
+      ],
+      "required": [
+        {
+          "caseName": "genderES",
+          "options": [
+            "el",
+            "la",
+            "el/la"
+          ]
+        },
+        {
+          "caseName": "singularES"
+        }
+      ]
+    },
+    "English": {
+      "cases": [
+        "regularityEN",
+        "singularEN",
+        "pluralEN"
+      ],
+      "required": [
+        {
+          "caseName": "singularEN"
+        }
+      ]
+    },
+    "German": {
+      "cases": [
+        "regularityDE",
+        "genderDE",
+        "singularNominativDE",
+        "pluralNominativDE",
+        "singularAkkusativDE",
+        "pluralAkkusativDE",
+        "singularGenitivDE",
+        "pluralGenitivDE",
+        "singularDativDE",
+        "pluralDativDE"
+      ],
+      "required": [
+        {
+          "caseName": "genderDE",
+          "options": [
+            "der",
+            "die",
+            "das"
+          ]
+        },
+        {
+          "caseName": "singularNominativDE"
+        }
+      ]
+    },
+    "Estonian": {
+      "cases": [
+        "regularityEE",
+        "singularNimetavEE",
+        "pluralNimetavEE",
+        "singularOmastavEE",
+        "pluralOmastavEE",
+        "singularOsastavEE",
+        "pluralOsastavEE",
+        "shortFormEE"
+      ],
+      "required": [
+        {
+          "caseName": "singularNimetavEE"
+        }
+      ]
+    },
+    "French": {
+      "cases": [
+        "regularityFR",
+        "genderFR",
+        "singularFR",
+        "pluralFR"
+      ],
+      "required": [
+        {
+          "caseName": "genderFR",
+          "options": [
+            "le",
+            "la",
+            "le/la"
+          ]
+        },
+        {
+          "caseName": "singularFR"
+        }
+      ]
+    }
+  },
+  "Verb": {
+    "Spanish": {
+      "cases": [
+        "regularityES",
+        "reflexivityES",
+        "infinitiveNonFiniteSimpleES",
+        "gerundNonFiniteSimpleES",
+        "participleNonFiniteSimpleES",
+        "indicativePresent1sES",
+        "indicativePresent2sES",
+        "indicativePresent3sES",
+        "indicativePresent1plES",
+        "indicativePresent2plES",
+        "indicativePresent3plES",
+        "indicativeImperfectPast1sES",
+        "indicativeImperfectPast2sES",
+        "indicativeImperfectPast3sES",
+        "indicativeImperfectPast1plES",
+        "indicativeImperfectPast2plES",
+        "indicativeImperfectPast3plES",
+        "indicativePerfectSimplePast1sES",
+        "indicativePerfectSimplePast2sES",
+        "indicativePerfectSimplePast3sES",
+        "indicativePerfectSimplePast1plES",
+        "indicativePerfectSimplePast2plES",
+        "indicativePerfectSimplePast3plES",
+        "indicativeFuture1sES",
+        "indicativeFuture2sES",
+        "indicativeFuture3sES",
+        "indicativeFuture1plES",
+        "indicativeFuture2plES",
+        "indicativeFuture3plES",
+        "indicativeConditional1sES",
+        "indicativeConditional2sES",
+        "indicativeConditional3sES",
+        "indicativeConditional1plES",
+        "indicativeConditional2plES",
+        "indicativeConditional3plES",
+        "imperative1sES",
+        "imperative2sES",
+        "imperative3sES",
+        "imperative1plES",
+        "imperative2plES",
+        "imperative3plES"
+      ],
+      "required": [
+        {
+          "caseName": "infinitiveNonFiniteSimpleES"
+        },
+        {
+          "caseName": "gerundNonFiniteSimpleES"
+        },
+        {
+          "caseName": "participleNonFiniteSimpleES"
+        }
+      ]
+    },
+    "English": {
+      "cases": [
+        "regularityEN",
+        "simplePresent1sEN",
+        "simplePresent2sEN",
+        "simplePresent3sEN",
+        "simplePresent1plEN",
+        "simplePresent3plEN",
+        "simplePast1sEN",
+        "simplePast2sEN",
+        "simplePast3sEN",
+        "simplePast1plEN",
+        "simplePast3plEN",
+        "simpleFuture1sEN",
+        "simpleFuture2sEN",
+        "simpleFuture3sEN",
+        "simpleFuture1plEN",
+        "simpleFuture3plEN",
+        "simpleConditional1sEN",
+        "simpleConditional2sEN",
+        "simpleConditional3sEN",
+        "simpleConditional1plEN",
+        "simpleConditional3plEN",
+        "progressivePPFCAllEN",
+        "perfectPPFCAllEN",
+        "perfectProgressivePPFCAllEN"
+      ],
+      "required": [
+        {
+          "caseName": "simplePresent1sEN"
+        }
+      ]
+    },
+    "German": {
+      "cases": [
+        "infinitiveDE",
+        "auxVerbDE",
+        "caseTypeDE",
+        "prefixDE",
+        "regularityDE",
+        "reflexivityDE",
+        "reflexiveCaseDE",
+        "indicativePresent1sDE",
+        "indicativePresent2sDE",
+        "indicativePresent3sDE",
+        "indicativePresent1plDE",
+        "indicativePresent2plDE",
+        "indicativePresent3plDE",
+        "indicativePerfect1sDE",
+        "indicativePerfect2sDE",
+        "indicativePerfect3sDE",
+        "indicativePerfect1plDE",
+        "indicativePerfect2plDE",
+        "indicativePerfect3plDE",
+        "indicativeSimpleFuture1sDE",
+        "indicativeSimpleFuture2sDE",
+        "indicativeSimpleFuture3sDE",
+        "indicativeSimpleFuture1plDE",
+        "indicativeSimpleFuture2plDE",
+        "indicativeSimpleFuture3plDE",
+        "indicativeSimplePast1sDE",
+        "indicativeSimplePast2sDE",
+        "indicativeSimplePast3sDE",
+        "indicativeSimplePast1plDE",
+        "indicativeSimplePast2plDE",
+        "indicativeSimplePast3plDE"
+      ],
+      "required": [
+        {
+          "caseName": "infinitiveDE"
+        }
+      ]
+    },
+    "Estonian": {
+      "cases": [
+        "regularityEE",
+        "infinitiveMaEE",
+        "infinitiveDaEE",
+        "kindelPresent1sEE",
+        "kindelPresent2sEE",
+        "kindelPresent3sEE",
+        "kindelPresent1plEE",
+        "kindelPresent2plEE",
+        "kindelPresent3plEE",
+        "kindelSimplePast1sEE",
+        "kindelSimplePast2sEE",
+        "kindelSimplePast3sEE",
+        "kindelSimplePast1plEE",
+        "kindelSimplePast2plEE",
+        "kindelSimplePast3plEE",
+        "kindelPastPerfect1sEE",
+        "kindelPastPerfect2sEE",
+        "kindelPastPerfect3sEE",
+        "kindelPastPerfect1plEE",
+        "kindelPastPerfect2plEE",
+        "kindelPastPerfect3plEE"
+      ],
+      "required": [
+        {
+          "caseName": "infinitiveMaEE"
+        },
+        {
+          "caseName": "infinitiveDaEE"
+        }
+      ]
+    },
+    "French": {
+      "cases": [
+        "infinitiveFR",
+        "verbGroupFR",
+        "auxVerbFR",
+        "reflexivityFR",
+        "pastParticipleFR",
+        "presentParticipleFR",
+        "indicativePresent1sFR",
+        "indicativePresent2sFR",
+        "indicativePresent3sFR",
+        "indicativePresent1plFR",
+        "indicativePresent2plFR",
+        "indicativePresent3plFR",
+        "indicativeImperfect1sFR",
+        "indicativeImperfect2sFR",
+        "indicativeImperfect3sFR",
+        "indicativeImperfect1plFR",
+        "indicativeImperfect2plFR",
+        "indicativeImperfect3plFR",
+        "indicativePerfect1sFR",
+        "indicativePerfect2sFR",
+        "indicativePerfect3sFR",
+        "indicativePerfect1plFR",
+        "indicativePerfect2plFR",
+        "indicativePerfect3plFR",
+        "indicativeSimpleFuture1sFR",
+        "indicativeSimpleFuture2sFR",
+        "indicativeSimpleFuture3sFR",
+        "indicativeSimpleFuture1plFR",
+        "indicativeSimpleFuture2plFR",
+        "indicativeSimpleFuture3plFR"
+      ],
+      "required": [
+        {
+          "caseName": "infinitiveFR"
+        }
+      ]
+    }
+  },
+  "Adjective": {
+    "Spanish": {
+      "cases": [
+        "maleSingularES",
+        "malePluralES",
+        "femaleSingularES",
+        "femalePluralES",
+        "neutralSingularES",
+        "neutralPluralES"
+      ],
+      "required": [
+        {
+          "caseName": "neutralSingularES",
+          "when": {
+            "anyPresent": [
+              "neutralSingularES",
+              "neutralPluralES"
+            ]
+          }
+        },
+        {
+          "caseName": "neutralPluralES",
+          "when": {
+            "anyPresent": [
+              "neutralSingularES",
+              "neutralPluralES"
+            ]
+          }
+        },
+        {
+          "caseName": "maleSingularES",
+          "when": {
+            "nonePresent": [
+              "neutralSingularES",
+              "neutralPluralES"
+            ]
+          }
+        },
+        {
+          "caseName": "femaleSingularES",
+          "when": {
+            "nonePresent": [
+              "neutralSingularES",
+              "neutralPluralES"
+            ]
+          }
+        }
+      ]
+    },
+    "English": {
+      "cases": [
+        "positiveEN",
+        "comparativeEN",
+        "superlativeEN"
+      ],
+      "required": [
+        {
+          "caseName": "positiveEN"
+        }
+      ]
+    },
+    "German": {
+      "cases": [
+        "positiveDE",
+        "komparativDE",
+        "superlativDE"
+      ],
+      "required": [
+        {
+          "caseName": "positiveDE"
+        }
+      ]
+    },
+    "Estonian": {
+      "cases": [
+        "algvorreEE",
+        "keskvorreEE",
+        "ulivorreEE",
+        "periphrasticSuperlativeEE",
+        "pluralNimetavEE",
+        "singularOmastavEE",
+        "pluralOmastavEE",
+        "singularOsastavEE",
+        "pluralOsastavEE"
+      ],
+      "required": [
+        {
+          "caseName": "algvorreEE"
+        },
+        {
+          "caseName": "keskvorreEE"
+        }
+      ]
+    },
+    "French": {
+      "cases": [
+        "maleSingularFR",
+        "malePluralFR",
+        "femaleSingularFR",
+        "femalePluralFR",
+        "comparativeFR",
+        "superlativeFR",
+        "periphrasticFR",
+        "hasVowelFormFR",
+        "vowelFormFR",
+        "positionFR"
+      ],
+      "required": [
+        {
+          "caseName": "maleSingularFR"
+        },
+        {
+          "caseName": "femaleSingularFR"
+        },
+        {
+          "caseName": "vowelFormFR",
+          "when": {
+            "caseName": "hasVowelFormFR",
+            "equals": "true"
+          }
+        }
+      ]
+    }
+  },
+  "Adverb": {
+    "Spanish": {
+      "cases": [
+        "adverbES",
+        "comparativeES",
+        "superlativeES",
+        "gradableES",
+        "periphrasticComparativeES"
+      ],
+      "required": [
+        {
+          "caseName": "gradableES",
+          "options": [
+            "Gradable",
+            "Non-gradable"
+          ]
+        },
+        {
+          "caseName": "adverbES"
+        }
+      ]
+    },
+    "English": {
+      "cases": [
+        "adverbEN",
+        "comparativeEN",
+        "superlativeEN",
+        "gradableEN",
+        "periphrasticEN"
+      ],
+      "required": [
+        {
+          "caseName": "gradableEN",
+          "options": [
+            "Gradable",
+            "Non-gradable"
+          ]
+        },
+        {
+          "caseName": "adverbEN"
+        }
+      ]
+    },
+    "German": {
+      "cases": [
+        "gradableDE",
+        "adverbDE",
+        "comparativeDE",
+        "superlativeDE"
+      ],
+      "required": [
+        {
+          "caseName": "gradableDE",
+          "options": [
+            "Gradable",
+            "Non-gradable"
+          ]
+        },
+        {
+          "caseName": "adverbDE"
+        }
+      ]
+    },
+    "Estonian": {
+      "cases": [
+        "adverbEE",
+        "comparativeEE",
+        "superlativeEE",
+        "gradableEE",
+        "periphrasticSuperlativeEE"
+      ],
+      "required": [
+        {
+          "caseName": "gradableEE",
+          "options": [
+            "Gradable",
+            "Non-gradable"
+          ]
+        },
+        {
+          "caseName": "adverbEE"
+        }
+      ]
+    },
+    "French": {
+      "cases": [
+        "adverbFR",
+        "comparativeFR",
+        "superlativeFR",
+        "gradableFR",
+        "periphrasticFR"
+      ],
+      "required": [
+        {
+          "caseName": "gradableFR",
+          "options": [
+            "Gradable",
+            "Non-gradable"
+          ]
+        },
+        {
+          "caseName": "adverbFR"
+        }
+      ]
+    }
+  },
+  "Conjunction": {
+    "Spanish": {
+      "cases": [
+        "conjunctionES",
+        "conjunctionTypeES",
+        "correlativeES",
+        "secondPartES",
+        "moodES"
+      ],
+      "required": [
+        {
+          "caseName": "conjunctionES"
+        },
+        {
+          "caseName": "secondPartES",
+          "when": {
+            "caseName": "correlativeES",
+            "equals": "true"
+          }
+        }
+      ]
+    },
+    "English": {
+      "cases": [
+        "conjunctionEN",
+        "conjunctionTypeEN",
+        "correlativeEN",
+        "secondPartEN"
+      ],
+      "required": [
+        {
+          "caseName": "conjunctionEN"
+        },
+        {
+          "caseName": "secondPartEN",
+          "when": {
+            "caseName": "correlativeEN",
+            "equals": "true"
+          }
+        }
+      ]
+    },
+    "German": {
+      "cases": [
+        "conjunctionDE",
+        "conjunctionTypeDE",
+        "correlativeDE",
+        "secondPartDE"
+      ],
+      "required": [
+        {
+          "caseName": "conjunctionDE"
+        },
+        {
+          "caseName": "secondPartDE",
+          "when": {
+            "caseName": "correlativeDE",
+            "equals": "true"
+          }
+        }
+      ]
+    },
+    "Estonian": {
+      "cases": [
+        "conjunctionEE",
+        "conjunctionTypeEE",
+        "correlativeEE",
+        "secondPartEE"
+      ],
+      "required": [
+        {
+          "caseName": "conjunctionEE"
+        },
+        {
+          "caseName": "secondPartEE",
+          "when": {
+            "caseName": "correlativeEE",
+            "equals": "true"
+          }
+        }
+      ]
+    },
+    "French": {
+      "cases": [
+        "conjunctionFR",
+        "conjunctionTypeFR",
+        "correlativeFR",
+        "secondPartFR",
+        "moodFR"
+      ],
+      "required": [
+        {
+          "caseName": "conjunctionFR"
+        },
+        {
+          "caseName": "secondPartFR",
+          "when": {
+            "caseName": "correlativeFR",
+            "equals": "true"
+          }
+        }
+      ]
+    }
+  },
+  "Preposition": {
+    "Spanish": {
+      "cases": [
+        "prepositionES",
+        "positionES"
+      ],
+      "required": [
+        {
+          "caseName": "prepositionES"
+        }
+      ]
+    },
+    "English": {
+      "cases": [
+        "prepositionEN",
+        "positionEN"
+      ],
+      "required": [
+        {
+          "caseName": "prepositionEN"
+        }
+      ]
+    },
+    "German": {
+      "cases": [
+        "prepositionDE",
+        "positionDE",
+        "governedCaseDE",
+        "contractsDE",
+        "withDemDE",
+        "withDerDE",
+        "withDasDE"
+      ],
+      "required": [
+        {
+          "caseName": "prepositionDE"
+        }
+      ]
+    },
+    "Estonian": {
+      "cases": [
+        "prepositionEE",
+        "positionEE",
+        "governedCasePreEE",
+        "governedCasePostEE",
+        "spatialSeriesEE",
+        "directionToEE",
+        "directionFromEE"
+      ],
+      "required": [
+        {
+          "caseName": "prepositionEE"
+        }
+      ]
+    },
+    "French": {
+      "cases": [
+        "prepositionFR",
+        "positionFR"
+      ],
+      "required": [
+        {
+          "caseName": "prepositionFR"
+        }
+      ]
+    }
+  }
+}

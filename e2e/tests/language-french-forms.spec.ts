@@ -423,9 +423,10 @@ type Forms = Record<NativeName, string>;
 const SIGNED_NAME: Record<string, NativeName> = { English: 'English', Spanish: 'Español', German: 'Deutsch', French: 'Français' };
 const ALL_LANGUAGES = ['English', 'Spanish', 'German', 'French'];
 
-const NOUNS: Array<{ forms: Forms; gender: string }> = [
-    { forms: { English: 'horse', Español: 'caballo', Deutsch: 'Pferd', Français: 'cheval' }, gender: 'le' },
-    { forms: { English: 'house', Español: 'casa', Deutsch: 'Haus', Français: 'maison' }, gender: 'la' },
+/** `gender` is the French article; `es` and `de` are the Spanish and German ones. */
+const NOUNS: Array<{ forms: Forms; gender: string; es: string; de: string }> = [
+    { forms: { English: 'horse', Español: 'caballo', Deutsch: 'Pferd', Français: 'cheval' }, gender: 'le', es: 'el', de: 'das' },
+    { forms: { English: 'house', Español: 'casa', Deutsch: 'Haus', Français: 'maison' }, gender: 'la', es: 'la', de: 'das' },
 ];
 
 /** The present and the past (1st person singular) of "to go". French "past" is the imparfait (review log M3). */
@@ -474,11 +475,11 @@ test.describe.serial('French practice (slice 7)', () => {
         nounUser = await registerAndVerify(request, 'Noémie Petit', ALL_LANGUAGES);
         verbUser = await registerAndVerify(request, 'Hugo Bernard', ALL_LANGUAGES);
         const nounToken = await loginForToken(request, nounUser);
-        for (const { forms, gender } of NOUNS) {
+        for (const { forms, gender, es, de } of NOUNS) {
             await createWord(request, nounToken, 'Noun', [
                 { language: 'English', cases: [{ caseName: 'singularEN', word: forms.English }] },
-                { language: 'Spanish', cases: [{ caseName: 'singularES', word: forms.Español }] },
-                { language: 'German', cases: [{ caseName: 'singularNominativDE', word: forms.Deutsch }] },
+                { language: 'Spanish', cases: [{ caseName: 'genderES', word: es }, { caseName: 'singularES', word: forms.Español }] },
+                { language: 'German', cases: [{ caseName: 'genderDE', word: de }, { caseName: 'singularNominativDE', word: forms.Deutsch }] },
                 { language: 'French', cases: [{ caseName: 'singularFR', word: forms.Français }, { caseName: 'genderFR', word: gender }] },
             ]);
         }
@@ -489,6 +490,8 @@ test.describe.serial('French practice (slice 7)', () => {
                 language: 'Spanish',
                 cases: [
                     { caseName: 'infinitiveNonFiniteSimpleES', word: 'ir' },
+                    { caseName: 'gerundNonFiniteSimpleES', word: 'yendo' },
+                    { caseName: 'participleNonFiniteSimpleES', word: 'ido' },
                     { caseName: 'indicativePresent1sES', word: GO_PRESENT.Español },
                     { caseName: 'indicativePerfectSimplePast1sES', word: GO_PAST.Español },
                 ],

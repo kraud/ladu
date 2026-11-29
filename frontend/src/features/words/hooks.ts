@@ -26,7 +26,7 @@ import type { PageSize } from '@/lib/pagination';
 import * as wordApi from './api';
 import { wordKeys } from './keys';
 import { metricsKeys } from '@/features/metrics/keys';
-import type { CreateWordBody, UpdateWordBody, WordListFilters } from './types';
+import type { CreateWordBody, SetWordMeaningBody, UpdateWordBody, WordListFilters } from './types';
 
 /** One word by id. Disabled for an empty id so a not-yet-known route param doesn't fire. */
 export function useWord(id: string) {
@@ -76,6 +76,19 @@ export function useUpdateWord() {
             queryClient.setQueryData(wordKeys.detail(word.id), word);
             void queryClient.invalidateQueries({ queryKey: wordKeys.all });
             void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
+        },
+    });
+}
+
+/** The answer to a meaning proposal after an edit. */
+export function useSetWordMeaning() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({ id, ...body }: SetWordMeaningBody & { id: string }) => wordApi.setWordMeaning(id, body),
+        onSuccess: (word) => {
+            queryClient.setQueryData(wordKeys.detail(word.id), word);
+            void queryClient.invalidateQueries({ queryKey: wordKeys.all });
         },
     });
 }

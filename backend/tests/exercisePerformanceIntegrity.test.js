@@ -18,6 +18,7 @@ const request = require('./request');
 const { and, eq } = require('drizzle-orm');
 const app = require('../app');
 const testDb = require('./db');
+const { complete, completeBody } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
 const {
     exercisePerformanceCases,
@@ -45,7 +46,7 @@ const createNoun = async (token) => {
     const res = await request(app)
         .post('/api/words')
         .set('Authorization', `Bearer ${token}`)
-        .send({
+        .send(completeBody({
             partOfSpeech: 'Noun',
             translations: [
                 {
@@ -54,7 +55,7 @@ const createNoun = async (token) => {
                 },
                 { language: 'Estonian', cases: [{ word: 'maja', caseName: 'singularNimetavEE' }] },
             ],
-        });
+        }));
     return res.body;
 };
 
@@ -199,7 +200,7 @@ describe('PUT /api/words/:id - stale performance data (D5)', () => {
         request(app)
             .put(`/api/words/${word.id}`)
             .set('Authorization', `Bearer ${owner.token}`)
-            .send({ translations: translationsBody });
+            .send({ translations: complete('Noun', translationsBody) });
 
     it('removing a language deletes the owner\'s and a follower\'s performance for it, and keeps other languages', async () => {
         await seedPerformance(owner.id, word.id, en.id, 'English', ['singularEN']);
@@ -208,6 +209,7 @@ describe('PUT /api/words/:id - stale performance data (D5)', () => {
 
         const res = await put([
             { language: 'Estonian', cases: [{ word: 'maja', caseName: 'singularNimetavEE' }] },
+            { language: 'German', cases: [{ word: 'Haus', caseName: 'singularNominativDE' }] },
         ]);
 
         expect(res.statusCode).toBe(200);
@@ -249,13 +251,14 @@ describe('PUT /api/words/:id - stale performance data (D5)', () => {
     it('does not change any data when the update fails midway (transaction)', async () => {
         const perf = await seedPerformance(owner.id, word.id, en.id, 'English', ['singularEN', 'pluralEN']);
 
-        // A case without `word` violates NOT NULL on translation_cases.word (insert of a new case).
+        // The database refuses a form of more than 500 characters, after the first writes of the edit.
         const res = await put([
             {
                 language: 'English',
-                cases: [{ word: 'house', caseName: 'singularEN' }, { caseName: 'genitiveEN' }],
+                cases: [{ word: 'house', caseName: 'singularEN' }],
             },
             { language: 'Estonian', cases: [{ word: 'maja', caseName: 'singularNimetavEE' }] },
+            { language: 'German', cases: [{ word: 'x'.repeat(501), caseName: 'singularNominativDE' }] },
         ]);
 
         expect(res.statusCode).toBeGreaterThanOrEqual(400);

@@ -46,6 +46,14 @@ const WORDS: Record<string, [string, string]> = {
     Egg: ['Ei', 'huevo'],
 };
 
+/** English -> [German, Spanish] article: both languages need it to save a noun. */
+const GENDERS: Record<string, [string, string]> = {
+    Apple: ['der', 'la'],
+    Banana: ['die', 'el'],
+    Dog: ['der', 'el'],
+    Egg: ['das', 'el'],
+};
+
 /** Which language a word on a card is in. */
 const LANGUAGE_OF = new Map<string, 'English' | 'German' | 'Spanish'>(
     Object.entries(WORDS).flatMap(([en, [de, es]]) => [
@@ -63,8 +71,8 @@ async function seedTrilingualNouns(request: APIRequestContext, token: string) {
                 partOfSpeech: 'Noun',
                 translations: [
                     { language: 'English', cases: [{ caseName: 'singularEN', word: english }] },
-                    { language: 'German', cases: [{ caseName: 'singularNominativDE', word: german }] },
-                    { language: 'Spanish', cases: [{ caseName: 'singularES', word: spanish }] },
+                    { language: 'German', cases: [{ caseName: 'genderDE', word: GENDERS[english][0] }, { caseName: 'singularNominativDE', word: german }] },
+                    { language: 'Spanish', cases: [{ caseName: 'genderES', word: GENDERS[english][1] }, { caseName: 'singularES', word: spanish }] },
                 ],
             },
         });

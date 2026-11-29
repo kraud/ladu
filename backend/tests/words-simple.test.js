@@ -26,6 +26,7 @@ mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 const request = require('./request');
 const app = require('../app');
 const testDb = require('./db');
+const { completeBody } = require('./fixtures/words');
 const { pool, db } = require('../src/db');
 const { tags, userFollowingTags } = require('../src/db/schema');
 const { eq } = require('drizzle-orm');
@@ -54,7 +55,7 @@ const wordPayload = (overrides = {}) => ({
 });
 
 const create = (token, overrides) =>
-    request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(wordPayload(overrides));
+    request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(completeBody(wordPayload(overrides)));
 
 // ===========================================================================
 // Row shape per part of speech
@@ -72,7 +73,7 @@ describe('GET /api/words/simple - row shape', () => {
             partOfSpeech: 'Noun',
             translations: [
                 { language: 'English', cases: [{ word: 'cat', caseName: 'singularEN' }] },
-                { language: 'Spanish', cases: [{ word: 'gato', caseName: 'singularES' }, { word: 'Masculino', caseName: 'genderES' }] },
+                { language: 'Spanish', cases: [{ word: 'gato', caseName: 'singularES' }, { word: 'el', caseName: 'genderES' }] },
             ],
         });
 
@@ -81,7 +82,7 @@ describe('GET /api/words/simple - row shape', () => {
 
         expect(row.dataEN).toBe('cat');
         expect(row.dataES).toBe('gato');
-        expect(row.genderES).toBe('Masculino');
+        expect(row.genderES).toBe('el');
         expect(row.registeredCasesEN).toBe(1);
         expect(row.registeredCasesES).toBe(2);
     });
@@ -392,35 +393,6 @@ describe('GET /api/words/simple - row shape', () => {
         expect(row.dataEN).toBe('quickly');
         expect(row.dataES).toBe('rápidamente');
     });
-
-    it('does not 500 on an unrecognised language for a recognised part of speech', async () => {
-        const res = await create(token, {
-            partOfSpeech: 'Noun',
-            translations: [
-                { language: 'Klingon', cases: [{ word: 'chat', caseName: 'singularKL' }] },
-                { language: 'English', cases: [{ word: 'cat', caseName: 'singularEN' }] },
-            ],
-        });
-
-        const list = await request(app).get('/api/words/simple').set('Authorization', `Bearer ${token}`);
-        expect(list.statusCode).toBe(200);
-        const row = list.body.items.find((w) => w.id === res.body.id);
-        expect(row.dataEN).toBe('cat');
-        expect(row.dataKL).toBeUndefined();
-    });
-
-    it('does not 500 on an unrecognised part of speech', async () => {
-        const res = await create(token, {
-            partOfSpeech: 'Preposition',
-            translations: [t('English', 'under', 'someCaseEN'), t('Spanish', 'bajo', 'someCaseES')],
-        });
-
-        const list = await request(app).get('/api/words/simple').set('Authorization', `Bearer ${token}`);
-        expect(list.statusCode).toBe(200);
-        const row = list.body.items.find((w) => w.id === res.body.id);
-        expect(row).toBeDefined();
-        expect(row.dataEN).toBeUndefined();
-    });
 });
 
 // ===========================================================================
@@ -471,18 +443,18 @@ describe('GET /api/words/simple - filters', () => {
             partOfSpeech: 'Noun',
             translations: [
                 { language: 'English', cases: [{ word: 'dog', caseName: 'singularEN' }] },
-                { language: 'German', cases: [{ word: 'Hund', caseName: 'singularNominativDE' }, { word: 'Maskulin', caseName: 'genderDE' }] },
+                { language: 'German', cases: [{ word: 'Hund', caseName: 'singularNominativDE' }, { word: 'der', caseName: 'genderDE' }] },
             ],
         });
         const fem = await create(token, {
             partOfSpeech: 'Noun',
             translations: [
                 { language: 'English', cases: [{ word: 'cat', caseName: 'singularEN' }] },
-                { language: 'German', cases: [{ word: 'Katze', caseName: 'singularNominativDE' }, { word: 'Feminin', caseName: 'genderDE' }] },
+                { language: 'German', cases: [{ word: 'Katze', caseName: 'singularNominativDE' }, { word: 'die', caseName: 'genderDE' }] },
             ],
         });
 
-        const res = await request(app).get('/api/words/simple?gender=Maskulin').set('Authorization', `Bearer ${token}`);
+        const res = await request(app).get('/api/words/simple?gender=der').set('Authorization', `Bearer ${token}`);
         const ids = res.body.items.map((w) => w.id);
         expect(ids).toContain(masc.body.id);
         expect(ids).not.toContain(fem.body.id);

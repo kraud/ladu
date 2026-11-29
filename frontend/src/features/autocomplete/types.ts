@@ -106,4 +106,6 @@ export interface DraftTranslation {
 export interface WordDraft {
     partOfSpeech: string;
     translations: DraftTranslation[];
+    /** The picked sense, sent with the save. */
+    meaning?: { lemma: string; sense: string };
 }

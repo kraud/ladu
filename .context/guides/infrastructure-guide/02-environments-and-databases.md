@@ -177,6 +177,8 @@ The playbook copies the file to `/opt/ladu/lexicon/` on the VPS (every version i
 runs `node scripts/lexicon/load.js` inside `backend-staging`, then `backend-prod`. If staging
 fails, prod is not touched.
 
+After the load, run the meaning check in each environment (see "The meaning keys of the words").
+
 **After a database restore** the lexicon is empty; autocomplete then falls back to the old
 libraries or answers "not found". Reload from the copy on the VPS, no laptop needed:
 
@@ -204,6 +206,47 @@ Local dev and test databases load the same way (`node scripts/lexicon/load.js <f
 `backend/`). The committed fixtures in `backend/scripts/lexicon/fixtures/` (a few dozen words per
 language, and `translations-en-fixture.jsonl` with the translations of 11 English words) are
 enough for tests and e2e (`npm run lexicon:load:fixture -w backend`).
+
+### The meaning keys of the words (after a reload)
+
+Each word stores a **meaning key**: the dictionary sense that it is (the `meaning_*` columns of
+`words`). A script gives keys to the words that have none, and checks the keys after a reload. A
+reload can rename a sense label, and then the stored key no longer exists in the dictionary.
+
+Run it on the VPS, as `deploy`. **Staging first, then production.**
+
+```bash
+# The first time (backfill), after the release with the meaning key is deployed:
+docker exec backend-staging node scripts/meaning/backfill.js --dry-run   # report only
+docker exec backend-staging node scripts/meaning/backfill.js             # fills only words with no key
+
+# After every dictionary reload:
+docker exec backend-staging node scripts/meaning/backfill.js --check
+docker exec backend-staging node scripts/meaning/backfill.js --repair    # only when --check found keys
+```
+
+Then the same commands with `backend-prod`. Locally: `npm run meaning -w backend -- --check` (or
+`--dry-run`, `--repair`, or no flag).
+
+- A **locked** word ("Do not ask again for this word") is never changed. `--repair` lists it.
+- A second backfill run changes nothing. A word with no dictionary match stays without a key, and
+  the report lists it.
+- Every mode stops with exit code 1 while `lexeme_translations` is empty. After a database restore,
+  reload the dictionary first.
+
+## Invalid stored words
+
+The server refuses a word that misses a mandatory field (`features/word-forms/validation.md`).
+Words that were stored before that rule can still fail it: the user must complete them at the next
+edit, and nobody can clone them. This script lists them. **It only reads.**
+
+```bash
+# on the VPS, as deploy. Staging first, then production.
+docker exec backend-staging node scripts/words/check.js --summary   # the number of words per problem
+docker exec backend-staging node scripts/words/check.js             # each word, then the numbers
+```
+
+Then the same commands with `backend-prod`. Locally: `npm run words:check -w backend -- --summary`.
 
 ## First-login onboarding (`users.onboarding_status`)
 
@@ -311,6 +354,11 @@ admin panel: **Access → Demo** (`/access?tab=demo`). Nothing to deploy.
   Nothing breaks in between: the demo is off by default. The tests never need this step: Vitest
   seeds its own template, and the e2e start-up (locally and in the CI `e2e` job) runs
   `npm run demo:template`.
+
+  **A template older than the word rules stops the demo.** The demo start checks every copied word
+  (`features/word-forms/validation.md`) and answers 400 for an invalid one. The release that added
+  the check changed `data.json`, so rebuild the template with `--reset` on staging and on
+  production directly after that deploy.
 
   Running it again keeps the existing template. After a change to `data.json`, rebuild it with
   `--reset` (`npm run demo:template -w backend -- --reset`, or add `--reset` to the `docker exec`

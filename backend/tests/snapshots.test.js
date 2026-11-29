@@ -22,6 +22,7 @@ mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 const request = require('./request');
 const app = require('../app');
 const testDb = require('./db');
+const { completeBody } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
 const { users } = require('../src/db/schema');
 
@@ -89,37 +90,36 @@ describe('Data Snapshots - Migration Baseline', () => {
         const res = await request(app)
             .post('/api/words')
             .set('Authorization', `Bearer ${token}`)
-            .send({
+            .send(completeBody({
                 partOfSpeech: 'Verb',
                 translations: [
                     {
                         language: 'English',
                         cases: [
-                            { word: 'to run', caseName: 'infinitiveNonFiniteSimpleEN' },
                             { word: 'run', caseName: 'simplePresent1sEN' },
-                            { word: 'ran', caseName: 'simplePastEN' },
+                            { word: 'ran', caseName: 'simplePast1sEN' },
                         ],
                     },
                     {
                         language: 'Estonian',
                         cases: [
                             { word: 'jooksma', caseName: 'infinitiveMaEE' },
-                            { word: 'jookseb', caseName: 'indicativePresent3sEE' },
-                            { word: 'jooksis', caseName: 'indicativePast1sEE' },
+                            { word: 'jookseb', caseName: 'kindelPresent3sEE' },
+                            { word: 'jooksis', caseName: 'kindelSimplePast1sEE' },
                         ],
                     },
                     {
                         language: 'German',
                         cases: [
                             { word: 'laufen', caseName: 'infinitiveDE' },
-                            { word: 'laeuft', caseName: 'present3sDE' },
-                            { word: 'lief', caseName: 'preterite1s3sDE' },
+                            { word: 'laeuft', caseName: 'indicativePresent3sDE' },
+                            { word: 'lief', caseName: 'indicativeSimplePast1sDE' },
                         ],
                     },
                 ],
                 clue: 'move quickly on foot',
                 tagIds: [tagId],
-            });
+            }));
 
         expect(res.statusCode).toBe(200);
         expect(stripDynamic(res.body)).toMatchSnapshot();
@@ -131,14 +131,14 @@ describe('Data Snapshots - Migration Baseline', () => {
         const wordRes = await request(app)
             .post('/api/words')
             .set('Authorization', `Bearer ${token}`)
-            .send({
+            .send(completeBody({
                 partOfSpeech: 'Noun',
                 translations: [
-                    { language: 'EN', cases: [{ word: 'book', caseName: 'singularNominative' }] },
+                    { language: 'English', cases: [{ word: 'book', caseName: 'singularEN' }] },
                     { language: 'Estonian', cases: [{ word: 'raamat', caseName: 'singularNimetavEE' }] },
                 ],
                 tags: [],
-            });
+            }));
         const wordId = wordRes.body.id;
         const estonianTrans = wordRes.body.translations.find(
             (t) => t.language === 'Estonian',
@@ -162,13 +162,13 @@ describe('Data Snapshots - Migration Baseline', () => {
         const wordRes = await request(app)
             .post('/api/words')
             .set('Authorization', `Bearer ${token}`)
-            .send({
+            .send(completeBody({
                 partOfSpeech: 'Adjective',
                 translations: [
-                    { language: 'EN', cases: [{ word: 'big', caseName: 'positive' }] },
-                    { language: 'DE', cases: [{ word: 'groß', caseName: 'positive' }] },
+                    { language: 'English', cases: [{ word: 'big', caseName: 'positiveEN' }] },
+                    { language: 'German', cases: [{ word: 'groß', caseName: 'positiveDE' }] },
                 ],
-            });
+            }));
         const wordId = wordRes.body.id;
 
         const res = await request(app)

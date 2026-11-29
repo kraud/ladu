@@ -38,10 +38,10 @@ const makeWord = (overrides = {}) => ({
  */
 const makeTranslation = (overrides = {}) => ({
     id: 'trans-uuid-1',
-    language: 'Spanish',
+    language: 'German',
     cases: [
-        { word: 'casa', caseName: 'singularNominative' },
-        { word: 'casa', caseName: 'singularAccusative' },
+        { word: 'das', caseName: 'genderDE' },
+        { word: 'Haus', caseName: 'singularNominativDE' },
     ],
     ...overrides,
 });

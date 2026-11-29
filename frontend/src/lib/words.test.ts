@@ -11,12 +11,12 @@ const enTranslation: TranslationBE = {
 const esTranslation: TranslationBE = {
     id: 't-es',
     language: Lang.ES,
-    cases: [{ caseName: 'singularES', word: 'casa' }],
+    cases: [{ caseName: 'genderES', word: 'la' }, { caseName: 'singularES', word: 'casa' }],
 };
 const deTranslation: TranslationBE = {
     id: 't-de',
     language: Lang.DE,
-    cases: [{ caseName: 'singularNominativDE', word: 'Haus' }],
+    cases: [{ caseName: 'genderDE', word: 'das' }, { caseName: 'singularNominativDE', word: 'Haus' }],
 };
 
 describe('filterTranslationsByUserLanguages', () => {

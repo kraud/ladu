@@ -16,6 +16,7 @@ mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 const request = require('./request');
 const app = require('../app');
 const testDb = require('./db');
+const { completeBody } = require('./fixtures/words');
 const { pool } = require('../src/db');
 
 beforeAll(() => testDb.connectDB());
@@ -39,14 +40,14 @@ const postNoun = async (user, en, es) => {
     const res = await request(app)
         .post('/api/words')
         .set(auth(user))
-        .send({
+        .send(completeBody({
             partOfSpeech: 'Noun',
             translations: [
                 { language: 'English', cases: [{ word: en, caseName: 'singularEN' }] },
                 { language: 'Spanish', cases: [{ word: es, caseName: 'singularES' }] },
             ],
             tags: [],
-        });
+        }));
     expect(res.statusCode).toBe(200);
     return res.body;
 };

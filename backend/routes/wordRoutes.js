@@ -2,7 +2,7 @@ const express = require('express')
 const router = express.Router()
 const {
     getWords, setWord, updateWord, deleteWord, getWordsSimplified, getWordById, filterWordByAnyTranslation,
-    deleteManyWords, getWordsByFollowedTag, cloneWord
+    deleteManyWords, getWordsByFollowedTag, cloneWord, setWordMeaning
 } = require('../controllers/wordController.ts')
 const {protect} = require('../middleware/authMiddleware.ts')
 
@@ -21,6 +21,7 @@ router.post('/', protect, setWord)
 router.post('/:id/clone', protect, cloneWord)
 
 router.put('/:id', protect, updateWord)
+router.put('/:id/meaning', protect, setWordMeaning)
 
 // NB! order of delete is important! if reversed, the path always matches for deleteWord, and we can't deleteMany
 router.delete('/deleteMany', protect, deleteManyWords)

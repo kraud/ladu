@@ -246,6 +246,13 @@
       "when": 1793645373063,
       "tag": "0034_mastered_language_pairs",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795957483504,
+      "tag": "0035_words_meaning_key",
+      "breakpoints": true
     }
   ]
 }

@@ -29,6 +29,9 @@ import type {
     WordCaseBE,
     WordSimpleBE,
     WordTagRef,
+    WordMeaning,
+    MeaningProposal,
+    SetWordMeaningBody,
 } from '@/features/words/types';
 
 export interface SeedWord {
@@ -38,6 +41,7 @@ export interface SeedWord {
     clue?: string | null;
     translations: Array<{ id?: string; language: Lang; cases: WordCaseBE[] }>;
     tags?: WordTagRef[];
+    meaning?: WordMeaning | null;
 }
 
 let counter = 0;
@@ -235,6 +239,8 @@ export function makeWordHandlers(opts: {
     seed?: SeedWord[];
     /** Ids of seeded words by someone else that the caller can see, as if from a followed tag. */
     followedWordIds?: string[];
+    /** `PUT /:id` answers with this proposal, as the server does when the stored meaning no longer fits. */
+    meaningProposal?: MeaningProposal;
 }) {
     const { callerId, seed = [] } = opts;
     const followedWordIds = new Set(opts.followedWordIds ?? []);
@@ -243,6 +249,8 @@ export function makeWordHandlers(opts: {
     const requests: { method: 'POST' | 'PUT'; body: unknown }[] = [];
     /** Raw query strings received by `GET /simple`, in call order — for param-encoding assertions. */
     const simpleQueries: string[] = [];
+    /** Bodies received by `PUT /:id/meaning`, in call order. */
+    const meaningRequests: SetWordMeaningBody[] = [];
     /** Ids passed to `POST /:id/clone`, in call order. */
     const cloneRequests: string[] = [];
     /** The caller's copies: source word id -> id of the copy (what the real `myCloneId` reads). */
@@ -264,6 +272,7 @@ export function makeWordHandlers(opts: {
             clue: s.clue ?? null,
             isCloned: false,
             originalCreator: null,
+            meaning: s.meaning ?? null,
             tags: s.tags ?? [],
             createdAt: now,
             updatedAt: now,
@@ -442,6 +451,8 @@ export function makeWordHandlers(opts: {
                 partOfSpeech: body.partOfSpeech,
                 clue: body.clue ?? null,
                 translations: body.translations,
+                // The real server checks a picked sense against the words; the fake keeps it.
+                meaning: body.meaning ? { ...body.meaning, status: 'chosen' } : null,
             });
             return HttpResponse.json(word);
         }),
@@ -461,9 +472,34 @@ export function makeWordHandlers(opts: {
                 ...existing,
                 partOfSpeech: body.partOfSpeech ?? existing.partOfSpeech,
                 clue: body.clue ?? null,
-                translations: assembleTranslations(body.translations),
+                translations: [
+                    ...assembleTranslations(body.translations),
+                    // A language that the edit does not cover stays.
+                    ...existing.translations.filter((tr) => body.languages && !body.languages.includes(tr.language)),
+                ],
                 updatedAt: new Date().toISOString(),
             };
+            store.set(updated.id, updated);
+            const { meaningProposal } = opts;
+            return HttpResponse.json(meaningProposal ? { ...updated, meaningProposal } : updated);
+        }),
+
+        // PUT /api/words/:id/meaning
+        http.put('*/api/words/:id/meaning', async ({ params, request }) => {
+            const existing = store.get(params.id as string);
+            const body = (await request.json()) as SetWordMeaningBody;
+            meaningRequests.push(body);
+            if (!existing) {
+                return HttpResponse.json({ message: 'Word not found' }, { status: 404 });
+            }
+            if (existing.user !== callerId) {
+                return HttpResponse.json({ message: 'User not authorized' }, { status: 403 });
+            }
+            const proposed = opts.meaningProposal?.proposed;
+            const updated: WordBE =
+                body.action === 'accept'
+                    ? { ...existing, meaning: proposed ? { ...proposed, status: 'chosen' } : null }
+                    : existing;
             store.set(updated.id, updated);
             return HttpResponse.json(updated);
         }),
@@ -482,5 +518,5 @@ export function makeWordHandlers(opts: {
         }),
     ];
 
-    return { handlers, store, requests, simpleQueries, cloneRequests };
+    return { handlers, store, requests, meaningRequests, simpleQueries, cloneRequests };
 }

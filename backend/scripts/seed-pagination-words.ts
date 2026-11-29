@@ -9,8 +9,8 @@
  *   4. POST /api/words                                      saves the word with the tag.
  * A word is only taken when its main sense has words in at least 3 of the 4 languages (a sign of a
  * common concept, not a quirk of one dictionary). Not every language is kept: a word keeps 2, 3 or 4
- * of them (chosen at random, fixed seed), but only translations whose headline form was found, as the
- * Add word form requires.
+ * of them (chosen at random, fixed seed), but only translations that have every mandatory field of a
+ * saved word (lib/wordRules.ts).
  *
  *   cd backend
  *   node api/index.js &                                    # the API, on :5001 (or `npm run dev`)
@@ -24,6 +24,8 @@
 import path from 'node:path';
 import dotenv from 'dotenv';
 import pg from 'pg';
+import { adverbPoolCases } from '../lib/onboardingPool';
+import { translationProblem } from '../lib/wordRules';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
 
@@ -66,34 +68,6 @@ const RANDOM_SEED = 20261013;
 type PartOfSpeech = 'Noun' | 'Verb' | 'Adjective' | 'Adverb';
 type Language = 'English' | 'Spanish' | 'German' | 'Estonian';
 const LANGUAGES: Language[] = ['English', 'Spanish', 'German', 'Estonian'];
-
-/** The case a word cannot be saved without, per language (mirrors `getRequiredFieldsData` in wordController.ts). */
-const HEADLINE_CASES: Record<PartOfSpeech, Record<Language, string[][]>> = {
-    Noun: {
-        English: [['singularEN']],
-        Spanish: [['genderES', 'singularES']],
-        German: [['genderDE', 'singularNominativDE']],
-        Estonian: [['singularNimetavEE']],
-    },
-    Verb: {
-        English: [['simplePresent1sEN']],
-        Spanish: [['infinitiveNonFiniteSimpleES']],
-        German: [['infinitiveDE']],
-        Estonian: [['infinitiveMaEE']],
-    },
-    Adjective: {
-        English: [['positiveEN']],
-        Spanish: [['maleSingularES'], ['neutralSingularES']], // either one
-        German: [['positiveDE']],
-        Estonian: [['algvorreEE']],
-    },
-    Adverb: {
-        English: [['adverbEN']],
-        Spanish: [['adverbES']],
-        German: [['adverbDE']],
-        Estonian: [['adverbEE']],
-    },
-};
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -225,9 +199,11 @@ function languagesToKeep(): number {
     return roll < 0.2 ? 2 : roll < 0.6 ? 3 : 4;
 }
 
-function hasHeadline(partOfSpeech: PartOfSpeech, translation: DraftTranslation): boolean {
-    const have = new Set(translation.cases.filter((c) => c.word.trim() !== '').map((c) => c.caseName));
-    return HEADLINE_CASES[partOfSpeech][translation.language].some((group) => group.every((name) => have.has(name)));
+/** The cases as the word is saved: an adverb needs its "gradable" choice, which the lookup does not send. */
+function savedCases(partOfSpeech: PartOfSpeech, translation: DraftTranslation): Case[] {
+    if (partOfSpeech !== 'Adverb') return translation.cases;
+    const cases = Object.fromEntries(translation.cases.map((c) => [c.caseName, c.word]));
+    return Object.entries(adverbPoolCases(translation.language, cases)).map(([caseName, word]) => ({ caseName, word }));
 }
 
 async function prepareWord(partOfSpeech: PartOfSpeech, lemma: string): Promise<PreparedWord | null> {
@@ -239,7 +215,9 @@ async function prepareWord(partOfSpeech: PartOfSpeech, lemma: string): Promise<P
         partOfSpeech,
         picks: available.map(({ language, word, gender }) => ({ language, word, ...(gender ? { gender } : {}) })),
     });
-    const usable = translations.filter((t) => (t.status === 'found' || t.status === 'partial') && hasHeadline(partOfSpeech, t));
+    const usable = translations
+        .map((t) => ({ ...t, cases: savedCases(partOfSpeech, t) }))
+        .filter((t) => (t.status === 'found' || t.status === 'partial') && !translationProblem(partOfSpeech, t));
     if (usable.length < 2) return null;
 
     const kept = shuffle(usable).slice(0, languagesToKeep());

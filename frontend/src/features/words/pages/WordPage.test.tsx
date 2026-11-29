@@ -66,6 +66,29 @@ describe('WordPage — view', () => {
         expect(within(bar).queryByRole('status')).not.toBeInTheDocument();
     });
 
+    it('shows a picked meaning in the sidebar, with no "inferred" mark', async () => {
+        const meaning = { lemma: 'house', sense: 'human abode', status: 'chosen' as const };
+        server.use(...makeWordHandlers({ callerId: SESSION.id, seed: [{ ...SEED, meaning }] }).handlers);
+        await renderApp({ initialEntry: `/word/${SEED.id}`, session: SESSION });
+
+        expect(await screen.findByTestId('word-meaning')).toHaveTextContent('house (human abode)');
+        expect(screen.queryByText('inferred')).not.toBeInTheDocument();
+    });
+
+    it('marks an inferred meaning, and keeps showing it in edit mode', async () => {
+        const meaning = { lemma: 'house', sense: '', status: 'inferred_tie' as const };
+        server.use(...makeWordHandlers({ callerId: SESSION.id, seed: [{ ...SEED, meaning }] }).handlers);
+        const user = userEvent.setup();
+        await renderApp({ initialEntry: `/word/${SEED.id}`, session: SESSION });
+
+        expect(await screen.findByTestId('word-meaning')).toHaveTextContent(/^house$/);
+        expect(screen.getByText('inferred')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Edit' }));
+        expect(await screen.findByRole('button', { name: 'Save word' })).toBeInTheDocument();
+        expect(screen.getByTestId('word-meaning')).toHaveTextContent(/^house$/);
+    });
+
     it('phone: the "Detailed view" line goes under the word, the subtitle is gone, and the menu button shares the word\'s row', async () => {
         mockMobileViewport();
         server.use(...makeWordHandlers({ callerId: SESSION.id, seed: [SEED] }).handlers);
@@ -294,6 +317,8 @@ describe('WordPage — edit', () => {
         expect(fake.requests[0]?.body).toMatchObject({
             id: SEED.id,
             partOfSpeech: 'Noun',
+            // The save covers the account's languages only.
+            languages: SESSION.languages,
             translations: [
                 { language: 'English', cases: [{ caseName: NounCases.singularEN, word: 'cottage' }] },
                 {
@@ -328,6 +353,70 @@ describe('WordPage — edit', () => {
         expect(screen.queryAllByLabelText('Singular')).toHaveLength(0);
         expect(screen.getByRole('heading', { level: 1, name: 'house' })).toBeInTheDocument();
         expect(fake.requests).toHaveLength(0);
+    });
+});
+
+describe('WordPage — the meaning after an edit', () => {
+    const current = { lemma: 'house', sense: 'human abode', status: 'chosen' as const };
+    const proposed = { lemma: 'house', sense: 'a family or dynasty', status: 'inferred' as const };
+
+    /** Opens the word, changes its clue and saves; the save answers with the proposal. */
+    async function saveWithProposal(next: typeof proposed | null = proposed) {
+        const fake = makeWordHandlers({
+            callerId: SESSION.id,
+            seed: [{ ...SEED, meaning: current }],
+            meaningProposal: { current, proposed: next },
+        });
+        server.use(...fake.handlers, ...makeTagHandlers({ callerId: SESSION.id }).handlers);
+        const user = userEvent.setup();
+        await renderApp({ initialEntry: `/word/${SEED.id}`, session: SESSION });
+
+        await user.click(await screen.findByRole('button', { name: 'Edit' }));
+        await user.type(await screen.findByRole('textbox', { name: 'Clue' }), ' with a roof');
+        await user.click(screen.getByRole('button', { name: 'Save word' }));
+        const dialog = await screen.findByRole('dialog', { name: 'The meaning of this word seems to have changed.' });
+        return { fake, user, dialog };
+    }
+
+    const dialogGone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    it('shows the meaning before and now; "Keep the old meaning" sends keep, and the sidebar line stays', async () => {
+        const { fake, user, dialog } = await saveWithProposal();
+        expect(within(dialog).getByTestId('meaning-before')).toHaveTextContent('house (human abode)');
+        expect(within(dialog).getByTestId('meaning-now')).toHaveTextContent('house (a family or dynasty)');
+
+        await user.click(within(dialog).getByRole('button', { name: 'Keep the old meaning' }));
+
+        await dialogGone();
+        expect(fake.meaningRequests).toEqual([{ action: 'keep', lock: false }]);
+        expect(screen.getByTestId('word-meaning')).toHaveTextContent('house (human abode)');
+    });
+
+    it('with "Do not ask again" ticked, "Use the new meaning" sends accept with the lock and the sidebar shows it', async () => {
+        const { fake, user, dialog } = await saveWithProposal();
+
+        await user.click(within(dialog).getByRole('checkbox', { name: 'Do not ask again for this word' }));
+        await user.click(within(dialog).getByRole('button', { name: 'Use the new meaning' }));
+
+        await dialogGone();
+        expect(fake.meaningRequests).toEqual([{ action: 'accept', lock: true }]);
+        await waitFor(() => expect(screen.getByTestId('word-meaning')).toHaveTextContent('house (a family or dynasty)'));
+    });
+
+    it('sends nothing when the dialog is closed with no answer', async () => {
+        const { fake, user } = await saveWithProposal();
+
+        await user.keyboard('{Escape}');
+
+        await dialogGone();
+        expect(fake.meaningRequests).toEqual([]);
+    });
+
+    it('says that no dictionary meaning was found when there is no new one', async () => {
+        const { dialog } = await saveWithProposal(null);
+
+        expect(within(dialog).getByText('no dictionary meaning was found.')).toBeInTheDocument();
+        expect(within(dialog).queryByTestId('meaning-now')).not.toBeInTheDocument();
     });
 });
 

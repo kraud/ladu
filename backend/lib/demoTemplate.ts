@@ -16,6 +16,7 @@ const path = require("path");
 const fs = require("fs");
 const { and, asc, eq, inArray, isNull } = require("drizzle-orm");
 const { db }: typeof import("../src/db") = require("../src/db");
+const { assertValidWord }: typeof import("./wordRules") = require("./wordRules");
 const { LANGUAGE_NAMES }: typeof import("./languages") = require("./languages");
 const {
   users,
@@ -30,6 +31,7 @@ const {
 }: typeof import("../src/db/schema") = require("../src/db/schema");
 const { applyAnswer, translationAverage }: typeof import("../services/exercises/knowledge") = require("../services/exercises/knowledge");
 const { validateConfigRequest }: typeof import("../services/exercises/validateConfig") = require("../services/exercises/validateConfig");
+const { inferMeanings, meaningColumns }: typeof import("../services/dictionary/meaning") = require("../services/dictionary/meaning");
 
 export const TEMPLATE_USERNAME = "__demo_template__";
 const TEMPLATE_EMAIL = "demo-template@ladu.invalid";
@@ -130,11 +132,31 @@ export const seedDemoTemplate = async (
     // The first word in the file is the newest, as in the word list (newest first).
     const wordIdByKey = new Map<string, string>();
     const translationIdByWordLanguage = new Map<string, string>();
+    // The meaning keys of all words in one call (.context/features/autocomplete.md §6, M-11).
+    const meanings = await inferMeanings(
+      tx,
+      data.words.map((word) => ({
+        partOfSpeech: word.partOfSpeech,
+        translations: Object.entries(word.translations).map(([language, cases]) => ({
+          language,
+          cases: Object.entries(cases).map(([caseName, value]) => ({ caseName, word: value })),
+        })),
+      })),
+    );
+    for (const word of data.words) {
+      assertValidWord(
+        word.partOfSpeech,
+        Object.entries(word.translations).map(([language, cases]) => ({
+          language,
+          cases: Object.entries(cases).map(([caseName, value]) => ({ caseName, word: value })),
+        })),
+      );
+    }
     for (const [index, word] of data.words.entries()) {
       const createdAt = new Date(now.getTime() - index * 1000);
       const [row] = await tx
         .insert(words)
-        .values({ userId, partOfSpeech: word.partOfSpeech, createdAt, updatedAt: createdAt })
+        .values({ userId, partOfSpeech: word.partOfSpeech, createdAt, updatedAt: createdAt, ...meaningColumns(meanings[index]) })
         .returning({ id: words.id });
       wordIdByKey.set(word.key, row.id);
       for (const [language, cases] of Object.entries(word.translations)) {
@@ -260,6 +282,16 @@ export const cloneDemoTemplate = async (
   const shiftMs = newest === null ? 0 : now.getTime() - DAY_MS - newest;
   const shift = (date: Date | null) => (date ? new Date(date.getTime() + shiftMs) : null);
 
+  // The stored template can be older than the rules: the demo gets no invalid word.
+  for (const w of tWords) {
+    assertValidWord(
+      w.partOfSpeech,
+      tTranslations
+        .filter((t) => t.wordId === w.id)
+        .map((t) => ({ language: t.language, cases: tCases.filter((c) => c.translationId === t.id) })),
+    );
+  }
+
   if (tWords.length) {
     // The template's order is kept: the newest template word is the newest demo word.
     await tx.insert(words).values(
@@ -273,6 +305,12 @@ export const cloneDemoTemplate = async (
           isCloned: false,
           originalCreatorId: null,
           sourceWordId: null,
+          // The meaning key is copied; the template has no lock.
+          meaningLemma: w.meaningLemma,
+          meaningSense: w.meaningSense,
+          meaningEntryOrder: w.meaningEntryOrder,
+          meaningSenseOrder: w.meaningSenseOrder,
+          meaningStatus: w.meaningStatus,
           createdAt,
           updatedAt: createdAt,
         };

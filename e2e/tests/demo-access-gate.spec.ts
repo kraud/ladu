@@ -148,7 +148,7 @@ test('a visitor starts a demo, sees the seed, adds a word, and the demo ends on 
             partOfSpeech: 'Noun',
             translations: [
                 { language: 'English', cases: [{ caseName: 'singularEN', word: 'window' }] },
-                { language: 'Spanish', cases: [{ caseName: 'singularES', word: 'ventana' }] },
+                { language: 'Spanish', cases: [{ caseName: 'genderES', word: 'la' }, { caseName: 'singularES', word: 'ventana' }] },
             ],
             tags: [],
         },
@@ -238,7 +238,7 @@ test('the demo is a copy of the template in the picked languages, with word and 
                 partOfSpeech: 'Noun',
                 translations: [
                     { language: 'English', cases: [{ caseName: 'singularEN', word: en }] },
-                    { language: 'Spanish', cases: [{ caseName: 'singularES', word: es }] },
+                    { language: 'Spanish', cases: [{ caseName: 'genderES', word: 'la' }, { caseName: 'singularES', word: es }] },
                 ],
                 tags: [],
             },

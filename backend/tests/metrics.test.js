@@ -17,6 +17,7 @@ mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 const request = require('./request');
 const app = require('../app');
 const testDb = require('./db');
+const { completeBody } = require('./fixtures/words');
 const { pool, db } = require('../src/db');
 const { exercisePerformances, exercisePerformanceCases, translations, translationCases, words } = require('../src/db/schema');
 const { and, eq } = require('drizzle-orm');
@@ -55,7 +56,7 @@ const wordPayload = (overrides = {}) => ({
 });
 
 const create = (token, overrides) =>
-    request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(wordPayload(overrides));
+    request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(completeBody(wordPayload(overrides)));
 
 const getMetrics = (token) =>
     request(app).get('/api/users/getUserMetrics').set('Authorization', `Bearer ${token}`);
@@ -207,9 +208,9 @@ describe('GET /api/users/getUserMetrics - populated account', () => {
         const english = rows.find((row) => row.translations.language === 'English');
         const spanish = rows.find((row) => row.translations.language === 'Spanish');
         // A second stored case on the English translation, practiced as well as the first.
-        await db.insert(translationCases).values({ translationId: english.translations.id, caseName: 'extraCase', word: 'extra' });
+        await db.insert(translationCases).values({ translationId: english.translations.id, caseName: 'simplePast1sEN', word: 'extra' });
         await practice(userId, wordId, 'English', english.translation_cases.caseName);
-        await practice(userId, wordId, 'English', 'extraCase');
+        await practice(userId, wordId, 'English', 'simplePast1sEN');
 
         let res = await getMetrics(token);
         expect(res.body.practicedTranslations).toBe(1);

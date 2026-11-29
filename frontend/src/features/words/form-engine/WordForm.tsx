@@ -150,6 +150,11 @@ export function WordForm({
     const sidebarSections = useWordSidebarSections({
         clue: state.clue,
         onClueChange: state.setClue,
+        // A "Start from a word" draft shows its picked sense; the server checks it against the words at the save.
+        meaning:
+            mode === 'edit'
+                ? initialWord?.meaning
+                : initialDraft?.meaning && { ...initialDraft.meaning, status: 'chosen' },
         tagPicker: { selected: selectedTags, onSelectedChange: handleTagsChange },
     });
 

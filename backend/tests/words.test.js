@@ -21,12 +21,17 @@ const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 
 const crypto = require('crypto');
+const path = require('path');
 const request = require('./request');
 const { eq, inArray, sql } = require('drizzle-orm');
 const app = require('../app');
 const testDb = require('./db');
+const { complete, completeBody } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
 const { tags, tagWords, userFollowingTags, words } = require('../src/db/schema');
+const { loadLexiconFile } = require('../scripts/lexicon/load');
+
+const TRANSLATIONS = path.join(__dirname, '../scripts/lexicon/fixtures/translations-en-fixture.jsonl');
 
 beforeAll(() => testDb.connectDB());
 beforeEach(() => testDb.clearDB());
@@ -73,7 +78,7 @@ describe('POST /api/words - Create Word', () => {
     it('creates a word and returns it', async () => {
         const res = await request(app)
             .post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send(wordPayload({ tagIds: [] }));
+            .send(completeBody(wordPayload({ tagIds: [] })));
 
         expect(res.statusCode).toBe(200);
         expect(res.body).toHaveProperty('partOfSpeech', 'Verb');
@@ -102,7 +107,7 @@ describe('POST /api/words - Create Word', () => {
 
         const res = await request(app)
             .post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send(wordPayload({ tagIds: [tag.id] }));
+            .send(completeBody(wordPayload({ tagIds: [tag.id] })));
 
         expect(res.statusCode).toBe(200);
         expect(res.body.tags.map((tg) => tg.id)).toEqual([tag.id]);
@@ -127,7 +132,7 @@ describe('POST /api/words - Create Word', () => {
 
         const res = await request(app)
             .post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send(wordPayload({ tagIds: [otherTag.id] }));
+            .send(completeBody(wordPayload({ tagIds: [otherTag.id] })));
 
         expect(res.statusCode).toBe(403);
 
@@ -139,7 +144,7 @@ describe('POST /api/words - Create Word', () => {
     it('fails with 400 when partOfSpeech missing', async () => {
         const res = await request(app)
             .post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send(wordPayload({ partOfSpeech: undefined }));
+            .send(completeBody(wordPayload({ partOfSpeech: undefined })));
         expect(res.statusCode).toBe(400);
     });
 
@@ -151,7 +156,7 @@ describe('POST /api/words - Create Word', () => {
     });
 
     it('fails with 401 when not authenticated', async () => {
-        const res = await request(app).post('/api/words').send(wordPayload());
+        const res = await request(app).post('/api/words').send(completeBody(wordPayload()));
         expect(res.statusCode).toBe(401);
     });
 });
@@ -175,9 +180,9 @@ describe('GET /api/words - Get Words', () => {
 
     it('returns all words for the user', async () => {
         // Create two words via the API so full end-to-end coverage is maintained.
-        await request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(wordPayload());
+        await request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(completeBody(wordPayload()));
         await request(app).post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send(wordPayload({ translations: [t('German', 'laufen', 'infinitiveDE'), t('Estonian', 'jooksma', 'infinitiveMaEE')] }));
+            .send(completeBody(wordPayload({ translations: [t('German', 'laufen', 'infinitiveDE'), t('Estonian', 'jooksma', 'infinitiveMaEE')] })));
 
         const res = await request(app).get('/api/words').set('Authorization', `Bearer ${token}`);
         expect(res.body).toHaveLength(2);
@@ -194,7 +199,7 @@ describe('GET /api/words/:id - Get Word By ID', () => {
         const data = await registerAndLogin();
         token = data.token;
         userId = data.id;
-        const r = await request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(wordPayload());
+        const r = await request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(completeBody(wordPayload()));
         wordId = r.body.id;
     });
 
@@ -288,7 +293,7 @@ describe('PUT /api/words/:id - Update Word', () => {
         tagId = tag.id;
 
         const r = await request(app).post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send(wordPayload({ tagIds: [tagId] }));
+            .send(completeBody(wordPayload({ tagIds: [tagId] })));
         wordId = r.body.id;
     });
 
@@ -303,13 +308,60 @@ describe('PUT /api/words/:id - Update Word', () => {
     it('leaves tag associations untouched when `tags` is omitted from the body', async () => {
         const res = await request(app)
             .put(`/api/words/${wordId}`).set('Authorization', `Bearer ${token}`)
-            .send({ partOfSpeech: 'Verb', translations: [t('English', 'walk', 'simplePresent1sEN'), t('Estonian', 'kõndima', 'infinitiveMaEE')] });
+            .send(completeBody({ partOfSpeech: 'Verb', translations: [t('English', 'walk', 'simplePresent1sEN'), t('Estonian', 'kõndima', 'infinitiveMaEE')] }));
 
         expect(res.statusCode).toBe(200);
 
         const tagWordRows = await db.select().from(tagWords).where(eq(tagWords.wordId, wordId));
         expect(tagWordRows).toHaveLength(1);
         expect(tagWordRows[0].tagId).toBe(tagId);
+    });
+
+    const edit = (translations) => request(app)
+        .put(`/api/words/${wordId}`).set('Authorization', `Bearer ${token}`).send({ translations: complete('Verb', translations) });
+    const savedForms = async () => {
+        const res = await request(app).get(`/api/words/${wordId}`).set('Authorization', `Bearer ${token}`);
+        return Object.fromEntries(res.body.translations.map((tr) => [tr.language, tr.cases.map((c) => c.word).sort()]));
+    };
+    const STORED = [t('English', 'run', 'simplePresent1sEN'), t('Estonian', 'jooksma', 'infinitiveMaEE')];
+
+    const rowNow = async () => (await db.select().from(words).where(eq(words.id, wordId)))[0];
+
+    it('ignores `user`: an edit cannot move a word into another account', async () => {
+        const other = await registerAndLogin('Other', 'other@test.com', 'other');
+
+        const res = await request(app)
+            .put(`/api/words/${wordId}`).set('Authorization', `Bearer ${token}`)
+            .send({ user: other.id, clue: 'still mine' });
+
+        expect(res.statusCode).toBe(200);
+        expect(await rowNow()).toMatchObject({ userId, clue: 'still mine' });
+    });
+
+    it('refuses another part of speech and changes nothing', async () => {
+        const res = await request(app)
+            .put(`/api/words/${wordId}`).set('Authorization', `Bearer ${token}`)
+            .send({ partOfSpeech: 'Noun', clue: 'changed' });
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toBe('Part of speech cannot be changed');
+        expect(await rowNow()).toMatchObject({ partOfSpeech: 'Verb', clue: 'fast movement' });
+    });
+
+    it('saves a language added by the edit, with its forms', async () => {
+        const res = await edit([...STORED, t('German', 'rennen', 'infinitiveDE')]);
+
+        expect(res.statusCode).toBe(200);
+        expect(await savedForms()).toEqual({ English: ['run'], Estonian: ['jooksma', 'jooksma'], German: ['rennen'] });
+    });
+
+    it('leaves the word as it was when a later write of the edit fails', async () => {
+        const english = { language: 'English', cases: [...STORED[0].cases, { caseName: 'simplePast1sEN', word: 'ran' }] };
+        // The database refuses a form of more than 500 characters, after the English form was written.
+        const res = await edit([english, STORED[1], t('German', 'x'.repeat(501), 'infinitiveDE')]);
+
+        expect(res.statusCode).toBe(500);
+        expect(await savedForms()).toEqual({ English: ['run'], Estonian: ['jooksma', 'jooksma'] });
     });
 
     it('leaves tag associations untouched even when `tags` is explicitly sent empty', async () => {
@@ -326,6 +378,65 @@ describe('PUT /api/words/:id - Update Word', () => {
 });
 
 // ===========================================================================
+// The meaning key (.context/features/autocomplete.md §6, M-7)
+// ===========================================================================
+describe('POST /api/words - meaning', () => {
+    let token;
+    const MAIN = { lemma: 'run', sense: 'to move quickly on two feet' };
+    const RUN = [
+        t('English', 'run', 'simplePresent1sEN'),
+        t('German', 'rennen', 'infinitiveDE'),
+        t('Spanish', 'correr', 'infinitiveNonFiniteSimpleES'),
+    ];
+    const create = (meaning) => request(app)
+        .post('/api/words').set('Authorization', `Bearer ${token}`)
+        .send(completeBody(wordPayload({ translations: RUN, ...(meaning === undefined ? {} : { meaning }) })));
+    const rowOf = async (id) => (await db.select().from(words).where(eq(words.id, id)))[0];
+
+    beforeEach(async () => {
+        token = (await registerAndLogin()).token;
+        await loadLexiconFile(pool, TRANSLATIONS);
+    });
+
+    it('keeps a picked sense that fits as chosen, with its position, and sends it on every read', async () => {
+        const res = await create(MAIN);
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body.meaning).toEqual({ ...MAIN, status: 'chosen' });
+        expect(await rowOf(res.body.id)).toMatchObject({ meaningEntryOrder: 0, meaningSenseOrder: 0, meaningLocked: false });
+        const read = await request(app).get(`/api/words/${res.body.id}`).set('Authorization', `Bearer ${token}`);
+        expect(read.body.meaning).toEqual({ ...MAIN, status: 'chosen' });
+    });
+
+    it.each([
+        ['does not fit the translations', 'to flow'],
+        ['is not in the dictionary', 'no such sense'],
+    ])('replaces a picked sense that %s with the inferred one', async (_case, sense) => {
+        const res = await create({ lemma: 'run', sense });
+        expect(res.body.meaning).toEqual({ ...MAIN, status: 'inferred' });
+    });
+
+    it('infers the meaning when none is sent', async () => {
+        const res = await create();
+        expect(res.body.meaning).toEqual({ ...MAIN, status: 'inferred' });
+    });
+
+    it('creates the word with no meaning while the dictionary is empty', async () => {
+        await pool.query('TRUNCATE lexeme_translations');
+        const res = await create(MAIN);
+        expect(res.statusCode).toBe(200);
+        expect(res.body.meaning).toBeNull();
+    });
+
+    it('refuses a meaning of the wrong shape and creates nothing', async () => {
+        const res = await create({ lemma: 'run' });
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toBe('Invalid meaning');
+        expect(await db.select().from(words)).toHaveLength(0);
+    });
+});
+
+// ===========================================================================
 // German nouns are capitalized on save
 // ===========================================================================
 describe('German noun capitalization', () => {
@@ -335,7 +446,7 @@ describe('German noun capitalization', () => {
         token = (await registerAndLogin()).token;
     });
 
-    const germanNoun = (word, gender = 'neuter') => ({
+    const germanNoun = (word, gender = 'das') => ({
         language: 'German',
         cases: [
             { caseName: 'genderDE', word: gender },
@@ -350,24 +461,24 @@ describe('German noun capitalization', () => {
     it('capitalizes the word forms of a German noun, and only the first letter', async () => {
         const res = await request(app)
             .post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send({ partOfSpeech: 'Noun', translations: [englishNoun('house'), germanNoun('haus')] });
+            .send(completeBody({ partOfSpeech: 'Noun', translations: [englishNoun('house'), germanNoun('haus')] }));
 
         expect(res.statusCode).toBe(200);
         const german = casesOf(res.body, 'German');
         expect(wordOf(german, 'singularNominativDE')).toBe('Haus');
         expect(wordOf(german, 'pluralNominativDE')).toBe('Häuser');
         // Gender is not a word form, and other languages keep their text.
-        expect(wordOf(german, 'genderDE')).toBe('neuter');
+        expect(wordOf(german, 'genderDE')).toBe('das');
         expect(wordOf(casesOf(res.body, 'English'), 'singularEN')).toBe('house');
     });
 
     it('does not change German words that are not nouns', async () => {
         const res = await request(app)
             .post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send({
+            .send(completeBody({
                 partOfSpeech: 'Adverb',
                 translations: [t('English', 'quickly', 'adverbEN'), t('German', 'schnell', 'adverbDE')],
-            });
+            }));
 
         expect(res.statusCode).toBe(200);
         expect(wordOf(casesOf(res.body, 'German'), 'adverbDE')).toBe('schnell');
@@ -376,11 +487,11 @@ describe('German noun capitalization', () => {
     it('capitalizes on update too, also when the part of speech is not in the body', async () => {
         const created = await request(app)
             .post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send({ partOfSpeech: 'Noun', translations: [englishNoun('house'), germanNoun('Haus')] });
+            .send(completeBody({ partOfSpeech: 'Noun', translations: [englishNoun('house'), germanNoun('Haus')] }));
 
         const res = await request(app)
             .put(`/api/words/${created.body.id}`).set('Authorization', `Bearer ${token}`)
-            .send({ translations: [englishNoun('house'), germanNoun('hund')] });
+            .send(completeBody({ translations: [englishNoun('house'), germanNoun('hund')] }, 'Noun'));
 
         expect(res.statusCode).toBe(200);
         const fetched = await request(app)
@@ -408,7 +519,7 @@ describe('DELETE /api/words/:id - Delete Word', () => {
         }).returning();
 
         const r = await request(app).post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send(wordPayload({ tagIds: [tag.id] }));
+            .send(completeBody(wordPayload({ tagIds: [tag.id] })));
         wordId = r.body.id;
     });
 
@@ -446,9 +557,9 @@ describe('DELETE /api/words/deleteMany - Bulk Delete', () => {
         token = data.token;
 
         const w1 = await request(app).post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send(wordPayload({ translations: [t('English', 'eat', 'infinitiveNonFiniteSimpleEN'), t('Estonian', 's88ma', 'infinitiveMaEE')] }));
+            .send(completeBody(wordPayload({ translations: [t('English', 'eat', 'simplePresent1sEN'), t('Estonian', 's88ma', 'infinitiveMaEE')] })));
         const w2 = await request(app).post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send(wordPayload({ translations: [t('English', 'sleep', 'infinitiveNonFiniteSimpleEN'), t('Estonian', 'magama', 'infinitiveMaEE')] }));
+            .send(completeBody(wordPayload({ translations: [t('English', 'sleep', 'simplePresent1sEN'), t('Estonian', 'magama', 'infinitiveMaEE')] })));
         wordIds = [w1.body.id, w2.body.id];
     });
 
@@ -476,7 +587,7 @@ describe('GET /api/words/searchWord - Search', () => {
         const data = await registerAndLogin();
         token = data.token;
         await request(app).post('/api/words').set('Authorization', `Bearer ${token}`)
-            .send(wordPayload());
+            .send(completeBody(wordPayload()));
     });
 
     it('finds a word by translation text', async () => {
@@ -488,22 +599,22 @@ describe('GET /api/words/searchWord - Search', () => {
     });
 
     it('does not match the stored value of a property case (reflexive verb, reflexivity, pronoun case, "kõige …" superlative)', async () => {
-        await request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send({
+        await request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(completeBody({
             partOfSpeech: 'Verb',
             translations: [
                 { language: 'Spanish', cases: [{ word: 'quejarse', caseName: 'infinitiveNonFiniteSimpleES' }, { word: 'Always reflexive', caseName: 'reflexivityES' }] },
                 { language: 'German', cases: [{ word: 'sputen', caseName: 'infinitiveDE' }, { word: 'Always reflexive', caseName: 'reflexivityDE' }, { word: 'Dative', caseName: 'reflexiveCaseDE' }] },
             ],
             tagIds: [],
-        });
-        await request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send({
+        }));
+        await request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(completeBody({
             partOfSpeech: 'Adverb',
             translations: [
                 { language: 'Estonian', cases: [{ word: 'kiiresti', caseName: 'adverbEE' }, { word: 'true', caseName: 'periphrasticSuperlativeEE' }] },
                 { language: 'English', cases: [{ word: 'quickly', caseName: 'adverbEN' }] },
             ],
             tagIds: [],
-        });
+        }));
         const search = async (query) => (await request(app).get(`/api/words/searchWord?query=${query}`).set('Authorization', `Bearer ${token}`)).body;
         expect(await search('true')).toEqual([]);
         expect(await search('reflexive')).toEqual([]);
@@ -512,7 +623,7 @@ describe('GET /api/words/searchWord - Search', () => {
     });
 
     it('saves the gradable radio and the periphrastic checkbox of EN, ES and EE adverbs, and does not search them', async () => {
-        const create = await request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send({
+        const create = await request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(completeBody({
             partOfSpeech: 'Adverb',
             translations: [
                 { language: 'English', cases: [{ word: 'Gradable', caseName: 'gradableEN' }, { word: 'usually', caseName: 'adverbEN' }, { word: 'more usually', caseName: 'comparativeEN' }, { word: 'most usually', caseName: 'superlativeEN' }, { word: 'true', caseName: 'periphrasticEN' }] },
@@ -520,7 +631,7 @@ describe('GET /api/words/searchWord - Search', () => {
                 { language: 'Estonian', cases: [{ word: 'Gradable', caseName: 'gradableEE' }, { word: 'kiiresti', caseName: 'adverbEE' }, { word: 'kiiremini', caseName: 'comparativeEE' }, { word: 'kõige kiiremini', caseName: 'superlativeEE' }, { word: 'true', caseName: 'periphrasticSuperlativeEE' }] },
             ],
             tagIds: [],
-        });
+        }));
         expect(create.statusCode).toBe(200);
         const casesOf = (body, language) => body.translations.find((tr) => tr.language === language).cases;
         const wordOf = (cases, caseName) => cases.find((c) => c.caseName === caseName).word;

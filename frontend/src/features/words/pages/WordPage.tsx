@@ -46,9 +46,10 @@ import type { EditorAction, EditorPrimary } from '../layout/WordEditorBar';
 import { WordEditorLayout } from '../layout/WordEditorLayout';
 import { TranslationCard, translationGridClass } from '../form-engine/TranslationCard';
 import { WordForm } from '../form-engine/WordForm';
-import { useCloneWord, useDeleteWord, useUpdateWord, useWord } from '../hooks';
+import { MeaningChangeDialog } from '../components/MeaningChangeDialog';
+import { useCloneWord, useDeleteWord, useUpdateWord, useSetWordMeaning, useWord } from '../hooks';
 import { wordErrorKey } from '../errors';
-import type { CreateWordBody, UpdateWordBody, WordBE } from '../types';
+import type { CreateWordBody, UpdateWordBody, WordBE, MeaningProposal, SetWordMeaningBody } from '../types';
 import type { WordItem } from '@/ts/interfaces';
 import { partOfSpeechLabelKey, wordHeadline } from '@/lib/words';
 import { resolveLoadingToastError, resolveLoadingToastSuccess, startLoadingToast } from '@/lib/toast';
@@ -63,6 +64,7 @@ export function WordPage() {
 
     const wordQuery = useWord(wordId);
     const updateWord = useUpdateWord();
+    const setWordMeaning = useSetWordMeaning();
     const deleteWord = useDeleteWord();
     const cloneWord = useCloneWord();
     const canGoBack = useCanGoBack();
@@ -74,6 +76,8 @@ export function WordPage() {
     const [editKey, setEditKey] = useState(0);
     const [confirmingClone, setConfirmingClone] = useState(false);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
+    // From the answer of a save, not from the query cache: a refetch of the word has no proposal.
+    const [meaningChange, setMeaningChange] = useState<{ wordId: string; proposal: MeaningProposal } | null>(null);
 
     // A plain `router.history.back()` when there's no client-side history to
     // pop into (a bookmarked/shared `/word/:id` link, or any other direct
@@ -138,14 +142,26 @@ export function WordPage() {
     function handleUpdate(body: CreateWordBody | UpdateWordBody) {
         const toastId = startLoadingToast(t('common:status.saving'));
         updateWord.mutate(body as UpdateWordBody, {
-            onSuccess: () => {
+            onSuccess: (saved) => {
                 resolveLoadingToastSuccess(toastId, t('wordRelated:displayWord.toastUpdateSuccess'));
                 setEditing(false);
+                if (saved.meaningProposal) setMeaningChange({ wordId: saved.id, proposal: saved.meaningProposal });
             },
             onError: (error) => {
                 resolveLoadingToastError(toastId, t(wordErrorKey(error)));
             },
         });
+    }
+
+    // On an error the dialog stays open: the user can try again or close it.
+    function answerMeaningChange(action: SetWordMeaningBody['action'], lock: boolean) {
+        setWordMeaning.mutate(
+            { id: word.id, action, lock },
+            {
+                onSuccess: () => setMeaningChange(null),
+                onError: (error) => void toast.error(t(wordErrorKey(error))),
+            },
+        );
     }
 
     // A word of someone else: copy it into the user's words, then open the copy (where Edit and Delete work).
@@ -279,6 +295,16 @@ export function WordPage() {
                 />
             )}
 
+            {meaningChange?.wordId === word.id && (
+                <MeaningChangeDialog
+                    proposal={meaningChange.proposal}
+                    pending={setWordMeaning.isPending}
+                    onKeep={(lock) => answerMeaningChange('keep', lock)}
+                    onAccept={(lock) => answerMeaningChange('accept', lock)}
+                    onClose={() => setMeaningChange(null)}
+                />
+            )}
+
             <ConfirmDialog
                 open={confirmingClone}
                 onOpenChange={setConfirmingClone}
@@ -320,7 +346,7 @@ function WordViewLayout({
     actions: EditorAction[];
     primary?: EditorPrimary;
 }) {
-    const sections = useWordSidebarSections({ clue: word.clue ?? '', tags: word.tags, tagsHint });
+    const sections = useWordSidebarSections({ clue: word.clue ?? '', meaning: word.meaning, tags: word.tags, tagsHint });
     const isMobile = useIsMobile();
     // A verb has one card per row: on a desktop each card is as wide as its content, aligned to the left.
     const cardsClass =

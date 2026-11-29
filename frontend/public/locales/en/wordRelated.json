@@ -163,6 +163,15 @@
     "description": "Link words that are synonyms or are related in another way.",
     "comingSoon": "Coming soon."
   },
+  "meaningChange": {
+    "title": "The meaning of this word seems to have changed.",
+    "before": "Before:",
+    "now": "Now:",
+    "noneFound": "no dictionary meaning was found.",
+    "keep": "Keep the old meaning",
+    "useNew": "Use the new meaning",
+    "doNotAskAgain": "Do not ask again for this word"
+  },
   "wordForm": {
     "hints": {
       "minTranslations": "Add at least 2 translations before you can save.",
@@ -184,6 +193,8 @@
       "menuTitle": "Additional information",
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
+      "meaningLabel": "Meaning",
+      "meaningInferred": "inferred",
       "tagsEditToChange": "Edit the word to add or remove tags.",
       "tagsManagedByOwner": "Read-only — this word comes from a followed tag. Its tags are managed by the tag's owner.",
       "tagsStagedToast_one": "{{count}} tag added — it'll save together with the word",

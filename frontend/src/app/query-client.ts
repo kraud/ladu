@@ -23,6 +23,8 @@
  *                      `setQueryData` on the detail key; deleteWord
  *                      `removeQueries` it. Keys: `features/words/keys.ts`
  *                      (`wordKeys`), `features/metrics/keys.ts` (`metricsKeys`).
+ *                      setWordMeaning ⇒ setQueryData on the word's detail, and invalidate `wordKeys.all`
+ *                      (a meaning does not count in the metrics).
  *   Phase 3 (review) — add: `wordKeys.list(filters)` cursor pages
  *   Phase 3.5 (dash) — ACTIVE: `useUserMetrics` (`metricsKeys.all`, staleTime
  *                      5min) — the Phase 2 edge above now has a real consumer.

@@ -199,6 +199,17 @@ export function fieldsToCases(fields: FieldConfig[], values: Record<string, unkn
 }
 
 /**
+ * The stored cases that no field of this form saves (a Spanish verb's conditional and imperative,
+ * from the dictionary). The card cannot show them, so it sends them back unchanged: the server deletes
+ * every case that an edit does not send. They are forms of the stored base form, so the card drops them
+ * when the user changes that form.
+ */
+export function casesWithoutField(fields: FieldConfig[], cases: WordItem[] | undefined): WordItem[] {
+    const saved = new Set<string | undefined>(fields.filter((field) => field.persisted !== false).map((field) => field.caseName));
+    return (cases ?? []).filter((item) => !saved.has(item.caseName));
+}
+
+/**
  * The inverse hydration step: stored `WordItem[]` -> one RHF default value
  * per field. A `multi-select` field's stored word is a single encoded string
  * (e.g. the German verb-case acronym) — `field.decode` expands it back into
@@ -264,6 +275,13 @@ export function TranslationCard({
         [config, initialCases]
     );
 
+    // Read at mount and on a reset only, like the form values below.
+    const readKept = () => ({
+        cases: config ? casesWithoutField(config.fields, initialCases) : [],
+        base: primaryCaseWord(pos, { language: lang, cases: initialCases ?? [] }).toLowerCase(),
+    });
+    const [kept, setKept] = useState(readKept);
+
     // Plain `defaultValues` (mount-time only), NOT the reactive `values` option:
     // this card's own `onChange` echoes its cases back up into `useWordFormState`,
     // which is exactly what `initialCases` is computed from on the next parent
@@ -290,6 +308,9 @@ export function TranslationCard({
         if (resetKey === undefined || resetKey === lastResetKey.current) return;
         lastResetKey.current = resetKey;
         form.reset(defaultValues);
+        setKept(readKept());
+        // `readKept` reads `config` and `initialCases`, which `defaultValues` already follows.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [resetKey, defaultValues, form]);
 
     const watched = useWatch({ control: form.control }) as Record<string, unknown>;
@@ -419,13 +440,14 @@ export function TranslationCard({
 
     useEffect(() => {
         if (displayOnly) return;
-        onChange?.({ cases, completionState, isDirty, hasData });
+        const sameBase = primaryCaseWord(pos, { language: lang, cases }).toLowerCase() === kept.base;
+        onChange?.({ cases: sameBase ? [...cases, ...kept.cases] : cases, completionState, isDirty, hasData });
         // `onChange` intentionally excluded: the parent always passes an
         // equivalent closure (bound to this card's stable index), so
         // including it would re-fire this effect — and re-set the identical
         // parent state — on every parent render, without changing behaviour.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [cases, completionState, isDirty, hasData, displayOnly]);
+    }, [cases, kept, completionState, isDirty, hasData, displayOnly]);
 
     if (!config) {
         return (

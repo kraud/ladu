@@ -4,8 +4,9 @@
  * pool-forms.json (Slice 3a) must match it: after an edit, run scripts/lexicon/onboarding-forms.ts.
  * Plan: .context/features/onboarding.md, Slices 2 and 3a.
  */
+const { translationProblem } = require('../../lib/wordRules');
 const {
-    readPool, parsePool, readForms, hasKeyCases, pluralOnlyCases, adverbPoolCases, PLURAL_ONLY_NOUNS_EN,
+    readPool, parsePool, readForms, sameFormCases, adverbPoolCases, SAME_FORM_NOUNS_EN, readOverrides, withOverrides,
     POOL_COLUMNS, POOL_STATUSES, POOL_TOPICS, POOL_BANDS, POOL_PARTS_OF_SPEECH, POOL_GENDERS,
 } = require('../../lib/onboardingPool');
 
@@ -103,7 +104,8 @@ describe('scripts/onboarding/pool-forms.json', () => {
     it.each(keep.map((concept) => [concept.id, concept]))('%s matches pool.tsv and has its key cases', (id, concept) => {
         for (const [language, { word, cases }] of Object.entries(concepts[id])) {
             expect(word).toBe(concept.words[language]?.word);
-            expect(hasKeyCases(concept.partOfSpeech, language, cases, word)).toBe(true);
+            const list = Object.entries(cases).map(([caseName, value]) => ({ caseName, word: value }));
+                expect(translationProblem(concept.partOfSpeech, { language, cases: list })).toBeUndefined();
         }
     });
 });
@@ -153,42 +155,34 @@ describe('adverbPoolCases', () => {
     });
 });
 
-describe('hasKeyCases', () => {
-    it('needs every group of the language and part of speech', () => {
-        expect(hasKeyCases('Noun', 'Spanish', { genderES: 'la', singularES: 'casa' })).toBe(true);
-        expect(hasKeyCases('Noun', 'Spanish', { singularES: 'casa' })).toBe(false);
-        expect(hasKeyCases('Noun', 'German', { genderDE: 'das', singularNominativDE: 'Haus' })).toBe(true);
-        expect(hasKeyCases('Noun', 'French', { genderFR: 'le', singularFR: 'cheval' })).toBe(true);
-        expect(hasKeyCases('Noun', 'French', { singularFR: 'cheval' })).toBe(false);
-        expect(hasKeyCases('Verb', 'French', { infinitiveFR: 'aimer' })).toBe(true);
-        expect(hasKeyCases('Adjective', 'French', { maleSingularFR: 'beau' })).toBe(true);
-        expect(hasKeyCases('Adverb', 'French', { adverbFR: 'hier' })).toBe(true);
-    });
-
-    it('accepts either case of a Spanish adjective', () => {
-        expect(hasKeyCases('Adjective', 'Spanish', { neutralSingularES: 'feliz' })).toBe(true);
-        expect(hasKeyCases('Adjective', 'Spanish', { maleSingularES: 'rojo' })).toBe(true);
-    });
-
-    it('lets a plural-only English noun have pluralEN instead of singularEN, and no other noun', () => {
-        expect(PLURAL_ONLY_NOUNS_EN).toEqual(['clothes', 'pants', 'news', 'data', 'stairs']);
-        for (const word of PLURAL_ONLY_NOUNS_EN) {
-            expect(hasKeyCases('Noun', 'English', { pluralEN: word }, word)).toBe(true);
-            expect(hasKeyCases('Noun', 'English', pluralOnlyCases(word), word)).toBe(true);
-            expect(hasKeyCases('Noun', 'English', {}, word)).toBe(false);
+describe('nouns written the same in the singular and the plural', () => {
+    it('stores the word as singularEN and pluralEN', () => {
+        for (const word of SAME_FORM_NOUNS_EN) {
+            expect(sameFormCases(word)).toEqual({ singularEN: word, pluralEN: word });
         }
-        // An ordinary noun still needs its singular, even with a plural; the word is needed to tell.
-        expect(hasKeyCases('Noun', 'English', { pluralEN: 'dogs' }, 'dog')).toBe(false);
-        expect(hasKeyCases('Noun', 'English', { pluralEN: 'clothes' })).toBe(false);
-        expect(hasKeyCases('Noun', 'English', { singularEN: 'dog' }, 'dog')).toBe(true);
-        // Only English nouns: a plural-only word does not relax other languages or parts of speech.
-        expect(hasKeyCases('Noun', 'Spanish', { pluralEN: 'clothes' }, 'clothes')).toBe(false);
-        expect(hasKeyCases('Verb', 'English', { pluralEN: 'clothes' }, 'clothes')).toBe(false);
-    });
-
-    it('rejects an unknown part of speech or language, and empty values', () => {
-        expect(hasKeyCases('Pronoun', 'English', { singularEN: 'it' })).toBe(false);
-        expect(hasKeyCases('Noun', 'Klingon', { singularEN: 'x' })).toBe(false);
-        expect(hasKeyCases('Verb', 'Estonian', { infinitiveMaEE: '' })).toBe(false);
     });
 });
+
+describe('pool-overrides.json', () => {
+    const overrides = readOverrides();
+    const pool = new Map(readPool().map((concept) => [concept.id, concept]));
+    const forms = readForms().concepts;
+
+    it('names words of the pool, and pool-forms.json has each case', () => {
+        for (const [id, byLanguage] of Object.entries(overrides)) {
+            for (const [language, { word, cases }] of Object.entries(byLanguage)) {
+                expect(pool.get(id)?.words[language]?.word, `${id} ${language}`).toBe(word);
+                expect(forms[id]?.[language]?.cases, `${id} ${language}`).toMatchObject(cases);
+            }
+        }
+    });
+
+    it('adds its cases to the looked-up ones, only for its own word', () => {
+        const own = { a: { French: { word: 'beau', cases: { femaleSingularFR: 'belle' } } } };
+        const looked = { maleSingularFR: 'beau' };
+        expect(withOverrides(own, 'a', 'French', 'beau', looked)).toEqual({ maleSingularFR: 'beau', femaleSingularFR: 'belle' });
+        expect(withOverrides(own, 'a', 'French', 'joli', looked)).toBe(looked);
+        expect(withOverrides(own, 'b', 'French', 'beau', looked)).toBe(looked);
+    });
+});
+
