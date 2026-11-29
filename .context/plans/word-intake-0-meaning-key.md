@@ -1,6 +1,6 @@
 # Plan: Word intake step 0, store the meaning (meaning key)
 
-Status: in progress. Slices 1 to 5 are built (2026-11-29). Slice 6: the script, guide and e2e spec are built; the local backfill and the docs fold are open. Step 0 of `.context/plans/word-intake-roadmap.md`.
+Status: in progress. Slices 1 to 5 are built (2026-11-29). Slice 6: the script, guide and e2e spec are built and the local backfill ran; the docs fold is open. Step 0 of `.context/plans/word-intake-roadmap.md`.
 
 Goal: each Word stores a stable **meaning key**: the dictionary sense that the word is. Ladu shows the meaning on the word page. Later steps (duplicate warning and merge, hiding followed duplicates, pasted word lists, pasted text) compare meanings, not only text.
 
@@ -492,6 +492,11 @@ Folded word intake step 0 into features/autocomplete.md ("Meaning key"), set ste
 - The full e2e suite passed (150 tests) with the fixture. With the full dictionary of the dev database, the inference gives the results that the spec needs for "rennen", "fließen" and "rinnen"; the browser run was not done with the full data.
 - Local dry run: 1,252 words with no key; 897 `inferred`, 291 `inferred_tie`, 64 with no match. The 64 are old test data (case names that no form uses, or no translations). `--check`: 0.
 
+**After the localhost check (user, 2026-11-29).**
+
+- The sidebar line also shows in a "Start from a word" draft, before the first save (this extends O-9, review log #15). It shows the picked sense with no "inferred" mark. The server still checks the sense at the save (M-7): if the user changes the words so that it no longer fits, the saved word has the inferred meaning.
+- Local backfill: 1,188 words got a key, 64 have no match; a second run changed nothing; `--check` found 0.
+
 ## Risks
 
 | Risk | Where | Why it matters | First answer |
@@ -564,3 +569,4 @@ The gaps as found (kept for the record):
 | 12 | Blocker | Slice 3: O-13 is worse than recorded. On `main`, an edit that adds a language answers 500, so a user cannot add a language to a saved word. | Fixed in slice 3, with a regression test. The word field update moved into the transaction too. It reaches production with step 0, not in a separate PR (user, 2026-11-29). |
 | 13 | Major | Slice 3, found in the code (existed before step 0): `PUT /api/words/:id` accepts `user` and `partOfSpeech` from the body. An owner can move a word into another account, and change a part of speech that must not change. | Fixed in slice 3, with step 0 (user, 2026-11-29): `user` is ignored, another `partOfSpeech` answers 400 "Part of speech cannot be changed", and the clue is the only word-row field of an edit. |
 | 14 | Moderate | Slice 5 browser check: the e2e dictionary fixture has no German or Spanish verb forms, so the slice 6 journey cannot save the "run" draft as written. | The e2e spec types the empty required fields after "Create draft" (obvious fix; check in slice 6 which fields are empty). |
+| 15 | Minor | Localhost check: a "Start from a word" draft did not show the meaning before the first save. | Shown in the draft too (user, 2026-11-29). |

@@ -79,6 +79,10 @@ describe('AddWordPage', () => {
         // Two languages, all required fields filled: Save is on.
         await waitFor(() => expect(screen.getByRole('button', { name: 'Save word' })).toBeEnabled());
 
+        // The sidebar shows the picked sense before the save.
+        expect(screen.getByTestId('word-meaning')).toHaveTextContent('bank (financial institution)');
+        expect(screen.queryByText('inferred')).not.toBeInTheDocument();
+
         // The picked sense goes with the save.
         await user.click(screen.getByRole('button', { name: 'Save word' }));
         await waitFor(() => expect(words.requests).toHaveLength(1));
@@ -127,6 +131,8 @@ describe('AddWordPage', () => {
 
         await fillEnEs(user);
         await waitFor(() => expect(screen.getByRole('button', { name: 'Save word' })).toBeEnabled());
+        // A word typed by hand has no meaning before the save.
+        expect(screen.queryByTestId('word-meaning')).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Save word' }));
 
         expect(await screen.findByText('Word was created successfully')).toBeInTheDocument();
