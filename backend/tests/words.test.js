@@ -348,6 +348,18 @@ describe('PUT /api/words/:id - Update Word', () => {
         expect(await rowNow()).toMatchObject({ partOfSpeech: 'Verb', clue: 'fast movement' });
     });
 
+    it('refuses a user who is not the owner, and changes nothing', async () => {
+        const stranger = await registerAndLogin('Stranger', 'stranger@test.com', 'stranger');
+
+        const res = await request(app)
+            .put(`/api/words/${wordId}`).set('Authorization', `Bearer ${stranger.token}`)
+            .send({ clue: 'mine now' });
+
+        expect(res.statusCode).toBe(401);
+        expect(res.body.message).toBe('User not authorized');
+        expect(await rowNow()).toMatchObject({ userId, clue: 'fast movement' });
+    });
+
     it('saves a language added by the edit, with its forms', async () => {
         const res = await edit([...STORED, t('German', 'rennen', 'infinitiveDE')]);
 
@@ -574,6 +586,21 @@ describe('DELETE /api/words/deleteMany - Bulk Delete', () => {
             .from(words)
             .where(inArray(words.id, wordIds));
         expect(remaining[0].count).toBe(0);
+    });
+
+    it('refuses the whole batch when one word is another user\'s, and deletes nothing', async () => {
+        const stranger = await registerAndLogin('Stranger', 'stranger@test.com', 'stranger');
+        const foreign = await request(app).post('/api/words').set('Authorization', `Bearer ${stranger.token}`)
+            .send(completeBody(wordPayload()));
+
+        const res = await request(app)
+            .delete('/api/words/deleteMany').set('Authorization', `Bearer ${token}`)
+            .send({ wordsId: [...wordIds, foreign.body.id] });
+
+        expect(res.statusCode).toBe(401);
+        expect(res.body.message).toBe('User not authorized to delete at least one of the words');
+        const ids = (await db.select({ id: words.id }).from(words)).map((row) => row.id);
+        expect(ids).toEqual(expect.arrayContaining([...wordIds, foreign.body.id]));
     });
 });
 

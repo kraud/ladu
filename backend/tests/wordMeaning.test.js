@@ -82,6 +82,13 @@ describe('PUT /api/words/:id - the meaning key', () => {
         expect(res.body).not.toHaveProperty('meaningProposal');
     });
 
+    it('asks nothing when only the capitalisation of a base form changed (M-8)', async () => {
+        await db.update(words).set({ meaningSense: FLOW.sense }).where(eq(words.id, wordId));
+        const res = await edit({ translations: verb('run', 'Rennen', 'correr') });
+        expect(res.body.meaning).toEqual({ ...FLOW, status: 'chosen' });
+        expect(res.body).not.toHaveProperty('meaningProposal');
+    });
+
     it('stores the inferred key of a word that has none, without asking', async () => {
         await db.update(words).set({ meaningLemma: null, meaningSense: null, meaningStatus: null }).where(eq(words.id, wordId));
         const res = await edit({ clue: 'with the legs' });

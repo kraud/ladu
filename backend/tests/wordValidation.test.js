@@ -33,12 +33,20 @@ describe('POST /api/words - validation', () => {
         ['a blank mandatory field', { language: 'English', cases: [{ caseName: 'singularEN', word: '  ' }] }, 'English: the field "singularEN" is required'],
         ['an unknown case name', { language: 'English', cases: [{ caseName: 'singularNominative', word: 'house' }] }, 'English: unknown case name "singularNominative"'],
         ['an unknown language', { language: 'EN', cases: english.cases }, 'Unknown language'],
+        ['a repeated case name', { language: 'English', cases: [{ caseName: 'singularEN', word: 'house' }, { caseName: 'singularEN', word: 'home' }] }, 'English: the case "singularEN" is repeated'],
         ['an unknown radio value', { language: 'Spanish', cases: [{ caseName: 'genderES', word: 'Masculino' }, spanish.cases[1]] }, 'Spanish: invalid value for "genderES"'],
     ])('refuses %s and saves nothing', async (_name, translation, message) => {
         const other = translation.language === 'Spanish' ? english : spanish;
         const res = await create([translation, other]);
         expect(res.statusCode).toBe(400);
         expect(res.body.message).toBe(message);
+        expect(await db.select().from(words)).toHaveLength(0);
+    });
+
+    it('refuses a repeated language and saves nothing', async () => {
+        const res = await create([english, english]);
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toBe('English: the language is repeated');
         expect(await db.select().from(words)).toHaveLength(0);
     });
 });
