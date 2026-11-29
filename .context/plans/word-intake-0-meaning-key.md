@@ -89,7 +89,7 @@ All were decided with the user before this plan.
 | M-5 | The base-form case names go into one shared module, `backend/lib/baseForms.ts`. `KEY_CASES` moves there too. Onboarding and the inference import it. Conjunction and Preposition are added. | Reading `KEY_CASES` as base forms (it has gender groups and lacks two parts of speech). |
 | M-6 | Fits = the sense is one of the winners. A chosen sense on create and a stored key on edit use this rule. The tie rule applies only when there is no key yet. | "Fits = the single best sense" (a valid choice in a tie would be replaced). |
 | M-7 | `POST /api/words` takes an optional `meaning: { lemma, sense }`. When that sense exists for the part of speech and fits: `chosen`, with hints. Else: the inference. | Trusting the client key without a check. |
-| M-8 | `PUT /api/words/:id`: after the save, run the inference. In order: (1) locked → no change; (2) the stored key still fits → keep, nothing shown; (3) no stored key → store the inferred key silently; (4) the stored key no longer fits → do **not** change it, and answer with `meaningProposal: { current, proposed | null }`. Reason (the user): "we trust the user to know better if the meaning changed". | Changing the key silently on edit. |
+| M-8 | `PUT /api/words/:id`: after the save, run the inference. In order: (1) locked → no change; (2) the edit changes no base form and there is a stored key, or the stored key still fits → keep, nothing shown; (3) no stored key → store the inferred key silently; (4) the stored key no longer fits → do **not** change it, and answer with `meaningProposal: { current, proposed | null }`. Reason (the user): "we trust the user to know better if the meaning changed". | Changing the key silently on edit. |
 | M-9 | New endpoint `PUT /api/words/:id/meaning` with `{ action: 'keep' | 'accept', lock: boolean }`, owner only. `accept` recomputes the inference on the server and stores it, or clears the key when no sense fits. It never takes a key from the client. `keep` leaves the key. `lock` sets `meaning_locked`. | A client-sent key. |
 | M-10 | Onboarding: senseKey `e.s` → read the label of (the concept's English word, part of speech, `entry_order` e, `sense_order` s) at write time → `chosen`. `manual` → the inference. Batched (onboarding inserts up to 150 words). | Using the label in `pool.tsv` without a check (it can be stale after a rebuild). |
 | M-11 | Clone (`cloneWordsForUser`) copies the lemma, label, hints and status. It does not copy `meaning_locked` (the user's own choice); the copy gets false. Demo: the template seed runs the inference; the copy to a demo account copies the columns. | Inferring again on clone (slower, and can lose a `chosen` key). |
@@ -277,8 +277,9 @@ Every new Word now stores its meaning key: POST /api/words takes an optional pic
 1. `backend/controllers/wordController.ts`, `updateWord` (`:799`). After the transaction and the word field update (`:997` to `:1010`), before the response (`:1012`):
    - Read the word row again (it has the meaning columns). Read the assembled word (`fetchWordWithRelations`).
    - Case 1: `meaningLocked` → no change, no proposal.
+   - Before the edit, keep the base forms of the stored translations (`baseFormsOf` for each language). After the edit, compare them (review log #11). A changed, added or removed base form is a change.
    - Else run `inferMeaning(db, row.partOfSpeech, assembled.translations)`.
-   - Case 2: a stored key and `fitsMeaning(result, stored)` → no change.
+   - Case 2: a stored key, and no base form changed or `fitsMeaning(result, stored)` → no change.
    - Case 3: no stored key and a result → store `meaningColumns(result)` (status `inferred` or `inferred_tie`), and answer with the new `meaning`.
    - Case 4: a stored key that does not fit → no change. Answer `{ ...assembled, meaningProposal: { current: meaningOf(row), proposed: result ? { lemma, sense, status } : null } }`.
    - `meaningProposal` is present only in case 4.
@@ -294,6 +295,7 @@ Every new Word now stores its meaning key: POST /api/words takes an optional pic
 
 - Case 1: lock it (endpoint, `keep` + `lock: true`), then `PUT` with German "fließen" → key unchanged, no `meaningProposal`.
 - Case 2: `PUT` with only a new clue → key unchanged, no `meaningProposal`.
+- Case 2, a key that does not fit (set it in the database): `PUT` with only a new clue → key unchanged, no `meaningProposal`.
 - Case 3: a word with no key (insert it while the lexicon is empty, or clear the columns), then `PUT` → `meaning` is the inferred key; the row has it.
 - Case 4: `PUT` with German "fließen" → key unchanged; `meaningProposal.current` = run / "to move quickly on two feet" / `chosen`; `meaningProposal.proposed` = run / "to flow" / `inferred`.
 - Case 4 with no sense: `PUT` with words that are not in the fixture → `proposed: null`.
@@ -526,4 +528,4 @@ The gaps as found (kept for the record):
 | 8 | Minor | O-2, O-4 to O-8, O-10, O-11: small gaps with one obvious fix. | Option (a) of each (2026-11-29). |
 | 9 | Moderate | Slice 1: the dictionary writes conjunction pairs with `…` and `...`, with different spaces. The plan assumed `…` only. | Try all spellings (user, 2026-11-29). |
 | 10 | Moderate | Slice 1: `drizzle-kit` cannot find `drizzle-orm` since the dependency update of 2026-11-26 (`522364a`), so `db:generate` and `db:migrate` fail. | Fixed 2026-11-29 in its own commit (user): the `drizzle-orm` entry of `package-lock.json` moved to the root `node_modules`, same version. `npm dedupe` did not move it. If a later update splits the two packages again, move the entry the same way. |
-| 11 | Moderate | Slice 2: an onboarding word stores the pool sense as `chosen` with no fit check (M-10). For about 1% of the pool the sense does not fit, so by M-8 case 4 any later edit (also a new clue) asks "the meaning seems to have changed". | Open (decide before slice 3). |
+| 11 | Moderate | Slice 2: an onboarding word stores the pool sense as `chosen` with no fit check (M-10). For about 1% of the pool the sense does not fit, so by M-8 case 4 any later edit (also a new clue) asks "the meaning seems to have changed". | Check only changed words: an edit that changes no base form keeps a stored key and asks nothing (user, 2026-11-29). See M-8 and slice 3. |
