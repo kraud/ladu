@@ -169,6 +169,15 @@
     "description": "Relie les mots qui sont des synonymes ou qui sont liés d’une autre façon.",
     "comingSoon": "Bientôt disponible."
   },
+  "meaningChange": {
+    "title": "Le sens de ce mot semble avoir changé.",
+    "before": "Avant :",
+    "now": "Maintenant :",
+    "noneFound": "aucun sens trouvé dans le dictionnaire.",
+    "keep": "Garder l’ancien sens",
+    "useNew": "Utiliser le nouveau sens",
+    "doNotAskAgain": "Ne plus demander pour ce mot"
+  },
   "wordForm": {
     "hints": {
       "minTranslations": "Ajoute au moins 2 traductions avant de pouvoir enregistrer.",

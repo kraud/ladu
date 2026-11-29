@@ -126,6 +126,15 @@ export interface UpdateWordBody extends CreateWordBody {
     id: string;
 }
 
+/**
+ * `PUT /api/words/:id/meaning` (owner only): the answer to a `meaningProposal`. `accept` makes the
+ * server infer again (no key is sent); `lock` means "do not ask again for this word".
+ */
+export interface SetWordMeaningBody {
+    action: 'keep' | 'accept';
+    lock: boolean;
+}
+
 /** `DELETE /api/words/:id` → 200 (`{ id }` only after Slice 1). */
 export interface DeleteWordResponse {
     id: string;

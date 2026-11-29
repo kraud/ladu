@@ -17,6 +17,7 @@ import type {
     WordBE,
     WordListFilters,
     WordSimpleBE,
+    SetWordMeaningBody,
 } from './types';
 import type { CursorPage, OffsetPage } from '@/api/types';
 
@@ -53,6 +54,12 @@ export async function updateWord(body: UpdateWordBody): Promise<WordBE> {
         `/words/${encodeURIComponent(body.id)}`,
         body,
     );
+    return data;
+}
+
+/** `PUT /api/words/:id/meaning` — 404 unknown word, 403 not the author. Returns the word. */
+export async function setWordMeaning(id: string, body: SetWordMeaningBody): Promise<WordBE> {
+    const { data } = await apiClient.put<WordBE>(`/words/${encodeURIComponent(id)}/meaning`, body);
     return data;
 }
 

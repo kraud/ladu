@@ -163,6 +163,15 @@
     "description": "Verknüpfe Wörter, die Synonyme sind oder auf andere Weise zusammenhängen.",
     "comingSoon": "Demnächst verfügbar."
   },
+  "meaningChange": {
+    "title": "Die Bedeutung dieses Wortes scheint sich geändert zu haben.",
+    "before": "Vorher:",
+    "now": "Jetzt:",
+    "noneFound": "keine Bedeutung im Wörterbuch gefunden.",
+    "keep": "Alte Bedeutung behalten",
+    "useNew": "Neue Bedeutung verwenden",
+    "doNotAskAgain": "Bei diesem Wort nicht mehr fragen"
+  },
   "wordForm": {
     "hints": {
       "minTranslations": "Füge mindestens 2 Übersetzungen hinzu, bevor du speichern kannst.",

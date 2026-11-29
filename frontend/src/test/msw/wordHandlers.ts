@@ -30,6 +30,8 @@ import type {
     WordSimpleBE,
     WordTagRef,
     WordMeaning,
+    MeaningProposal,
+    SetWordMeaningBody,
 } from '@/features/words/types';
 
 export interface SeedWord {
@@ -237,6 +239,8 @@ export function makeWordHandlers(opts: {
     seed?: SeedWord[];
     /** Ids of seeded words by someone else that the caller can see, as if from a followed tag. */
     followedWordIds?: string[];
+    /** `PUT /:id` answers with this proposal, as the server does when the stored meaning no longer fits. */
+    meaningProposal?: MeaningProposal;
 }) {
     const { callerId, seed = [] } = opts;
     const followedWordIds = new Set(opts.followedWordIds ?? []);
@@ -245,6 +249,8 @@ export function makeWordHandlers(opts: {
     const requests: { method: 'POST' | 'PUT'; body: unknown }[] = [];
     /** Raw query strings received by `GET /simple`, in call order — for param-encoding assertions. */
     const simpleQueries: string[] = [];
+    /** Bodies received by `PUT /:id/meaning`, in call order. */
+    const meaningRequests: SetWordMeaningBody[] = [];
     /** Ids passed to `POST /:id/clone`, in call order. */
     const cloneRequests: string[] = [];
     /** The caller's copies: source word id -> id of the copy (what the real `myCloneId` reads). */
@@ -470,6 +476,27 @@ export function makeWordHandlers(opts: {
                 updatedAt: new Date().toISOString(),
             };
             store.set(updated.id, updated);
+            const { meaningProposal } = opts;
+            return HttpResponse.json(meaningProposal ? { ...updated, meaningProposal } : updated);
+        }),
+
+        // PUT /api/words/:id/meaning
+        http.put('*/api/words/:id/meaning', async ({ params, request }) => {
+            const existing = store.get(params.id as string);
+            const body = (await request.json()) as SetWordMeaningBody;
+            meaningRequests.push(body);
+            if (!existing) {
+                return HttpResponse.json({ message: 'Word not found' }, { status: 404 });
+            }
+            if (existing.user !== callerId) {
+                return HttpResponse.json({ message: 'User not authorized' }, { status: 403 });
+            }
+            const proposed = opts.meaningProposal?.proposed;
+            const updated: WordBE =
+                body.action === 'accept'
+                    ? { ...existing, meaning: proposed ? { ...proposed, status: 'chosen' } : null }
+                    : existing;
+            store.set(updated.id, updated);
             return HttpResponse.json(updated);
         }),
 
@@ -487,5 +514,5 @@ export function makeWordHandlers(opts: {
         }),
     ];
 
-    return { handlers, store, requests, simpleQueries, cloneRequests };
+    return { handlers, store, requests, meaningRequests, simpleQueries, cloneRequests };
 }

@@ -163,6 +163,15 @@
     "description": "Vincula palabras que son sinónimos o que están relacionadas de otra forma.",
     "comingSoon": "Próximamente."
   },
+  "meaningChange": {
+    "title": "Parece que el significado de esta palabra ha cambiado.",
+    "before": "Antes:",
+    "now": "Ahora:",
+    "noneFound": "no se encontró ningún significado en el diccionario.",
+    "keep": "Mantener el significado anterior",
+    "useNew": "Usar el significado nuevo",
+    "doNotAskAgain": "No volver a preguntar para esta palabra"
+  },
   "wordForm": {
     "hints": {
       "minTranslations": "Añade al menos 2 traducciones antes de poder guardar.",

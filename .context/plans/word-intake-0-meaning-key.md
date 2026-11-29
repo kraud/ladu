@@ -1,6 +1,6 @@
 # Plan: Word intake step 0, store the meaning (meaning key)
 
-Status: in progress. Slices 1 to 4 are built (2026-11-29). Slices 5 and 6 are open. Step 0 of `.context/plans/word-intake-roadmap.md`.
+Status: in progress. Slices 1 to 5 are built (2026-11-29). Slice 6 is open. Step 0 of `.context/plans/word-intake-roadmap.md`.
 
 Goal: each Word stores a stable **meaning key**: the dictionary sense that the word is. Ladu shows the meaning on the word page. Later steps (duplicate warning and merge, hiding followed duplicates, pasted word lists, pasted text) compare meanings, not only text.
 
@@ -411,6 +411,13 @@ npm run build
 After an edit, when the word's meaning no longer fits, a dialog asks: keep the old meaning or use the new one, with "Do not ask again for this word". The answer goes to PUT /api/words/:id/meaning; closing the dialog keeps the meaning. Word intake step 0, slice 5.
 ```
 
+**As built (2026-11-29).**
+
+- `features/words/components/MeaningChangeDialog.tsx` (the `components/` folder of the feature, guide `frontend-structure.md` §4). It is built on `dialog.tsx`, because an `alert-dialog` does not close on a click outside. No close (X) button.
+- The i18n keys `meaningChange.before` and `.now` are the labels only; the meaning is a separate element (`meaning-before`, `meaning-now` test ids) with `lang="en"`.
+- Checked in a real browser with a temporary spec (removed), desktop and phone: "Keep the old meaning" keeps the line, a clue-only edit shows no dialog, and "Use the new meaning" with the lock changes the line.
+- For slice 6 (review log #14): with the e2e fixture, the Start from a word draft of the verb "run" leaves required fields empty, so "Save word" stays disabled. The Spanish card needs the gerund and the participle ("corriendo", "corrido"); the spec fills what is empty by hand. The German infinitive "rennen" is also in a second input, so the spec takes the first one.
+
 ### Slice 6: Backfill and check script, operations docs, e2e spec, fold the docs
 
 **Overview for the user.** A script gives keys to the existing words and checks the keys after each lexicon reload. Explain a dry run, why a normal run is idempotent, the run order (local, staging, production), and why `--repair` never touches a locked word. Then the e2e spec walks the whole journey in a real browser. At the end, the lasting rules go into `features/autocomplete.md`, and this plan is archived.
@@ -547,3 +554,4 @@ The gaps as found (kept for the record):
 | 11 | Moderate | Slice 2: an onboarding word stores the pool sense as `chosen` with no fit check (M-10). For about 1% of the pool the sense does not fit, so by M-8 case 4 any later edit (also a new clue) asks "the meaning seems to have changed". | Check only changed words: an edit that changes no base form keeps a stored key and asks nothing (user, 2026-11-29). See M-8 and slice 3. |
 | 12 | Blocker | Slice 3: O-13 is worse than recorded. On `main`, an edit that adds a language answers 500, so a user cannot add a language to a saved word. | Fixed in slice 3, with a regression test. The word field update moved into the transaction too. It reaches production with step 0, not in a separate PR (user, 2026-11-29). |
 | 13 | Major | Slice 3, found in the code (existed before step 0): `PUT /api/words/:id` accepts `user` and `partOfSpeech` from the body. An owner can move a word into another account, and change a part of speech that must not change. | Fixed in slice 3, with step 0 (user, 2026-11-29): `user` is ignored, another `partOfSpeech` answers 400 "Part of speech cannot be changed", and the clue is the only word-row field of an edit. |
+| 14 | Moderate | Slice 5 browser check: the e2e dictionary fixture has no German or Spanish verb forms, so the slice 6 journey cannot save the "run" draft as written. | The e2e spec types the empty required fields after "Create draft" (obvious fix; check in slice 6 which fields are empty). |
