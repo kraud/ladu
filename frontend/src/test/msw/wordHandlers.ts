@@ -29,6 +29,7 @@ import type {
     WordCaseBE,
     WordSimpleBE,
     WordTagRef,
+    WordMeaning,
 } from '@/features/words/types';
 
 export interface SeedWord {
@@ -38,6 +39,7 @@ export interface SeedWord {
     clue?: string | null;
     translations: Array<{ id?: string; language: Lang; cases: WordCaseBE[] }>;
     tags?: WordTagRef[];
+    meaning?: WordMeaning | null;
 }
 
 let counter = 0;
@@ -264,6 +266,7 @@ export function makeWordHandlers(opts: {
             clue: s.clue ?? null,
             isCloned: false,
             originalCreator: null,
+            meaning: s.meaning ?? null,
             tags: s.tags ?? [],
             createdAt: now,
             updatedAt: now,
@@ -442,6 +445,8 @@ export function makeWordHandlers(opts: {
                 partOfSpeech: body.partOfSpeech,
                 clue: body.clue ?? null,
                 translations: body.translations,
+                // The real server checks a picked sense against the words; the fake keeps it.
+                meaning: body.meaning ? { ...body.meaning, status: 'chosen' } : null,
             });
             return HttpResponse.json(word);
         }),

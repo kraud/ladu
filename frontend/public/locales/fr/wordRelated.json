@@ -190,6 +190,8 @@
       "menuTitle": "Informations complémentaires",
       "openMenu": "Ouvrir le menu",
       "closeMenu": "Fermer le menu",
+      "meaningLabel": "Sens",
+      "meaningInferred": "déduit",
       "tagsEditToChange": "Modifie le mot pour ajouter ou retirer des étiquettes.",
       "tagsManagedByOwner": "Lecture seule — ce mot vient d’une étiquette suivie. Ses étiquettes sont gérées par le propriétaire de l’étiquette.",
       "tagsStagedToast_one": "{{count}} étiquette ajoutée — elle sera enregistrée avec le mot",

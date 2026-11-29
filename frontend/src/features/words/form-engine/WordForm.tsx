@@ -150,6 +150,7 @@ export function WordForm({
     const sidebarSections = useWordSidebarSections({
         clue: state.clue,
         onClueChange: state.setClue,
+        meaning: mode === 'edit' ? initialWord?.meaning : undefined,
         tagPicker: { selected: selectedTags, onSelectedChange: handleTagsChange },
     });
 

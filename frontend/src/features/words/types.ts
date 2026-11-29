@@ -43,6 +43,26 @@ export interface WordTagRef {
     authorId: string;
 }
 
+/** How the meaning of a word was found: picked by the user (or the onboarding pool), or inferred. */
+export type MeaningStatus = 'chosen' | 'inferred' | 'inferred_tie';
+
+/**
+ * Which dictionary sense a word is (`features/autocomplete.md`, "Meaning key"): the English entry
+ * word and the dictionary's own label of the sense (may be `''`).
+ */
+export interface WordMeaning {
+    lemma: string;
+    sense: string;
+    status: MeaningStatus;
+}
+
+/** An edit changed the words so that the stored meaning no longer fits: the user decides. */
+export interface MeaningProposal {
+    current: WordMeaning;
+    /** `null` when no dictionary sense fits the new words. */
+    proposed: WordMeaning | null;
+}
+
 /**
  * `GET /api/words`, `GET /api/words/:id`, `POST /api/words`, `PUT /api/words/:id`
  * all return this shape (`assembleWord` in `wordService.ts`). Dates are ISO
@@ -57,6 +77,10 @@ export interface WordBE {
     clue: string | null;
     isCloned: boolean;
     originalCreator: string | null;
+    /** The owner's meaning of the word, or `null`. */
+    meaning: WordMeaning | null;
+    /** Only on the answer of `PUT /:id`, when the stored meaning no longer fits. */
+    meaningProposal?: MeaningProposal;
     tags: WordTagRef[];
     /**
      * Only on `GET /:id` of a word of someone else: the id of the caller's own copy (clone) of it,
@@ -84,6 +108,8 @@ export interface CreateWordBody {
     clue?: string;
     translations: TranslationInput[];
     tagIds?: string[];
+    /** The sense picked in "Start from a word". The server keeps it only when it fits the words. */
+    meaning?: Pick<WordMeaning, 'lemma' | 'sense'>;
 }
 
 /**

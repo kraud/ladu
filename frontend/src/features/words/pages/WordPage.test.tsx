@@ -66,6 +66,29 @@ describe('WordPage — view', () => {
         expect(within(bar).queryByRole('status')).not.toBeInTheDocument();
     });
 
+    it('shows a picked meaning in the sidebar, with no "inferred" mark', async () => {
+        const meaning = { lemma: 'house', sense: 'human abode', status: 'chosen' as const };
+        server.use(...makeWordHandlers({ callerId: SESSION.id, seed: [{ ...SEED, meaning }] }).handlers);
+        await renderApp({ initialEntry: `/word/${SEED.id}`, session: SESSION });
+
+        expect(await screen.findByTestId('word-meaning')).toHaveTextContent('house (human abode)');
+        expect(screen.queryByText('inferred')).not.toBeInTheDocument();
+    });
+
+    it('marks an inferred meaning, and keeps showing it in edit mode', async () => {
+        const meaning = { lemma: 'house', sense: '', status: 'inferred_tie' as const };
+        server.use(...makeWordHandlers({ callerId: SESSION.id, seed: [{ ...SEED, meaning }] }).handlers);
+        const user = userEvent.setup();
+        await renderApp({ initialEntry: `/word/${SEED.id}`, session: SESSION });
+
+        expect(await screen.findByTestId('word-meaning')).toHaveTextContent(/^house$/);
+        expect(screen.getByText('inferred')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Edit' }));
+        expect(await screen.findByRole('button', { name: 'Save word' })).toBeInTheDocument();
+        expect(screen.getByTestId('word-meaning')).toHaveTextContent(/^house$/);
+    });
+
     it('phone: the "Detailed view" line goes under the word, the subtitle is gone, and the menu button shares the word\'s row', async () => {
         mockMobileViewport();
         server.use(...makeWordHandlers({ callerId: SESSION.id, seed: [SEED] }).handlers);

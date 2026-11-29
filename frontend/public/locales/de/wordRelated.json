@@ -184,6 +184,8 @@
       "menuTitle": "Zusätzliche Informationen",
       "openMenu": "Menü öffnen",
       "closeMenu": "Menü schließen",
+      "meaningLabel": "Bedeutung",
+      "meaningInferred": "abgeleitet",
       "tagsEditToChange": "Bearbeite das Wort, um Tags hinzuzufügen oder zu entfernen.",
       "tagsManagedByOwner": "Nur lesbar — dieses Wort stammt aus einem abonnierten Tag. Seine Tags werden vom Eigentümer des Tags verwaltet.",
       "tagsStagedToast_one": "{{count}} Tag hinzugefügt — wird zusammen mit dem Wort gespeichert",

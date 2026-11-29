@@ -320,7 +320,7 @@ function WordViewLayout({
     actions: EditorAction[];
     primary?: EditorPrimary;
 }) {
-    const sections = useWordSidebarSections({ clue: word.clue ?? '', tags: word.tags, tagsHint });
+    const sections = useWordSidebarSections({ clue: word.clue ?? '', meaning: word.meaning, tags: word.tags, tagsHint });
     const isMobile = useIsMobile();
     // A verb has one card per row: on a desktop each card is as wide as its content, aligned to the left.
     const cardsClass =

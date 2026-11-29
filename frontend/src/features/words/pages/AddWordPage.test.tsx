@@ -54,7 +54,8 @@ describe('AddWordPage', () => {
                 ] },
             },
         });
-        server.use(...makeWordHandlers({ callerId: SESSION.id }).handlers, ...fake.handlers);
+        const words = makeWordHandlers({ callerId: SESSION.id });
+        server.use(...words.handlers, ...fake.handlers);
 
         const user = userEvent.setup();
         await renderApp({ initialEntry: '/addWord', session: SESSION });
@@ -77,6 +78,11 @@ describe('AddWordPage', () => {
 
         // Two languages, all required fields filled: Save is on.
         await waitFor(() => expect(screen.getByRole('button', { name: 'Save word' })).toBeEnabled());
+
+        // The picked sense goes with the save.
+        await user.click(screen.getByRole('button', { name: 'Save word' }));
+        await waitFor(() => expect(words.requests).toHaveLength(1));
+        expect(words.requests[0]?.body).toMatchObject({ meaning: { lemma: 'bank', sense: 'financial institution' } });
     });
 
     it('has a back arrow that returns to Words', async () => {

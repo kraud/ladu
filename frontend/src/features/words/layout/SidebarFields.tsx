@@ -1,5 +1,5 @@
 /**
- * The word editor's sidebar sections — Clue, Tags and the Linked words
+ * The word editor's sidebar sections — Clue, Meaning, Tags and the Linked words
  * placeholder — as the `SidebarLayout` sections the layout renders (heading,
  * rail icon, rail badge). Tags have exactly one editable state: the shared
  * `TagCombobox` (D15/D17), embedded inline, and it only ever appears when the
@@ -18,6 +18,9 @@
  * viewed, not edited (tags are still that caller's own, but changing them
  * now requires entering edit mode first).
  *
+ * Meaning is read-only in every state, and there is no section for a word without one. The text is
+ * the dictionary's own (English, the hub of the dictionary data); an inferred meaning says so.
+ *
  * On the collapsed rail the icon says whether a section holds something: a
  * clue with text swaps `PencilSimple` for `PencilSimpleLine`; tags swap the
  * plain tag for a duotone one with a count badge. Linked words is a
@@ -25,16 +28,19 @@
  * words): it shows a short "coming soon" note and holds no data.
  */
 import { useTranslation } from 'react-i18next';
-import { LinkSimpleIcon, PencilSimpleIcon, PencilSimpleLineIcon, TagIcon } from '@phosphor-icons/react';
+import { BookOpenIcon, LinkSimpleIcon, PencilSimpleIcon, PencilSimpleLineIcon, TagIcon } from '@phosphor-icons/react';
 import { Textarea } from '@/components/ui/textarea';
 import { TagChip } from '@/components/common/TagChip';
 import type { SidebarSection } from '@/components/layout/sidebar/SidebarLayout';
 import { TagCombobox, type TagComboboxItem } from '@/features/tags/components/TagCombobox';
-import type { WordTagRef } from '../types';
+import { formatMeaning } from '../meaning';
+import type { WordMeaning, WordTagRef } from '../types';
 
 export interface SidebarFieldsProps {
     clue: string;
     onClueChange?: (value: string) => void;
+    /** The saved word's dictionary meaning; absent or `null` hides the section. */
+    meaning?: WordMeaning | null;
     /** The word's current tags, read-only display. Ignored when `tagPicker` is set. */
     tags?: WordTagRef[];
     /** Shown under the read-only chip list, explaining why tags can't be changed here. */
@@ -49,6 +55,7 @@ export interface SidebarFieldsProps {
 export function useWordSidebarSections({
     clue,
     onClueChange,
+    meaning,
     tags = [],
     tagsHint,
     tagPicker,
@@ -81,6 +88,25 @@ export function useWordSidebarSections({
                     value={clue}
                     onChange={(e) => onClueChange?.(e.target.value)}
                 />
+            ),
+        });
+    }
+
+    if (meaning) {
+        sections.push({
+            id: 'meaning',
+            label: t('wordRelated:wordForm.sidebar.meaningLabel'),
+            icon: <BookOpenIcon size={18} />,
+            filled: true,
+            content: (
+                <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-foreground">
+                    <span lang="en" data-testid="word-meaning">
+                        {formatMeaning(meaning)}
+                    </span>
+                    {meaning.status !== 'chosen' && (
+                        <span className="meta">{t('wordRelated:wordForm.sidebar.meaningInferred')}</span>
+                    )}
+                </p>
             ),
         });
     }

@@ -59,7 +59,7 @@ export function AddWordPage() {
 
     function handleSubmit(body: CreateWordBody | UpdateWordBody) {
         const toastId = startLoadingToast(t('common:status.saving'));
-        createWord.mutate(body, {
+        createWord.mutate(draft?.meaning ? { ...body, meaning: draft.meaning } : body, {
             onSuccess: (word) => {
                 resolveLoadingToastSuccess(toastId, t('wordRelated:addWordPage.toastCreateSuccess'), {
                     label: t('common:buttons.clickToSeeDetailsWord'),

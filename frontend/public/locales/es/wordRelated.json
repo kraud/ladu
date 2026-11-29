@@ -184,6 +184,8 @@
       "menuTitle": "Información adicional",
       "openMenu": "Abrir menú",
       "closeMenu": "Cerrar menú",
+      "meaningLabel": "Significado",
+      "meaningInferred": "inferido",
       "tagsEditToChange": "Edita la palabra para añadir o quitar etiquetas.",
       "tagsManagedByOwner": "Solo lectura — esta palabra proviene de una etiqueta seguida. Sus etiquetas las gestiona el propietario de la etiqueta.",
       "tagsStagedToast_one": "{{count}} etiqueta añadida — se guardará junto con la palabra",

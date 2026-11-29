@@ -1,6 +1,6 @@
 # Plan: Word intake step 0, store the meaning (meaning key)
 
-Status: in progress. Slices 1 to 3 are built (2026-11-29). Slices 4 to 6 are open. Step 0 of `.context/plans/word-intake-roadmap.md`.
+Status: in progress. Slices 1 to 4 are built (2026-11-29). Slices 5 and 6 are open. Step 0 of `.context/plans/word-intake-roadmap.md`.
 
 Goal: each Word stores a stable **meaning key**: the dictionary sense that the word is. Ladu shows the meaning on the word page. Later steps (duplicate warning and merge, hiding followed duplicates, pasted word lists, pasted text) compare meanings, not only text.
 
@@ -365,6 +365,14 @@ npm run build
 ```
 The word page shows the word's meaning in the sidebar (read-only, with "inferred" when Ladu guessed it), in all five UI languages. Start from a word sends the picked sense with the save. Word intake step 0, slice 4.
 ```
+
+**As built (2026-11-29).**
+
+- New `features/words/meaning.ts` (`formatMeaning`). The section sits between Clue and Tags, with the `BookOpenIcon`. The text has `lang="en"`.
+- The "inferred" mark shows for every status that is not `chosen`.
+- A word with a meaning shows its rail icon (and phone menu icon) in the view state.
+- Checked in a real browser with a temporary spec (removed): Start from a word sends `{ lemma, sense }`, and the line shows after the save. `words-sidebar-layout.spec.ts` and the Start from a word spec pass.
+- For slice 6: the desktop sidebar of the word page starts collapsed, so the e2e spec must press "Expand sidebar" before it reads `word-meaning`.
 
 ### Slice 5: Frontend, the change prompt
 
