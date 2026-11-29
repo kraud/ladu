@@ -14,7 +14,7 @@ All under `/api/dictionary`, all need a signed-in learner. **The order of regist
 
 | Route | Purpose |
 |---|---|
-| `POST /draft` | Build a draft of 1 to 4 picks (`Start from a word`). Reads and changes nothing. |
+| `POST /draft` | Build a draft of 1 to 5 picks, one per language (`Start from a word`; the limit is the number of languages, `MAX_PICKS` in `dictionaryController.ts`). Reads and changes nothing. |
 | `GET /translate/:fromLanguage?prefix=&partOfSpeech=&limit=` | Sense suggestions for the "Start from a word" list. |
 | `GET /translate/sense/:partOfSpeech?english=&entry=&sense=&languages=` | One sense with its words in the asked languages. |
 | `GET /translate/:fromLanguage/:partOfSpeech/:query` | The senses of a word, with the words of all languages and the noun gender. |
