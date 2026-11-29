@@ -14,6 +14,8 @@ The server checks every translation that it writes. A word that misses a mandato
 | V-4 | `POST /api/words` and `PUT /api/words/:id` check every translation of the request and answer 400. An edit with no `translations` (a clue, a meaning) is not checked. |
 | V-5 | Clone (a word or a tag) refuses the whole operation when one source word is invalid. |
 | V-6 | Onboarding, the demo template seed and the demo copy use the same check. A stored demo template that is older than the rules stops the demo start until it is rebuilt with `--reset`. |
+| V-7 | An edit deletes every stored case that it does not send. So the form sends back, unchanged, the stored cases that it has no field for (`casesWithoutField` in `TranslationCard.tsx`: the Spanish conditional and imperative). Clear drops them, and a change of the base form drops them (they are forms of the old word). |
+| V-8 | `PUT /api/words/:id` takes an optional `languages`: the languages that the edit covers. A stored translation of another language is kept. The word page sends the account's languages, because it hides the others. Without the field, the edit covers every language (the table cell dialog sends all translations). |
 
 Rejected: a smaller server list (`KEY_CASES`, removed) and a check of changed translations only.
 

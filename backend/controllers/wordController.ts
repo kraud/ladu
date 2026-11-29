@@ -898,6 +898,14 @@ const updateWord = asyncHandler(async (req: any, res: any) => {
     throw new Error("Part of speech cannot be changed");
   }
 
+  // The languages that the edit covers; optional. A stored translation of another language is kept: the
+  // word page hides the languages that the account does not have.
+  const covered: unknown = req.body.languages;
+  if (covered !== undefined && !(Array.isArray(covered) && covered.every((l) => typeof l === "string"))) {
+    res.status(400);
+    throw new Error("Invalid languages");
+  }
+
   // Every translation that the request sends must have its mandatory fields.
   if (req.body.translations !== undefined) {
     assertSavableWord(res, word.partOfSpeech, req.body.translations);
@@ -954,10 +962,13 @@ const updateWord = asyncHandler(async (req: any, res: any) => {
       // The FK on exercise_performances.translation_id is ON DELETE CASCADE, so
       // every user's performance (and case stats) for these translations goes
       // with them (phase-5-practice.md D5).
-      if (diff.toRemove.length > 0) {
+      const toRemove = diff.toRemove.filter(
+        (t) => covered === undefined || (covered as string[]).includes(t.language),
+      );
+      if (toRemove.length > 0) {
         await tx
           .delete(translations)
-          .where(inArray(translations.id, diff.toRemove.map((t) => t.id)));
+          .where(inArray(translations.id, toRemove.map((t) => t.id)));
       }
 
       // --- Handle kept translations (case-level diff) ---

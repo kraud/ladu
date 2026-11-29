@@ -52,6 +52,34 @@ describe('PUT /api/words/:id - validation', () => {
     });
 });
 
+describe('PUT /api/words/:id - the covered languages', () => {
+    const german = { language: 'German', cases: [{ caseName: 'genderDE', word: 'das' }, { caseName: 'singularNominativDE', word: 'Haus' }] };
+    const estonian = { language: 'Estonian', cases: [{ caseName: 'singularNimetavEE', word: 'maja' }] };
+    let id;
+    beforeEach(async () => {
+        id = (await create([english, spanish, german])).body.id;
+    });
+    const languagesNow = async () => (await db.select().from(translations)).map((t) => t.language).sort();
+    const edit = (body) => send('put', `/api/words/${id}`, body);
+
+    it('keeps a language that the edit does not cover, and removes a covered one that it does not send', async () => {
+        const res = await edit({ languages: ['English', 'Spanish', 'Estonian'], translations: [english, estonian] });
+        expect(res.statusCode).toBe(200);
+        expect(await languagesNow()).toEqual(['English', 'Estonian', 'German']);
+    });
+
+    it('covers every language without the field', async () => {
+        await edit({ translations: [english, spanish] });
+        expect(await languagesNow()).toEqual(['English', 'Spanish']);
+    });
+
+    it('refuses a value that is not a list of text and changes nothing', async () => {
+        const res = await edit({ languages: 'English', translations: [english, spanish] });
+        expect(res.statusCode).toBe(400);
+        expect(await languagesNow()).toEqual(['English', 'German', 'Spanish']);
+    });
+});
+
 describe('POST /api/words/:id/clone - validation', () => {
     it('refuses a stored word that misses a mandatory field', async () => {
         const created = await create([english, spanish]);

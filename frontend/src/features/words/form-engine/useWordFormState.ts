@@ -73,6 +73,9 @@ export function useWordFormState(options: UseWordFormStateOptions = {}) {
     // Hydration runs once, off the props present at mount — `WordForm` remounts
     // (via a `key`) rather than re-hydrating a live form on `initialWord` swap.
     const [seed] = useState(() => initialState(options, userLanguages));
+    // Edit mode: the languages of the account when the word was loaded into the form. The form hides the
+    // word's other languages, so the save must say that it does not cover them.
+    const [editedLanguages] = useState(() => (options.initialWord ? [...userLanguages] : undefined));
 
     // The draft words a card still has to start from. A card reads its entry once, on mount; removing or
     // clearing the card drops the entry, so adding the language again later gives an empty card.
@@ -179,8 +182,9 @@ export function useWordFormState(options: UseWordFormStateOptions = {}) {
                 language: t.language,
                 cases: t.cases,
             })),
+            ...(editedLanguages ? { languages: editedLanguages } : {}),
         }),
-        [partOfSpeech, clue, translations],
+        [partOfSpeech, clue, translations, editedLanguages],
     );
 
     return {

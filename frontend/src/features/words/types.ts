@@ -124,6 +124,11 @@ export interface CreateWordBody {
  */
 export interface UpdateWordBody extends CreateWordBody {
     id: string;
+    /**
+     * The languages that this edit covers. The server keeps a stored translation of another language,
+     * also when `translations` does not have it. Without the field, the edit covers every language.
+     */
+    languages?: string[];
 }
 
 /**

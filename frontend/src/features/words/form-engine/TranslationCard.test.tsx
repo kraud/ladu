@@ -1274,3 +1274,33 @@ describe('TranslationCard — starts from a draft word (Slice G, G5)', () => {
         expect(screen.getByRole('combobox', { name: 'Singular nominative' })).toHaveValue('');
     });
 });
+
+describe('TranslationCard — stored cases with no field', () => {
+    const stored = [
+        { caseName: VerbCases.infinitiveNonFiniteSimpleES, word: 'correr' },
+        { caseName: VerbCases.indicativeConditional1sES, word: 'correría' },
+        { caseName: VerbCases.imperative2sES, word: 'corre' },
+    ];
+
+    it('sends them back with the edit, drops them while the base form differs, and drops them on Clear', async () => {
+        const onChange = vi.fn();
+        const user = userEvent.setup();
+        const card = (initialCases: typeof stored, resetKey: number) => (
+            <TranslationCard lang={Lang.ES} pos={PartOfSpeech.verb} initialCases={initialCases} resetKey={resetKey} onChange={onChange} />
+        );
+        const { rerender } = renderWithProviders(card(stored, 0));
+        expect(onChange.mock.lastCall?.[0].cases).toEqual(expect.arrayContaining([stored[0], stored[1], stored[2]]));
+
+        const infinitive = screen.getAllByDisplayValue('correr')[0]!;
+        await user.type(infinitive, 'se');
+        expect(onChange.mock.lastCall?.[0].cases.map((c: { caseName: string }) => c.caseName)).not.toContain(stored[1]!.caseName);
+
+        // The old base form again: the kept forms are its forms.
+        await user.type(infinitive, '{Backspace}{Backspace}');
+        expect(onChange.mock.lastCall?.[0].cases).toEqual(expect.arrayContaining([stored[1], stored[2]]));
+
+        rerender(card([], 1));
+        await waitFor(() => expect(onChange.mock.lastCall?.[0].cases).toEqual([]));
+    });
+});
+

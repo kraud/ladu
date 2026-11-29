@@ -472,7 +472,11 @@ export function makeWordHandlers(opts: {
                 ...existing,
                 partOfSpeech: body.partOfSpeech ?? existing.partOfSpeech,
                 clue: body.clue ?? null,
-                translations: assembleTranslations(body.translations),
+                translations: [
+                    ...assembleTranslations(body.translations),
+                    // A language that the edit does not cover stays.
+                    ...existing.translations.filter((tr) => body.languages && !body.languages.includes(tr.language)),
+                ],
                 updatedAt: new Date().toISOString(),
             };
             store.set(updated.id, updated);

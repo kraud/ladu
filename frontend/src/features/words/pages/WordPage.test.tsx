@@ -317,6 +317,8 @@ describe('WordPage — edit', () => {
         expect(fake.requests[0]?.body).toMatchObject({
             id: SEED.id,
             partOfSpeech: 'Noun',
+            // The save covers the account's languages only.
+            languages: SESSION.languages,
             translations: [
                 { language: 'English', cases: [{ caseName: NounCases.singularEN, word: 'cottage' }] },
                 {
