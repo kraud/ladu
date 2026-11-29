@@ -13,6 +13,10 @@
 const fs: typeof import('fs') = require('fs');
 const path: typeof import('path') = require('path');
 const { TOPICS, LEVEL_BANDS }: typeof import('../scripts/lexicon/onboarding-topics') = require('../scripts/lexicon/onboarding-topics');
+const baseForms: typeof import('./baseForms') = require('./baseForms');
+const { KEY_CASES } = baseForms;
+
+export const PLURAL_ONLY_NOUNS_EN = baseForms.PLURAL_ONLY_NOUNS_EN;
 
 export const POOL_FILE = path.resolve(__dirname, '../scripts/onboarding/pool.tsv');
 export const POOL_COLUMNS = [
@@ -104,35 +108,6 @@ export function readPool(file: string = POOL_FILE): PoolConcept[] {
 // --- Precomputed forms (Slice 3a, decision D20) ---------------------------------------------------
 
 export const FORMS_FILE = path.resolve(__dirname, '../scripts/onboarding/pool-forms.json');
-
-/**
- * The cases a translation must have to be saved: the ones the word list shows for that language and
- * part of speech (wordController `getRequiredFieldsData`). A Spanish adjective needs one of its two.
- */
-export const KEY_CASES: Record<string, Record<string, string[][]>> = {
-    Noun: {
-        English: [['singularEN']], Spanish: [['genderES'], ['singularES']],
-        German: [['genderDE'], ['singularNominativDE']], Estonian: [['singularNimetavEE']],
-        French: [['genderFR'], ['singularFR']],
-    },
-    Verb: {
-        English: [['simplePresent1sEN']], Spanish: [['infinitiveNonFiniteSimpleES']],
-        German: [['infinitiveDE']], Estonian: [['infinitiveMaEE']], French: [['infinitiveFR']],
-    },
-    Adjective: {
-        English: [['positiveEN']], Spanish: [['maleSingularES', 'neutralSingularES']],
-        German: [['positiveDE']], Estonian: [['algvorreEE']], French: [['maleSingularFR']],
-    },
-    Adverb: {
-        English: [['adverbEN']], Spanish: [['adverbES']], German: [['adverbDE']], Estonian: [['adverbEE']], French: [['adverbFR']],
-    },
-};
-
-/**
- * English nouns that exist only as a plural (Q25 of the 2026-10 refresh). The English lexicon has no
- * noun entry for them, so the lookup finds nothing; their word is the plural form itself.
- */
-export const PLURAL_ONLY_NOUNS_EN: readonly string[] = ['clothes', 'pants', 'news', 'data', 'stairs'];
 
 /**
  * The cases of a plural-only English noun: the plural is the word itself. `singularEN` repeats it

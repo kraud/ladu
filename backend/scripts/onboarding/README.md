@@ -31,7 +31,7 @@ The 2026-10 refresh replaced the first pool with the reviewed one (583 concepts;
 `.context/research/onboarding-word-pool.md`). The topic `numbers_measures` now holds measures and
 quantities only (label "Measures & quantities"); numerals are not in the pool. Five English nouns
 exist only as a plural (`clothes`, `pants`, `news`, `data`, `stairs`): `onboarding-forms.ts` builds
-their English forms from the word (`lib/onboardingPool.ts` `PLURAL_ONLY_NOUNS_EN`).
+their English forms from the word (`lib/baseForms.ts` `PLURAL_ONLY_NOUNS_EN`).
 
 To add words from an explicit list instead of the word lists, run
 `npx tsx scripts/lexicon/onboarding-pool.ts --entries <file>` (columns and rules: the header of that

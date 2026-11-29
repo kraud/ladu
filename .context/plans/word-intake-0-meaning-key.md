@@ -1,6 +1,6 @@
 # Plan: Word intake step 0, store the meaning (meaning key)
 
-Status: not started. Written on 2026-11-29. No file has been changed yet. Step 0 of `.context/plans/word-intake-roadmap.md`.
+Status: in progress. Slice 1 is built (2026-11-29). Slices 2 to 6 are open. Step 0 of `.context/plans/word-intake-roadmap.md`.
 
 Goal: each Word stores a stable **meaning key**: the dictionary sense that the word is. Ladu shows the meaning on the word page. Later steps (duplicate warning and merge, hiding followed duplicates, pasted word lists, pasted text) compare meanings, not only text.
 
@@ -189,6 +189,16 @@ npm run lint -w backend
 ```
 
 **Docs.** Fill in this plan's slice 1 with what you found (the correlative rule, the exact file names).
+
+**As built (2026-11-29).**
+
+- Files: `src/db/migrations/0035_words_meaning_key.sql` (+ `meta/0035_snapshot.json`), `lib/baseForms.ts`, `services/dictionary/meaning.ts`, `tests/meaning.test.js`, `tests/unit/baseForms.test.js`. `onboardingPool.ts` re-exports `PLURAL_ONLY_NOUNS_EN`.
+- Check constraints: `words_meaning_status_check` and `words_meaning_key_check` (O-10).
+- `baseFormOf(...): string | null` is **`baseFormsOf(...): string[]`**. A saved pair holds its parts apart (`conjunctionDE`, `correlativeDE` = `'true'`, `secondPartDE`). The dictionary writes pairs in more than one way (local data: only 17 of 46 conjunction pair rows use `a … b`), so a pair gives the spellings `a … b`, `a ... b`, `a... b`, `a...b`, `a…b`. Two odd rows with a trailing mark ("à la fois ... et ...", "tanto... como...") do not match. The first part alone is not a base form.
+- Case names agree with `frontend/src/ts/enums.ts`.
+- English verbs: 1 of 95 saved verbs on the local database has no dictionary match ("am").
+- Reflexive verbs: no saved German or Spanish verb (86 and 89 on the local database) matches only with its pronoun. French was not measured (no saved French verb). No pronoun variants were added.
+- `npm run db:generate` failed before this slice: `drizzle-kit` is in the root `node_modules`, `drizzle-orm` only in `backend/node_modules`. The migration was made and applied with a temporary link (review log #10).
 
 **Suggested commit message.**
 
@@ -505,3 +515,5 @@ The gaps as found (kept for the record):
 | 6 | Minor | O-9: where the meaning line shows. | View and edit, hidden when null (user, 2026-11-29). |
 | 7 | Minor | "stroll" is not in the e2e fixture. | The e2e spec uses "run" → German "fließen" ("to flow"). |
 | 8 | Minor | O-2, O-4 to O-8, O-10, O-11: small gaps with one obvious fix. | Option (a) of each (2026-11-29). |
+| 9 | Moderate | Slice 1: the dictionary writes conjunction pairs with `…` and `...`, with different spaces. The plan assumed `…` only. | Try all spellings (user, 2026-11-29). |
+| 10 | Moderate | Slice 1: `drizzle-kit` cannot find `drizzle-orm` since the dependency update of 2026-11-26 (`522364a`), so `db:generate` and `db:migrate` fail. | Fix now, in its own commit after slice 1 (user, 2026-11-29). |

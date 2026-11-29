@@ -53,7 +53,7 @@ Estimated split (each step plan confirms it):
 
 | Step | Name | Needs | Status |
 |---|---|---|---|
-| 0 | Store the meaning | — | Planned ([`word-intake-0-meaning-key.md`](./word-intake-0-meaning-key.md)) |
+| 0 | Store the meaning | — | In progress ([`word-intake-0-meaning-key.md`](./word-intake-0-meaning-key.md)) |
 | 1 | Duplicate warning and merge | 0 | Not started |
 | 2 | Duplicates in tags (follow and clone) | 1 | Not started |
 | 3 | Paste a word list (no LLM) | 1 | Not started |

@@ -3,7 +3,7 @@
  * For every `keep` concept of scripts/onboarding/pool.tsv it runs the "Start from a word" draft
  * lookup (services/dictionary/draft.ts) once per language: the local lexicon in DATABASE_URL, then
  * the usual fallbacks (Ekilex for Estonian, needs EKILEX_API_KEY). A translation is kept only when
- * the lookup found it and it has the key cases of the word list (lib/onboardingPool.ts KEY_CASES).
+ * the lookup found it and it has the key cases of the word list (lib/baseForms.ts KEY_CASES).
  *
  * Output: scripts/onboarding/pool-forms.json (committed, one concept per line). Onboarding reads
  * it at runtime and makes no lookups. Run it again after every edit of pool.tsv; the Jest test
