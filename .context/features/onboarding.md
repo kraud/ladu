@@ -57,7 +57,7 @@ Admin: `PUT /api/admin/access/onboarding` `{ enabled, reason? }` (owner, `access
 ## 3. Pool facts that constrain the code
 
 - The pool was refreshed on 2026-10-19: 583 concepts, a concept can have several topics, topic limits as in D15. Details and the applied record: `research/onboarding-word-pool.md`.
-- Plural-only English nouns (`pants`, `clothes`, `news`, `data`, `stairs`) have no lexicon noun entry; `onboarding-forms.ts` builds their forms from the word.
+- The English nouns `pants`, `clothes`, `news`, `data` and `stairs` have no lexicon noun entry. Their singular is written like their plural, so `onboarding-forms.ts` stores the word in `singularEN` and `pluralEN`. Every English noun needs `singularEN`.
 - A concept whose topics include `core` counts as core in the 20 % share. Tag word counts count a concept in each of its topics, so their sum can exceed the word count.
 - Two concepts with the same words in every language (couch and sofa) are skipped when a Word with those words was already created in the same run.
 - Estonian has fewer verbs (the hub covers about 13 % of verbs and 46 % of nouns for the top 5,000 English lemmas), so Estonian learners may get a lower capacity.

@@ -3,7 +3,7 @@
  * For every `keep` concept of scripts/onboarding/pool.tsv it runs the "Start from a word" draft
  * lookup (services/dictionary/draft.ts) once per language: the local lexicon in DATABASE_URL, then
  * the usual fallbacks (Ekilex for Estonian, needs EKILEX_API_KEY). A translation is kept only when
- * the lookup found it and it has the key cases of the word list (lib/baseForms.ts KEY_CASES).
+ * the lookup found it and it has the mandatory fields of a saved word (lib/wordRules.ts).
  *
  * Output: scripts/onboarding/pool-forms.json (committed, one concept per line). Onboarding reads
  * it at runtime and makes no lookups. Run it again after every edit of pool.tsv; the Jest test
@@ -18,7 +18,8 @@
 
 const fs: typeof import('fs') = require('fs');
 const path: typeof import('path') = require('path');
-const { readPool, readForms, hasKeyCases, pluralOnlyCases, adverbPoolCases, PLURAL_ONLY_NOUNS_EN, FORMS_FILE }: typeof import('../../lib/onboardingPool') = require('../../lib/onboardingPool');
+const { readPool, readForms, sameFormCases, adverbPoolCases, SAME_FORM_NOUNS_EN, FORMS_FILE }: typeof import('../../lib/onboardingPool') = require('../../lib/onboardingPool');
+const { translationProblem }: typeof import('../../lib/wordRules') = require('../../lib/wordRules');
 const { draft }: typeof import('../../services/dictionary/draft') = require('../../services/dictionary/draft');
 const { pool: dbPool }: typeof import('../../src/db') = require('../../src/db');
 type ConceptForms = import('../../lib/onboardingPool').ConceptForms;
@@ -54,14 +55,19 @@ async function main(): Promise<void> {
                 // as the "Start from a word" form fills it from the draft.
                 const genderCase = GENDER_CASE[result.language];
                 if (concept.partOfSpeech === 'Noun' && genderCase && !cases[genderCase] && result.gender) cases[genderCase] = result.gender;
-                // A plural-only English noun has no lexicon entry: its forms are built from the word.
+                // These English nouns have no lexicon entry: their forms are built from the word.
                 if (concept.partOfSpeech === 'Noun' && result.language === 'English' && result.status === 'not-found'
-                    && PLURAL_ONLY_NOUNS_EN.includes(result.word.toLowerCase())) {
-                    entry[result.language] = { word: result.word, cases: pluralOnlyCases(result.word) };
+                    && SAME_FORM_NOUNS_EN.includes(result.word.toLowerCase())) {
+                    entry[result.language] = { word: result.word, cases: sameFormCases(result.word) };
                     continue;
                 }
-                const usable = (result.status === 'found' || result.status === 'partial') && hasKeyCases(concept.partOfSpeech, result.language, cases, result.word);
-                if (usable) entry[result.language] = { word: result.word, cases: concept.partOfSpeech === 'Adverb' ? adverbPoolCases(result.language, cases) : cases };
+                const saved = concept.partOfSpeech === 'Adverb' ? adverbPoolCases(result.language, cases) : cases;
+                const problem = translationProblem(concept.partOfSpeech, {
+                    language: result.language,
+                    cases: Object.entries(saved).map(([caseName, word]) => ({ caseName, word })),
+                });
+                const usable = (result.status === 'found' || result.status === 'partial') && !problem;
+                if (usable) entry[result.language] = { word: result.word, cases: saved };
                 else missing.push(`${concept.id} ${result.language} "${result.word}" (${result.status})`);
             }
             forms[concept.id] = entry;

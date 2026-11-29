@@ -12,6 +12,7 @@ const { users, words, translations, translationCases, tags, tagWords }: typeof i
 const { and, eq } = require('drizzle-orm');
 const { readPool, readForms }: typeof import('../lib/onboardingPool') = require('../lib/onboardingPool');
 const { selectConcepts, capacity, topicLabel }: typeof import('./onboarding') = require('./onboarding');
+const { assertValidWord }: typeof import('../lib/wordRules') = require('../lib/wordRules');
 const { capitalizeGermanNouns }: typeof import('../lib/germanNouns') = require('../lib/germanNouns');
 const { findSensesAt, inferMeanings, meaningColumns }: typeof import('./dictionary/meaning') = require('./dictionary/meaning');
 
@@ -130,6 +131,8 @@ export const createOnboarding = async (account: OnboardingAccount, request: Choi
                 .returning({ id: tags.id, label: tags.label })
             : [];
         const tagIdByTopic = new Map<string, string>(topicsUsed.map((topic, i) => [topic, createdTags[i].id]));
+
+        for (const concept of selected) assertValidWord(concept.partOfSpeech, concept.translations);
 
         if (selected.length) {
             // The first chosen concept is the newest, so the word list (newest first) starts with it.

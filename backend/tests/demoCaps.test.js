@@ -8,6 +8,7 @@ const request = require('./request');
 const { eq } = require('drizzle-orm');
 const app = require('../app');
 const testDb = require('./db');
+const { completeBody } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
 const { users, words, tags, tagWords, friendships, tagShares } = require('../src/db/schema');
 const { seedDemoTemplate } = require('../lib/demoTemplate');
@@ -52,7 +53,7 @@ const realUser = async () => {
 };
 
 const as = (who) => (method, url) => request(app)[method](url).set('Authorization', `Bearer ${who.token}`);
-const nounBody = (en, es) => ({
+const nounBody = (en, es) => completeBody({
     partOfSpeech: 'Noun',
     translations: [
         { language: 'English', cases: [{ caseName: 'singularEN', word: en }] },

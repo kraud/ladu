@@ -11,3 +11,11 @@ export class HttpError extends Error {
     super(message);
   }
 }
+
+/** For a promise that can fail with an `HttpError`: puts its status on `res` and rethrows. */
+export const withStatus =
+  (res: { status: (code: number) => unknown }) =>
+  (error: unknown): never => {
+    if (error instanceof HttpError) res.status(error.status);
+    throw error;
+  };

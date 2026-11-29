@@ -58,7 +58,7 @@ async function seed(userId: string) {
         caseNames[t.language].map((caseName, i) => ({
             translationId: t.id,
             caseName,
-            word: caseName.startsWith('gender') ? 'la' : `${t.id.slice(0, 6)}-${i}`,
+            word: caseName === 'genderES' ? 'la' : caseName === 'genderDE' ? 'die' : `${t.id.slice(0, 6)}-${i}`,
         })),
     );
     for (const part of chunks(caseValues)) await db.insert(translationCases).values(part);

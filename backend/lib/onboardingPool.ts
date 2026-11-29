@@ -13,10 +13,12 @@
 const fs: typeof import('fs') = require('fs');
 const path: typeof import('path') = require('path');
 const { TOPICS, LEVEL_BANDS }: typeof import('../scripts/lexicon/onboarding-topics') = require('../scripts/lexicon/onboarding-topics');
-const baseForms: typeof import('./baseForms') = require('./baseForms');
-const { KEY_CASES } = baseForms;
 
-export const PLURAL_ONLY_NOUNS_EN = baseForms.PLURAL_ONLY_NOUNS_EN;
+/**
+ * English nouns whose singular is written like their plural, and that have no noun entry in the
+ * English lexicon (Q25 of the 2026-10 refresh): the lookup finds nothing for them.
+ */
+export const SAME_FORM_NOUNS_EN: readonly string[] = ['clothes', 'pants', 'news', 'data', 'stairs'];
 
 export const POOL_FILE = path.resolve(__dirname, '../scripts/onboarding/pool.tsv');
 export const POOL_COLUMNS = [
@@ -109,11 +111,8 @@ export function readPool(file: string = POOL_FILE): PoolConcept[] {
 
 export const FORMS_FILE = path.resolve(__dirname, '../scripts/onboarding/pool-forms.json');
 
-/**
- * The cases of a plural-only English noun: the plural is the word itself. `singularEN` repeats it
- * because the word list shows that case (wordController `getRequiredFieldsData`).
- */
-export const pluralOnlyCases = (word: string): Record<string, string> => ({ singularEN: word, pluralEN: word });
+/** The cases of a noun of SAME_FORM_NOUNS_EN: the singular and the plural are the word itself. */
+export const sameFormCases = (word: string): Record<string, string> => ({ singularEN: word, pluralEN: word });
 
 const { LANGUAGE_SUFFIX: SUFFIX_BY_LANGUAGE }: typeof import('./languages') = require('./languages');
 const LANGUAGE_SUFFIX: Record<string, string> = SUFFIX_BY_LANGUAGE;
@@ -145,18 +144,6 @@ export function adverbPoolCases(language: string, cases: Record<string, string>)
     const gradable = !!result[`comparative${suffix}`] || !!result[`superlative${suffix}`];
     result[`gradable${suffix}`] = gradable ? 'Gradable' : 'Non-gradable';
     return result;
-}
-
-/**
- * True when `cases` has every key case of the language and part of speech (one of each group).
- * A plural-only English noun (PLURAL_ONLY_NOUNS_EN, needs `word`) may have `pluralEN` instead of
- * `singularEN`; every other noun still needs its singular.
- */
-export function hasKeyCases(partOfSpeech: string, language: string, cases: Record<string, string>, word?: string): boolean {
-    const groups = KEY_CASES[partOfSpeech]?.[language];
-    if (!groups) return false;
-    const pluralOnly = partOfSpeech === 'Noun' && language === 'English' && !!word && PLURAL_ONLY_NOUNS_EN.includes(word.toLowerCase());
-    return groups.every((group) => group.some((caseName) => !!cases[caseName]) || (pluralOnly && !!cases.pluralEN));
 }
 
 /** One concept's precomputed translations: language → the pool word and its cases. */

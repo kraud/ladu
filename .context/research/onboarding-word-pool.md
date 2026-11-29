@@ -223,11 +223,10 @@ The data slice is now the runtime pool. Facts that differ from, or add to, the t
 - In 9 of the 14 multi-topic concepts, the primary topic is not the first in `topics` (for
   example `fish`: primary `animals`, topics `food_drink,animals`). The parser only needs the primary
   topic to be in the list.
-- Plural-only English nouns (Q25): the English lexicon has **no noun entry** for them, so the draft
-  lookup answers `not-found`; the five were not failing a key case. `onboarding-forms.ts` now builds
-  their forms from the word (`singularEN` and `pluralEN` = the word; the word list shows `singularEN`).
-  `hasKeyCases` accepts `pluralEN` instead of `singularEN` only for those five words. Any other noun
-  still needs its singular.
+- The five English nouns of Q25: the English lexicon has **no noun entry** for them, so the draft
+  lookup answers `not-found`; they were not failing a key case. Their singular is written like their
+  plural, so `onboarding-forms.ts` stores the word in `singularEN` and `pluralEN`. `hasKeyCases` has
+  no exception for them (2026-11-29): every English noun needs `singularEN`.
 - Topic limits: minimum 4, no maximum, in the backend and the app. The locale folder for Estonian is
   `ee`, not `et`. New strings (`topics.countLow`, `countOk_one/_other`, the label "Measures &
   quantities" in 4 languages) need the ES/DE/EE review of open item 8 in `.context/features/onboarding.md`.

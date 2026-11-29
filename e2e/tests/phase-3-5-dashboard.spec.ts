@@ -56,7 +56,11 @@ async function registerAndVerify(request: APIRequestContext, languages: string[]
     return account;
 }
 
-const t = (language: string, word: string, caseName: string) => ({ language, cases: [{ word, caseName }] });
+const t = (language: string, word: string, caseName: string, extra: Record<string, string> = {}) => ({
+    language,
+    cases: [{ word, caseName }, ...Object.entries(extra).map(([name, value]) => ({ caseName: name, word: value }))],
+});
+const CORRER = { gerundNonFiniteSimpleES: 'corriendo', participleNonFiniteSimpleES: 'corrido' };
 
 async function createWord(
     request: APIRequestContext,
@@ -93,17 +97,17 @@ test.describe.serial('Phase 3.5 — Dashboard + user metrics', () => {
         // the two suites corroborate each other's numbers.
         const oldVerbId = await createWord(request, token, 'Verb', [
             t('English', 'run', 'simplePresent1sEN'),
-            t('Spanish', 'correr', 'infinitiveNonFiniteSimpleES'),
+            t('Spanish', 'correr', 'infinitiveNonFiniteSimpleES', CORRER),
         ]);
         await createWord(request, token, 'Verb', [
             t('English', 'run', 'simplePresent1sEN'),
-            t('Spanish', 'correr', 'infinitiveNonFiniteSimpleES'),
+            t('Spanish', 'correr', 'infinitiveNonFiniteSimpleES', CORRER),
         ]);
-        await createWord(request, token, 'Noun', [t('English', 'cat', 'singularEN'), t('Spanish', 'gato', 'singularES')]);
+        await createWord(request, token, 'Noun', [t('English', 'cat', 'singularEN'), t('Spanish', 'gato', 'singularES', { genderES: 'el' })]);
         // English + German, missing the account's Spanish (still a word with two stored cases).
         await createWord(request, token, 'Noun', [
             t('English', 'dog', 'singularEN'),
-            t('German', 'Hund', 'singularNominativDE'),
+            t('German', 'Hund', 'singularNominativDE', { genderDE: 'der' }),
         ]);
 
         // Push one word 13 months into the past so `availableBarMonthRanges`

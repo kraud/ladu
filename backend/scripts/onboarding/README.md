@@ -30,8 +30,8 @@ always written to the git-ignored `word-lists/pool-candidates.tsv` for compariso
 The 2026-10 refresh replaced the first pool with the reviewed one (583 concepts; the decisions are in
 `.context/research/onboarding-word-pool.md`). The topic `numbers_measures` now holds measures and
 quantities only (label "Measures & quantities"); numerals are not in the pool. Five English nouns
-exist only as a plural (`clothes`, `pants`, `news`, `data`, `stairs`): `onboarding-forms.ts` builds
-their English forms from the word (`lib/baseForms.ts` `PLURAL_ONLY_NOUNS_EN`).
+are written the same in the singular and the plural (`clothes`, `pants`, `news`, `data`, `stairs`): `onboarding-forms.ts` builds
+their English forms from the word (`lib/onboardingPool.ts` `SAME_FORM_NOUNS_EN`).
 
 To add words from an explicit list instead of the word lists, run
 `npx tsx scripts/lexicon/onboarding-pool.ts --entries <file>` (columns and rules: the header of that

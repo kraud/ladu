@@ -251,8 +251,8 @@ describe('useWordFormState — edit mode', () => {
         updatedAt: '2026-01-01T00:00:00.000Z',
         translations: [
             { id: 't-en', language: Lang.EN, cases: [{ caseName: NounCases.singularEN, word: 'house' }] },
-            { id: 't-es', language: Lang.ES, cases: [{ caseName: 'singularES', word: 'casa' }] },
-            { id: 't-de', language: Lang.DE, cases: [{ caseName: 'singularNominativDE', word: 'Haus' }] },
+            { id: 't-es', language: Lang.ES, cases: [{ caseName: 'genderES', word: 'la' }, { caseName: 'singularES', word: 'casa' }] },
+            { id: 't-de', language: Lang.DE, cases: [{ caseName: 'genderDE', word: 'das' }, { caseName: 'singularNominativDE', word: 'Haus' }] },
         ],
     };
 
@@ -322,7 +322,7 @@ describe('useWordFormState — saveBlockReason', () => {
             partOfSpeech: PartOfSpeech.noun,
             translations: [
                 { id: 'tr-1', language: Lang.EN, cases: [{ caseName: NounCases.singularEN, word: 'house' }] },
-                { id: 'tr-2', language: Lang.ES, cases: [{ caseName: NounCases.singularES, word: 'casa' }] },
+                { id: 'tr-2', language: Lang.ES, cases: [{ caseName: NounCases.genderES, word: 'la' }, { caseName: NounCases.singularES, word: 'casa' }] },
             ],
             clue: null,
             isCloned: false,
@@ -375,8 +375,8 @@ describe('useWordFormState — removing a translation from a saved word', () => 
         partOfSpeech: PartOfSpeech.noun,
         translations: [
             { id: 'tr-1', language: Lang.EN, cases: [{ caseName: NounCases.singularEN, word: 'house' }] },
-            { id: 'tr-2', language: Lang.ES, cases: [{ caseName: NounCases.singularES, word: 'casa' }] },
-            { id: 'tr-3', language: Lang.DE, cases: [{ caseName: NounCases.singularNominativDE, word: 'Haus' }] },
+            { id: 'tr-2', language: Lang.ES, cases: [{ caseName: NounCases.genderES, word: 'la' }, { caseName: NounCases.singularES, word: 'casa' }] },
+            { id: 'tr-3', language: Lang.DE, cases: [{ caseName: NounCases.genderDE, word: 'das' }, { caseName: NounCases.singularNominativDE, word: 'Haus' }] },
         ],
         clue: null,
         isCloned: false,

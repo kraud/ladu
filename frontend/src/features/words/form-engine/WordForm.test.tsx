@@ -204,7 +204,7 @@ describe('WordForm — create mode', () => {
                 partOfSpeech: PartOfSpeech.noun,
                 translations: [
                     { id: 'tr-1', language: Lang.EN, cases: [{ caseName: NounCases.singularEN, word: 'house' }] },
-                    { id: 'tr-2', language: Lang.ES, cases: [{ caseName: NounCases.singularES, word: 'casa' }] },
+                    { id: 'tr-2', language: Lang.ES, cases: [{ caseName: NounCases.genderES, word: 'la' }, { caseName: NounCases.singularES, word: 'casa' }] },
                 ],
                 clue: null,
                 isCloned: false,
@@ -510,7 +510,7 @@ describe('WordForm — create mode', () => {
                 partOfSpeech: PartOfSpeech.noun,
                 translations: [
                     { id: 'tr-1', language: Lang.EN, cases: [{ caseName: NounCases.singularEN, word: 'house' }] },
-                    { id: 'tr-2', language: Lang.ES, cases: [{ caseName: NounCases.singularES, word: 'casa' }] },
+                    { id: 'tr-2', language: Lang.ES, cases: [{ caseName: NounCases.genderES, word: 'la' }, { caseName: NounCases.singularES, word: 'casa' }] },
                 ],
                 clue: null,
                 isCloned: false,

@@ -204,6 +204,8 @@
         },
         "Spanish": {
           "infinitiveNonFiniteSimpleES": "comer",
+          "gerundNonFiniteSimpleES": "comiendo",
+          "participleNonFiniteSimpleES": "comido",
           "indicativePresent1sES": "como",
           "indicativePresent3sES": "come"
         },
@@ -239,6 +241,8 @@
         },
         "Spanish": {
           "infinitiveNonFiniteSimpleES": "hablar",
+          "gerundNonFiniteSimpleES": "hablando",
+          "participleNonFiniteSimpleES": "hablado",
           "indicativePresent1sES": "hablo",
           "indicativePresent3sES": "habla"
         },
@@ -274,6 +278,8 @@
         },
         "Spanish": {
           "infinitiveNonFiniteSimpleES": "bailar",
+          "gerundNonFiniteSimpleES": "bailando",
+          "participleNonFiniteSimpleES": "bailado",
           "indicativePresent1sES": "bailo",
           "indicativePresent3sES": "baila"
         },
@@ -310,6 +316,8 @@
         },
         "Spanish": {
           "infinitiveNonFiniteSimpleES": "dormir",
+          "gerundNonFiniteSimpleES": "durmiendo",
+          "participleNonFiniteSimpleES": "dormido",
           "indicativePresent1sES": "duermo",
           "indicativePresent3sES": "duerme"
         },

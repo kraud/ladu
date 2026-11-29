@@ -8,11 +8,6 @@ describe('baseFormsOf', () => {
         expect(baseFormsOf('Adjective', 'Spanish', cases({ neutralSingularES: 'azul' }))).toEqual(['azul']);
     });
 
-    it('a plural-only English noun uses its plural; another noun without a singular has none', () => {
-        expect(baseFormsOf('Noun', 'English', cases({ pluralEN: 'clothes' }))).toEqual(['clothes']);
-        expect(baseFormsOf('Noun', 'English', cases({ pluralEN: 'dogs' }))).toEqual([]);
-    });
-
     it('a missing base case gives no form', () => {
         expect(baseFormsOf('Verb', 'German', cases({ auxVerbDE: 'haben' }))).toEqual([]);
     });

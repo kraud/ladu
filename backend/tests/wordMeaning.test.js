@@ -8,6 +8,7 @@ const request = require('./request');
 const { eq } = require('drizzle-orm');
 const app = require('../app');
 const testDb = require('./db');
+const { complete } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
 const { words } = require('../src/db/schema');
 const { loadLexiconFile } = require('../scripts/lexicon/load');
@@ -34,11 +35,11 @@ const registerAndLogin = async (username) => {
     return (await request(app).post('/api/users/login').send({ email, password: 'pass123' })).body;
 };
 
-const verb = (english, german, spanish) => [
+const verb = (english, german, spanish) => complete('Verb', [
     { language: 'English', cases: [{ caseName: 'simplePresent1sEN', word: english }] },
     { language: 'German', cases: [{ caseName: 'infinitiveDE', word: german }] },
     { language: 'Spanish', cases: [{ caseName: 'infinitiveNonFiniteSimpleES', word: spanish }] },
-];
+]);
 const RUN = verb('run', 'rennen', 'correr');
 const FLOWING = verb('run', 'fließen', 'correr');
 const UNKNOWN = verb('blorf', 'blorfen', 'blorfar');

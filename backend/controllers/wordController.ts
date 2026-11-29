@@ -81,6 +81,9 @@ const {
 }: typeof import('../services/wordService') = require('../services/wordService');
 import type { WordResponse, AssembledTranslation } from '../services/wordService';
 
+const { wordProblem }: typeof import('../lib/wordRules') = require('../lib/wordRules');
+const { withStatus }: typeof import('../lib/httpError') = require('../lib/httpError');
+
 // ---------------------------------------------------------------------------
 // Types for translation diffing (used by updateWord)
 // ---------------------------------------------------------------------------
@@ -693,7 +696,7 @@ const cloneWord = asyncHandler(async (req: any, res: any) => {
     // A demo's word cap counts a copy too (demo-access.md D11).
     await assertDemoRoom(tx, req.user, { words: 1 }, res);
     return cloneWordsForUser(tx, [source], req.user.id);
-  });
+  }).catch(withStatus(res));
   const cloned = await fetchWordWithRelations(clonedRow.id, req.user.id);
   res.status(201).json(cloned);
 });
@@ -720,6 +723,15 @@ const meaningOfNewWord = async (
   return meaningColumns(inferred);
 };
 
+/** Answers 400 when the word misses a mandatory field or has an unknown value (lib/wordRules.ts). */
+const assertSavableWord = (res: any, partOfSpeech: unknown, wordTranslations: unknown): void => {
+  const problem = wordProblem(partOfSpeech, wordTranslations);
+  if (problem) {
+    res.status(400);
+    throw new Error(problem);
+  }
+};
+
 // @desc    Create a word with translations, cases, and optional tag associations
 // @route   POST /api/words
 // @access  Private
@@ -728,10 +740,7 @@ const setWord = asyncHandler(async (req: any, res: any) => {
     res.status(400);
     throw new Error("Please add part of speech");
   }
-  if (!req.body.translations || req.body.translations.length < 2) {
-    res.status(400);
-    throw new Error("Please add 2 or more translations");
-  }
+  assertSavableWord(res, req.body.partOfSpeech, req.body.translations);
 
   // The sense picked in "Start from a word"; optional.
   const picked = req.body.meaning ?? undefined;
@@ -889,7 +898,9 @@ const updateWord = asyncHandler(async (req: any, res: any) => {
     throw new Error("Part of speech cannot be changed");
   }
 
-  if (Array.isArray(req.body.translations)) {
+  // Every translation that the request sends must have its mandatory fields.
+  if (req.body.translations !== undefined) {
+    assertSavableWord(res, word.partOfSpeech, req.body.translations);
     req.body.translations = capitalizeGermanNouns(word.partOfSpeech, req.body.translations);
   }
 

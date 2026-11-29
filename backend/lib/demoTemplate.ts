@@ -16,6 +16,7 @@ const path = require("path");
 const fs = require("fs");
 const { and, asc, eq, inArray, isNull } = require("drizzle-orm");
 const { db }: typeof import("../src/db") = require("../src/db");
+const { assertValidWord }: typeof import("./wordRules") = require("./wordRules");
 const { LANGUAGE_NAMES }: typeof import("./languages") = require("./languages");
 const {
   users,
@@ -142,6 +143,15 @@ export const seedDemoTemplate = async (
         })),
       })),
     );
+    for (const word of data.words) {
+      assertValidWord(
+        word.partOfSpeech,
+        Object.entries(word.translations).map(([language, cases]) => ({
+          language,
+          cases: Object.entries(cases).map(([caseName, value]) => ({ caseName, word: value })),
+        })),
+      );
+    }
     for (const [index, word] of data.words.entries()) {
       const createdAt = new Date(now.getTime() - index * 1000);
       const [row] = await tx
@@ -271,6 +281,16 @@ export const cloneDemoTemplate = async (
   const newest = dates.length ? Math.max(...dates.map((d) => d.getTime())) : null;
   const shiftMs = newest === null ? 0 : now.getTime() - DAY_MS - newest;
   const shift = (date: Date | null) => (date ? new Date(date.getTime() + shiftMs) : null);
+
+  // The stored template can be older than the rules: the demo gets no invalid word.
+  for (const w of tWords) {
+    assertValidWord(
+      w.partOfSpeech,
+      tTranslations
+        .filter((t) => t.wordId === w.id)
+        .map((t) => ({ language: t.language, cases: tCases.filter((c) => c.translationId === t.id) })),
+    );
+  }
 
   if (tWords.length) {
     // The template's order is kept: the newest template word is the newest demo word.

@@ -30,6 +30,7 @@ const {
 }: typeof import('../src/db/schema') = require('../src/db/schema');
 const { and, asc, desc, eq, inArray, ne, or, sql } = require('drizzle-orm');
 const { alias } = require('drizzle-orm/pg-core');
+const { assertValidWord }: typeof import('../lib/wordRules') = require('../lib/wordRules');
 const { meaningOf }: typeof import('./dictionary/meaning') = require('./dictionary/meaning');
 
 // ---------------------------------------------------------------------------
@@ -342,6 +343,9 @@ const cloneWordsForUser = async (
     sourceWords: WordResponse[],
     recipientId: string,
 ): Promise<WordRow[]> => {
+    // A copy follows the same rules as a new word: one invalid source word refuses the whole clone.
+    for (const sourceWord of sourceWords) assertValidWord(sourceWord.partOfSpeech, sourceWord.translations);
+
     // `WordResponse` has no position hints, so the meaning columns come from the source rows.
     const meaningRows: Pick<
         WordRow,

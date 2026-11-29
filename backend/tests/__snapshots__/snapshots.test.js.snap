@@ -9,8 +9,8 @@ exports[`Data Snapshots - Migration Baseline > records the shape of a Tag with w
   "isOwner": true,
   "label": "Adjectives Pack",
   "languages": [
-    "DE",
-    "EN",
+    "English",
+    "German",
   ],
   "partsOfSpeech": [
     "Adjective",
@@ -37,13 +37,10 @@ exports[`Data Snapshots - Migration Baseline > records the shape of a full Word 
     {
       "cases": [
         {
-          "caseName": "infinitiveNonFiniteSimpleEN",
-        },
-        {
           "caseName": "simplePresent1sEN",
         },
         {
-          "caseName": "simplePastEN",
+          "caseName": "simplePast1sEN",
         },
       ],
       "language": "English",
@@ -54,10 +51,13 @@ exports[`Data Snapshots - Migration Baseline > records the shape of a full Word 
           "caseName": "infinitiveMaEE",
         },
         {
-          "caseName": "indicativePresent3sEE",
+          "caseName": "kindelPresent3sEE",
         },
         {
-          "caseName": "indicativePast1sEE",
+          "caseName": "kindelSimplePast1sEE",
+        },
+        {
+          "caseName": "infinitiveDaEE",
         },
       ],
       "language": "Estonian",
@@ -68,10 +68,10 @@ exports[`Data Snapshots - Migration Baseline > records the shape of a full Word 
           "caseName": "infinitiveDE",
         },
         {
-          "caseName": "present3sDE",
+          "caseName": "indicativePresent3sDE",
         },
         {
-          "caseName": "preterite1s3sDE",
+          "caseName": "indicativeSimplePast1sDE",
         },
       ],
       "language": "German",

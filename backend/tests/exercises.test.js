@@ -16,6 +16,7 @@ const request = require('./request');
 const { and, eq } = require('drizzle-orm');
 const app = require('../app');
 const testDb = require('./db');
+const { completeBody } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
 const {
     exercisePerformanceCases,
@@ -50,7 +51,7 @@ const postNoun = async (user, en, es, extra = {}) => {
     const res = await request(app)
         .post('/api/words')
         .set(auth(user))
-        .send({
+        .send(completeBody({
             partOfSpeech: 'Noun',
             translations: [
                 {
@@ -66,7 +67,7 @@ const postNoun = async (user, en, es, extra = {}) => {
                 },
             ],
             tags: [],
-        });
+        }));
     expect(res.statusCode).toBe(200);
     return res.body;
 };

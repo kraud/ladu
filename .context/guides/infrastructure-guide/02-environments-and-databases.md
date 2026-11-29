@@ -341,6 +341,11 @@ admin panel: **Access → Demo** (`/access?tab=demo`). Nothing to deploy.
   seeds its own template, and the e2e start-up (locally and in the CI `e2e` job) runs
   `npm run demo:template`.
 
+  **A template older than the word rules stops the demo.** The demo start checks every copied word
+  (`features/word-forms/validation.md`) and answers 400 for an invalid one. The release that added
+  the check changed `data.json`, so rebuild the template with `--reset` on staging and on
+  production directly after that deploy.
+
   Running it again keeps the existing template. After a change to `data.json`, rebuild it with
   `--reset` (`npm run demo:template -w backend -- --reset`, or add `--reset` to the `docker exec`
   line). Demos that are running keep their own copy.

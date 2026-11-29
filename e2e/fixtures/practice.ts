@@ -72,6 +72,9 @@ export const WORDS: Record<string, string> = {
     Fish: 'Fisch',
 };
 
+/** The article of each seeded German noun: a German noun cannot be saved without it. */
+const GENDERS: Record<string, string> = { Banane: 'die', Karotte: 'die', Ei: 'das' };
+
 /** Both directions: what to type for a prompt. */
 export const TRANSLATION: Record<string, string> = {
     ...WORDS,
@@ -86,7 +89,13 @@ export async function createNoun(request: APIRequestContext, token: string, engl
             partOfSpeech: 'Noun',
             translations: [
                 { language: 'English', cases: [{ caseName: 'singularEN', word: english }] },
-                { language: 'German', cases: [{ caseName: 'singularNominativDE', word: german }] },
+                {
+                    language: 'German',
+                    cases: [
+                        { caseName: 'genderDE', word: GENDERS[german] ?? 'der' },
+                        { caseName: 'singularNominativDE', word: german },
+                    ],
+                },
             ],
         },
     });

@@ -20,6 +20,7 @@ const asyncHandler = require("express-async-handler");
 const { activeBadgesByUserIds, activeBadgeCondition, isBadgeType }: typeof import("../lib/badges") =
   require("../lib/badges");
 // Demo access (demo-access.md D10, D11): Private tags only, no follow or share, and the word/tag caps.
+const { withStatus }: typeof import("../lib/httpError") = require("../lib/httpError");
 const { assertDemoRoom, assertDemoVisibility, assertNotDemo }: typeof import("../lib/demo") = require("../lib/demo");
 
 // Generic keyset-pagination helpers live in wordService.ts, not
@@ -715,7 +716,7 @@ const cloneTag = asyncHandler(async (req: any, res: any) => {
       await assertDemoRoom(tx, req.user, { words: Number(value), tags: keepTag ? 1 : 0 }, res);
     }
     return cloneTagForUser(tx, sourceTag, req.user.id, req.body.visibility, keepTag);
-  });
+  }).catch(withStatus(res));
   // With a tag: the new tag's summary. Without: only the number of words copied.
   if (!clonedTag) {
     res.status(200).json({ tag: null, clonedWordCount });
