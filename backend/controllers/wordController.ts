@@ -30,6 +30,7 @@ const {
 const { getWordsIdFromFollowedTagsByUserId } = require("./tagController.ts");
 const { capitalizeGermanNouns }: typeof import("../lib/germanNouns") = require("../lib/germanNouns");
 const { assertDemoRoom }: typeof import("../lib/demo") = require("../lib/demo");
+const { inferMeaning, findSense, fitsMeaning, meaningColumns }: typeof import("../services/dictionary/meaning") = require("../services/dictionary/meaning");
 const { LANGUAGE_SUFFIX }: typeof import("../lib/languages") = require("../lib/languages");
 const {
   parseSort,
@@ -697,6 +698,28 @@ const cloneWord = asyncHandler(async (req: any, res: any) => {
   res.status(201).json(cloned);
 });
 
+/**
+ * The meaning key of a new word (word-intake-0-meaning-key.md, M-7). A sense that the client picked is
+ * kept as `chosen` only when the dictionary has it and it fits the translations: the pick can be stale
+ * (a lexicon reload) or the user can have changed the words after it. Else the inference decides.
+ */
+const meaningOfNewWord = async (
+  partOfSpeech: string,
+  wordTranslations: { language: string; cases?: { caseName: string; word: string }[] }[],
+  picked: { lemma: string; sense: string } | undefined,
+) => {
+  const inferred = await inferMeaning(
+    db,
+    partOfSpeech,
+    wordTranslations.map((t) => ({ language: t.language, cases: t.cases ?? [] })),
+  );
+  if (picked && fitsMeaning(inferred, picked)) {
+    const sense = await findSense(db, partOfSpeech, picked);
+    if (sense) return meaningColumns({ ...sense, status: "chosen" });
+  }
+  return meaningColumns(inferred);
+};
+
 // @desc    Create a word with translations, cases, and optional tag associations
 // @route   POST /api/words
 // @access  Private
@@ -708,6 +731,16 @@ const setWord = asyncHandler(async (req: any, res: any) => {
   if (!req.body.translations || req.body.translations.length < 2) {
     res.status(400);
     throw new Error("Please add 2 or more translations");
+  }
+
+  // The sense picked in "Start from a word"; optional.
+  const picked = req.body.meaning ?? undefined;
+  if (
+    picked !== undefined &&
+    (typeof picked.lemma !== "string" || picked.lemma === "" || typeof picked.sense !== "string")
+  ) {
+    res.status(400);
+    throw new Error("Invalid meaning");
   }
 
   // German noun forms are saved with a capital first letter (a rule of the language).
@@ -731,6 +764,8 @@ const setWord = asyncHandler(async (req: any, res: any) => {
     }
   }
 
+  const meaning = await meaningOfNewWord(req.body.partOfSpeech, req.body.translations, picked);
+
   // Word + translations + cases + tag links all succeed or fail together —
   // previously a crash partway through could leave an orphaned word row
   // with no translations.
@@ -745,6 +780,7 @@ const setWord = asyncHandler(async (req: any, res: any) => {
         userId: req.user.id,
         partOfSpeech: req.body.partOfSpeech,
         clue: req.body.clue ?? null,
+        ...meaning,
       })
       .returning();
 

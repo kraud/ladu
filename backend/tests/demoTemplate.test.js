@@ -1,6 +1,7 @@
 // Demo access, Slice 2 step 2: the template data file, the template seed, and the copy into each
 // new demo (id maps, array remap, date shift). See .context/features/demo.md.
 const { randomUUID } = require('crypto');
+const path = require('path');
 const request = require('./request');
 const { and, eq, inArray } = require('drizzle-orm');
 const app = require('../app');
@@ -17,6 +18,9 @@ const { RECORD_LENGTH, applyAnswer } = require('../services/exercises/knowledge'
 // The app's own case-name lists (the word forms are checked in the browser only: Review log S2-3).
 const { LANGUAGE_SUFFIX } = require('../lib/languages');
 const { Lang, NounCases, VerbCases, AdjectiveCases, AdverbCases } = require('../../frontend/src/ts/enums');
+const { loadLexiconFile } = require('../scripts/lexicon/load');
+
+const TRANSLATIONS = path.join(__dirname, '../scripts/lexicon/fixtures/translations-en-fixture.jsonl');
 
 const DAY = 24 * 60 * 60 * 1000;
 const data = loadTemplateData();
@@ -213,6 +217,19 @@ describe('the copy into a new demo (POST /api/demo)', () => {
 
         // The template is untouched.
         expect(await db.select().from(words).where(eq(words.userId, templateId))).toHaveLength(data.words.length);
+    });
+
+    it('copies the meaning keys that the template seed inferred from the dictionary', async () => {
+        await loadLexiconFile(pool, TRANSLATIONS);
+        const { userId: templateId } = await seedDemoTemplate();
+        const demoId = (await start()).body.id;
+
+        const keysOf = async (userId) => (await db.select().from(words).where(eq(words.userId, userId)))
+            .map((w) => [w.partOfSpeech, w.meaningLemma, w.meaningSense, w.meaningEntryOrder, w.meaningSenseOrder, w.meaningStatus].join('|'))
+            .sort();
+        const templateKeys = await keysOf(templateId);
+        expect(templateKeys.some((key) => key.startsWith('Noun|house|human abode|0|0|inferred'))).toBe(true);
+        expect(await keysOf(demoId)).toEqual(templateKeys);
     });
 
     it('remaps the word and tag ids inside the saved practice configs', async () => {

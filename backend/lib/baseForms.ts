@@ -80,7 +80,11 @@ const PAIR_SEPARATORS = [' … ', ' ... ', '... ', '...', '…'];
  * A plural-only English noun uses its plural when it has no singular.
  */
 export function baseFormsOf(partOfSpeech: string, language: string, cases: { caseName: string; word: string }[]): string[] {
-    const valueOf = (caseName: string): string | undefined => cases.find((c) => c.caseName === caseName)?.word.trim() || undefined;
+    // The words of a request body are not checked before this: a value that is not text is no form.
+    const valueOf = (caseName: string): string | undefined => {
+        const word: unknown = cases.find((c) => c.caseName === caseName)?.word;
+        return typeof word === 'string' ? word.trim() || undefined : undefined;
+    };
     let base = BASE_FORM_CASES[partOfSpeech]?.[language]?.map(valueOf).find((value) => value !== undefined);
 
     if (!base && partOfSpeech === 'Noun' && language === 'English') {

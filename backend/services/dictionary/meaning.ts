@@ -169,6 +169,33 @@ export async function findSense(executor: MeaningExecutor, partOfSpeech: string,
     return row ?? null;
 }
 
+/** A sense by its place in the dictionary, as the onboarding pool names it. */
+export interface SensePosition {
+    partOfSpeech: string;
+    lemma: string;
+    entryOrder: number;
+    senseOrder: number;
+}
+
+const positionId = (p: SensePosition): string => `${p.partOfSpeech}\u0000${p.lemma}\u0000${p.entryOrder}\u0000${p.senseOrder}`;
+
+/** The senses at the given places, in the order of `positions`; null where the dictionary has none. One query. */
+export async function findSensesAt(executor: MeaningExecutor, positions: SensePosition[]): Promise<(SenseRef | null)[]> {
+    if (positions.length === 0) return [];
+    const t = lexemeTranslations;
+    const rows = await executor
+        .selectDistinct({
+            partOfSpeech: t.partOfSpeech, lemma: t.englishLemma, sense: t.sense, entryOrder: t.entryOrder, senseOrder: t.senseOrder,
+        })
+        .from(t)
+        .where(and(
+            inArray(t.partOfSpeech, [...new Set(positions.map((p) => p.partOfSpeech))]),
+            inArray(t.englishSearchKey, [...new Set(positions.map((p) => searchKey(p.lemma)))]),
+        ));
+    const byPosition = new Map(rows.map(({ partOfSpeech, ...sense }) => [positionId({ partOfSpeech, ...sense }), sense]));
+    return positions.map((position) => byPosition.get(positionId(position)) ?? null);
+}
+
 /** The `words` columns of a meaning; all null for no meaning. `meaningLocked` is not touched. */
 export function meaningColumns(value: (SenseRef & { status: MeaningStatus }) | null) {
     return {

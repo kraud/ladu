@@ -25,6 +25,7 @@ exports[`Data Snapshots - Migration Baseline > records the shape of a full Word 
 {
   "clue": "move quickly on foot",
   "isCloned": false,
+  "meaning": null,
   "partOfSpeech": "Verb",
   "tags": [
     {

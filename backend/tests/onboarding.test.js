@@ -6,6 +6,7 @@
 const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 
+const path = require('path');
 const request = require('./request');
 const { eq, inArray } = require('drizzle-orm');
 const app = require('../app');
@@ -15,6 +16,9 @@ const { users, words, translations, translationCases, tags, tagWords, accessSett
 const { generateToken } = require('../controllers/userController');
 const { setOnboardingData } = require('../services/onboardingService');
 const { TOPICS } = require('../scripts/lexicon/onboarding-topics');
+const { loadLexiconFile } = require('../scripts/lexicon/load');
+
+const TRANSLATIONS = path.join(__dirname, '../scripts/lexicon/fixtures/translations-en-fixture.jsonl');
 
 beforeAll(() => testDb.connectDB());
 const setSwitch = (onboardingEnabled) => db.update(accessSettings).set({ onboardingEnabled }).where(eq(accessSettings.id, 1));
@@ -260,6 +264,46 @@ describe('a concept with two topics', () => {
         const fishTranslation = (await db.select().from(translations).where(eq(translations.id, fishWord.wordId)))[0];
         const fishTags = links.filter((l) => l.wordId === fishTranslation.wordId).map((l) => l.tagId).sort();
         expect(fishTags).toEqual([tagIds.animals, tagIds.food_drink].sort());
+    });
+});
+
+describe('the meaning of the created words (word-intake-0-meaning-key.md, M-10)', () => {
+    const concept = (id, senseKey, spanish, rank) => ({
+        status: 'keep', id, topic: 'animals', topics: ['animals'], band: 'beginner', partOfSpeech: 'Noun', rank, sense: 'an old label', senseKey, flags: [],
+        words: { English: { word: id, gender: null }, Spanish: { word: spanish, gender: 'el' } },
+    });
+    beforeEach(async () => {
+        await loadLexiconFile(pool, TRANSLATIONS);
+        const concepts = [
+            concept('house', '0.0', 'casa', 1),
+            concept('lake', 'manual', 'lago', 2),
+            concept('dog', '7.7', 'perro', 3), // the dictionary has no sense at this place
+            ...Array.from({ length: 7 }, (_, i) => concept(`w${i}`, '0.0', `p${i}`, i + 4)),
+        ];
+        const forms = Object.fromEntries(concepts.map((c) => [c.id, {
+            English: { word: c.id, cases: { singularEN: c.id } },
+            Spanish: { word: c.words.Spanish.word, cases: { genderES: 'el', singularES: c.words.Spanish.word } },
+        }]));
+        setOnboardingData({ pool: concepts, forms });
+    });
+
+    it('takes the pool sense as chosen, and infers for a manual concept or a key with no sense', async () => {
+        const user = await newUser();
+        const res = await request(app).post('/api/onboarding').set(auth(user)).send({ ...choice, count: 10 });
+        expect(res.statusCode).toBe(201);
+
+        const rows = await db
+            .select({ english: translationCases.word, lemma: words.meaningLemma, sense: words.meaningSense, status: words.meaningStatus })
+            .from(words)
+            .innerJoin(translations, eq(translations.wordId, words.id))
+            .innerJoin(translationCases, eq(translationCases.translationId, translations.id))
+            .where(eq(translationCases.caseName, 'singularEN'));
+        const meanings = Object.fromEntries(rows.map(({ english, ...meaning }) => [english, meaning]));
+        expect(meanings.house).toEqual({ lemma: 'house', sense: 'human abode', status: 'chosen' });
+        expect(meanings.lake).toEqual({ lemma: 'lake', sense: 'body of water', status: 'inferred' });
+        // "dog" and "perro" are in more than one sense: a tie, so the main one.
+        expect(meanings.dog).toEqual({ lemma: 'dog', sense: 'animal', status: 'inferred_tie' });
+        expect(meanings.w0).toEqual({ lemma: null, sense: null, status: null });
     });
 });
 

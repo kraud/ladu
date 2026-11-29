@@ -95,6 +95,20 @@ describe('POST /api/words/:id/clone', () => {
         expect(stillThere.body.translations).toHaveLength(2);
     });
 
+    it('copies the meaning key with its position and status, but not the lock', async () => {
+        const { follower, original } = await setUp();
+        const key = {
+            meaningLemma: 'house', meaningSense: 'human abode', meaningEntryOrder: 1, meaningSenseOrder: 2, meaningStatus: 'chosen',
+        };
+        await db.update(words).set({ ...key, meaningLocked: true }).where(eq(words.id, original.id));
+
+        const res = await clone(follower.token, original.id);
+
+        expect(res.body.meaning).toEqual({ lemma: 'house', sense: 'human abode', status: 'chosen' });
+        const [row] = await db.select().from(words).where(eq(words.id, res.body.id));
+        expect(row).toMatchObject({ ...key, meaningLocked: false });
+    });
+
     it('the copy is the follower\'s own: they can read it, the author cannot', async () => {
         const { author, follower, original } = await setUp();
         const copy = (await clone(follower.token, original.id)).body;

@@ -30,6 +30,7 @@ const {
 }: typeof import('../src/db/schema') = require('../src/db/schema');
 const { and, asc, desc, eq, inArray, ne, or, sql } = require('drizzle-orm');
 const { alias } = require('drizzle-orm/pg-core');
+const { meaningOf }: typeof import('./dictionary/meaning') = require('./dictionary/meaning');
 
 // ---------------------------------------------------------------------------
 // Types
@@ -84,6 +85,8 @@ export interface WordResponse {
     clue: string | null;
     isCloned: boolean;
     originalCreator: string | null;
+    /** The dictionary sense of the word (the owner's), or null (services/dictionary/meaning.ts). */
+    meaning: ReturnType<typeof meaningOf>;
     tags: WordTagSummary[];
     createdAt: Date;
     updatedAt: Date;
@@ -226,6 +229,7 @@ const assembleWord = (
     clue: word.clue,
     isCloned: word.isCloned,
     originalCreator: word.originalCreatorId,
+    meaning: meaningOf(word),
     tags: tagsMap.get(word.id) || [],
     createdAt: word.createdAt,
     updatedAt: word.updatedAt,
@@ -319,6 +323,9 @@ const getWordsByIds = async (wordIds: string[]): Promise<WordRow[]> => {
  * `originalCreatorId` (the user of the source word) and `sourceWordId` (the
  * source word row, one hop back).
  *
+ * The meaning key is copied with its position hints and status. The lock is not:
+ * it is the owner's own choice (word-intake-0-meaning-key.md, M-11).
+ *
  * Batch-inserts words/translations/cases (three `INSERT ... RETURNING`
  * calls total, not one per word) — `RETURNING` preserves the input array's
  * order, so `result[i]` is the copy of `sourceWords[i]`.
@@ -335,6 +342,26 @@ const cloneWordsForUser = async (
     sourceWords: WordResponse[],
     recipientId: string,
 ): Promise<WordRow[]> => {
+    // `WordResponse` has no position hints, so the meaning columns come from the source rows.
+    const meaningRows: Pick<
+        WordRow,
+        'id' | 'meaningLemma' | 'meaningSense' | 'meaningEntryOrder' | 'meaningSenseOrder' | 'meaningStatus'
+    >[] =
+        sourceWords.length > 0
+            ? await tx
+                    .select({
+                        id: words.id,
+                        meaningLemma: words.meaningLemma,
+                        meaningSense: words.meaningSense,
+                        meaningEntryOrder: words.meaningEntryOrder,
+                        meaningSenseOrder: words.meaningSenseOrder,
+                        meaningStatus: words.meaningStatus,
+                    })
+                    .from(words)
+                    .where(inArray(words.id, sourceWords.map((sourceWord) => sourceWord.id)))
+            : [];
+    const meaningById = new Map(meaningRows.map(({ id, ...columns }) => [id, columns]));
+
     const clonedWordRows =
         sourceWords.length > 0
             ? await tx
@@ -347,6 +374,7 @@ const cloneWordsForUser = async (
                             isCloned: true,
                             originalCreatorId: sourceWord.user,
                             sourceWordId: sourceWord.id,
+                            ...meaningById.get(sourceWord.id),
                         })),
                     )
                     .returning()

@@ -13,6 +13,7 @@ const { and, eq } = require('drizzle-orm');
 const { readPool, readForms }: typeof import('../lib/onboardingPool') = require('../lib/onboardingPool');
 const { selectConcepts, capacity, topicLabel }: typeof import('./onboarding') = require('./onboarding');
 const { capitalizeGermanNouns }: typeof import('../lib/germanNouns') = require('../lib/germanNouns');
+const { findSensesAt, inferMeanings, meaningColumns }: typeof import('./dictionary/meaning') = require('./dictionary/meaning');
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -56,6 +57,34 @@ export const capacityFor = (account: OnboardingAccount, request: ChoiceRequest):
 
 /** Postgres takes at most 65,535 parameters per statement; a case row has 3. */
 const CASE_ROWS_PER_INSERT = 5000;
+
+/**
+ * The meaning columns of the selected concepts, in their order (word-intake-0-meaning-key.md, M-10).
+ * A concept with a pool sense key takes the label the dictionary has at that place now (`chosen`);
+ * the `sense` column of the pool can be older. A `manual` concept, or a key with no sense there, is
+ * inferred from the translations.
+ */
+const meaningsOfConcepts = async (tx: Tx, selected: SelectedConcept[], pool: PoolConcept[]) => {
+    const poolById = new Map(pool.map((concept) => [concept.id, concept]));
+    const keyed = selected.flatMap((concept, index) => {
+        const source = poolById.get(concept.id);
+        const english = source?.words.English?.word;
+        if (!source || !english || source.senseKey === 'manual') return [];
+        const [entryOrder, senseOrder] = source.senseKey.split('.').map(Number);
+        return [{ index, position: { partOfSpeech: concept.partOfSpeech, lemma: english, entryOrder, senseOrder } }];
+    });
+    const senses = await findSensesAt(tx, keyed.map(({ position }) => position));
+    const chosen = new Map(keyed.flatMap(({ index }, i) => {
+        const sense = senses[i];
+        return sense ? [[index, meaningColumns({ ...sense, status: 'chosen' })] as const] : [];
+    }));
+
+    const rest = selected.map((concept, index) => ({ concept, index })).filter(({ index }) => !chosen.has(index));
+    const inferred = await inferMeanings(tx, rest.map(({ concept }) => concept));
+    const inferredByIndex = new Map(rest.map(({ index }, i) => [index, meaningColumns(inferred[i])] as const));
+
+    return selected.map((_, index) => chosen.get(index) ?? inferredByIndex.get(index));
+};
 
 /** "Label", or "Label (2)", "Label (3)"… when the user already has it (case-insensitive, tags D13). */
 const freeLabel = (label: string, used: Set<string>): string => {
@@ -105,11 +134,12 @@ export const createOnboarding = async (account: OnboardingAccount, request: Choi
         if (selected.length) {
             // The first chosen concept is the newest, so the word list (newest first) starts with it.
             const now = Date.now();
+            const meanings = await meaningsOfConcepts(tx, selected, pool);
             const wordRows = await tx
                 .insert(words)
                 .values(selected.map((concept, i) => {
                     const createdAt = new Date(now - i * 1000);
-                    return { userId: account.id, partOfSpeech: concept.partOfSpeech, createdAt, updatedAt: createdAt };
+                    return { userId: account.id, partOfSpeech: concept.partOfSpeech, createdAt, updatedAt: createdAt, ...meanings[i] };
                 }))
                 .returning({ id: words.id });
 

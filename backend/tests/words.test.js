@@ -21,12 +21,16 @@ const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 
 const crypto = require('crypto');
+const path = require('path');
 const request = require('./request');
 const { eq, inArray, sql } = require('drizzle-orm');
 const app = require('../app');
 const testDb = require('./db');
 const { db, pool } = require('../src/db');
 const { tags, tagWords, userFollowingTags, words } = require('../src/db/schema');
+const { loadLexiconFile } = require('../scripts/lexicon/load');
+
+const TRANSLATIONS = path.join(__dirname, '../scripts/lexicon/fixtures/translations-en-fixture.jsonl');
 
 beforeAll(() => testDb.connectDB());
 beforeEach(() => testDb.clearDB());
@@ -322,6 +326,65 @@ describe('PUT /api/words/:id - Update Word', () => {
         const tagWordRows = await db.select().from(tagWords).where(eq(tagWords.wordId, wordId));
         expect(tagWordRows).toHaveLength(1);
         expect(tagWordRows[0].tagId).toBe(tagId);
+    });
+});
+
+// ===========================================================================
+// The meaning key (.context/plans/word-intake-0-meaning-key.md, M-7)
+// ===========================================================================
+describe('POST /api/words - meaning', () => {
+    let token;
+    const MAIN = { lemma: 'run', sense: 'to move quickly on two feet' };
+    const RUN = [
+        t('English', 'run', 'simplePresent1sEN'),
+        t('German', 'rennen', 'infinitiveDE'),
+        t('Spanish', 'correr', 'infinitiveNonFiniteSimpleES'),
+    ];
+    const create = (meaning) => request(app)
+        .post('/api/words').set('Authorization', `Bearer ${token}`)
+        .send(wordPayload({ translations: RUN, ...(meaning === undefined ? {} : { meaning }) }));
+    const rowOf = async (id) => (await db.select().from(words).where(eq(words.id, id)))[0];
+
+    beforeEach(async () => {
+        token = (await registerAndLogin()).token;
+        await loadLexiconFile(pool, TRANSLATIONS);
+    });
+
+    it('keeps a picked sense that fits as chosen, with its position, and sends it on every read', async () => {
+        const res = await create(MAIN);
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body.meaning).toEqual({ ...MAIN, status: 'chosen' });
+        expect(await rowOf(res.body.id)).toMatchObject({ meaningEntryOrder: 0, meaningSenseOrder: 0, meaningLocked: false });
+        const read = await request(app).get(`/api/words/${res.body.id}`).set('Authorization', `Bearer ${token}`);
+        expect(read.body.meaning).toEqual({ ...MAIN, status: 'chosen' });
+    });
+
+    it.each([
+        ['does not fit the translations', 'to flow'],
+        ['is not in the dictionary', 'no such sense'],
+    ])('replaces a picked sense that %s with the inferred one', async (_case, sense) => {
+        const res = await create({ lemma: 'run', sense });
+        expect(res.body.meaning).toEqual({ ...MAIN, status: 'inferred' });
+    });
+
+    it('infers the meaning when none is sent', async () => {
+        const res = await create();
+        expect(res.body.meaning).toEqual({ ...MAIN, status: 'inferred' });
+    });
+
+    it('creates the word with no meaning while the dictionary is empty', async () => {
+        await pool.query('TRUNCATE lexeme_translations');
+        const res = await create(MAIN);
+        expect(res.statusCode).toBe(200);
+        expect(res.body.meaning).toBeNull();
+    });
+
+    it('refuses a meaning of the wrong shape and creates nothing', async () => {
+        const res = await create({ lemma: 'run' });
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toBe('Invalid meaning');
+        expect(await db.select().from(words)).toHaveLength(0);
     });
 });
 

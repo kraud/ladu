@@ -1,6 +1,6 @@
 # Plan: Word intake step 0, store the meaning (meaning key)
 
-Status: in progress. Slice 1 is built (2026-11-29). Slices 2 to 6 are open. Step 0 of `.context/plans/word-intake-roadmap.md`.
+Status: in progress. Slices 1 and 2 are built (2026-11-29). Slices 3 to 6 are open. Step 0 of `.context/plans/word-intake-roadmap.md`.
 
 Goal: each Word stores a stable **meaning key**: the dictionary sense that the word is. Ladu shows the meaning on the word page. Later steps (duplicate warning and merge, hiding followed duplicates, pasted word lists, pasted text) compare meanings, not only text.
 
@@ -257,6 +257,15 @@ npm run typecheck -w backend
 ```
 Every new Word now stores its meaning key: POST /api/words takes an optional picked sense (kept as "chosen" only when it exists and fits, else inferred), onboarding uses the sense of its pool, clones and demo copies copy the key (not the lock), and the demo template seed infers it. Every word response has `meaning`. Word intake step 0, slice 2.
 ```
+
+**As built (2026-11-29).**
+
+- `POST /api/words`: `meaningOfNewWord` in `wordController.ts`. A `meaning` of `null` counts as not sent. A bad shape (or an empty `lemma`) answers 400 "Invalid meaning".
+- Onboarding: `meaningsOfConcepts` in `onboardingService.ts`, with the new `findSensesAt` in `meaning.ts` (one query).
+- `baseFormsOf` ignores a case value that is not text, so that a bad request body cannot make the inference fail.
+- Tests use the committed translation fixture. "dog" + "perro" is a tie there.
+- Demo: the template that exists in an environment was seeded before this slice, so its words have no key until the backfill (slice 6) or a `demo:template --reset`.
+- Measured on the local lexicon: all 581 keyed pool concepts have a sense at their place. With all languages, 5 of those senses do not fit the inference of the concept's own words (English + one language: 2 to 8). See review log #11.
 
 ### Slice 3: Edit cases and `PUT /api/words/:id/meaning`
 
@@ -517,3 +526,4 @@ The gaps as found (kept for the record):
 | 8 | Minor | O-2, O-4 to O-8, O-10, O-11: small gaps with one obvious fix. | Option (a) of each (2026-11-29). |
 | 9 | Moderate | Slice 1: the dictionary writes conjunction pairs with `…` and `...`, with different spaces. The plan assumed `…` only. | Try all spellings (user, 2026-11-29). |
 | 10 | Moderate | Slice 1: `drizzle-kit` cannot find `drizzle-orm` since the dependency update of 2026-11-26 (`522364a`), so `db:generate` and `db:migrate` fail. | Fixed 2026-11-29 in its own commit (user): the `drizzle-orm` entry of `package-lock.json` moved to the root `node_modules`, same version. `npm dedupe` did not move it. If a later update splits the two packages again, move the entry the same way. |
+| 11 | Moderate | Slice 2: an onboarding word stores the pool sense as `chosen` with no fit check (M-10). For about 1% of the pool the sense does not fit, so by M-8 case 4 any later edit (also a new clue) asks "the meaning seems to have changed". | Open (decide before slice 3). |
