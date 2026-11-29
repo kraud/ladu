@@ -1,6 +1,6 @@
 # Plan: Word intake step 0, store the meaning (meaning key)
 
-Status: in progress. Slices 1 to 5 are built (2026-11-29). Slice 6 is open. Step 0 of `.context/plans/word-intake-roadmap.md`.
+Status: in progress. Slices 1 to 5 are built (2026-11-29). Slice 6: the script, guide and e2e spec are built; the local backfill and the docs fold are open. Step 0 of `.context/plans/word-intake-roadmap.md`.
 
 Goal: each Word stores a stable **meaning key**: the dictionary sense that the word is. Ladu shows the meaning on the word page. Later steps (duplicate warning and merge, hiding followed duplicates, pasted word lists, pasted text) compare meanings, not only text.
 
@@ -482,6 +482,15 @@ Added the meaning script (scripts/meaning/backfill.js: --dry-run, a normal idemp
 ```
 Folded word intake step 0 into features/autocomplete.md ("Meaning key"), set step 0 to Built in the roadmap, wrote the archive record and deleted the plan.
 ```
+
+**As built (2026-11-29), before the docs fold.**
+
+- `services/dictionary/meaningBackfill.ts`, `scripts/meaning/backfill.js`, `tests/meaningBackfill.test.js`, guide 02 ("The meaning keys of the words").
+- The script refuses an unknown or a second argument with exit code 1, so a typed flag with an error cannot start the writing mode.
+- Each write repeats its condition (no key and no lock; or still the same dead key and no lock), so a save by a user during a run is not overwritten.
+- The e2e journey differs from item 6 above (review log #11 and #14): the second and third edits change the German infinitive ("rinnen", then "rennen"), because a clue-only edit asks nothing. The last edit proves the lock: without it, "rennen" would ask.
+- The full e2e suite passed (150 tests) with the fixture. With the full dictionary of the dev database, the inference gives the results that the spec needs for "rennen", "fließen" and "rinnen"; the browser run was not done with the full data.
+- Local dry run: 1,252 words with no key; 897 `inferred`, 291 `inferred_tie`, 64 with no match. The 64 are old test data (case names that no form uses, or no translations). `--check`: 0.
 
 ## Risks
 
