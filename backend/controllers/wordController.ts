@@ -30,7 +30,7 @@ const {
 const { getWordsIdFromFollowedTagsByUserId } = require("./tagController.ts");
 const { capitalizeGermanNouns }: typeof import("../lib/germanNouns") = require("../lib/germanNouns");
 const { assertDemoRoom }: typeof import("../lib/demo") = require("../lib/demo");
-const { inferMeaning, findSense, fitsMeaning, meaningColumns }: typeof import("../services/dictionary/meaning") = require("../services/dictionary/meaning");
+const { inferMeaning, findSense, fitsMeaning, meaningColumns, meaningOf, sameBaseForms }: typeof import("../services/dictionary/meaning") = require("../services/dictionary/meaning");
 const { LANGUAGE_SUFFIX }: typeof import("../lib/languages") = require("../lib/languages");
 const {
   parseSort,
@@ -829,6 +829,37 @@ const setWord = asyncHandler(async (req: any, res: any) => {
   res.status(200).json(assembled);
 });
 
+/**
+ * The meaning key after an edit (word-intake-0-meaning-key.md, M-8). In order:
+ * 1. A locked word: no change.
+ * 2. A stored key stays when the edit changed no base form, or when the key still fits.
+ * 3. No stored key: the inferred one is stored, with no question.
+ * 4. The key no longer fits: it stays, and the answer carries `meaningProposal`. The user decides
+ *    (`setWordMeaning`).
+ *
+ * `before` is the word as it was; `edited` is the saved word.
+ */
+const withMeaningAfterEdit = async (
+  before: Parameters<typeof sameBaseForms>[0],
+  edited: import("../services/wordService").WordResponse,
+) => {
+  const [row] = await db.select().from(words).where(eq(words.id, edited.id)).limit(1);
+  if (row.meaningLocked) return edited;
+
+  const stored = meaningOf(row);
+  if (stored && sameBaseForms(before, edited)) return edited;
+
+  const inferred = await inferMeaning(db, edited.partOfSpeech, edited.translations);
+  const columns = meaningColumns(inferred);
+  if (stored) {
+    if (fitsMeaning(inferred, stored)) return edited;
+    return { ...edited, meaningProposal: { current: stored, proposed: meaningOf(columns) } };
+  }
+  if (!inferred) return edited;
+  await db.update(words).set(columns).where(eq(words.id, edited.id));
+  return { ...edited, meaning: meaningOf(columns) };
+};
+
 // @desc    Update a word and synchronise its tag associations
 // @route   PUT /api/words/:id
 // @access  Private
@@ -852,10 +883,23 @@ const updateWord = asyncHandler(async (req: any, res: any) => {
     throw new Error("User not authorized");
   }
 
-  if (Array.isArray(req.body.translations)) {
-    req.body.translations = capitalizeGermanNouns(req.body.partOfSpeech ?? word.partOfSpeech, req.body.translations);
+  // The part of speech of a word never changes. The client may send the stored one.
+  if (req.body.partOfSpeech !== undefined && req.body.partOfSpeech !== word.partOfSpeech) {
+    res.status(400);
+    throw new Error("Part of speech cannot be changed");
   }
 
+  if (Array.isArray(req.body.translations)) {
+    req.body.translations = capitalizeGermanNouns(word.partOfSpeech, req.body.translations);
+  }
+
+  // The base forms before the edit, for the meaning check after it.
+  const before = {
+    partOfSpeech: word.partOfSpeech,
+    translations: (await fetchTranslationsMap([word.id])).get(word.id) ?? [],
+  };
+
+  // The whole edit (translations, forms, practice stats and word fields) succeeds or fails together.
   await db.transaction(async (tx) => {
     if (req.body.translations !== undefined) {
       // Fetch stored translations with their cases
@@ -975,7 +1019,7 @@ const updateWord = asyncHandler(async (req: any, res: any) => {
         }
 
         if (caseDiff.casesToAdd.length > 0) {
-          await db.insert(translationCases).values(
+          await tx.insert(translationCases).values(
             caseDiff.casesToAdd.map((c) => ({
               translationId: s.id,
               caseName: c.caseName,
@@ -1012,41 +1056,68 @@ const updateWord = asyncHandler(async (req: any, res: any) => {
           }
         }
         if (caseInserts.length > 0) {
-          await db.insert(translationCases).values(caseInserts);
+          await tx.insert(translationCases).values(caseInserts);
         }
       }
     }
 
+    // `PUT /api/words/:id` never touches tag associations, even if the caller
+    // sends a `tags` field — that field is ignored entirely (.context/features/tags.md,
+    // agent call under D5). A previous version of this endpoint diffed
+    // `req.body.tags` against the stored associations, which is exactly the
+    // kind of second code path that let a translations-only PUT (the only
+    // shape this frontend ever sends — `UpdateWordBody` has no `tags` field)
+    // silently wipe every tag on the word when that field defaulted to `[]`.
+    // Tag membership now changes only through the dedicated link/unlink
+    // endpoints (Slice 2), so there is exactly one path, not two to keep in
+    // sync.
+
+    // The clue is the only field of the word row that an edit may change: the owner and the part of
+    // speech are fixed, and the other columns belong to their own routes.
+    if (req.body.clue !== undefined) {
+      await tx.update(words).set({ clue: req.body.clue }).where(eq(words.id, req.params.id));
+    }
   });
 
-  // `PUT /api/words/:id` never touches tag associations, even if the caller
-  // sends a `tags` field — that field is ignored entirely (.context/features/tags.md,
-  // agent call under D5). A previous version of this endpoint diffed
-  // `req.body.tags` against the stored associations, which is exactly the
-  // kind of second code path that let a translations-only PUT (the only
-  // shape this frontend ever sends — `UpdateWordBody` has no `tags` field)
-  // silently wipe every tag on the word when that field defaulted to `[]`.
-  // Tag membership now changes only through the dedicated link/unlink
-  // endpoints (Slice 2), so there is exactly one path, not two to keep in
-  // sync.
+  const assembled = await fetchWordWithRelations(req.params.id, req.user.id);
+  res.status(200).json(await withMeaningAfterEdit(before, assembled!));
+});
 
-  // Update word fields — only set fields that are explicitly provided
-  const wordUpdateFields: Record<string, any> = {};
-  if (req.body.user !== undefined) wordUpdateFields.userId = req.body.user;
-  if (req.body.partOfSpeech !== undefined) wordUpdateFields.partOfSpeech = req.body.partOfSpeech;
-  if (req.body.clue !== undefined) wordUpdateFields.clue = req.body.clue;
+// @desc    Answer a meaning proposal: keep the key or take the inferred one, and lock or unlock it
+// @route   PUT /api/words/:id/meaning
+// @access  Private (the owner)
+const setWordMeaning = asyncHandler(async (req: any, res: any) => {
+  const { action, lock } = req.body ?? {};
+  if ((action !== "keep" && action !== "accept") || typeof lock !== "boolean") {
+    res.status(400);
+    throw new Error("Invalid meaning action");
+  }
 
-  const hasUpdates = Object.keys(wordUpdateFields).length > 0;
-  const updatedWordId = hasUpdates
-    ? (await db
-        .update(words)
-        .set(wordUpdateFields)
-        .where(eq(words.id, req.params.id))
-        .returning({ id: words.id }))[0].id
-    : req.params.id;
+  const [word] = await db.select().from(words).where(eq(words.id, req.params.id)).limit(1);
+  if (!word) {
+    res.status(404);
+    throw new Error("Word not found");
+  }
+  if (word.userId !== req.user.id) {
+    res.status(403);
+    throw new Error("User not authorized");
+  }
 
-  const assembled = await fetchWordWithRelations(updatedWordId, req.user.id);
-  res.status(200).json(assembled);
+  let columns: Partial<ReturnType<typeof meaningColumns>> = {};
+  if (action === "accept") {
+    // The server infers again: a key never comes from the client.
+    const stored = meaningOf(word);
+    const wordTranslations = (await fetchTranslationsMap([word.id])).get(word.id) ?? [];
+    const inferred = await inferMeaning(db, word.partOfSpeech, wordTranslations);
+    // A stored key that fits again stays (the word was edited in between). A taken key is `chosen`:
+    // the user confirmed it. No fitting sense clears the key.
+    if (!stored || !fitsMeaning(inferred, stored)) {
+      columns = meaningColumns(inferred && { ...inferred, status: "chosen" });
+    }
+  }
+  await db.update(words).set({ ...columns, meaningLocked: lock }).where(eq(words.id, word.id));
+
+  res.status(200).json(await fetchWordWithRelations(word.id, req.user.id));
 });
 
 // @desc    Delete a word (cascade removes translations, cases, and tag_words)
@@ -1221,6 +1292,7 @@ module.exports = {
   cloneWord,
   setWord,
   updateWord,
+  setWordMeaning,
   deleteWord,
   filterWordByAnyTranslation,
   deleteManyWords,

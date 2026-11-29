@@ -1,6 +1,6 @@
 # Plan: Word intake step 0, store the meaning (meaning key)
 
-Status: in progress. Slices 1 and 2 are built (2026-11-29). Slices 3 to 6 are open. Step 0 of `.context/plans/word-intake-roadmap.md`.
+Status: in progress. Slices 1 to 3 are built (2026-11-29). Slices 4 to 6 are open. Step 0 of `.context/plans/word-intake-roadmap.md`.
 
 Goal: each Word stores a stable **meaning key**: the dictionary sense that the word is. Ladu shows the meaning on the word page. Later steps (duplicate warning and merge, hiding followed duplicates, pasted word lists, pasted text) compare meanings, not only text.
 
@@ -318,6 +318,14 @@ npm run typecheck -w backend
 Fixed the word edit: two form-row inserts ran outside its transaction. After an edit, the server checks the word's meaning key: a locked or still fitting key stays, a word with no key gets one, and a key that no longer fits stays but the answer carries `meaningProposal`. New PUT /api/words/:id/meaning ({action: keep | accept, lock}) takes the user's answer; accept infers again on the server. Word intake step 0, slice 3.
 ```
 
+**As built (2026-11-29).**
+
+- The O-13 tests failed before the fix. An edit that added a language answered **500** (the forms could not see the uncommitted translation). A later failure left the earlier new form saved.
+- The update of the word's own fields (`clue`, …) was also outside the transaction. It is inside now.
+- `sameBaseForms` (in `meaning.ts`) compares the part of speech and the base-form search keys, so a change of capital letters is not a change.
+- `withMeaningAfterEdit` in `wordController.ts` holds the four cases. `PUT /:id/meaning`: `setWordMeaning`. An id that is not a UUID answers 500, as on the other word routes.
+- Tests: `tests/wordMeaning.test.js`; the two transaction tests are in `tests/words.test.js`. A demo account can answer for its own word (tested).
+
 ### Slice 4: Frontend, the sidebar line and the sense on save
 
 **Overview for the user.** The word page shows the meaning in the sidebar, read-only: "Meaning: run (to move quickly on two feet)", plus "inferred" when Ladu guessed it. Start from a word now sends the picked sense with the save. Explain why the label is in English (it is the dictionary's own label, from the English hub) and that no language is made primary.
@@ -529,3 +537,5 @@ The gaps as found (kept for the record):
 | 9 | Moderate | Slice 1: the dictionary writes conjunction pairs with `…` and `...`, with different spaces. The plan assumed `…` only. | Try all spellings (user, 2026-11-29). |
 | 10 | Moderate | Slice 1: `drizzle-kit` cannot find `drizzle-orm` since the dependency update of 2026-11-26 (`522364a`), so `db:generate` and `db:migrate` fail. | Fixed 2026-11-29 in its own commit (user): the `drizzle-orm` entry of `package-lock.json` moved to the root `node_modules`, same version. `npm dedupe` did not move it. If a later update splits the two packages again, move the entry the same way. |
 | 11 | Moderate | Slice 2: an onboarding word stores the pool sense as `chosen` with no fit check (M-10). For about 1% of the pool the sense does not fit, so by M-8 case 4 any later edit (also a new clue) asks "the meaning seems to have changed". | Check only changed words: an edit that changes no base form keeps a stored key and asks nothing (user, 2026-11-29). See M-8 and slice 3. |
+| 12 | Blocker | Slice 3: O-13 is worse than recorded. On `main`, an edit that adds a language answers 500, so a user cannot add a language to a saved word. | Fixed in slice 3, with a regression test. The word field update moved into the transaction too. It reaches production with step 0, not in a separate PR (user, 2026-11-29). |
+| 13 | Major | Slice 3, found in the code (existed before step 0): `PUT /api/words/:id` accepts `user` and `partOfSpeech` from the body. An owner can move a word into another account, and change a part of speech that must not change. | Fixed in slice 3, with step 0 (user, 2026-11-29): `user` is ignored, another `partOfSpeech` answers 400 "Part of speech cannot be changed", and the clue is the only word-row field of an edit. |

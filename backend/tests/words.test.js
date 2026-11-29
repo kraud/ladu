@@ -316,6 +316,53 @@ describe('PUT /api/words/:id - Update Word', () => {
         expect(tagWordRows[0].tagId).toBe(tagId);
     });
 
+    const edit = (translations) => request(app)
+        .put(`/api/words/${wordId}`).set('Authorization', `Bearer ${token}`).send({ translations });
+    const savedForms = async () => {
+        const res = await request(app).get(`/api/words/${wordId}`).set('Authorization', `Bearer ${token}`);
+        return Object.fromEntries(res.body.translations.map((tr) => [tr.language, tr.cases.map((c) => c.word).sort()]));
+    };
+    const STORED = [t('English', 'run', 'simplePresent1sEN'), t('Estonian', 'jooksma', 'infinitiveMaEE')];
+
+    const rowNow = async () => (await db.select().from(words).where(eq(words.id, wordId)))[0];
+
+    it('ignores `user`: an edit cannot move a word into another account', async () => {
+        const other = await registerAndLogin('Other', 'other@test.com', 'other');
+
+        const res = await request(app)
+            .put(`/api/words/${wordId}`).set('Authorization', `Bearer ${token}`)
+            .send({ user: other.id, clue: 'still mine' });
+
+        expect(res.statusCode).toBe(200);
+        expect(await rowNow()).toMatchObject({ userId, clue: 'still mine' });
+    });
+
+    it('refuses another part of speech and changes nothing', async () => {
+        const res = await request(app)
+            .put(`/api/words/${wordId}`).set('Authorization', `Bearer ${token}`)
+            .send({ partOfSpeech: 'Noun', clue: 'changed' });
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toBe('Part of speech cannot be changed');
+        expect(await rowNow()).toMatchObject({ partOfSpeech: 'Verb', clue: 'fast movement' });
+    });
+
+    it('saves a language added by the edit, with its forms', async () => {
+        const res = await edit([...STORED, t('German', 'rennen', 'infinitiveDE')]);
+
+        expect(res.statusCode).toBe(200);
+        expect(await savedForms()).toEqual({ English: ['run'], Estonian: ['jooksma'], German: ['rennen'] });
+    });
+
+    it('leaves the word as it was when a later write of the edit fails', async () => {
+        const english = { language: 'English', cases: [...STORED[0].cases, { caseName: 'simplePast1sEN', word: 'ran' }] };
+        // The database refuses a form of more than 500 characters, after the English form was written.
+        const res = await edit([english, STORED[1], t('German', 'x'.repeat(501), 'infinitiveDE')]);
+
+        expect(res.statusCode).toBe(500);
+        expect(await savedForms()).toEqual({ English: ['run'], Estonian: ['jooksma'] });
+    });
+
     it('leaves tag associations untouched even when `tags` is explicitly sent empty', async () => {
         const res = await request(app)
             .put(`/api/words/${wordId}`).set('Authorization', `Bearer ${token}`)

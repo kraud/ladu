@@ -65,6 +65,16 @@ function searchKeysOf({ partOfSpeech, translations }: MeaningInput): [language: 
     });
 }
 
+/**
+ * True when two states of a word have the same base forms in the same languages: nothing that the
+ * inference reads has changed. Capital letters do not count, as in the dictionary search.
+ */
+export function sameBaseForms(a: MeaningInput, b: MeaningInput): boolean {
+    const signature = (input: MeaningInput) =>
+        JSON.stringify([input.partOfSpeech, searchKeysOf(input).sort(([first], [second]) => compare(first, second))]);
+    return signature(a) === signature(b);
+}
+
 /** The senses that list any of the forms: `formId(language, search key)` → senses. Two queries. */
 async function sensesByForm(executor: MeaningExecutor, partOfSpeech: string, forms: [string, string[]][]): Promise<Map<string, SenseRef[]>> {
     const t = lexemeTranslations;
