@@ -33,6 +33,11 @@ quantities only (label "Measures & quantities"); numerals are not in the pool. F
 are written the same in the singular and the plural (`clothes`, `pants`, `news`, `data`, `stairs`): `onboarding-forms.ts` builds
 their English forms from the word (`lib/onboardingPool.ts` `SAME_FORM_NOUNS_EN`).
 
+`pool-overrides.json` holds the forms that a person added by hand, for words where the lookup misses a
+mandatory field. `onboarding-forms.ts` applies them, so a rebuild keeps them. Each entry names the
+concept, the language and the pool word; it does nothing after that word changes, and the unit test
+then fails. When the script reports a missing translation, add the field there.
+
 To add words from an explicit list instead of the word lists, run
 `npx tsx scripts/lexicon/onboarding-pool.ts --entries <file>` (columns and rules: the header of that
 script). It never changes this file: it writes the new candidates to `word-lists/pool-candidates.tsv`.

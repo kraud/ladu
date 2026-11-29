@@ -111,6 +111,31 @@ export function readPool(file: string = POOL_FILE): PoolConcept[] {
 
 export const FORMS_FILE = path.resolve(__dirname, '../scripts/onboarding/pool-forms.json');
 
+// --- Forms added by hand ---------------------------------------------------------------------------
+
+export const OVERRIDES_FILE = path.resolve(__dirname, '../scripts/onboarding/pool-overrides.json');
+
+/**
+ * Cases that a person wrote and reviewed, for forms that the lookup does not give: concept id →
+ * language → the pool word they belong to, and the cases.
+ */
+export type FormOverrides = Record<string, Record<string, { word: string; cases: Record<string, string> }>>;
+
+export function readOverrides(file: string = OVERRIDES_FILE): FormOverrides {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+/**
+ * The looked-up cases with the cases added by hand. A hand-written case wins. An override of another
+ * word does nothing: the pool word of the concept changed after it was written.
+ */
+export function withOverrides(
+    overrides: FormOverrides, conceptId: string, language: string, word: string, cases: Record<string, string>,
+): Record<string, string> {
+    const override = overrides[conceptId]?.[language];
+    return override?.word === word ? { ...cases, ...override.cases } : cases;
+}
+
 /** The cases of a noun of SAME_FORM_NOUNS_EN: the singular and the plural are the word itself. */
 export const sameFormCases = (word: string): Record<string, string> => ({ singularEN: word, pluralEN: word });
 

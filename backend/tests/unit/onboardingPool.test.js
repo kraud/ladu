@@ -6,7 +6,7 @@
  */
 const { translationProblem } = require('../../lib/wordRules');
 const {
-    readPool, parsePool, readForms, sameFormCases, adverbPoolCases, SAME_FORM_NOUNS_EN,
+    readPool, parsePool, readForms, sameFormCases, adverbPoolCases, SAME_FORM_NOUNS_EN, readOverrides, withOverrides,
     POOL_COLUMNS, POOL_STATUSES, POOL_TOPICS, POOL_BANDS, POOL_PARTS_OF_SPEECH, POOL_GENDERS,
 } = require('../../lib/onboardingPool');
 
@@ -162,3 +162,27 @@ describe('nouns written the same in the singular and the plural', () => {
         }
     });
 });
+
+describe('pool-overrides.json', () => {
+    const overrides = readOverrides();
+    const pool = new Map(readPool().map((concept) => [concept.id, concept]));
+    const forms = readForms().concepts;
+
+    it('names words of the pool, and pool-forms.json has each case', () => {
+        for (const [id, byLanguage] of Object.entries(overrides)) {
+            for (const [language, { word, cases }] of Object.entries(byLanguage)) {
+                expect(pool.get(id)?.words[language]?.word, `${id} ${language}`).toBe(word);
+                expect(forms[id]?.[language]?.cases, `${id} ${language}`).toMatchObject(cases);
+            }
+        }
+    });
+
+    it('adds its cases to the looked-up ones, only for its own word', () => {
+        const own = { a: { French: { word: 'beau', cases: { femaleSingularFR: 'belle' } } } };
+        const looked = { maleSingularFR: 'beau' };
+        expect(withOverrides(own, 'a', 'French', 'beau', looked)).toEqual({ maleSingularFR: 'beau', femaleSingularFR: 'belle' });
+        expect(withOverrides(own, 'a', 'French', 'joli', looked)).toBe(looked);
+        expect(withOverrides(own, 'b', 'French', 'beau', looked)).toBe(looked);
+    });
+});
+

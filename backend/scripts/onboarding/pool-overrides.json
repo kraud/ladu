@@ -1,0 +1,15 @@
+{
+  "adjective:digital": {"Estonian": {"word": "digitaalne", "cases": {"keskvorreEE": "digitaalsem"}}},
+  "adjective:foreign": {"Estonian": {"word": "välismaine", "cases": {"keskvorreEE": "välismaisem"}}},
+  "adjective:double": {"Estonian": {"word": "kahekordne", "cases": {"keskvorreEE": "kahekordsem"}}},
+  "adjective:immediate": {"Estonian": {"word": "kohene", "cases": {"keskvorreEE": "kohesem"}}},
+  "adjective:temporary": {"Estonian": {"word": "ajutine", "cases": {"keskvorreEE": "ajutisem"}}},
+  "adjective:male": {"Estonian": {"word": "isane", "cases": {"keskvorreEE": "isasem"}}},
+  "adjective:female": {"Estonian": {"word": "emane", "cases": {"keskvorreEE": "emasem"}}},
+  "adjective:main": {"Estonian": {"word": "peamine", "cases": {"keskvorreEE": "peamisem"}}},
+  "verb:suit": {"Spanish": {"word": "dar la talla", "cases": {"gerundNonFiniteSimpleES": "dando la talla"}}},
+  "verb:mean": {"Spanish": {"word": "querer decir", "cases": {"gerundNonFiniteSimpleES": "queriendo decir"}}},
+  "verb:stand": {"Spanish": {"word": "estar de pie", "cases": {"gerundNonFiniteSimpleES": "estando de pie"}}},
+  "adjective:afraid": {"French": {"word": "effrayé", "cases": {"femaleSingularFR": "effrayée"}}},
+  "adjective:scared": {"French": {"word": "effrayé", "cases": {"femaleSingularFR": "effrayée"}}}
+}
