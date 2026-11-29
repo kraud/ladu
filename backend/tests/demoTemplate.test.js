@@ -219,6 +219,19 @@ describe('the copy into a new demo (POST /api/demo)', () => {
         expect(await db.select().from(words).where(eq(words.userId, templateId))).toHaveLength(data.words.length);
     });
 
+    it('refuses the demo start when the stored template is older than the rules (V-6), and keeps no account', async () => {
+        const { userId: templateId } = await seedDemoTemplate();
+        // The template is now older than the word rules: a stored noun misses its Spanish article.
+        await db.delete(translationCases).where(eq(translationCases.caseName, 'genderES'));
+
+        const res = await start();
+
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe('Spanish: the field "genderES" is required');
+        expect(await db.select().from(users)).toHaveLength(1); // only the template account
+        expect((await db.select().from(words)).every((w) => w.userId === templateId)).toBe(true);
+    });
+
     it('copies the meaning keys that the template seed inferred from the dictionary', async () => {
         await loadLexiconFile(pool, TRANSLATIONS);
         const { userId: templateId } = await seedDemoTemplate();
