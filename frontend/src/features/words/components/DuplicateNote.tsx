@@ -1,5 +1,5 @@
 /**
- * "You already have this word" on Add word (.context/plans/word-intake-1-duplicates-merge.md, DM-1).
+ * "You already have this word" on Add word (.context/features/word-intake.md, DM-1).
  * It informs only: Save stays as it is. The first (best) match shows; "+N more" lists the others.
  * "Open my word" asks first, then opens the word in a new browser tab, so the draft stays (O-5).
  * "Save and merge" saves the draft and opens the merge of the two words (`onSaveAndMerge`).

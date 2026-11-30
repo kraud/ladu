@@ -1,6 +1,6 @@
 /**
  * `/merge?a=&b=`: join two of the user's words into the older one, like a tool that resolves a merge
- * conflict (.context/plans/word-intake-1-duplicates-merge.md, slice 1b-3). The rows, the defaults and
+ * conflict (.context/features/word-intake.md, "Merge"). The rows, the defaults and
  * the request are in `../merge/mergeChoices.ts`. Every deletion is listed before the merge; a
  * deletion of practice history asks again.
  */

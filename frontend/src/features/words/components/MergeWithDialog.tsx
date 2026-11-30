@@ -1,7 +1,7 @@
 /**
  * "Merge with…" on the word page: which of the user's own words is the same as this one? First the
  * words that the matcher finds, then a search of the own words of the same type
- * (.context/plans/word-intake-1-duplicates-merge.md, DM-6 and O-6).
+ * (.context/features/word-intake.md, DM-6 and O-6).
  */
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';

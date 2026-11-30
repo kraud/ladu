@@ -1,5 +1,5 @@
 /**
- * Join two of the user's own words (.context/plans/word-intake-1-duplicates-merge.md, PR 1b).
+ * Join two of the user's own words (.context/features/word-intake.md, "Merge").
  * The rules are in services/words/merge.ts. Route usage is declared in ../routes/wordRoutes.js.
  */
 

@@ -1,7 +1,6 @@
 /**
- * The merge of two words of one user (.context/plans/word-intake-1-duplicates-merge.md, slices 1b-1
- * and 1b-2): which word stays, which pairs can be merged, and the merge itself. The preview and the
- * merge use the same rules.
+ * The merge of two words of one user (.context/features/word-intake.md, "Merge"): which word stays,
+ * which pairs can be merged, and the merge itself. The preview and the merge use the same rules.
  */
 
 import type { MeaningExecutor, MeaningTranslation } from '../dictionary/meaning';
@@ -129,7 +128,7 @@ const meaningColumnsOf = (word: MergeWordRow) => ({
 });
 
 /**
- * The meaning of the merged word (DM-13, Review log #16). A locked key is the user's own choice: it
+ * The meaning of the merged word (DM-13). A locked key is the user's own choice: it
  * stays as it is, also when it does not fit. Else the first trusted key that fits the merged
  * translations stays (a `chosen` key before an `inferred` one, the survivor first); else the new
  * inference. A lock with no key is not kept.

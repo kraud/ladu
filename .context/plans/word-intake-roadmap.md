@@ -54,7 +54,7 @@ Estimated split (each step plan confirms it):
 | Step | Name | Needs | Status |
 |---|---|---|---|
 | 0 | Store the meaning | — | Built 2026-11-29 ([record](../archive/2026-11-word-intake-0-meaning-key.md)) |
-| 1 | Duplicate warning and merge | 0 | In progress ([plan](word-intake-1-duplicates-merge.md)) |
+| 1 | Duplicate warning and merge | 0 | Built 2026-11-30 ([record](../archive/2026-11-word-intake-1-duplicates-merge.md)) |
 | 2 | Duplicates in tags (follow and clone) | 1 | Not started |
 | 3 | Paste a word list (no LLM) | 1 | Not started |
 | 4 | Paste text (no LLM) | 3 | Not started |
@@ -131,31 +131,7 @@ These rules apply to every step.
 
 ## Step 1: Duplicate warning and merge
 
-**Value on its own:** the user sees when a new word is already in their dictionary, and can join two words into one.
-
-Scope:
-- The shared matcher (see "Match strengths").
-- A warning on manual entry and on Start from a word. The warning never blocks.
-- A merge screen, like the screen that resolves a merge conflict:
-  - For each language that both words have, the user picks the translation to keep.
-  - The user can drop any translation, also one that only one word has.
-
-Merge rules (decided):
-- **Tags:** the surviving word gets the union of the tags of both words.
-- **Practice history follows the kept translation.** The kept translation moves to the surviving word with its history. The history of a dropped translation is deleted. Histories are never combined: knowledge decays with time, and mixed answer records are not clean.
-- **Saved practice:** each `practice_configs.word_ids` entry that points to the removed word must point to the surviving word.
-- **Origin** (`source_word_id`, `original_creator_id`, `is_cloned`): keep one origin. When both words have an origin, the user picks one on the merge screen.
-
-Rejected:
-- A list of origins. It needs a schema change, and the hiding SQL and the clone code must then handle many origins. Moderate cost for a rare case.
-- Blocking a duplicate.
-- A warning with no merge.
-
-Open (for the step plan):
-- Where the user opens the merge screen: from the warning, the word page, or the word list.
-- How much the matcher trusts a key with the status `inferred_tie` (step 0 takes the main sense on a tie, which can be wrong).
-- Which word survives (which id stays).
-- Permissions: only the user's own words can merge.
+**Built 2026-11-30.** Add word warns when the user already has the word, and the warning never blocks. The user can join two of their own words into one, from the warning, the word list or the word page. One shared matcher decides what a duplicate is (see "Match strengths"); steps 2 to 4 call it. The rules, the API contracts and the decisions: `../features/word-intake.md`.
 
 ## Step 2: Duplicates in tags (follow and clone)
 

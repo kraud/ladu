@@ -1,4 +1,4 @@
-// Joining two words of one user (.context/plans/word-intake-1-duplicates-merge.md, PR 1b).
+// Joining two words of one user (.context/features/word-intake.md, "Merge").
 const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 

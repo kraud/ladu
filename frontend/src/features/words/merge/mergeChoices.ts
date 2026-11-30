@@ -1,5 +1,5 @@
 /**
- * The logic of the merge screen (.context/plans/word-intake-1-duplicates-merge.md, DM-14): its rows,
+ * The logic of the merge screen (.context/features/word-intake.md, DM-14): its rows,
  * the default choices, what a merge deletes, and the request. Pure; no React.
  *
  * The screen speaks of the **kept** word (the older one, it stays) and the **merged** word (it goes

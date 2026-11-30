@@ -54,7 +54,7 @@ const MATCH_DEBOUNCE_MS = 600;
 
 /**
  * The user's own words that the draft duplicates, checked when the user stops typing
- * (.context/plans/word-intake-1-duplicates-merge.md, DM-1). The list is empty while the answer is not
+ * (.context/features/word-intake.md, DM-1). The list is empty while the answer is not
  * for the text on screen, and also when the check fails: the check never blocks and never reports.
  */
 export function useWordMatches(draft: WordMatchesBody | undefined, { enabled = true } = {}): WordMatch[] {

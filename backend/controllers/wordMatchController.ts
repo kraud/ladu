@@ -1,5 +1,5 @@
 /**
- * "Does the user already have this word?" (.context/plans/word-intake-1-duplicates-merge.md, DM-10).
+ * "Does the user already have this word?" (.context/features/word-intake.md, DM-10).
  * The comparison is in services/words/matcher.ts. Route usage is declared in ../routes/wordRoutes.js.
  */
 

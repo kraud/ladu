@@ -1,6 +1,6 @@
 /**
  * What the duplicate check sends, and when a change of the form needs a new check
- * (.context/plans/word-intake-1-duplicates-merge.md, O-3): the whole draft is compared, so the
+ * (.context/features/word-intake.md, O-3): the whole draft is compared, so the
  * frontend needs no copy of the server's list of base-form cases.
  */
 import type { WordMatchesBody } from './types';
