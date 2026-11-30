@@ -1,6 +1,6 @@
 # Plan: Word intake step 1, duplicate warning and merge
 
-Status: **in progress. Planned on 2026-11-30; slice 1a-1 built the same day.** Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
+Status: **in progress. Planned on 2026-11-30; slices 1a-1 and 1a-2 built the same day.** Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
 
 Goal: a user adds a word that is already in their dictionary. Ladu tells the user while they type. The warning never blocks the save. The user can join two of their own words into one word.
 
@@ -136,7 +136,7 @@ The user decided O-1, O-2, O-5 and O-6 on 2026-11-30: option (a) for each (Revie
 | O-4 | Open | 1a-4 | Can the e2e fixture infer keys for the seeded nouns? Fact: "dog / Hund" is `inferred_tie` in the fixture (Facts), so the e2e shows a **strong text** match, not a meaning match. | **Changed by the user (2026-11-30):** start with "dog / Hund" for the headline journey (the meaning and strong notes have the same text). If "dog / Hund" does not fit a case (a test needs a specific strength, or a run shows that the tie gives a different result), use another noun of the fixture dictionary that fits, for example "lake / See" (a unique `inferred` key, so a meaning match). Read `backend/scripts/lexicon/fixtures/translations-en-fixture.jsonl` to choose. Say which noun you used and why in "As built". No need to ask the user. |
 | O-5 | Moderate | **Decided: (a)** | "Open my word opens `OpenWordDialog` (draft kept)". The dialog only confirms; a navigation in the same tab loses the draft. | (a) **Recommended:** after the confirm, open `/word/<id>` in a new browser tab (`window.open(url, '_blank', 'noopener')`). The draft stays in the first tab, so the user can still save. (b) Navigate in the same tab, and the dialog says that the draft is lost. |
 | O-6 | Moderate | **Decided: (a)** | The design adds `own=true&partOfSpeech=` to `GET /api/words/searchWord`. But `GET /api/words/simple` already has `q`, `owner=me` and `pos` (Facts), and `searchWord` has no frontend user today. | (a) **Recommended:** use `GET /api/words/simple?q=<text>&owner=me&pos=<PoS>&limit=10`. No backend change. (b) Extend `searchWord` as designed, with backend tests. |
-| O-7 | Minor | 1a-2 | The design says "a Start from a word draft sends its sense; verify with `findSense`, status `chosen`". The save (M-7) also checks that the sense fits. If the matcher skips the fit check, the note can promise a meaning match that the saved word does not have. | (a) **Recommended (obvious fix):** use the same rule as the save. Move the body of `meaningOfNewWord` (`wordController.ts:709`) into `meaning.ts` as `draftMeaning(executor, partOfSpeech, translations, picked)`. `setWord` and the matcher call it (M-4: one inference). (b) `findSense` only. |
+| O-7 | Minor | **Decided: (a)** | The design says "a Start from a word draft sends its sense; verify with `findSense`, status `chosen`". The save (M-7) also checks that the sense fits. If the matcher skips the fit check, the note can promise a meaning match that the saved word does not have. | (a) **Recommended (obvious fix):** use the same rule as the save. Move the body of `meaningOfNewWord` (`wordController.ts:709`) into `meaning.ts` as `draftMeaning(executor, partOfSpeech, translations, picked)`. `setWord` and the matcher call it (M-4: one inference). (b) `findSense` only. |
 | O-8 | Open | 1a-3, 1b-3 | UI copy in all five UI languages. | (a) **Recommended:** write English in STE100, write the other four, and add an open item "strings not reviewed by a native speaker" to `features/word-intake.md`, as step 0 did (`features/autocomplete.md` §5). |
 | O-9 | Minor | 1b-2 | `clue` or `origin` sent when the screen did not show that row. | (a) **Recommended (obvious fix):** the server ignores it. (b) 400. |
 | O-10 | Minor | 1b-1 | Which "knowledge" the preview shows. | (a) **Recommended:** the stored `average_translation_knowledge` (the value at the last practice) and `last_date_modified_translation`. No new math. (b) The aged value now (`translationAverage` over the case rows). |
@@ -273,6 +273,15 @@ Added indexes for the word matcher (migration 0036: the foreign keys of translat
 **Done check.** `npx vitest run tests/wordMatches.test.js` and `npm test`. With `npm run dev` running, call the endpoint once with a token on the dev database. Run `EXPLAIN ANALYZE` of the candidate query on the dev database (psql) and show the plan to the user: it must use `translation_cases_search_key_idx`.
 
 **Docs.** Fill in "As built" in this plan.
+
+**As built (2026-11-30).**
+- O-7: (a). `draftMeaning` is in `services/dictionary/meaning.ts`; `setWord` and the new endpoint call it. The shape check of a picked sense is one function too, `isPickedMeaning`.
+- `lib/baseForms.ts` has a new `plainBaseFormOf` (the first filled base case). `baseFormsOf` uses it; the candidate query uses it for `form_wanted`.
+- The form branch of the query has `SELECT DISTINCT`. With no key branch there is no `UNION`, and a word that matched in two languages came back twice (found by the tests).
+- The paired-conjunction test uses an invented pair: the fixture gives "weder … noch" a meaning key, so that pair would not prove the text path.
+- Added beyond the test list: a batch test of `findMatches` (draft order and conflicts), a draft with no base form, and the paired conjunction.
+- Dev server call on the dev database: the seed account's noun "saw / Säge / saag" gave one `meaning` match. `EXPLAIN (ANALYZE)` of the generated query: index scans on `translation_cases_search_key_idx` (text) and `words_meaning_idx` (key), 0.26 ms.
+- Checks: `tests/wordMatches.test.js` 19 passed; `tsc --noEmit` clean; whole backend suite 86 files, 3,097 tests passed.
 
 **Suggested commit message.**
 ```
@@ -523,6 +532,7 @@ Folded word intake step 1 into features/word-intake.md, set step 1 to Built in t
 | 6 | Major | Slice 1a-2's weak test ("Hund / cat" against "Hund / dog") contradicts DM-9: both words share English with different base forms, so the result is a conflict, which the endpoint never returns. | 2026-11-30, review: the weak test uses the roadmap pair own "Hund / dog", draft "Hund / perro". |
 | 7 | Moderate | The merge row lock serializes merge against merge only: `updateWord` reads without `FOR UPDATE` and locks only the rows it writes, so a merge and an edit can race (as two edits can today). The Concepts claim "two merges (or a merge and an edit)" was too strong. | 2026-11-30, user: reword. The lock serializes merge against merge only; a merge and an edit races as two edits do today. Accepted risk. |
 | 8 | Minor | Fact drift found by the review: e2e fixture wording (DE/ES verb lexemes exist; only the "run" lemmas are missing), MSW option is `onUnhandledFrame` at `test/setup.ts:16`, `useDeleteWord` does not invalidate `tagKeys`, `GET /api/words/simple` answers `{ items, nextCursor, total }`, dog sense 0.3 label is "morally reprehensible person — see also scoundrel", `WordEditorLayout` already renders `children` above the bar, meaning columns are `:387` to `:392`. | 2026-11-30, review: applied to the Facts and slices above. |
+| 9 | Minor | O-7: if the matcher skipped the fit check of the save rule, the note could promise a meaning match that the saved word does not have. | 2026-11-30, slice 1a-2: (a), the obvious fix, applied without a question. `draftMeaning` is shared by `POST /api/words` and `POST /api/words/matches`. |
 
 ## Decisions log
 

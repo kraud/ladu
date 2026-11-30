@@ -134,7 +134,7 @@ migrates its own database `keelapp_e2e`. Details: [`e2e/README.md`](../e2e/READM
 | `.context/plans/manual-production-release.md` | Manual production releases (tags, GitHub Releases, approval gate). Research done 2026-10-12; not started. | **Working record** |
 | `.context/plans/postgres-major-upgrade.md` | Postgres 15 → 17 on the VPS, local dev and CI, with dump and restore and a rollback. Written 2026-11-23 after the closed Dependabot PR #143; planned for the first half of 2027, not started. | **Planned** |
 | `.context/plans/word-intake-roadmap.md` | **Roadmap of the word-intake category** (add many words fast): 8 steps, from the stored meaning and the duplicate merge to a pasted word list, pasted text, the LLM base, photo and speech. Each step gets its own plan. Written 2026-11-28; step 0 built 2026-11-29. | **In progress** |
-| `.context/plans/word-intake-1-duplicates-merge.md` | Word intake step 1: the shared matcher and the live duplicate note (PR 1a), the merge screen and merge transaction (PR 1b). Written 2026-11-30; slice 1a-1 built the same day. | **In progress** |
+| `.context/plans/word-intake-1-duplicates-merge.md` | Word intake step 1: the shared matcher and the live duplicate note (PR 1a), the merge screen and merge transaction (PR 1b). Written 2026-11-30; slices 1a-1 and 1a-2 built the same day. | **In progress** |
 
 ### Research (`research/`)
 

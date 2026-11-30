@@ -4,6 +4,7 @@ const {
     getWords, setWord, updateWord, deleteWord, getWordsSimplified, getWordById, filterWordByAnyTranslation,
     deleteManyWords, getWordsByFollowedTag, cloneWord, setWordMeaning
 } = require('../controllers/wordController.ts')
+const {findWordMatches} = require('../controllers/wordMatchController.ts')
 const {protect} = require('../middleware/authMiddleware.ts')
 
 router.get('/', protect, getWords)
@@ -17,6 +18,8 @@ router.get('/searchWord', protect, filterWordByAnyTranslation)
 router.get('/:id', protect, getWordById)
 
 router.post('/', protect, setWord)
+
+router.post('/matches', protect, findWordMatches)
 
 router.post('/:id/clone', protect, cloneWord)
 

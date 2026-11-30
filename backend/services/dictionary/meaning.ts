@@ -206,6 +206,38 @@ export async function findSensesAt(executor: MeaningExecutor, positions: SensePo
     return positions.map((position) => byPosition.get(positionId(position)) ?? null);
 }
 
+/** True when a request value has the shape of a picked sense. The dictionary is not asked. */
+export function isPickedMeaning(value: unknown): value is MeaningKey {
+    const key = value as Partial<MeaningKey> | null | undefined;
+    return typeof key?.lemma === 'string' && key.lemma !== '' && typeof key.sense === 'string';
+}
+
+/**
+ * The meaning of a word that is not saved yet (.context/features/autocomplete.md §6, M-7). The word save
+ * and the word matcher both call it, so a duplicate note never promises a key that the save will not store.
+ *
+ * A sense that the client picked is kept as `chosen` only when the dictionary has it and it fits the
+ * translations: the pick can be stale (a lexicon reload) or the user can have changed the words after
+ * it. Else the inference decides.
+ */
+export async function draftMeaning(
+    executor: MeaningExecutor,
+    partOfSpeech: string,
+    translations: { language: string; cases?: MeaningTranslation['cases'] }[],
+    picked?: MeaningKey,
+) {
+    const inferred = await inferMeaning(
+        executor,
+        partOfSpeech,
+        translations.map((t) => ({ language: t.language, cases: t.cases ?? [] })),
+    );
+    if (picked && fitsMeaning(inferred, picked)) {
+        const sense = await findSense(executor, partOfSpeech, picked);
+        if (sense) return meaningColumns({ ...sense, status: 'chosen' });
+    }
+    return meaningColumns(inferred);
+}
+
 /** The `words` columns of a meaning; all null for no meaning. `meaningLocked` is not touched. */
 export function meaningColumns(value: (SenseRef & { status: MeaningStatus }) | null) {
     return {

@@ -30,7 +30,7 @@ const {
 const { getWordsIdFromFollowedTagsByUserId } = require("./tagController.ts");
 const { capitalizeGermanNouns }: typeof import("../lib/germanNouns") = require("../lib/germanNouns");
 const { assertDemoRoom }: typeof import("../lib/demo") = require("../lib/demo");
-const { inferMeaning, findSense, fitsMeaning, meaningColumns, meaningOf, sameBaseForms }: typeof import("../services/dictionary/meaning") = require("../services/dictionary/meaning");
+const { inferMeaning, draftMeaning, isPickedMeaning, fitsMeaning, meaningColumns, meaningOf, sameBaseForms }: typeof import("../services/dictionary/meaning") = require("../services/dictionary/meaning");
 const { LANGUAGE_SUFFIX }: typeof import("../lib/languages") = require("../lib/languages");
 const {
   parseSort,
@@ -701,28 +701,6 @@ const cloneWord = asyncHandler(async (req: any, res: any) => {
   res.status(201).json(cloned);
 });
 
-/**
- * The meaning key of a new word (.context/features/autocomplete.md §6, M-7). A sense that the client picked is
- * kept as `chosen` only when the dictionary has it and it fits the translations: the pick can be stale
- * (a lexicon reload) or the user can have changed the words after it. Else the inference decides.
- */
-const meaningOfNewWord = async (
-  partOfSpeech: string,
-  wordTranslations: { language: string; cases?: { caseName: string; word: string }[] }[],
-  picked: { lemma: string; sense: string } | undefined,
-) => {
-  const inferred = await inferMeaning(
-    db,
-    partOfSpeech,
-    wordTranslations.map((t) => ({ language: t.language, cases: t.cases ?? [] })),
-  );
-  if (picked && fitsMeaning(inferred, picked)) {
-    const sense = await findSense(db, partOfSpeech, picked);
-    if (sense) return meaningColumns({ ...sense, status: "chosen" });
-  }
-  return meaningColumns(inferred);
-};
-
 /** Answers 400 when the word misses a mandatory field or has an unknown value (lib/wordRules.ts). */
 const assertSavableWord = (res: any, partOfSpeech: unknown, wordTranslations: unknown): void => {
   const problem = wordProblem(partOfSpeech, wordTranslations);
@@ -744,10 +722,7 @@ const setWord = asyncHandler(async (req: any, res: any) => {
 
   // The sense picked in "Start from a word"; optional.
   const picked = req.body.meaning ?? undefined;
-  if (
-    picked !== undefined &&
-    (typeof picked.lemma !== "string" || picked.lemma === "" || typeof picked.sense !== "string")
-  ) {
+  if (picked !== undefined && !isPickedMeaning(picked)) {
     res.status(400);
     throw new Error("Invalid meaning");
   }
@@ -773,7 +748,7 @@ const setWord = asyncHandler(async (req: any, res: any) => {
     }
   }
 
-  const meaning = await meaningOfNewWord(req.body.partOfSpeech, req.body.translations, picked);
+  const meaning = await draftMeaning(db, req.body.partOfSpeech, req.body.translations, picked);
 
   // Word + translations + cases + tag links all succeed or fail together —
   // previously a crash partway through could leave an orphaned word row
