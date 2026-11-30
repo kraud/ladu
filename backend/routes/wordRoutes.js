@@ -5,7 +5,7 @@ const {
     deleteManyWords, getWordsByFollowedTag, cloneWord, setWordMeaning
 } = require('../controllers/wordController.ts')
 const {findWordMatches} = require('../controllers/wordMatchController.ts')
-const {getMergePreview} = require('../controllers/wordMergeController.ts')
+const {getMergePreview, mergeWordsHandler} = require('../controllers/wordMergeController.ts')
 const {protect} = require('../middleware/authMiddleware.ts')
 
 router.get('/', protect, getWords)
@@ -24,6 +24,8 @@ router.get('/:id', protect, getWordById)
 router.post('/', protect, setWord)
 
 router.post('/matches', protect, findWordMatches)
+
+router.post('/merge', protect, mergeWordsHandler)
 
 router.post('/:id/clone', protect, cloneWord)
 

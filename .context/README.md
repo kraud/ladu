@@ -109,7 +109,7 @@ migrates its own database `keelapp_e2e`. Details: [`e2e/README.md`](../e2e/READM
 | `.context/features/word-forms/forms-nouns.md`, `forms-verbs.md` | Field lists and yup rules of the old noun and verb forms. `nouns.test.ts` and `verbs.test.ts` use them as the oracle for old behaviour. | **Test oracle. Stop date:** the Phase 8 cutover |
 | `.context/.frontend/` (removed 2026-11-02) | The folder was dissolved. `frontend-structure.md` went to `guides/`, the word-form files to `features/word-forms/`, the social files to `research/social-old-app/`. `pages-word-flow.md` and `ui/00-global.md` were removed (old React and Redux code; their rules are in the code, `features/` and the annex of the roadmap). Earlier removals: `ui/01` to `ui/05`, `pages-auth-shell`, `pages-review-practice`, `exercise-flow`, `review-table`, `general-use-functions`, `word-cases-data`, `autocomplete`. Read the old text with `git log -- <path>`. | **Removed** |
 | `.context/features/words-list.md` | **The word tables `/words` and `/tag/$tagId`**: numbered pagination (offset mode on `GET /api/words/simple`), selection across pages, the Owner filter, action bar rules, row click, view-only words of followed tags, single-word clone, the no-duplicates rule, and saved practice lists. Built 2026-10-12 to 2026-10-14 (PR #87). | **Authoritative for the word tables** |
-| `.context/features/word-intake.md` | **Word intake**: the shared word matcher (strengths, rules, candidate query and its index), `POST /api/words/matches` and the duplicate warning on Add word. The merge section is planned (PR 1b). Built 2026-11-30. | **Authoritative for duplicates** |
+| `.context/features/word-intake.md` | **Word intake**: the shared word matcher (strengths, rules, candidate query and its index), `POST /api/words/matches` and the duplicate warning on Add word. The merge section is planned (PR 1b). Built and in production 2026-11-30. | **Authoritative for duplicates** |
 
 ### Guides (`guides/`)
 
@@ -135,7 +135,7 @@ migrates its own database `keelapp_e2e`. Details: [`e2e/README.md`](../e2e/READM
 | `.context/plans/manual-production-release.md` | Manual production releases (tags, GitHub Releases, approval gate). Research done 2026-10-12; not started. | **Working record** |
 | `.context/plans/postgres-major-upgrade.md` | Postgres 15 → 17 on the VPS, local dev and CI, with dump and restore and a rollback. Written 2026-11-23 after the closed Dependabot PR #143; planned for the first half of 2027, not started. | **Planned** |
 | `.context/plans/word-intake-roadmap.md` | **Roadmap of the word-intake category** (add many words fast): 8 steps, from the stored meaning and the duplicate merge to a pasted word list, pasted text, the LLM base, photo and speech. Each step gets its own plan. Written 2026-11-28; step 0 built 2026-11-29. | **In progress** |
-| `.context/plans/word-intake-1-duplicates-merge.md` | Word intake step 1: the shared matcher and the live duplicate note (PR 1a), the merge screen and merge transaction (PR 1b). Written 2026-11-30; PR 1a (the matcher and the warning) built the same day; PR 1b is open. | **In progress** |
+| `.context/plans/word-intake-1-duplicates-merge.md` | Word intake step 1: the shared matcher and the live duplicate note (PR 1a), the merge screen and merge transaction (PR 1b). Written 2026-11-30; PR 1a (the matcher and the warning) built, merged (PR #178) and deployed to production the same day; PR 1b is in progress. | **In progress** |
 
 ### Research (`research/`)
 

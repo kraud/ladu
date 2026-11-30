@@ -10,8 +10,8 @@ import type { Modifier } from '../services/exercises/types';
 const { and, eq, inArray }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../src/db') = require('../src/db');
 const { exercisePerformances, users }: typeof import('../src/db/schema') = require('../src/db/schema');
-const { loadMergePair, pickSurvivor }: typeof import('../services/words/merge') = require('../services/words/merge');
-const { fetchWordsWithRelations }: typeof import('../services/wordService') = require('../services/wordService');
+const { loadMergePair, mergeWords, pickSurvivor }: typeof import('../services/words/merge') = require('../services/words/merge');
+const { fetchWordWithRelations, fetchWordsWithRelations }: typeof import('../services/wordService') = require('../services/wordService');
 const { withStatus }: typeof import('../lib/httpError') = require('../lib/httpError');
 const asyncHandler = require('express-async-handler');
 
@@ -89,4 +89,12 @@ const getMergePreview = asyncHandler(async (req: any, res: any) => {
     });
 });
 
-module.exports = { getMergePreview };
+// @desc    Join two words into the older one (the choices are in services/words/merge.ts)
+// @route   POST /api/words/merge
+// @access  Private
+const mergeWordsHandler = asyncHandler(async (req: any, res: any) => {
+    const keptId = await mergeWords(req.user.id, req.body ?? {}).catch(withStatus(res));
+    res.status(200).json(await fetchWordWithRelations(keptId, req.user.id));
+});
+
+module.exports = { getMergePreview, mergeWordsHandler };

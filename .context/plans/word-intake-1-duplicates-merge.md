@@ -1,6 +1,6 @@
 # Plan: Word intake step 1, duplicate warning and merge
 
-Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day; PR 1b in progress (slice 1b-1 built).** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
+Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day, merged (PR #178) and deployed to staging and production on 2026-11-30; PR 1b in progress (slices 1b-1 and 1b-2 built).** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
 
 Goal: a user adds a word that is already in their dictionary. Ladu tells the user while they type. The warning never blocks the save. The user can join two of their own words into one word.
 
@@ -138,10 +138,12 @@ The user decided O-1, O-2, O-5 and O-6 on 2026-11-30: option (a) for each (Revie
 | O-6 | Moderate | **Decided: (a)** | The design adds `own=true&partOfSpeech=` to `GET /api/words/searchWord`. But `GET /api/words/simple` already has `q`, `owner=me` and `pos` (Facts), and `searchWord` has no frontend user today. | (a) **Recommended:** use `GET /api/words/simple?q=<text>&owner=me&pos=<PoS>&limit=10`. No backend change. (b) Extend `searchWord` as designed, with backend tests. |
 | O-7 | Minor | **Decided: (a)** | The design says "a Start from a word draft sends its sense; verify with `findSense`, status `chosen`". The save (M-7) also checks that the sense fits. If the matcher skips the fit check, the note can promise a meaning match that the saved word does not have. | (a) **Recommended (obvious fix):** use the same rule as the save. Move the body of `meaningOfNewWord` (`wordController.ts:709`) into `meaning.ts` as `draftMeaning(executor, partOfSpeech, translations, picked)`. `setWord` and the matcher call it (M-4: one inference). (b) `findSense` only. |
 | O-8 | Open | **Decided: (a)** | UI copy in all five UI languages. | (a) **Recommended:** write English in STE100, write the other four, and add an open item "strings not reviewed by a native speaker" to `features/word-intake.md`, as step 0 did (`features/autocomplete.md` §5). |
-| O-9 | Minor | 1b-2 | `clue` or `origin` sent when the screen did not show that row. | (a) **Recommended (obvious fix):** the server ignores it. (b) 400. |
+| O-9 | Minor | **Decided: (a)** | `clue` or `origin` sent when the screen did not show that row. | (a) **Recommended (obvious fix):** the server ignores it. (b) 400. |
 | O-10 | Minor | **Decided: (a)** | Which "knowledge" the preview shows. | (a) **Recommended:** the stored `average_translation_knowledge` (the value at the last practice) and `last_date_modified_translation`. No new math. (b) The aged value now (`translationAverage` over the case rows). |
 
 ## PR 1a: matcher and duplicate warning
+
+**Done (2026-11-30).** PR #178 is merged to `main` (`00dcef8`). The CI jobs of that push, the staging deploy, the staging smoke test and the production deploy passed (Deploy run 46465530316). Migration 0036 built the expression index on staging and production. Postgres accepts only immutable functions in an index, so this also closes the `normalize()` check of O-1.
 
 ### Slice 1a-1: Indexes and `classifyMatch`
 
@@ -428,7 +430,7 @@ Added GET /api/words/merge-preview: both words in full, the union of their tags,
       - choice is S's translation: delete R's translation in that language, if any (cascade deletes its cases and the history of **all** users, DM-4).
       - choice is R's translation: delete S's translation in that language, if any. Move R's translation: `UPDATE translations SET word_id = S, updated_at = now() WHERE id = <R translation>`. Then `UPDATE exercise_performances SET word_id = S WHERE translation_id = <R translation>` (all users, WI-12).
       - `drop`: delete both sides' translations in that language.
-   2. Tags (WI-11): `INSERT INTO tag_words (tag_id, word_id) SELECT tag_id, S FROM tag_words WHERE word_id = R ON CONFLICT DO NOTHING`.
+   2. Tags (WI-11): `INSERT INTO tag_words (tag_id, word_id, created_at) SELECT tag_id, S, created_at FROM tag_words WHERE word_id = R ON CONFLICT DO NOTHING` (the link date stays, Review log #18).
    3. Saved configurations of **every** user (WI-13): replace R by S in `word_ids`, keep the first position, no repeated id. Do not change `updated_at` (the owner of the config did not edit it).
       ```sql
       UPDATE practice_configs SET word_ids = (
@@ -439,7 +441,7 @@ Added GET /api/words/merge-preview: both words in full, the union of their tags,
       ```
    4. Clones of other users (DM-5): `UPDATE words SET source_word_id = S WHERE source_word_id = R AND id <> S`.
    5. Clue and origin (DM-14). Clue: one side has a clue → keep it; both the same → keep it; else the choice (`none` → null). Origin: one side has one → keep it; both → the choice. An origin moves as one set (`source_word_id`, `original_creator_id`, `is_cloned`). When the kept `source_word_id` is S itself → null.
-   6. Meaning (DM-13): `inferMeaning(tx, partOfSpeech, <merged translations in memory>)`. Candidates in this order: S's key if `chosen`, R's key if `chosen`, S's key if `inferred`, R's key if `inferred`. Keep the first that `fitsMeaning` (M-6), with its status and hints. Else store `meaningColumns(<new inference>)` (can be `inferred_tie` or null). `meaning_locked` = true only when the kept key came from a locked word; else false.
+   6. Meaning (DM-13): first, a **locked** word with a key wins (S before R): its key, status and hints stay with no fit check, and `meaning_locked` stays true (Review log #16). A lock with no key is not kept. Else `inferMeaning(tx, partOfSpeech, <merged translations in memory>)`. Candidates in this order: S's key if `chosen`, R's key if `chosen`, S's key if `inferred`, R's key if `inferred`. Keep the first that `fitsMeaning` (M-6), with its status and hints. Else store `meaningColumns(<new inference>)` (can be `inferred_tie` or null). In both cases `meaning_locked` = false.
    7. Delete R. Set S `updated_at = now()`.
 4. `wordMergeController.ts`: `mergeWordsHandler` → answers the survivor in the `GET /api/words/:id` shape (`fetchWordWithRelations` after the commit).
 5. `backend/routes/wordRoutes.js`: `router.post('/merge', protect, mergeWordsHandler)`.
@@ -452,15 +454,22 @@ Added GET /api/words/merge-preview: both words in full, the union of their tags,
 - A clone of R by another user now has `source_word_id = S`.
 - Origin: both cloned → the chosen origin; one cloned → that origin; the chosen origin points to S → null.
 - Clue: both differ → the choice; `none` → null; only R has one → kept.
-- Meaning: S `chosen` that still fits stays; S `inferred_tie` and R `chosen` that fits → R's key; no key fits → the new inference; lock follows the kept key.
+- Meaning: S `chosen` that still fits stays; S `inferred_tie` and R `chosen` that fits → R's key; no key fits → the new inference; a locked key that does not fit stays (S before R); a lock with no key is not kept.
 - The survivor is the older word, also when the newer one is sent as `a`.
 - Errors: 404 unknown; 403 other user's word; 400 same id; 400 different parts of speech; 400 "Invalid merge choice" (missing language, extra language, `'a'` for a language that `a` does not have, missing required `clue` or `origin`); 400 "Please add 2 or more translations"; 401 no token. After each error: nothing changed.
 
 **Done check.** `npx vitest run tests/wordMerge.test.js` and `npm test`.
 
+**As built (2026-11-30).**
+- The checks of item 2 that read only the word rows (`loadMergePair`) run before the transaction and again under the lock. The checks of the choices run one time, under the lock: the answer is the same, and a refused request rolls back.
+- The merge does not run `wordRules` again: it moves stored translations and writes no form. So an old word that misses a field can still be merged.
+- A clue that holds only spaces counts as no clue. Two clues are different when their trimmed texts are different. The screen (slice 1b-3) must use the same rule.
+- A test sends two merges of one pair at the same time (one 200, one 404). It failed in 3 of 3 runs with the lock removed.
+- Checks: `npx vitest run tests/wordMerge.test.js` 47 tests; `npm test` 87 files, 3,144 tests; `tsc --noEmit` clean; `eslint` clean on the changed files.
+
 **Suggested commit message.**
 ```
-Added POST /api/words/merge: in one locked transaction the older word survives, each language keeps the chosen translation with every user's practice history or drops it, tags join, saved configurations and other users' clones point to the survivor, clue and origin follow the choice, and the meaning key is kept when it still fits. Word intake step 1b, slice 2.
+Added POST /api/words/merge: in one locked transaction the older word survives, each language keeps the chosen translation with every user's practice history or drops it, tags join, saved configurations and other users' clones point to the survivor, clue and origin follow the choice, and the meaning key is kept when it is locked or still fits. Word intake step 1b, slice 2.
 ```
 
 ### Slice 1b-3: The merge screen `/merge`
@@ -543,6 +552,7 @@ Folded word intake step 1 into features/word-intake.md, set step 1 to Built in t
 | Deadlock | 1b-2 | Two merges of the same pair in different order. | Lock in id order. |
 | Stale preview | 1b-3 | The words change between the preview and the merge. | The server checks every language again under the lock and answers 400; the screen shows the error. |
 | Many requests while typing | 1a-3 | Each check runs the inference and the candidate query. | The 600 ms debounce; the indexes; no retry. |
+| A practice answer during a merge | 1b-2 | The first answer for a translation of the removed word can get a server error: its row points to a word that the merge deletes. | Accepted (Review log #19). A retry works when the translation stays. |
 | Strings not reviewed | 1a-3, 1b-3 | ES, DE, EE and FR copy may be wrong. | The open item in `features/word-intake.md` (O-8). |
 
 ## Review log
@@ -564,6 +574,10 @@ Folded word intake step 1 into features/word-intake.md, set step 1 to Built in t
 | 13 | Moderate | The planned `practice` data had no Mastered / Revise mark. Practice scores a Mastered translation as 100 and ignores the stored value (`services/exerciseService.ts:121`), so the merge screen could lead the user to delete a mastered translation. | 2026-11-30, user: add `modifier` to each practice entry. Slice 1b-3 shows it. |
 | 14 | Minor | O-10: which knowledge value the preview shows. | 2026-11-30, user: (a). The stored `average_translation_knowledge` and the date of the last practice. |
 | 15 | Minor | `originalCreatorName` did not say which user field it is. | 2026-11-30, slice 1b-1: the obvious fix. The username, as for tag authors. Null when the account is gone. |
+| 16 | Moderate | DM-13 kept only a key that fits, and no tie key. A locked key can be one that does not fit ("Keep the old meaning" and "Do not ask again", `controllers/wordController.ts:831`, M-8), so a merge would replace the user's choice and remove the lock. | 2026-11-30, user: a locked key wins with no fit check and stays locked; the survivor first. A lock with no key is not kept. |
+| 17 | Minor | O-9: `clue` or `origin` sent when the screen did not show that row. | 2026-11-30, slice 1b-2: (a), the obvious fix. The server ignores it. |
+| 18 | Minor | The planned tag copy gave each moved link a new date. The word list shows the newest link first, so the tags of the removed word would move to the front. | 2026-11-30, slice 1b-2: the obvious fix. The copy keeps `created_at`. |
+| 19 | Minor | A first practice answer for a translation, sent during a merge, can fail with a server error (the foreign key to the removed word). | 2026-11-30, slice 1b-2: accepted risk, as #7. Added to Risks. |
 
 ## Decisions log
 
@@ -581,7 +595,7 @@ Folded word intake step 1 into features/word-intake.md, set step 1 to Built in t
 | DM-10 | 2026-11-30 | `POST /api/words/matches` compares only the user's own words, returns only meaning, strong and weak, at most 5, in strength order. A draft key follows the save rule (O-7). Followed words are step 2. Only own words can be merged. | Not discussed. |
 | DM-11 | 2026-11-30 | `POST /api/words/merge`: the server picks the survivor; the client never sends it. Every language of either word has exactly one valid choice; 2 or more languages stay. | Not discussed. |
 | DM-12 | 2026-11-30 | The merge runs in one transaction that first locks both word rows `FOR UPDATE`; the steps run in the order of slice 1b-2. | Not discussed. |
-| DM-13 | 2026-11-30 | Meaning after a merge: keep the first usable key that still fits (M-6), in the order survivor chosen, removed chosen, survivor inferred, removed inferred; else the new inference. `meaning_locked` is true only when the kept key came from a locked word. | Not discussed. |
+| DM-13 | 2026-11-30 | Meaning after a merge: keep the first usable key that still fits (M-6), in the order survivor chosen, removed chosen, survivor inferred, removed inferred; else the new inference. `meaning_locked` is true only when the kept key came from a locked word. **Changed 2026-11-30 (Review log #16):** a locked key stays with no fit check, the survivor first. | Not discussed. For #16: keep only a key that fits; give a locked key priority only when it fits. |
 | DM-14 | 2026-11-30 | The Clue row shows only when both words have a clue and they differ (A / B / None, default the kept word). The Origin row shows only when both words have an origin (A / B, default the kept word). An origin moves as one set; an origin that points to the survivor itself becomes null. Tags are an info line (union). The meaning key is not a row. | Not discussed. |
 | DM-15 | 2026-11-30 | Two PRs (1a: 4 slices, 1b: 5 slices), each with its own e2e spec: `duplicate-warning.spec.ts`, `word-merge.spec.ts`. | One PR (a large review; roadmap WI-28). |
 | WI-11 | 2026-11-28 | Applies: tags are the union of both words. | — |

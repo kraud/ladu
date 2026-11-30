@@ -4,7 +4,7 @@
 
 Word intake is the group of features that help a user add many words fast. Today it holds the duplicate warning: while a user types on Add word, Ladu tells them that their dictionary already has the word, and lets them open it. The warning never blocks the save. One matcher on the server decides what a duplicate is, and the later intake steps use it.
 
-Plan: `../plans/word-intake-1-duplicates-merge.md` (step 1 of `../plans/word-intake-roadmap.md`). Built 2026-11-30 (matcher and warning, PR 1a). e2e: `e2e/tests/duplicate-warning.spec.ts`.
+Plan: `../plans/word-intake-1-duplicates-merge.md` (step 1 of `../plans/word-intake-roadmap.md`). Built 2026-11-30 (matcher and warning, PR 1a); in production since the same day (PR #178). e2e: `e2e/tests/duplicate-warning.spec.ts`.
 
 Code map:
 - Backend: `services/words/matcher.ts` (`classifyMatch`, `findCandidates`, `findMatches`), `controllers/wordMatchController.ts` (`POST /api/words/matches`), `services/dictionary/meaning.ts` (`draftMeaning`), `lib/baseForms.ts`, `lib/lexicon/searchKey.ts` (`searchKey`, `searchKeySql`), migration `0036_word_match_indexes.sql`.
