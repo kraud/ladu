@@ -1,6 +1,6 @@
 # Plan: Word intake step 1, duplicate warning and merge
 
-Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day; PR 1b not started.** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
+Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day; PR 1b in progress (slice 1b-1 built).** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
 
 Goal: a user adds a word that is already in their dictionary. Ladu tells the user while they type. The warning never blocks the save. The user can join two of their own words into one word.
 
@@ -139,7 +139,7 @@ The user decided O-1, O-2, O-5 and O-6 on 2026-11-30: option (a) for each (Revie
 | O-7 | Minor | **Decided: (a)** | The design says "a Start from a word draft sends its sense; verify with `findSense`, status `chosen`". The save (M-7) also checks that the sense fits. If the matcher skips the fit check, the note can promise a meaning match that the saved word does not have. | (a) **Recommended (obvious fix):** use the same rule as the save. Move the body of `meaningOfNewWord` (`wordController.ts:709`) into `meaning.ts` as `draftMeaning(executor, partOfSpeech, translations, picked)`. `setWord` and the matcher call it (M-4: one inference). (b) `findSense` only. |
 | O-8 | Open | **Decided: (a)** | UI copy in all five UI languages. | (a) **Recommended:** write English in STE100, write the other four, and add an open item "strings not reviewed by a native speaker" to `features/word-intake.md`, as step 0 did (`features/autocomplete.md` §5). |
 | O-9 | Minor | 1b-2 | `clue` or `origin` sent when the screen did not show that row. | (a) **Recommended (obvious fix):** the server ignores it. (b) 400. |
-| O-10 | Minor | 1b-1 | Which "knowledge" the preview shows. | (a) **Recommended:** the stored `average_translation_knowledge` (the value at the last practice) and `last_date_modified_translation`. No new math. (b) The aged value now (`translationAverage` over the case rows). |
+| O-10 | Minor | **Decided: (a)** | Which "knowledge" the preview shows. | (a) **Recommended:** the stored `average_translation_knowledge` (the value at the last practice) and `last_date_modified_translation`. No new math. (b) The aged value now (`translationAverage` over the case rows). |
 
 ## PR 1a: matcher and duplicate warning
 
@@ -384,7 +384,7 @@ Start only after PR 1a is merged to `main` and is on staging. The user makes the
    }
    MergeWord = WordResponse & {
      origin: { sourceWordId: string | null, originalCreatorId: string | null, originalCreatorName: string | null } | null, // null when is_cloned is false
-     practice: Record<translationId, { knowledge: number | null, lastPracticed: string | null }>, // this user only (O-10)
+     practice: Record<translationId, { knowledge: number | null, lastPracticed: string | null, modifier: 'Mastered' | 'Revise' | null }>, // this user only (O-10, Review log #13)
    }
    ```
 3. `backend/routes/wordRoutes.js`: `router.get('/merge-preview', protect, getMergePreview)` **before** `router.get('/:id', ...)` (`:17`).
@@ -395,6 +395,12 @@ Start only after PR 1a is merged to `main` and is on staging. The user makes the
 - 404 unknown id; 403 when one word is another user's; 400 same id; 400 different parts of speech; 400 a bad UUID; 401 no token.
 
 **Done check.** `npx vitest run tests/wordMerge.test.js` and `npm test`.
+
+**As built (2026-11-30).**
+- Each `practice` entry also has `modifier` (Review log #13).
+- A translation that was never practised has no entry in `practice`.
+- The two ids are compared without case: the same id in capitals is 400.
+- Checks: `npx vitest run tests/wordMerge.test.js` 14 tests; `npm test` 87 files, 3,111 tests; `tsc --noEmit` clean; `eslint` 0 errors.
 
 **Suggested commit message.**
 ```
@@ -466,7 +472,7 @@ Added POST /api/words/merge: in one locked transaction the older word survives, 
 1. `app/router.tsx`: `mergeRoute`, path `/merge`, under `protectedLayoutRoute`, `validateSearch` → `{ a?: string; b?: string }`. Add it to the children list (`:293`).
 2. `features/words/api.ts`, `types.ts`, `hooks.ts`: `getMergePreview`, `mergeWords`; `useMergePreview(a, b)` (key `['words', 'merge-preview', a, b]`); `useMergeWords` (on success: set the detail cache of the survivor, remove the detail of the removed word, invalidate `wordKeys.all`, `tagKeys.all` and `metricsKeys.all`. `tagKeys` because the survivor gains the removed word's tag links, so tag word counts go stale; `useDeleteWord` invalidates only word and metrics keys, so do not copy it).
 3. New `features/words/merge/mergeChoices.ts` (pure): the rows (languages of either word in the user's language order, `initialOrder`), the defaults (both have it → the kept word's; one has it → Keep; clue row → kept word; origin row → kept word), the list of deletions, `canMerge` (2 or more languages stay), `hasDroppedHistory`, and the request body (map the screen choices to `'a'`/`'b'`/`'drop'` with `keptId`).
-4. New `features/words/pages/MergePage.tsx` and `features/words/merge/MergeRow.tsx`: header "Kept word" / "Merged word"; one row per language with compact read-only cards and the practice summary; Keep A / Keep B / Drop, or Keep / Drop; a Clue row (only when both have one and they differ: A / B / None); an Origin row (only when both have one: A / B); a Tags line "union of both". The meaning key is not a row. Under the rows: the summary, for example "Spanish 'perros' (Merged word) and its practice history". "Merge words" is disabled with fewer than 2 languages. When a dropped translation has practice history, `ConfirmDialog` repeats the list (it takes a string: join the lines, and check that line breaks show; else add an optional `children` slot to `ConfirmDialog`). After the merge: go to `/word/<kept id>` and show a toast. Cancel: back (`history.back()`, or `/words` when there is no history). Phone: rows stack, the choice buttons sit under the cards.
+4. New `features/words/pages/MergePage.tsx` and `features/words/merge/MergeRow.tsx`: header "Kept word" / "Merged word"; one row per language with compact read-only cards and the practice summary (knowledge, date, and the Mastered / Revise mark); Keep A / Keep B / Drop, or Keep / Drop; a Clue row (only when both have one and they differ: A / B / None); an Origin row (only when both have one: A / B); a Tags line "union of both". The meaning key is not a row. Under the rows: the summary, for example "Spanish 'perros' (Merged word) and its practice history". "Merge words" is disabled with fewer than 2 languages. When a dropped translation has practice history, `ConfirmDialog` repeats the list (it takes a string: join the lines, and check that line breaks show; else add an optional `children` slot to `ConfirmDialog`). After the merge: go to `/word/<kept id>` and show a toast. Cancel: back (`history.back()`, or `/words` when there is no history). Phone: rows stack, the choice buttons sit under the cards.
 5. `features/words/errors.ts`: map "Invalid merge request", "Words have different parts of speech", "Invalid merge choice". i18n: a `merge` group in `wordRelated.json`, five locale files (O-8).
 6. `test/msw/wordHandlers.ts`: handlers for `GET */api/words/merge-preview` (**before** `*/api/words/:id`) and `POST */api/words/merge`.
 
@@ -555,6 +561,9 @@ Folded word intake step 1 into features/word-intake.md, set step 1 to Built in t
 | 10 | Moderate | O-3: which change of the draft sends a new check. The frontend has no copy of the base-form list (`primaryCaseWord` gives one field per language only). | 2026-11-30, user: (a). The key is the whole draft, trimmed and in lower case. |
 | 11 | Minor | During the 600 ms wait the answer on screen is for the previous text. | 2026-11-30, user: hide the note while the user types; it returns with the new answer. It can blink, also for a non-base field. |
 | 12 | Minor | O-8: the note text in five interface languages. | 2026-11-30, user: (a). All five written; "not reviewed by a native speaker" goes to the open items of `features/word-intake.md` (slice 1a-4). |
+| 13 | Moderate | The planned `practice` data had no Mastered / Revise mark. Practice scores a Mastered translation as 100 and ignores the stored value (`services/exerciseService.ts:121`), so the merge screen could lead the user to delete a mastered translation. | 2026-11-30, user: add `modifier` to each practice entry. Slice 1b-3 shows it. |
+| 14 | Minor | O-10: which knowledge value the preview shows. | 2026-11-30, user: (a). The stored `average_translation_knowledge` and the date of the last practice. |
+| 15 | Minor | `originalCreatorName` did not say which user field it is. | 2026-11-30, slice 1b-1: the obvious fix. The username, as for tag authors. Null when the account is gone. |
 
 ## Decisions log
 
