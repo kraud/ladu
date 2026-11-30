@@ -58,7 +58,7 @@ const senseId = (sense: SenseRef): string => `${sense.lemma}\u0000${sense.entryO
 const formId = (language: string, key: string): string => `${language}\u0000${key}`;
 
 /** Language → the search keys of the word's base form in that language. */
-function searchKeysOf({ partOfSpeech, translations }: MeaningInput): [language: string, keys: string[]][] {
+export function searchKeysOf({ partOfSpeech, translations }: MeaningInput): [language: string, keys: string[]][] {
     return translations.flatMap(({ language, cases }) => {
         const keys = baseFormsOf(partOfSpeech, language, cases).map(searchKey);
         return keys.length > 0 ? [[language, keys] as [string, string[]]] : [];

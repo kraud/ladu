@@ -1,6 +1,6 @@
 # Plan: Word intake step 1, duplicate warning and merge
 
-Status: **planned on 2026-11-30, not started.** Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
+Status: **in progress. Planned on 2026-11-30; slice 1a-1 built the same day.** Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
 
 Goal: a user adds a word that is already in their dictionary. Ladu tells the user while they type. The warning never blocks the save. The user can join two of their own words into one word.
 
@@ -195,6 +195,21 @@ The user decided O-1, O-2, O-5 and O-6 on 2026-11-30: option (a) for each (Revie
 **Done check.** `npm run db:migrate:test -w backend`; `npx vitest run tests/unit/wordMatcher.test.js` in `backend/`; then `npm test` (the whole backend suite: new indexes must not break a test).
 
 **Docs.** None yet (slice 1a-4). Fill in this plan's slice 1a-1 with what you found ("As built").
+
+**As built (2026-11-30).**
+- drizzle-kit wrote the expression correctly, with `NFC` as a keyword. `0036_word_match_indexes.sql` was generated, not written by hand; it holds five `CREATE INDEX` statements and nothing else.
+- `searchKeySql` is in `lib/lexicon/searchKey.ts`. `schema.ts` loads it with `require`. The no-break space is written as the Postgres escape `\u00a0` in an `E'...'` string.
+- Local dev database (Postgres 15.18): `translation_cases` has 31,163 rows (5.3 MB), `translations` 4,122, `words` 1,254, `exercise_performances` 469. All five indexes built in about 75 ms; the search-key index alone took 57 ms. A temporary copy with 1,028,379 rows built the search-key index in 2.2 s and the `translation_id` index in 0.3 s.
+- Staging was **not** counted. Run the query below on staging before the deploy of PR 1a.
+- `EXPLAIN` shows an index scan on `translation_cases_search_key_idx` for the case name plus the same expression. `normalize` is immutable (`provolatile = 'i'`) on the local server.
+- Checks: `tests/unit/wordMatcher.test.js` 13 passed; `tsc --noEmit` clean; whole backend suite 85 files, 3,078 tests passed.
+
+Staging check (read-only, in the staging `psql` shell of `guides/infrastructure-guide/02-environments-and-databases.md`):
+
+```sql
+SELECT count(*) AS cases, pg_size_pretty(pg_total_relation_size('translation_cases')) AS size FROM translation_cases;
+SELECT provolatile FROM pg_proc WHERE proname = 'normalize';  -- must be i
+```
 
 **Suggested commit message.**
 ```
