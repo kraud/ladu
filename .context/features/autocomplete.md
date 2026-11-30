@@ -89,4 +89,4 @@ A Word is one concept, so it stores one **meaning key**: the dictionary sense th
 - Two dictionary rows have a mark after the second part ("tanto... como..."); a pair does not match them.
 - English verbs have no infinitive case: "I" stands for the base form, so "to be" ("am") does not match in English.
 - A demo template that was seeded before migration `0035` has no keys until the backfill or `demo:template --reset`.
-- The e2e dictionary fixture has no German or Spanish verb forms: `meaning-key.spec.ts` types the required fields of its draft.
+- The e2e dictionary fixture has German and Spanish verb lexemes, but the "run" concept has no German or Spanish lexeme rows: `meaning-key.spec.ts` types the required fields of its draft.
