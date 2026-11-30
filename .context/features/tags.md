@@ -72,6 +72,7 @@ Word-side rules:
 - `/tags` must not drift into Account. Keep it tag data only.
 - The unique label index fails to apply if staging or production already holds duplicate labels for one author. The data step must run first, and it was tested on a copy of that data.
 - Do not turn the OR tag filter into AND.
+- A merge of two words joins their tags on the word that stays (`word-intake.md`, WI-11).
 - Two-user e2e needs two independent `registerAndVerify` calls in one spec file. `phase-4-tags.spec.ts` holds two browser contexts open at once.
 - Pass `{ name: 'tags', exact: true }` when a test looks for the nav link: the tag page has a second link, "Back to /tags".
 

@@ -1,6 +1,6 @@
 # Plan: Word intake step 1, duplicate warning and merge
 
-Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day, merged (PR #178) and deployed to staging and production on 2026-11-30; PR 1b in progress (slices 1b-1 to 1b-4 built).** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
+Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day, merged (PR #178) and deployed to staging and production on 2026-11-30; PR 1b built (slices 1b-1 to 1b-5, first commit); the fold is the second commit of slice 1b-5.** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
 
 Goal: a user adds a word that is already in their dictionary. Ladu tells the user while they type. The warning never blocks the save. The user can join two of their own words into one word.
 
@@ -548,6 +548,12 @@ Added the three ways into the merge screen: "Save and merge" in the duplicate no
 4. The fold, as a second commit: `.context/archive/2026-11-word-intake-1-duplicates-merge.md` (or the month of the last commit; 30 lines or fewer; format `archive/README.md`); roadmap step 1 status "Built <date> ([record](...))"; delete this plan; `.context/README.md` "Plans in flight": remove the row.
 
 **Done check.** `npm test`, `npm test -w frontend`, `npm run test:e2e` all green. Then the user opens PR 1b.
+
+**As built (2026-11-30), first commit.**
+- The e2e journey presses the "Keep" buttons (Review log #29): English from the merged word, German by default, Spanish dropped. It also checks that Back leads to the word list.
+- `features/word-intake.md` got the "Merge" section and the decisions DM-16 to DM-20 (the choices of Review log #13, #14, #20, #29, #24 and #28), so the code can cite the feature file.
+- Checks: `npm test` 87 files, 3,144 tests; `npm test -w frontend` 150 files, 2,200 tests; `npm run test:e2e` 152 passed; `typecheck` of backend and frontend clean; `lint` of backend, frontend and admin 0 errors.
+
 
 **Suggested commit messages.**
 ```
