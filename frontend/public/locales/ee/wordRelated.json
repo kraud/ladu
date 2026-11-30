@@ -185,7 +185,7 @@
       "merged": "Jäta alles: liidetav sõna",
       "only": "Jäta alles"
     },
-    "drop": "Eemalda",
+    "languageDropped": "see keel eemaldatakse",
     "discarded": "eemaldatakse",
     "absent": "Selles sõnas puudub",
     "forms_one": "{{count}} vorm",

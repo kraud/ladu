@@ -1,7 +1,7 @@
 /**
- * One row of the merge screen: the kept word's value, the merged word's value, and the choice. On a
- * desktop the two cards sit side by side under the column headings; on a phone they stack, each with
- * its heading, and the choice sits under them.
+ * One row of the merge screen: the kept word's value and the merged word's value. On a desktop the two
+ * cards sit side by side under the column headings; on a phone they stack, each with its heading. A
+ * translation row chooses on its cards; the clue and origin rows have radios under theirs.
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,15 +11,18 @@ import type { MergeSide } from './mergeChoices';
 
 export interface MergeRowProps<Choice extends string> {
     title: ReactNode;
-    /** The accessible name of the row's radio group. */
+    /** The accessible name of the row. */
     label: string;
     cards: Partial<Record<MergeSide, ReactNode>>;
-    choice: Choice;
-    options: { value: Choice; label: string }[];
-    onChoose: (choice: Choice) => void;
+    /** Radios under the cards. A translation row has none. */
+    radios?: {
+        choice: Choice;
+        options: { value: Choice; label: string }[];
+        onChoose: (choice: Choice) => void;
+    };
 }
 
-export function MergeRow<Choice extends string>({ title, label, cards, choice, options, onChoose }: MergeRowProps<Choice>) {
+export function MergeRow<Choice extends string>({ title, label, cards, radios }: MergeRowProps<Choice>) {
     const { t } = useTranslation();
     const isMobile = useIsMobile();
 
@@ -43,14 +46,16 @@ export function MergeRow<Choice extends string>({ title, label, cards, choice, o
                     ),
                 )}
             </div>
-            <RadioGroup value={choice} onValueChange={(value) => onChoose(value as Choice)} aria-label={label}>
-                {options.map((option) => (
-                    <label key={option.value} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-                        <RadioGroupItem value={option.value} />
-                        {option.label}
-                    </label>
-                ))}
-            </RadioGroup>
+            {radios && (
+                <RadioGroup value={radios.choice} onValueChange={(value) => radios.onChoose(value as Choice)} aria-label={label}>
+                    {radios.options.map((option) => (
+                        <label key={option.value} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
+                            <RadioGroupItem value={option.value} />
+                            {option.label}
+                        </label>
+                    ))}
+                </RadioGroup>
+            )}
         </section>
     );
 }

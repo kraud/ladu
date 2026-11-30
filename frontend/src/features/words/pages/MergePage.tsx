@@ -20,11 +20,12 @@ import { partOfSpeechLabelKey } from '@/lib/words';
 import { useAuthStore } from '@/stores/authStore';
 import { wordErrorKey } from '../errors';
 import { useMergePreview, useMergeWords } from '../hooks';
-import { planMerge, type Deletion, type MergeChoices, type MergeSide } from '../merge/mergeChoices';
+import { planMerge, type Deletion, type LanguageChoice, type MergeChoices, type MergeSide } from '../merge/mergeChoices';
 import { MergeRow } from '../merge/MergeRow';
 import { MergeTranslationCard } from '../merge/MergeTranslationCard';
 import { shownForm } from '../merge/translationSummary';
 import type { MergePreview, MergeWordBE } from '../types';
+import type { Lang } from '@/ts/enums';
 
 const route = getRouteApi('/_protected/merge');
 const SIDES: readonly MergeSide[] = ['kept', 'merged'];
@@ -77,6 +78,9 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
     const keepOption = (side: MergeSide) => ({ value: side, label: t(`wordRelated:merge.keep.${side}`) });
     const originText = (creator: string | null) =>
         creator ? t('wordRelated:merge.originFrom', { name: creator }) : t('wordRelated:merge.originUnknown');
+
+    const chooseLanguage = (language: Lang, choice: LanguageChoice) =>
+        setChoices((current) => ({ ...current, languages: { ...current.languages, [language]: choice } }));
 
     function cancel() {
         if (canGoBack) router.history.back();
@@ -164,6 +168,11 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
                             <>
                                 <FlagIcon lang={row.language} title={name} />
                                 {name}
+                                {row.choice === 'drop' && (
+                                    <span className="font-normal text-muted-foreground">
+                                        ({t('wordRelated:merge.languageDropped')})
+                                    </span>
+                                )}
                             </>
                         }
                         cards={Object.fromEntries(
@@ -174,23 +183,13 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
                                     pos={pos}
                                     translation={row[side]!}
                                     practice={plan[side].practice[row[side]!.id]}
-                                    deleted={row.choice !== side}
+                                    kept={row.choice === side}
+                                    keepLabel={t(`wordRelated:merge.keep.${present.length > 1 ? side : 'only'}`)}
+                                    // A second press on the kept translation drops the language.
+                                    onToggle={() => chooseLanguage(row.language, row.choice === side ? 'drop' : side)}
                                 />,
                             ]),
                         )}
-                        choice={row.choice}
-                        options={[
-                            ...(present.length > 1
-                                ? present.map(keepOption)
-                                : present.map((side) => ({ value: side, label: t('wordRelated:merge.keep.only') }))),
-                            { value: 'drop' as const, label: t('wordRelated:merge.drop') },
-                        ]}
-                        onChoose={(choice) =>
-                            setChoices((current) => ({
-                                ...current,
-                                languages: { ...current.languages, [row.language]: choice },
-                            }))
-                        }
                     />
                 );
             })}
@@ -200,12 +199,11 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
                     label={t('wordRelated:merge.clue')}
                     title={t('wordRelated:merge.clue')}
                     cards={wordCards((word) => word.clue ?? '')}
-                    choice={plan.clueChoice}
-                    options={[
-                        ...SIDES.map(keepOption),
-                        { value: 'none' as const, label: t('wordRelated:merge.noClue') },
-                    ]}
-                    onChoose={(clue) => setChoices((current) => ({ ...current, clue }))}
+                    radios={{
+                        choice: plan.clueChoice,
+                        options: [...SIDES.map(keepOption), { value: 'none' as const, label: t('wordRelated:merge.noClue') }],
+                        onChoose: (clue) => setChoices((current) => ({ ...current, clue })),
+                    }}
                 />
             )}
 
@@ -214,9 +212,11 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
                     label={t('wordRelated:merge.origin')}
                     title={t('wordRelated:merge.origin')}
                     cards={wordCards((word) => originText(word.origin?.originalCreatorName ?? null))}
-                    choice={plan.originChoice}
-                    options={SIDES.map(keepOption)}
-                    onChoose={(origin) => setChoices((current) => ({ ...current, origin }))}
+                    radios={{
+                        choice: plan.originChoice,
+                        options: SIDES.map(keepOption),
+                        onChoose: (origin) => setChoices((current) => ({ ...current, origin })),
+                    }}
                 />
             )}
 

@@ -191,7 +191,7 @@
       "merged": "Garder : mot fusionné",
       "only": "Garder"
     },
-    "drop": "Supprimer",
+    "languageDropped": "cette langue sera supprimée",
     "discarded": "sera supprimée",
     "absent": "Absent de ce mot",
     "forms_one": "{{count}} forme",

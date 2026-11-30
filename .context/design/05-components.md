@@ -111,8 +111,9 @@ Files: `components/ui/form.tsx`, `input.tsx`, `textarea.tsx`, `select.tsx`, `com
 - `app-add-word-duplicate.png` (the local seed account). File: `features/words/components/DuplicateNote.tsx`.
 
 ### Side-by-side choice (merge screen)
-- Two things compared row by row: one `h2` per row (flag + language), two compact cards under two `.eyebrow` column headings, and a radio group under them. A card has the 2px language top border. A card that the choice discards has a gray fill (`--fg-soft2`), a top border in the gray of the language colour (`oklch(from … l 0 h)`), its word struck through and the label "(will be discarded)". A `.card` under the rows lists every deletion.
-- Phone: the cards stack, each with its column name, and the radios sit under them.
+- Two things compared row by row: one `h2` per row (flag + language), and two compact cards under two `.eyebrow` column headings. A card has the 2px language top border and, at the end of its title row, a `.chip` "Keep" (`aria-pressed`, with a check icon when pressed). One "Keep" per row at most; a second press leaves none, and the row title then says "(this language will be dropped)". A card that the choice discards has a gray fill (`--fg-soft2`), a top border in the gray of the language colour (`oklch(from … l 0 h)`), its word struck through and the label "(will be discarded)". A `.card` under the rows lists every deletion.
+- Rows whose two sides are plain text (clue, origin) have a radio group under their cards.
+- Phone: the cards stack, each with its column name.
 - `app-merge.png` (the local seed account). Files: `features/words/merge/MergeRow.tsx`, `MergeTranslationCard.tsx`.
 
 ### Type-ahead (start from a word)

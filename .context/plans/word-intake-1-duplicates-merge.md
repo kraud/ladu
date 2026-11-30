@@ -495,7 +495,7 @@ Added POST /api/words/merge: in one locked transaction the older word survives, 
 - After slice 1b-4 the user asked for a clearer discarded card: gray fill, gray top border, and "(will be discarded)" after the word.
 - A card shows the base form, the gender, the number of forms (the gender is not counted) and the practice. "Show all forms" opens `TranslationCard` read-only (Review log #20).
 - The summary also lists a clue and an origin that go, not only translations.
-- The radios read "Keep: kept word", "Keep: merged word" and "Drop"; a row with one translation has "Keep" and "Drop".
+- Changed after slice 1b-4 (user, Review log #29): a translation row has no radios. Each card has a "Keep" button at the end of its title row; a second press drops the language, and the row title says so. The accessible names are "Keep: kept word" and "Keep: merged word" ("Keep" for one translation). The clue and origin rows keep radios.
 - The refresh after a merge skips the preview query (Review log #21). A refused merge reads the preview again.
 - New small shared files: `features/practice/modifierPill.ts`, `features/words/review/genderClass.ts`. `ConfirmDialog` has a `children` slot. The route is `wide`.
 - Checks: `npm test -w frontend` 150 files, 2,184 tests; `tsc -b` clean; `eslint` 0 errors. In the browser (local seed account, no merge sent): desktop, 375px with no sideways scroll, verb forms open, German strings, the confirm dialog (practice data added in the browser only). `npm run test:e2e` runs in slice 1b-5.
@@ -605,6 +605,7 @@ Folded word intake step 1 into features/word-intake.md, set step 1 to Built in t
 | 26 | Moderate | "Merge with…" sends the saved word to the matcher. A tie meaning sent as a picked sense would be trusted as `chosen` (against DM-2). | 2026-11-30, slice 1b-4: the obvious fix. The meaning goes only when its status is `chosen`. |
 | 27 | Minor | `useWordMatches` waits 600 ms and has no loading state. | 2026-11-30, slice 1b-4: the dialog has its own query, with loading and error states. |
 | 28 | Moderate | Found while building: after a merge, Back can reach the page of the removed word (always after "Save and merge", because the new word is the newer one). It showed "This word could not be found". | 2026-11-30, slice 1b-4: the obvious fix. The session keeps where a merged word went; its page steps back once more, or opens the kept word when there is no history. |
+| 29 | Minor | The radio row under the cards was a long way to choose a translation. | 2026-11-30, user: a "Keep" button on each card, at the end of the title row. Pressed = kept; a second press drops the language, with "(this language will be dropped)" beside the language name; a press on the other card moves the choice. |
 
 ## Decisions log
 

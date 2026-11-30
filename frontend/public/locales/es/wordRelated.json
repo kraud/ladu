@@ -185,7 +185,7 @@
       "merged": "Conservar: la unida",
       "only": "Conservar"
     },
-    "drop": "Descartar",
+    "languageDropped": "este idioma se descartará",
     "discarded": "se descartará",
     "absent": "No está en esta palabra",
     "forms_one": "{{count}} forma",

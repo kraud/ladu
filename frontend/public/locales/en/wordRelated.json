@@ -185,7 +185,7 @@
       "merged": "Keep: merged word",
       "only": "Keep"
     },
-    "drop": "Drop",
+    "languageDropped": "this language will be dropped",
     "discarded": "will be discarded",
     "absent": "Not in this word",
     "forms_one": "{{count}} form",

@@ -58,8 +58,11 @@ async function open(options: Partial<Parameters<typeof makeWordHandlers>[0]> = {
 }
 
 const row = (language: string) => screen.getByRole('region', { name: language });
-const choose = (user: ReturnType<typeof userEvent.setup>, language: string, name: string) =>
-    user.click(within(row(language)).getByRole('radio', { name }));
+const keep = (language: string, name = 'Keep') => within(row(language)).getByRole('button', { name });
+/** Presses a "Keep" button: on the kept translation it drops the language. */
+const press = (user: ReturnType<typeof userEvent.setup>, language: string, name?: string) => user.click(keep(language, name));
+const choose = (user: ReturnType<typeof userEvent.setup>, group: string, name: string) =>
+    user.click(within(row(group)).getByRole('radio', { name }));
 const summary = () => screen.getByTestId('merge-summary');
 const mergeButton = () => screen.getByRole('button', { name: 'Merge words' });
 
@@ -72,8 +75,10 @@ describe('MergePage', () => {
         await open({ practice: PRACTICE });
         expect(await screen.findByRole('heading', { level: 1, name: 'Merge words' })).toBeInTheDocument();
 
-        expect(within(row('English')).getByRole('radio', { name: 'Keep: kept word' })).toBeChecked();
-        expect(within(row('Español')).getByRole('radio', { name: 'Keep' })).toBeChecked();
+        expect(keep('English', 'Keep: kept word')).toHaveAttribute('aria-pressed', 'true');
+        expect(keep('English', 'Keep: merged word')).toHaveAttribute('aria-pressed', 'false');
+        expect(keep('Español')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.queryByRole('radio')).not.toBeInTheDocument();
         const merged = within(row('English')).getByTestId('merge-merged');
         expect(merged).toHaveTextContent('hound');
         expect(merged).toHaveTextContent('Mastered');
@@ -92,9 +97,25 @@ describe('MergePage', () => {
         expect(merged).toHaveTextContent('(will be discarded)');
         expect(kept).not.toHaveTextContent('(will be discarded)');
 
-        await choose(user, 'English', 'Keep: merged word');
+        await press(user, 'English', 'Keep: merged word');
+        expect(keep('English', 'Keep: kept word')).toHaveAttribute('aria-pressed', 'false');
         expect(kept).toHaveTextContent('(will be discarded)');
         expect(merged).not.toHaveTextContent('(will be discarded)');
+    });
+
+    it('drops the language when the kept translation is pressed again, and says so', async () => {
+        const { user, fake } = await open();
+        await screen.findByRole('heading', { level: 1 });
+        expect(row('English')).not.toHaveTextContent('this language will be dropped');
+
+        await press(user, 'English', 'Keep: kept word');
+        expect(within(row('English')).getByRole('heading')).toHaveTextContent('English(this language will be dropped)');
+        for (const side of ['kept', 'merged']) {
+            expect(keep('English', `Keep: ${side} word`)).toHaveAttribute('aria-pressed', 'false');
+            expect(within(row('English')).getByTestId(`merge-${side}`)).toHaveTextContent('(will be discarded)');
+        }
+        await user.click(mergeButton());
+        await waitFor(() => expect(fake.mergeRequests[0]?.languages).toMatchObject({ English: 'drop' }));
     });
 
     it('shows all forms of a translation on request', async () => {
@@ -111,11 +132,11 @@ describe('MergePage', () => {
     it('does not merge when fewer than 2 languages stay', async () => {
         const { user } = await open();
         await screen.findByRole('heading', { level: 1 });
-        await choose(user, 'English', 'Drop');
+        await press(user, 'English', 'Keep: kept word');
         expect(summary()).toHaveTextContent('English “dog” (Kept word)');
         expect(mergeButton()).toBeEnabled();
 
-        await choose(user, 'Español', 'Drop');
+        await press(user, 'Español');
         expect(mergeButton()).toBeDisabled();
         expect(screen.getByRole('status')).toHaveTextContent('Add at least two translations');
     });
@@ -123,7 +144,7 @@ describe('MergePage', () => {
     it('merges at once when no practice history is deleted, and opens the kept word', async () => {
         const { user, fake, router } = await open();
         await screen.findByRole('heading', { level: 1 });
-        await choose(user, 'Deutsch', 'Keep: merged word');
+        await press(user, 'Deutsch', 'Keep: merged word');
         await user.click(mergeButton());
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/word/older'));
@@ -197,14 +218,14 @@ describe('MergePage', () => {
         expect(screen.getByRole('button', { name: 'Go to my words' })).toBeInTheDocument();
     });
 
-    it('phone: each card names its word, and the choices come after the cards', async () => {
+    it('phone: each card names its word and has its own "Keep"', async () => {
         mockMobileViewport();
         await open();
         await screen.findByRole('heading', { level: 1 });
-        const kept = within(row('English')).getByTestId('merge-kept');
-        expect(kept).toHaveTextContent('Kept word');
-        const choices = within(row('English')).getByRole('radiogroup');
-        const merged = within(row('English')).getByTestId('merge-merged');
-        expect(merged.compareDocumentPosition(choices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        for (const side of ['kept', 'merged']) {
+            const card = within(row('English')).getByTestId(`merge-${side}`);
+            expect(card).toHaveTextContent(side === 'kept' ? 'Kept word' : 'Merged word');
+            expect(within(card).getByRole('button', { name: `Keep: ${side} word` })).toBeInTheDocument();
+        }
     });
 });

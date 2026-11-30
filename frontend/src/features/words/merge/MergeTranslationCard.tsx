@@ -1,10 +1,12 @@
 /**
  * One translation on the merge screen, compact: the base form, the gender, the number of forms and
  * this user's practice. "Show all forms" opens the read-only view of the word page, so nothing that
- * a merge can delete is out of reach.
+ * a merge can delete is out of reach. "Keep", at the end of the title row, is the choice of the row:
+ * pressed on the translation that stays.
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CheckIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { MODIFIER_PILL } from '@/features/practice/modifierPill';
 import { htmlLangByI18nCode, langTint } from '@/lib/language';
@@ -20,11 +22,15 @@ export interface MergeTranslationCardProps {
     pos: PartOfSpeech;
     translation: TranslationBE;
     practice?: MergePractice;
-    /** The choice of the row deletes this translation. */
-    deleted: boolean;
+    /** The choice of the row keeps this translation; else the merge deletes it. */
+    kept: boolean;
+    /** The accessible name of "Keep": it says which card of the row it is. */
+    keepLabel: string;
+    onToggle: () => void;
 }
 
-export function MergeTranslationCard({ pos, translation, practice, deleted }: MergeTranslationCardProps) {
+export function MergeTranslationCard({ pos, translation, practice, kept, keepLabel, onToggle }: MergeTranslationCardProps) {
+    const deleted = !kept;
     const { t, i18n } = useTranslation();
     const [expanded, setExpanded] = useState(false);
     const gender = genderOf(translation);
@@ -42,11 +48,20 @@ export function MergeTranslationCard({ pos, translation, practice, deleted }: Me
                 borderTopWidth: 2,
             }}
         >
-            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold break-words">
-                <span className={cn(deleted && 'text-muted-foreground line-through')}>{shownForm(pos, translation)}</span>
-                {gender && <span className={`gender-chip ${genderClass(gender) ?? ''}`}>{gender}</span>}
-                {deleted && <span className="font-normal text-muted-foreground">({t('wordRelated:merge.discarded')})</span>}
-            </p>
+            <div className="flex w-full items-start justify-between gap-2">
+                <p className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold break-words">
+                    <span className={cn('min-w-0', deleted && 'text-muted-foreground line-through')}>
+                        {shownForm(pos, translation)}
+                    </span>
+                    {gender && <span className={`gender-chip ${genderClass(gender) ?? ''}`}>{gender}</span>}
+                    {deleted && <span className="font-normal text-muted-foreground">({t('wordRelated:merge.discarded')})</span>}
+                </p>
+                <button type="button" className="chip shrink-0" aria-pressed={kept} aria-label={keepLabel} onClick={onToggle}>
+                    {/* The mark of the state, so the colour is not the only sign. */}
+                    {kept && <CheckIcon size={13} weight="bold" aria-hidden="true" />}
+                    {t('wordRelated:merge.keep.only')}
+                </button>
+            </div>
             <p className="meta">{t('wordRelated:merge.forms', { count: formCount(translation) })}</p>
             <p className="meta flex flex-wrap items-center gap-2">
                 {practice ? (
