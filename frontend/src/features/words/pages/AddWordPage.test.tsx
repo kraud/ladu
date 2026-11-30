@@ -1,13 +1,15 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
 import { makeWordHandlers } from '@/test/msw/wordHandlers';
 import { makeStartFromWordHandlers } from '@/test/msw/startFromWordHandlers';
 import { useAuthStore } from '@/stores/authStore';
 import { futureToken } from '@/test/tokens';
+import { Lang, PartOfSpeech } from '@/ts/enums';
+import type { WordMatch } from '@/features/words/types';
 
 const SESSION = {
     id: 'u1',
@@ -33,6 +35,25 @@ async function fillEnEs(user: ReturnType<typeof userEvent.setup>) {
     await user.type(singularEN!, 'House');
     await user.type(singularES!, 'Casa');
     await user.click(screen.getByRole('radio', { name: 'el' }));
+}
+
+const duplicate = (id: string, strength: WordMatch['strength'], forms: WordMatch['word']['forms']): WordMatch => ({
+    word: { id, partOfSpeech: PartOfSpeech.noun, forms, meaning: null },
+    strength,
+    matchedLanguages: strength === 'weak' ? [Lang.ES] : [Lang.EN, Lang.ES],
+});
+// The check waits 600 ms after the last key.
+const AFTER_THE_CHECK = { timeout: 3000 };
+
+/** Opens the noun form with the given duplicates behind `POST /words/matches`, and types "House / Casa". */
+async function typeHouseCasa(matches: WordMatch[]) {
+    const fake = makeWordHandlers({ callerId: SESSION.id, matches: () => matches });
+    server.use(...fake.handlers);
+    const user = userEvent.setup();
+    await renderApp({ initialEntry: '/addWord', session: SESSION });
+    await user.click(screen.getByRole('radio', { name: /Noun/ }));
+    await fillEnEs(user);
+    return { fake, user };
 }
 
 describe('AddWordPage', () => {
@@ -199,5 +220,88 @@ describe('AddWordPage', () => {
         // Nothing was reset — the filled fields are still there (lowercasing
         // only happens to the persisted case value on push-up, not the input).
         expect(screen.getAllByLabelText('Singular')[0]).toHaveValue('House');
+    });
+
+    it('tells the user that the typed word exists already', async () => {
+        // The forms are shown in the order of the account languages, whatever the order of the answer.
+        const { fake } = await typeHouseCasa([duplicate('w1', 'strong', { German: 'Haus', Spanish: 'casa', English: 'house' })]);
+
+        expect(await screen.findByTestId('duplicate-note', {}, AFTER_THE_CHECK))
+            .toHaveTextContent('You already have this word: house / casa / Haus');
+        expect(fake.matchRequests.at(-1)).toMatchObject({
+            partOfSpeech: 'Noun',
+            translations: [
+                // As the form writes them (a noun field is in lower case).
+                { language: 'English', cases: expect.arrayContaining([{ caseName: 'singularEN', word: 'house' }]) },
+                { language: 'Spanish', cases: expect.arrayContaining([{ caseName: 'singularES', word: 'casa' }]) },
+            ],
+        });
+    });
+
+    it('names the matching language of a weak match', async () => {
+        await typeHouseCasa([duplicate('w1', 'weak', { German: 'Haus', Spanish: 'casa' })]);
+
+        expect(await screen.findByTestId('duplicate-note', {}, AFTER_THE_CHECK))
+            .toHaveTextContent('Possible duplicate: you have casa / Haus (same in Español)');
+    });
+
+    it('hides the note at a key press and shows it again after the next check', async () => {
+        const { user } = await typeHouseCasa([duplicate('w1', 'strong', { English: 'house' })]);
+        await screen.findByTestId('duplicate-note', {}, AFTER_THE_CHECK);
+
+        await user.type(screen.getAllByLabelText('Singular')[0]!, 's');
+
+        expect(screen.queryByTestId('duplicate-note')).not.toBeInTheDocument();
+        expect(await screen.findByTestId('duplicate-note', {}, AFTER_THE_CHECK)).toBeInTheDocument();
+    });
+
+    it('shows the other duplicates on "+N more"', async () => {
+        const { user } = await typeHouseCasa([
+            duplicate('w1', 'strong', { English: 'house' }),
+            duplicate('w2', 'weak', { Spanish: 'casa' }),
+            duplicate('w3', 'weak', { Spanish: 'casona' }),
+        ]);
+        const note = await screen.findByTestId('duplicate-note', {}, AFTER_THE_CHECK);
+        expect(note).not.toHaveTextContent('casona');
+
+        await user.click(screen.getByRole('button', { name: '+2 more' }));
+
+        expect(note).toHaveTextContent('casona');
+        expect(screen.getAllByRole('button', { name: 'Open my word' })).toHaveLength(3);
+    });
+
+    it('opens the existing word in a new tab after a confirm, and keeps the draft', async () => {
+        const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+        const { user } = await typeHouseCasa([duplicate('w1', 'strong', { English: 'house' })]);
+
+        await user.click(await screen.findByRole('button', { name: 'Open my word' }, AFTER_THE_CHECK));
+        expect(open).not.toHaveBeenCalled();
+        await user.click(await screen.findByRole('button', { name: 'Open' }));
+
+        expect(open).toHaveBeenCalledWith('/word/w1', '_blank', 'noopener');
+        expect(screen.getAllByLabelText('Singular')[0]).toHaveValue('House');
+        open.mockRestore();
+    });
+
+    it('shows no note when the check fails, and saves the word', async () => {
+        let checks = 0;
+        const fake = makeWordHandlers({ callerId: SESSION.id });
+        server.use(
+            http.post('*/api/words/matches', () => {
+                checks += 1;
+                return HttpResponse.json({ message: 'Internal server error' }, { status: 500 });
+            }),
+            ...fake.handlers,
+        );
+        const user = userEvent.setup();
+        await renderApp({ initialEntry: '/addWord', session: SESSION });
+        await user.click(screen.getByRole('radio', { name: /Noun/ }));
+        await fillEnEs(user);
+        await waitFor(() => expect(checks).toBeGreaterThan(0), AFTER_THE_CHECK);
+
+        await user.click(screen.getByRole('button', { name: 'Save word' }));
+
+        expect(await screen.findByText('Word was created successfully')).toBeInTheDocument();
+        expect(screen.queryByTestId('duplicate-note')).not.toBeInTheDocument();
     });
 });

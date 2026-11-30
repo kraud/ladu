@@ -163,6 +163,13 @@
     "description": "Seo sõnad, mis on sünonüümid või muul viisil seotud.",
     "comingSoon": "Tulekul."
   },
+  "duplicateNote": {
+    "same": "See sõna on sul juba olemas: {{word}}",
+    "possible": "Võimalik duplikaat: sul on {{word}} (kattuv keel: {{language}})",
+    "open": "Ava minu sõna",
+    "more_one": "+{{count}} veel",
+    "more_other": "+{{count}} veel"
+  },
   "meaningChange": {
     "title": "Tundub, et selle sõna tähendus on muutunud.",
     "before": "Enne:",

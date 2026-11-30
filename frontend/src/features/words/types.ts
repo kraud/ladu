@@ -9,6 +9,7 @@
  * `ts/interfaces.ts` and is consumed by the form engine from Slice 3 on. This
  * file is only the shapes that cross the network.
  */
+import type { Id } from '@/api/types';
 import type { LangKey } from '@/lib/language';
 import type { TagVisibility } from '@/features/tags/types';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
@@ -110,6 +111,36 @@ export interface CreateWordBody {
     tagIds?: string[];
     /** The sense picked in "Start from a word". The server keeps it only when it fits the words. */
     meaning?: Pick<WordMeaning, 'lemma' | 'sense'>;
+}
+
+/** A word that duplicates a draft, as `POST /api/words/matches` sends it. */
+export interface WordMatchSummary {
+    id: Id;
+    partOfSpeech: PartOfSpeech;
+    /** Language name (`Lang` value) → the base form to show. */
+    forms: Partial<Record<Lang, string>>;
+    meaning: WordMeaning | null;
+}
+
+export interface WordMatch {
+    word: WordMatchSummary;
+    strength: 'meaning' | 'strong' | 'weak';
+    matchedLanguages: Lang[];
+}
+
+/** `POST /api/words/matches` body: a word that can still be incomplete. */
+export interface WordMatchesBody {
+    partOfSpeech: PartOfSpeech;
+    translations: TranslationInput[];
+    /** The sense picked in "Start from a word". */
+    meaning?: Pick<WordMeaning, 'lemma' | 'sense'>;
+    /** A word that is never an answer. */
+    excludeWordId?: Id;
+}
+
+export interface WordMatchesResponse {
+    /** At most 5, the best match first. */
+    matches: WordMatch[];
 }
 
 /**

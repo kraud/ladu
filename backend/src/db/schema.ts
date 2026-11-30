@@ -22,6 +22,8 @@ const { relations, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
 // `tags.sourceTagId` -> `tags.id`; .context/features/tags.md D11).
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
+const { searchKeySql }: typeof import('../../lib/lexicon/searchKey') = require('../../lib/lexicon/searchKey');
+
 // ---------------------------------------------------------------------------
 // Enums (typed domain values that were previously free-form varchar)
 // ---------------------------------------------------------------------------
@@ -398,6 +400,9 @@ export const words = pgTable(
     (table) => [
         index('words_created_at_id_idx').on(table.createdAt, table.id),
         index('words_meaning_idx').on(table.userId, table.partOfSpeech, table.meaningLemma, table.meaningSense),
+        // The clones of a word: the hiding rule reads them, a merge repoints them, and a word
+        // delete sets them to null (.context/plans/word-intake-1-duplicates-merge.md, O-2).
+        index('words_source_word_id_idx').on(table.sourceWordId),
         check('words_meaning_status_check', sql`meaning_status IN ('chosen', 'inferred', 'inferred_tie')`),
         check(
             'words_meaning_key_check',
@@ -411,24 +416,42 @@ export const words = pgTable(
 // Mapped from: wordModel.js → translations[].language
 // One word can have many translations (one per language).
 // ---------------------------------------------------------------------------
-export const translations = pgTable('translations', {
-    id:       uuid('id').primaryKey().defaultRandom(),
-    wordId:   uuid('word_id').notNull().references(() => words.id, { onDelete: 'cascade' }),
-    language: varchar('language', { length: 50 }).notNull(),
-    ...timestamps,
-});
+export const translations = pgTable(
+    'translations',
+    {
+        id:       uuid('id').primaryKey().defaultRandom(),
+        wordId:   uuid('word_id').notNull().references(() => words.id, { onDelete: 'cascade' }),
+        language: varchar('language', { length: 50 }).notNull(),
+        ...timestamps,
+    },
+    (table) => [
+        // The translations of a word: every word read, the word matcher, a merge and the cascade
+        // of a word delete (.context/plans/word-intake-1-duplicates-merge.md, DM-7).
+        index('translations_word_id_idx').on(table.wordId),
+    ],
+);
 
 // ---------------------------------------------------------------------------
 // TRANSLATION_CASES
 // Mapped from: wordModel.js → translations[].cases[]
 // Each translation has one or more grammatical cases (e.g. nominative, genitive).
 // ---------------------------------------------------------------------------
-export const translationCases = pgTable('translation_cases', {
-    id:            uuid('id').primaryKey().defaultRandom(),
-    translationId: uuid('translation_id').notNull().references(() => translations.id, { onDelete: 'cascade' }),
-    caseName:      varchar('case_name', { length: 100 }).notNull(),
-    word:          varchar('word', { length: 500 }).notNull(),
-});
+export const translationCases = pgTable(
+    'translation_cases',
+    {
+        id:            uuid('id').primaryKey().defaultRandom(),
+        translationId: uuid('translation_id').notNull().references(() => translations.id, { onDelete: 'cascade' }),
+        caseName:      varchar('case_name', { length: 100 }).notNull(),
+        word:          varchar('word', { length: 500 }).notNull(),
+    },
+    (table) => [
+        // The cases of a translation: every word read and the cascade of a translation delete.
+        index('translation_cases_translation_id_idx').on(table.translationId),
+        // The candidate query of the word matcher: "which stored base forms have this search key"
+        // (.context/plans/word-intake-1-duplicates-merge.md, DM-7 and O-1).
+        index('translation_cases_search_key_idx').on(table.caseName, searchKeySql(table.word)),
+    ],
+);
 
 // ---------------------------------------------------------------------------
 // TAGS
@@ -664,6 +687,9 @@ export const exercisePerformances = pgTable(
         index('ep_user_word_idx').on(table.userId, table.wordId),
         // One performance row per (user, translation) — phase-5-practice.md defect 8.
         uniqueIndex('ep_user_translation_unique').on(table.userId, table.translationId),
+        // The history of a translation, for all users: a merge moves it, and a translation delete
+        // cascades into it (.context/plans/word-intake-1-duplicates-merge.md, O-2).
+        index('ep_translation_idx').on(table.translationId),
         check('ep_modifier_check', sql`${table.performanceModifier} IN ('Mastered', 'Revise')`),
     ],
 );

@@ -42,25 +42,32 @@ export const BASE_FORM_CASES: Record<string, Record<string, string[]>> = {
  */
 const PAIR_SEPARATORS = [' … ', ' ... ', '... ', '...', '…'];
 
+/** The value of a case, trimmed; undefined when it is empty or missing. */
+function valueOf(cases: { caseName: string; word: string }[], caseName: string): string | undefined {
+    // The words of a request body are not checked before this: a value that is not text is no form.
+    const word: unknown = cases.find((c) => c.caseName === caseName)?.word;
+    return typeof word === 'string' ? word.trim() || undefined : undefined;
+}
+
+/** The text of the first filled base case. For a paired conjunction it is the first part only ("weder"). */
+export function plainBaseFormOf(partOfSpeech: string, language: string, cases: { caseName: string; word: string }[]): string | undefined {
+    return BASE_FORM_CASES[partOfSpeech]?.[language]?.map((caseName) => valueOf(cases, caseName)).find((value) => value !== undefined);
+}
+
 /**
  * The base form of one translation, as the dictionary may write it: no entry when the word has no
  * base form, one for a normal word, and one per spelling for a paired conjunction.
  */
 export function baseFormsOf(partOfSpeech: string, language: string, cases: { caseName: string; word: string }[]): string[] {
-    // The words of a request body are not checked before this: a value that is not text is no form.
-    const valueOf = (caseName: string): string | undefined => {
-        const word: unknown = cases.find((c) => c.caseName === caseName)?.word;
-        return typeof word === 'string' ? word.trim() || undefined : undefined;
-    };
-    const base = BASE_FORM_CASES[partOfSpeech]?.[language]?.map(valueOf).find((value) => value !== undefined);
+    const base = plainBaseFormOf(partOfSpeech, language, cases);
 
     if (!base) return [];
 
     if (partOfSpeech === 'Conjunction') {
         const suffix = LANGUAGE_SUFFIX[language];
         const first = base;
-        const second = valueOf(`secondPart${suffix}`);
-        if (valueOf(`correlative${suffix}`) === 'true' && second) {
+        const second = valueOf(cases, `secondPart${suffix}`);
+        if (valueOf(cases, `correlative${suffix}`) === 'true' && second) {
             return PAIR_SEPARATORS.map((separator) => `${first}${separator}${second}`);
         }
     }

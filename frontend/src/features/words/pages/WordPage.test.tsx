@@ -89,6 +89,20 @@ describe('WordPage — view', () => {
         expect(screen.getByTestId('word-meaning')).toHaveTextContent(/^house$/);
     });
 
+    it('runs no duplicate check in edit mode', async () => {
+        const fake = makeWordHandlers({ callerId: SESSION.id, seed: [SEED] });
+        server.use(...fake.handlers);
+        const user = userEvent.setup();
+        await renderApp({ initialEntry: `/word/${SEED.id}`, session: SESSION });
+
+        await user.click(await screen.findByRole('button', { name: 'Edit' }));
+        await user.type(screen.getAllByLabelText('Singular')[0]!, 's');
+        // Longer than the wait of the check (600 ms).
+        await new Promise((resolve) => setTimeout(resolve, 900));
+
+        expect(fake.matchRequests).toHaveLength(0);
+    });
+
     it('phone: the "Detailed view" line goes under the word, the subtitle is gone, and the menu button shares the word\'s row', async () => {
         mockMobileViewport();
         server.use(...makeWordHandlers({ callerId: SESSION.id, seed: [SEED] }).handlers);

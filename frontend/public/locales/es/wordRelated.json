@@ -163,6 +163,13 @@
     "description": "Vincula palabras que son sinónimos o que están relacionadas de otra forma.",
     "comingSoon": "Próximamente."
   },
+  "duplicateNote": {
+    "same": "Ya tienes esta palabra: {{word}}",
+    "possible": "Posible duplicado: tienes {{word}} (coincide en {{language}})",
+    "open": "Abrir mi palabra",
+    "more_one": "+{{count}} más",
+    "more_other": "+{{count}} más"
+  },
   "meaningChange": {
     "title": "Parece que el significado de esta palabra ha cambiado.",
     "before": "Antes:",

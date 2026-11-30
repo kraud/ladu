@@ -163,6 +163,13 @@
     "description": "Verknüpfe Wörter, die Synonyme sind oder auf andere Weise zusammenhängen.",
     "comingSoon": "Demnächst verfügbar."
   },
+  "duplicateNote": {
+    "same": "Dieses Wort hast du schon: {{word}}",
+    "possible": "Mögliches Duplikat: Du hast {{word}} (gleich auf {{language}})",
+    "open": "Mein Wort öffnen",
+    "more_one": "+{{count}} weitere",
+    "more_other": "+{{count}} weitere"
+  },
   "meaningChange": {
     "title": "Die Bedeutung dieses Wortes scheint sich geändert zu haben.",
     "before": "Vorher:",

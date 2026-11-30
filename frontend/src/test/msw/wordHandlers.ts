@@ -32,6 +32,8 @@ import type {
     WordMeaning,
     MeaningProposal,
     SetWordMeaningBody,
+    WordMatch,
+    WordMatchesBody,
 } from '@/features/words/types';
 
 export interface SeedWord {
@@ -241,6 +243,8 @@ export function makeWordHandlers(opts: {
     followedWordIds?: string[];
     /** `PUT /:id` answers with this proposal, as the server does when the stored meaning no longer fits. */
     meaningProposal?: MeaningProposal;
+    /** What `POST /matches` answers for a draft; no duplicate when absent. The fake does not compare words. */
+    matches?: (body: WordMatchesBody) => WordMatch[];
 }) {
     const { callerId, seed = [] } = opts;
     const followedWordIds = new Set(opts.followedWordIds ?? []);
@@ -251,6 +255,8 @@ export function makeWordHandlers(opts: {
     const simpleQueries: string[] = [];
     /** Bodies received by `PUT /:id/meaning`, in call order. */
     const meaningRequests: SetWordMeaningBody[] = [];
+    /** Bodies received by `POST /matches`, in call order. */
+    const matchRequests: WordMatchesBody[] = [];
     /** Ids passed to `POST /:id/clone`, in call order. */
     const cloneRequests: string[] = [];
     /** The caller's copies: source word id -> id of the copy (what the real `myCloneId` reads). */
@@ -402,6 +408,13 @@ export function makeWordHandlers(opts: {
             return HttpResponse.json(word);
         }),
 
+        // POST /api/words/matches
+        http.post('*/api/words/matches', async ({ request }) => {
+            const body = (await request.json()) as WordMatchesBody;
+            matchRequests.push(body);
+            return HttpResponse.json({ matches: opts.matches?.(body) ?? [] });
+        }),
+
         // POST /api/words/:id/clone — same rules as the backend: 400 own/unknown, 403 not readable, 409 already copied.
         http.post('*/api/words/:id/clone', ({ params }) => {
             const sourceId = params.id as string;
@@ -518,5 +531,5 @@ export function makeWordHandlers(opts: {
         }),
     ];
 
-    return { handlers, store, requests, meaningRequests, simpleQueries, cloneRequests };
+    return { handlers, matchRequests, store, requests, meaningRequests, simpleQueries, cloneRequests };
 }

@@ -62,7 +62,7 @@ All files are in `assets/screens/`. Size is 1440×900 unless noted.
 | Onboarding | `onboarding-1-welcome`, `-2-languages`, `-3-level`, `-4-interests`, `-5-count`, `-6-result` (1425×939), `-7-tags` |
 | Dashboard | `app-dashboard` |
 | Words | `app-words`, `app-word-detail` (1440×1450) |
-| Add word | `app-add-word`, `app-add-word-typeahead`, `app-add-word-preview`, `app-add-word-draft` |
+| Add word | `app-add-word`, `app-add-word-typeahead`, `app-add-word-preview`, `app-add-word-draft`, `app-add-word-duplicate` (the local seed account) |
 | Tags | `app-tags`, `app-tag-detail`, `app-tag-create` |
 | Practice | `app-practice-configs`, `app-practice-exercise`, `app-practice-feedback` |
 
