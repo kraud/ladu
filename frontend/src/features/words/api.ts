@@ -20,6 +20,8 @@ import type {
     SetWordMeaningBody,
     WordMatchesBody,
     WordMatchesResponse,
+    MergePreview,
+    MergeWordsBody,
 } from './types';
 import type { CursorPage, OffsetPage } from '@/api/types';
 
@@ -68,6 +70,18 @@ export async function setWordMeaning(id: string, body: SetWordMeaningBody): Prom
 /** `POST /api/words/matches` — the caller's own words that a draft duplicates. 400 "Invalid draft". */
 export async function findWordMatches(body: WordMatchesBody, signal?: AbortSignal): Promise<WordMatchesResponse> {
     const { data } = await apiClient.post<WordMatchesResponse>('/words/matches', body, { signal });
+    return data;
+}
+
+/** `GET /api/words/merge-preview` — 400 "Invalid merge request", 404, 403, 400 for two parts of speech. */
+export async function getMergePreview(a: string, b: string, signal?: AbortSignal): Promise<MergePreview> {
+    const { data } = await apiClient.get<MergePreview>('/words/merge-preview', { params: { a, b }, signal });
+    return data;
+}
+
+/** `POST /api/words/merge` — joins two words into the older one and returns it. 400 "Invalid merge choice". */
+export async function mergeWords(body: MergeWordsBody): Promise<WordBE> {
+    const { data } = await apiClient.post<WordBE>('/words/merge', body);
     return data;
 }
 

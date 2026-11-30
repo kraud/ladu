@@ -1,34 +1,36 @@
 /**
- * "You already have this word" on Add word (.context/plans/word-intake-1-duplicates-merge.md, DM-1).
+ * "You already have this word" on Add word (.context/features/word-intake.md, DM-1).
  * It informs only: Save stays as it is. The first (best) match shows; "+N more" lists the others.
  * "Open my word" asks first, then opens the word in a new browser tab, so the draft stays (O-5).
+ * "Save and merge" saves the draft and opens the merge of the two words (`onSaveAndMerge`).
  */
 import { useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { CopyIcon } from '@phosphor-icons/react';
+import { ArrowsMergeIcon, CopyIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
-import { languageByLabel, UI_LANGUAGES } from '@/lib/language';
+import { languageByLabel } from '@/lib/language';
 import { useAuthStore } from '@/stores/authStore';
 import { OpenWordDialog } from '../review/OpenWordDialog';
-import { initialOrder } from '../review/languageOrder';
-import { accountLanguageOrder } from '../review/search';
+import { formsLabel } from '../formsLabel';
 import type { WordMatch } from '../types';
 
-export function DuplicateNote({ matches }: { matches: WordMatch[] }) {
+export interface DuplicateNoteProps {
+    matches: WordMatch[];
+    /** Called with the id of the existing word. */
+    onSaveAndMerge: (wordId: string) => void;
+    /** The draft cannot be saved now: the same rule as "Save word". */
+    saveDisabled: boolean;
+}
+
+export function DuplicateNote({ matches, onSaveAndMerge, saveDisabled }: DuplicateNoteProps) {
     const { t } = useTranslation();
     const router = useRouter();
     const userLanguages = useAuthStore((s) => s.user?.languages);
     const [expanded, setExpanded] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
 
-    // The account's languages first, then the others the word has.
-    const order = initialOrder(accountLanguageOrder(userLanguages ?? []), UI_LANGUAGES.map((l) => l.key));
-    const labelOf = ({ word }: WordMatch) =>
-        order
-            .map((key) => word.forms[UI_LANGUAGES.find((l) => l.key === key)?.label as keyof typeof word.forms])
-            .filter(Boolean)
-            .join(' / ');
+    const labelOf = ({ word }: WordMatch) => formsLabel(word.forms, userLanguages ?? []);
     const sentenceOf = (match: WordMatch) =>
         match.strength === 'weak'
             ? t('wordRelated:duplicateNote.possible', {
@@ -59,9 +61,21 @@ export function DuplicateNote({ matches }: { matches: WordMatch[] }) {
                     {shown.map((match) => (
                         <li key={match.word.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                             <span className="min-w-0 py-1 break-words">{sentenceOf(match)}</span>
-                            <Button type="button" size="sm" variant="outline" onClick={() => setOpenId(match.word.id)}>
-                                {t('wordRelated:duplicateNote.open')}
-                            </Button>
+                            <span className="flex flex-wrap gap-2">
+                                <Button type="button" size="sm" variant="outline" onClick={() => setOpenId(match.word.id)}>
+                                    {t('wordRelated:duplicateNote.open')}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={saveDisabled}
+                                    onClick={() => onSaveAndMerge(match.word.id)}
+                                >
+                                    <ArrowsMergeIcon size={14} aria-hidden="true" />
+                                    {t('wordRelated:duplicateNote.merge')}
+                                </Button>
+                            </span>
                         </li>
                     ))}
                 </ul>
@@ -70,7 +84,6 @@ export function DuplicateNote({ matches }: { matches: WordMatch[] }) {
                         {t('wordRelated:duplicateNote.more', { count: hidden })}
                     </Button>
                 )}
-                {/* Slice 1b-4 adds "Save and merge" here. */}
             </div>
             <OpenWordDialog
                 wordId={openId}

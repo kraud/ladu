@@ -5,21 +5,8 @@ import { languageByKey } from '@/lib/language';
 import type { LangKey, WordSimpleBE } from '@/features/words/types';
 import { PartOfSpeech } from '@/ts/enums';
 import { expectedCaseCount } from './completion';
+import { genderClass } from './genderClass';
 import { genderValue, hasTranslation, headlineWord, registeredCases } from './row';
-
-const GENDER_CLASS: Record<string, string> = {
-    der: 'gender-m',
-    el: 'gender-m',
-    le: 'gender-m',
-    die: 'gender-f',
-    la: 'gender-f',
-    das: 'gender-n',
-};
-
-/** A gendered case word's CSS class, tolerant of the two-language "el/la" neutral spelling. */
-function genderClass(word: string): string | undefined {
-    return GENDER_CLASS[word.toLowerCase()];
-}
 
 export interface WordCellProps {
     row: WordSimpleBE;

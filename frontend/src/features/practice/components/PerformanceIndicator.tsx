@@ -5,13 +5,9 @@ import { cn } from '@/lib/utils';
 import { answerCaseStat, type GivenAnswer } from '../session';
 import type { Exercise } from '../types';
 import { AttemptDots } from './AttemptDots';
+import { MODIFIER_PILL } from '../modifierPill';
 import { ModifierButtons, useModifierChange } from './ModifierActions';
 import { SaveStatus } from './SaveStatus';
-
-const PILL = {
-    Mastered: 'bg-(--success-soft) text-[color-mix(in_oklch,var(--success)_82%,var(--fg))]',
-    Revise: 'bg-(--warning-soft) text-[color-mix(in_oklch,var(--warning)_82%,var(--fg))]',
-} as const;
 
 /**
  * Knowledge of this exact form (Part C §C.4 items 4 and 5). Top row: the label,
@@ -55,7 +51,7 @@ export function PerformanceIndicator({
                         }
                         className={cn(
                             'inline-flex h-5 items-center gap-1 rounded-full px-2 font-mono text-[10.5px] font-bold tracking-wide whitespace-nowrap uppercase',
-                            PILL[modifier],
+                            MODIFIER_PILL[modifier],
                         )}
                     >
                         {t(`practice:status.${modifier}`)}

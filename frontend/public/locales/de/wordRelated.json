@@ -53,10 +53,14 @@
     "someWordsMissing": "Einige der ausgewählten Wörter konnten nicht gefunden werden.",
     "notAuthorizedToDeleteSome": "Du kannst nur Wörter löschen, die dir gehören.",
     "alreadyOwned": "Dieses Wort gehört schon dir.",
-    "alreadyCloned": "Du hast schon eine Kopie dieses Wortes."
+    "alreadyCloned": "Du hast schon eine Kopie dieses Wortes.",
+    "invalidMerge": "Diese zwei Wörter können nicht zusammengeführt werden.",
+    "differentPartsOfSpeech": "Du kannst nur Wörter derselben Wortart zusammenführen.",
+    "invalidMergeChoice": "Die Wörter haben sich geändert. Prüfe deine Auswahl und versuche es noch einmal."
   },
   "displayWord": {
     "back": "Zurück",
+    "mergeWith": "Zusammenführen mit…",
     "titlePos": "Detailansicht: {{currentPoS}}",
     "titleSimple": "Detailansicht",
     "subtitle": "Alle derzeit gespeicherten Übersetzungen für dieses Wort",
@@ -167,8 +171,58 @@
     "same": "Dieses Wort hast du schon: {{word}}",
     "possible": "Mögliches Duplikat: Du hast {{word}} (gleich auf {{language}})",
     "open": "Mein Wort öffnen",
+    "merge": "Speichern und zusammenführen",
     "more_one": "+{{count}} weitere",
     "more_other": "+{{count}} weitere"
+  },
+  "merge": {
+    "title": "Wörter zusammenführen",
+    "subtitle": "Wähle, was bleibt. Aus zwei Wörtern wird eines.",
+    "kept": "Bleibendes Wort",
+    "merged": "Eingefügtes Wort",
+    "keep": {
+      "kept": "Behalten: bleibendes Wort",
+      "merged": "Behalten: eingefügtes Wort",
+      "only": "Behalten"
+    },
+    "languageDropped": "diese Sprache wird verworfen",
+    "discarded": "wird verworfen",
+    "absent": "Nicht in diesem Wort",
+    "forms_one": "{{count}} Form",
+    "forms_other": "{{count}} Formen",
+    "notPracticed": "Nicht geübt",
+    "showForms": "Alle Formen zeigen",
+    "hideForms": "Formen ausblenden",
+    "clue": "Hinweis",
+    "noClue": "Kein Hinweis",
+    "origin": "Herkunft",
+    "originFrom": "Kopiert von {{name}}",
+    "originUnknown": "Kopiert von einem gelöschten Konto",
+    "tags": "Tags",
+    "tagsHint": "Das bleibende Wort bekommt die Tags beider Wörter.",
+    "summary": "Das wird gelöscht",
+    "nothingDeleted": "Es wird nichts gelöscht.",
+    "deleted": {
+      "translation": "{{language}} „{{form}}“ ({{word}})",
+      "translationWithHistory": "{{language}} „{{form}}“ ({{word}}) und der Übungsverlauf",
+      "clue": "Hinweis „{{clue}}“ ({{word}})",
+      "origin": "{{origin}} ({{word}})"
+    },
+    "confirm": "Wörter zusammenführen",
+    "confirmTitle": "Übungsverlauf löschen?",
+    "confirmDescription": "Beim Zusammenführen wird das gelöscht. Du kannst es nicht rückgängig machen.",
+    "toastSuccess": "Die Wörter wurden zusammengeführt",
+    "toWords": "Zu meinen Wörtern"
+  },
+  "mergeWith": {
+    "title": "Zusammenführen mit…",
+    "description": "Wähle das Wort, das dasselbe ist wie dieses.",
+    "matches": "Mögliche Duplikate",
+    "noMatches": "Kein Duplikat gefunden.",
+    "search": "Deine Wörter durchsuchen",
+    "noResults": "Kein Wort gefunden.",
+    "loading": "Wird geladen…",
+    "failed": "Die Wörter konnten nicht geladen werden."
   },
   "meaningChange": {
     "title": "Die Bedeutung dieses Wortes scheint sich geändert zu haben.",

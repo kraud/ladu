@@ -29,11 +29,11 @@
  * own word just needs Edit to change its tags — not whether editing is
  * possible, since neither ever is on this page anymore.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getRouteApi, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { ArrowLeftIcon, ArrowSquareOutIcon, CopyIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, ArrowSquareOutIcon, ArrowsMergeIcon, CopyIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useAuthStore } from '@/stores/authStore';
@@ -47,7 +47,8 @@ import { WordEditorLayout } from '../layout/WordEditorLayout';
 import { TranslationCard, translationGridClass } from '../form-engine/TranslationCard';
 import { WordForm } from '../form-engine/WordForm';
 import { MeaningChangeDialog } from '../components/MeaningChangeDialog';
-import { useCloneWord, useDeleteWord, useUpdateWord, useSetWordMeaning, useWord } from '../hooks';
+import { MergeWithDialog } from '../components/MergeWithDialog';
+import { useCloneWord, useDeleteWord, useMergedInto, useUpdateWord, useSetWordMeaning, useWord } from '../hooks';
 import { wordErrorKey } from '../errors';
 import type { CreateWordBody, UpdateWordBody, WordBE, MeaningProposal, SetWordMeaningBody } from '../types';
 import type { WordItem } from '@/ts/interfaces';
@@ -62,7 +63,9 @@ export function WordPage() {
     const router = useRouter();
     const { wordId } = route.useParams();
 
-    const wordQuery = useWord(wordId);
+    // The page of a word that a merge removed (the Back button reaches it): nothing to read.
+    const mergedInto = useMergedInto(wordId);
+    const wordQuery = useWord(mergedInto ? '' : wordId);
     const updateWord = useUpdateWord();
     const setWordMeaning = useSetWordMeaning();
     const deleteWord = useDeleteWord();
@@ -76,6 +79,7 @@ export function WordPage() {
     const [editKey, setEditKey] = useState(0);
     const [confirmingClone, setConfirmingClone] = useState(false);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [choosingMerge, setChoosingMerge] = useState(false);
     // From the answer of a save, not from the query cache: a refetch of the word has no proposal.
     const [meaningChange, setMeaningChange] = useState<{ wordId: string; proposal: MeaningProposal } | null>(null);
 
@@ -100,6 +104,18 @@ export function WordPage() {
         goBack();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [wordQuery.isError, wordQuery.error, t]);
+
+    // Step over the removed word; with no history, open the word that it went into. Once only: React's
+    // dev StrictMode runs an effect twice, and two steps back would pass a page.
+    const steppedOver = useRef<string | null>(null);
+    useEffect(() => {
+        if (!mergedInto || steppedOver.current === wordId) return;
+        steppedOver.current = wordId;
+        if (canGoBack) router.history.back();
+        else void navigate({ to: '/word/$wordId', params: { wordId: mergedInto }, replace: true });
+    }, [mergedInto, wordId, canGoBack, router, navigate]);
+
+    if (mergedInto) return null;
 
     if (wordQuery.isPending) {
         return (
@@ -224,6 +240,12 @@ export function WordPage() {
         ? [
               returnAction,
               {
+                  key: 'merge',
+                  label: t('wordRelated:displayWord.mergeWith'),
+                  icon: <ArrowsMergeIcon size={18} />,
+                  onClick: () => setChoosingMerge(true),
+              },
+              {
                   key: 'delete',
                   label: t('common:buttons.delete'),
                   icon: <TrashIcon size={18} />,
@@ -302,6 +324,14 @@ export function WordPage() {
                     onKeep={(lock) => answerMeaningChange('keep', lock)}
                     onAccept={(lock) => answerMeaningChange('accept', lock)}
                     onClose={() => setMeaningChange(null)}
+                />
+            )}
+
+            {choosingMerge && (
+                <MergeWithDialog
+                    word={word}
+                    onClose={() => setChoosingMerge(false)}
+                    onPick={(otherId) => void navigate({ to: '/merge', search: { a: word.id, b: otherId } })}
                 />
             )}
 

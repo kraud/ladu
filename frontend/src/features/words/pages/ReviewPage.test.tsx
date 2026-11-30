@@ -846,6 +846,45 @@ describe('ReviewPage — Slice 8: cell dialog', () => {
     });
 });
 
+describe('ReviewPage — Merge', () => {
+    const select = async (user: ReturnType<typeof userEvent.setup>, labels: string[]) => {
+        for (const label of labels) {
+            const row = (await screen.findByText(label)).closest('tr') as HTMLElement;
+            await user.click(within(row).getByRole('checkbox'));
+        }
+    };
+
+    async function openWith(seed: SeedWord[], followedWordIds: string[] = []) {
+        server.use(...makeWordHandlers({ callerId: SESSION.id, seed, followedWordIds }).handlers);
+        const user = userEvent.setup();
+        const app = await renderApp({ initialEntry: '/words', session: SESSION });
+        return { ...app, user };
+    }
+
+    it('opens the merge of two own words of the same type', async () => {
+        const { user, router } = await openWith([nounSeed('cat', 'w1'), nounSeed('kitten', 'w2')]);
+        await select(user, ['cat', 'kitten']);
+
+        await user.click(screen.getByRole('button', { name: 'Merge' }));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/merge'));
+        expect(router.state.location.search).toEqual({ a: 'w1', b: 'w2' });
+    });
+
+    it.each([
+        ['one word', [nounSeed('cat', 'w1'), nounSeed('dog', 'w2')], ['cat'], []],
+        ['three words', [nounSeed('cat', 'w1'), nounSeed('dog', 'w2'), nounSeed('cow', 'w3')], ['cat', 'dog', 'cow'], []],
+        ['a noun and a verb', [nounSeed('cat', 'w1'), verbSeed('run', 'w2')], ['cat', 'run'], []],
+        ['a word of someone else', [nounSeed('cat', 'w1'), { ...nounSeed('dog', 'w2'), user: 'u2' }], ['cat', 'dog'], ['w2']],
+    ])('offers no merge for %s', async (_name, seed, labels, followed) => {
+        const { user } = await openWith(seed, followed);
+        await select(user, labels);
+
+        expect(screen.getByRole('button', { name: 'Practice' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Merge' })).not.toBeInTheDocument();
+    });
+});
+
 describe('ReviewPage — Slice 11: selection lifecycle (stable-id invariant, frontend-invariant #5)', () => {
     it('a real filter change clears the selection, even for a row that stays visible', async () => {
         const fake = makeWordHandlers({

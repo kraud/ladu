@@ -6,7 +6,7 @@
  * page for the next word (the old app did the same).
  */
 import { useState } from 'react';
-import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { WordForm } from '../form-engine/WordForm';
@@ -23,6 +23,7 @@ const route = getRouteApi('/_protected/addWord/{-$partOfSpeech}');
 export function AddWordPage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const router = useRouter();
     const { partOfSpeech: posParam } = route.useParams();
 
     // Seeded once from the route param; cleared after a successful create, or
@@ -57,19 +58,34 @@ export function AddWordPage() {
         setFormKey((key) => key + 1);
     }
 
-    function handleSubmit(body: CreateWordBody | UpdateWordBody) {
+    function save(body: CreateWordBody | UpdateWordBody, onSaved: (wordId: string, toastId: ReturnType<typeof startLoadingToast>) => void) {
         const toastId = startLoadingToast(t('common:status.saving'));
         createWord.mutate(draft?.meaning ? { ...body, meaning: draft.meaning } : body, {
-            onSuccess: (word) => {
-                resolveLoadingToastSuccess(toastId, t('wordRelated:addWordPage.toastCreateSuccess'), {
-                    label: t('common:buttons.clickToSeeDetailsWord'),
-                    onClick: () => void navigate({ to: '/word/$wordId', params: { wordId: word.id } }),
-                });
-                resetToGate();
-            },
+            onSuccess: (word) => onSaved(word.id, toastId),
             onError: (error) => {
                 resolveLoadingToastError(toastId, t(wordErrorKey(error)));
             },
+        });
+    }
+
+    function handleSubmit(body: CreateWordBody | UpdateWordBody) {
+        save(body, (wordId, toastId) => {
+            resolveLoadingToastSuccess(toastId, t('wordRelated:addWordPage.toastCreateSuccess'), {
+                label: t('common:buttons.clickToSeeDetailsWord'),
+                onClick: () => void navigate({ to: '/word/$wordId', params: { wordId } }),
+            });
+            resetToGate();
+        });
+    }
+
+    function handleSaveAndMerge(body: CreateWordBody, matchId: string) {
+        save(body, async (wordId, toastId) => {
+            resolveLoadingToastSuccess(toastId, t('wordRelated:addWordPage.toastCreateSuccess'));
+            // The new word's page takes the place of the form, under the merge screen: "Cancel" and the
+            // Back button show the saved word, not an empty form. `router`: this page is gone after the
+            // first step.
+            await router.navigate({ to: '/word/$wordId', params: { wordId }, replace: true });
+            await router.navigate({ to: '/merge', search: { a: matchId, b: wordId } });
         });
     }
 
@@ -79,6 +95,7 @@ export function AddWordPage() {
             mode="create"
             defaultPartOfSpeech={partOfSpeech}
             onSubmit={handleSubmit}
+            onSaveAndMerge={handleSaveAndMerge}
             onChangePartOfSpeech={resetToGate}
             onPartOfSpeechChange={setPartOfSpeech}
             onStartDraft={handleDraft}

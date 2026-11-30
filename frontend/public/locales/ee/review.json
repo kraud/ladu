@@ -51,6 +51,7 @@
   "bulk": {
     "selected": "valitud",
     "practice": "Harjuta",
+    "merge": "Liida",
     "delete": "Kustuta",
     "confirmTitle_one": "Kustutada {{count}} sõna?",
     "confirmTitle_other": "Kustutada {{count}} sõna?",

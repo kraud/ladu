@@ -174,6 +174,13 @@ export function ReviewPage() {
     // (should not happen: each one was seen on screen) counts as not own.
     const allSelectedOwn = selectedIds.every((id) => selection.selectedRow(id)?.user === userId);
 
+    // "Merge": exactly two own words of the same type (the server refuses any other pair).
+    const [first, second] = selectedIds.map((id) => selection.selectedRow(id));
+    const mergePair =
+        selectedIds.length === 2 && allSelectedOwn && first && second && first.partOfSpeech === second.partOfSpeech
+            ? { a: first.id, b: second.id }
+            : undefined;
+
     function handleBulkDelete() {
         const ids = selectedIds;
         if (ids.length === 0) return;
@@ -304,6 +311,7 @@ export function ReviewPage() {
                         onPractice={selection.practice}
                         onDelete={handleBulkDelete}
                         onTagsApplied={handleTagsApplied}
+                        onMerge={mergePair && (() => void navigate({ to: '/merge', search: mergePair }))}
                         onClear={isMobile ? selection.clear : undefined}
                         onSelectAll={isMobile && !selection.pageFullySelected ? selection.selectPage : undefined}
                         compact={isMobile}

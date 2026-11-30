@@ -5,6 +5,7 @@ const {
     deleteManyWords, getWordsByFollowedTag, cloneWord, setWordMeaning
 } = require('../controllers/wordController.ts')
 const {findWordMatches} = require('../controllers/wordMatchController.ts')
+const {getMergePreview, mergeWordsHandler} = require('../controllers/wordMergeController.ts')
 const {protect} = require('../middleware/authMiddleware.ts')
 
 router.get('/', protect, getWords)
@@ -15,11 +16,16 @@ router.get('/simple', protect, getWordsSimplified)
 
 router.get('/searchWord', protect, filterWordByAnyTranslation)
 
+// Before '/:id': else Express reads "merge-preview" as a word id.
+router.get('/merge-preview', protect, getMergePreview)
+
 router.get('/:id', protect, getWordById)
 
 router.post('/', protect, setWord)
 
 router.post('/matches', protect, findWordMatches)
+
+router.post('/merge', protect, mergeWordsHandler)
 
 router.post('/:id/clone', protect, cloneWord)
 

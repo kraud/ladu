@@ -51,6 +51,7 @@
   "bulk": {
     "selected": "ausgewählt",
     "practice": "Üben",
+    "merge": "Zusammenführen",
     "delete": "Löschen",
     "confirmTitle_one": "{{count}} Wort löschen?",
     "confirmTitle_other": "{{count}} Wörter löschen?",

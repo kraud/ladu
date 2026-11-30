@@ -1,14 +1,16 @@
-# Feature: Word intake (duplicate warning)
+# Feature: Word intake (duplicates and merge)
 
 ## Summary
 
-Word intake is the group of features that help a user add many words fast. Today it holds the duplicate warning: while a user types on Add word, Ladu tells them that their dictionary already has the word, and lets them open it. The warning never blocks the save. One matcher on the server decides what a duplicate is, and the later intake steps use it.
+Word intake is the group of features that help a user add many words fast. Today it holds the duplicate warning and the merge. While a user types on Add word, Ladu tells them that their dictionary already has the word; the warning never blocks the save. The user can join two of their own words into one, from that warning, the word list or the word page. One matcher on the server decides what a duplicate is, and the later intake steps use it.
 
-Plan: `../plans/word-intake-1-duplicates-merge.md` (step 1 of `../plans/word-intake-roadmap.md`). Built 2026-11-30 (matcher and warning, PR 1a). e2e: `e2e/tests/duplicate-warning.spec.ts`.
+Step 1 of `../plans/word-intake-roadmap.md`; it replaces the step plan (record: `../archive/2026-11-word-intake-1-duplicates-merge.md`). Built 2026-11-30: the matcher and the warning (PR 1a, PR #178, in production since that day) and the merge (PR 1b). e2e: `e2e/tests/duplicate-warning.spec.ts`, `e2e/tests/word-merge.spec.ts`.
 
 Code map:
 - Backend: `services/words/matcher.ts` (`classifyMatch`, `findCandidates`, `findMatches`), `controllers/wordMatchController.ts` (`POST /api/words/matches`), `services/dictionary/meaning.ts` (`draftMeaning`), `lib/baseForms.ts`, `lib/lexicon/searchKey.ts` (`searchKey`, `searchKeySql`), migration `0036_word_match_indexes.sql`.
 - Frontend (`frontend/src/features/words/`): `hooks.ts` (`useWordMatches`), `matchDraft.ts`, `components/DuplicateNote.tsx`, `form-engine/WordForm.tsx`, `layout/WordEditorLayout.tsx` (`notice`).
+- Merge, backend: `services/words/merge.ts` (`pickSurvivor`, `loadMergePair`, `mergeWords`), `controllers/wordMergeController.ts`, `tests/wordMerge.test.js`.
+- Merge, frontend (`frontend/src/features/words/`): `pages/MergePage.tsx`, `merge/` (`mergeChoices.ts` holds the logic of the screen, `MergeRow.tsx`, `MergeTranslationCard.tsx`, `translationSummary.ts`), `components/MergeWithDialog.tsx`, `review/BulkActionBar.tsx` (`onMerge`), `hooks.ts` (`useMergePreview`, `useMergeWords`, `useMergedInto`, `useWordDuplicates`), `formsLabel.ts`.
 
 ## Decisions
 
@@ -27,6 +29,21 @@ Code map:
 | O-5 | "Open my word" asks first, then opens the word in a new tab, so the draft stays. | Navigate in the same tab (the draft is lost). |
 | O-7 | A draft and a saved word get their meaning from the same function, `draftMeaning`. | A separate rule for the matcher (the note could promise a key that the save does not store). |
 | HIDE | The note is hidden while the answer is not for the text on screen. | Keep the old note until the new answer (it describes text that changed). |
+| O-2 | The foreign keys that the matcher and the merge read are indexed (migration `0036`). | Only the two of the first design. |
+| DM-3 | The word that stays (the **kept** word) is the older one (`created_at`, then `id`). The server decides. The id decides only the `/word/:id` link and the created date. | The user picks (a question they cannot answer); the word with more history wins. |
+| DM-4, WI-12 | Practice history follows the kept translation, for every user. Histories are never combined. The history of a deleted translation is deleted for every user, followers too. | Move it to the kept translation (knowledge decays; mixed records are not clean). |
+| DM-5 | Clones of other users then point to the kept word. Saved practice sessions do not change: they handle a missing word (`saved-practice.md`). | — |
+| DM-6, O-6 | Three ways into a merge: the duplicate note, the word list (two own words of one type) and the word page. The search of the word page uses `GET /api/words/simple`. | Only one way; a new search endpoint. |
+| DM-11, DM-12 | One transaction that first locks both word rows. Each language of either word has exactly one choice; 2 or more languages stay. | — |
+| DM-13 | The meaning: a **locked** key stays as it is, also when it does not fit (the kept word's first). Else the first key that fits: `chosen` before `inferred`, the kept word first. Else a new inference. A lock with no key is not kept. | Only a key that fits (it replaced a choice that the user had locked); a locked key only when it fits. |
+| DM-14, WI-14 | One clue and one origin stay. The user chooses only when both words have one (clues: when they differ; "none" is possible). An origin moves as one set, and a word is never its own source. | A list of origins (a schema change for a rare case). |
+| WI-11 | The kept word gets the tags of both words. | — |
+| WI-13 | In the saved practice settings of every user, the kept word takes the place of the other, one time. | — |
+| DM-16 | The preview shows this user's stored knowledge, the date of the last practice and the Mastered / Revise mark. | The value aged to now; no mark (a mastered translation can look weak). |
+| DM-17 | A card of the merge screen is compact (base form, gender, number of forms, practice) and opens to all forms. | Always all forms (very long for a verb); never all forms. |
+| DM-18 | A translation is chosen with "Keep" on its card; a second press drops the language. A card that goes is gray and says "(will be discarded)". The clue and origin rows use radios. | Radios under each row. |
+| DM-19 | After "Save and merge", "Cancel" and Back show the page of the new word. | An empty Add word form (the user can type the saved word again). |
+| DM-20 | The page of a word that a merge removed is skipped in the history of the session. | "This word could not be found" on Back. |
 
 ## Matcher
 
@@ -82,15 +99,62 @@ Errors: 400 "Invalid draft" (unknown part of speech or language, more than 5 tra
 
 ## Merge
 
-Planned in PR 1b.
+Own words of one part of speech only. "Kept word" and "Merged word" are the screen's names: the merged word goes into the kept one and is deleted.
+
+### API: `GET /api/words/merge-preview?a=&b=`
+
+Changes nothing. Answer:
+
+```
+{ keptId,
+  words: { a, b },   // the order of the request
+  tags }             // the tags of both words, each one time
+```
+
+Each word is the `GET /api/words/:id` shape plus `origin` (`{ sourceWordId, originalCreatorId, originalCreatorName }`, null for a word that is not a clone; the name is the username) and `practice` (by translation id: `{ knowledge, lastPracticed, modifier }`, this user only; a translation never practised has no entry).
+
+Errors, in this order: 400 "Invalid merge request" (an id that is not a UUID, or the same id two times, also in capitals), 404 "Word not found", 403 "User not authorized", 400 "Words have different parts of speech". 401 without a token.
+
+### API: `POST /api/words/merge`
+
+```
+{ a, b,
+  languages: { <language>: 'a' | 'b' | 'drop' },   // every language of either word, no other
+  clue?:   'a' | 'b' | 'none',                     // needed when the two clues differ
+  origin?: 'a' | 'b' }                             // needed when both words are clones
+```
+
+`'a'` means "from the word sent as `a`". The client never says which word stays. A choice that is not needed is ignored. A clue of only spaces is no clue; clues differ when their trimmed texts differ. The screen uses the same rule (`mergeChoices.ts`). Answer: the kept word.
+
+Errors: those of the preview, 400 "Invalid merge choice", 400 "Please add 2 or more translations". After an error nothing has changed. The merge writes no form, so it does not run `lib/wordRules.ts` again: an old word that misses a field can be merged.
+
+### The transaction, in order
+
+0. Lock both word rows `FOR UPDATE`, in id order (no deadlock), and check again.
+1. Delete each translation that does not stay. Move each translation of the merged word that stays to the kept word, then set `word_id` of its practice rows, **of every user**.
+2. Copy the tag links to the kept word. A copied link keeps its date (the word list shows the newest link first).
+3. Replace the id in `practice_configs.word_ids` of every user. `updated_at` does not change.
+4. Point `source_word_id` of other users' clones to the kept word.
+5. Delete the merged word; write the clue, the origin and the meaning of the kept word.
+
+### Screen and ways in
+
+- `/merge?a=&b=`. Rows in the account's language order. Default: the kept word wins each row that it has. The summary lists everything that goes (translations, a clue, an origin). A confirm dialog comes first when practice history of this user would be deleted. A preview that fails shows its message and a way to the word list.
+- After a merge: the kept word's page. The refresh skips the preview query (one of its words is gone).
+- "Save and merge" is disabled while "Save word" is. "Merge with…" asks the matcher at once and sends the meaning only when it is `chosen` (DM-2).
 
 ## Known defects and traps
 
 - A stored form with a rare Unicode space (not one of O-1) is not found as a candidate. This can miss a duplicate; it never makes a wrong match.
 - A Postgres major upgrade can change the Unicode rules of `normalize()` and `lower()`: rebuild `translation_cases_search_key_idx` (`../plans/postgres-major-upgrade.md`).
+- **Order in the merge:** the practice rows move before the merged word is deleted. Else the cascade deletes the history of every user.
+- Reads inside the merge transaction use `tx`. `fetchTranslationsMap` and `fetchWordsWithRelations` read with `db`.
+- The lock serializes merge against merge only. A merge and an edit can race, as two edits can. A first practice answer for a translation of the merged word, sent during the merge, can get a server error; a retry works when the translation stays.
+- The preview shows only this user's practice. A deleted translation can also have the history of followers (DM-4).
 - A tie is common (about 23% of a local backfill), for example "dog / Hund". Such words match by text only (DM-2).
 - The base-form limits of the meaning inference apply (`autocomplete.md` §6, traps): for example, an English verb is compared by its "I" form.
 
 ## Open items
 
-- The note texts in Spanish, German, Estonian and French are not reviewed by a native speaker.
+- The note texts and the merge screen texts in Spanish, German, Estonian and French are not reviewed by a native speaker.
+- The French duplicate note says "vous". The other French texts say "tu".

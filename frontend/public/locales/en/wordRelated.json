@@ -53,10 +53,14 @@
     "someWordsMissing": "Some of the selected words could not be found.",
     "notAuthorizedToDeleteSome": "You can only delete words you own.",
     "alreadyOwned": "This word is already yours.",
-    "alreadyCloned": "You already have a copy of this word."
+    "alreadyCloned": "You already have a copy of this word.",
+    "invalidMerge": "These two words cannot be merged.",
+    "differentPartsOfSpeech": "You can merge only words of the same type.",
+    "invalidMergeChoice": "The words changed. Check your choices and try again."
   },
   "displayWord": {
     "back": "Back",
+    "mergeWith": "Merge with…",
     "titlePos": "Detailed view: {{currentPoS}}",
     "titleSimple": "Detailed view",
     "subtitle": "All the currently stored translations for this word",
@@ -167,8 +171,58 @@
     "same": "You already have this word: {{word}}",
     "possible": "Possible duplicate: you have {{word}} (same in {{language}})",
     "open": "Open my word",
+    "merge": "Save and merge",
     "more_one": "+{{count}} more",
     "more_other": "+{{count}} more"
+  },
+  "merge": {
+    "title": "Merge words",
+    "subtitle": "Choose what stays. The two words become one.",
+    "kept": "Kept word",
+    "merged": "Merged word",
+    "keep": {
+      "kept": "Keep: kept word",
+      "merged": "Keep: merged word",
+      "only": "Keep"
+    },
+    "languageDropped": "this language will be dropped",
+    "discarded": "will be discarded",
+    "absent": "Not in this word",
+    "forms_one": "{{count}} form",
+    "forms_other": "{{count}} forms",
+    "notPracticed": "Not practiced",
+    "showForms": "Show all forms",
+    "hideForms": "Hide forms",
+    "clue": "Clue",
+    "noClue": "No clue",
+    "origin": "Origin",
+    "originFrom": "Copied from {{name}}",
+    "originUnknown": "Copied from a deleted account",
+    "tags": "Tags",
+    "tagsHint": "The kept word gets the tags of both words.",
+    "summary": "What the merge deletes",
+    "nothingDeleted": "Nothing is deleted.",
+    "deleted": {
+      "translation": "{{language}} “{{form}}” ({{word}})",
+      "translationWithHistory": "{{language}} “{{form}}” ({{word}}) and its practice history",
+      "clue": "Clue “{{clue}}” ({{word}})",
+      "origin": "{{origin}} ({{word}})"
+    },
+    "confirm": "Merge words",
+    "confirmTitle": "Delete practice history?",
+    "confirmDescription": "The merge deletes this. You cannot undo it.",
+    "toastSuccess": "The words are merged",
+    "toWords": "Go to my words"
+  },
+  "mergeWith": {
+    "title": "Merge with…",
+    "description": "Choose the word that is the same as this one.",
+    "matches": "Possible duplicates",
+    "noMatches": "No duplicate found.",
+    "search": "Search your words",
+    "noResults": "No word found.",
+    "loading": "Loading…",
+    "failed": "The words could not be loaded."
   },
   "meaningChange": {
     "title": "The meaning of this word seems to have changed.",

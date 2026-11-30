@@ -1,5 +1,5 @@
 // POST /api/words/matches, the candidate query behind it, and the SQL form of the search key
-// (.context/plans/word-intake-1-duplicates-merge.md; strengths: services/words/matcher.ts).
+// (.context/features/word-intake.md; strengths: services/words/matcher.ts).
 const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 

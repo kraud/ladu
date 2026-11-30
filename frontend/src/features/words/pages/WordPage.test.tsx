@@ -10,6 +10,7 @@ import { futureToken } from '@/test/tokens';
 import { http, HttpResponse } from 'msw';
 import { mockMobileViewport } from '@/test/viewport';
 import { Lang, NounCases, PartOfSpeech } from '@/ts/enums';
+import type { WordBE, WordMatch } from '@/features/words/types';
 
 const SESSION = {
     id: 'u1',
@@ -558,5 +559,98 @@ describe('WordPage — tags (view state is read-only; 2026-09-28 reversal)', () 
         expect(cancelIndex).toBeGreaterThan(-1);
         expect(saveIndex).toBe(cancelIndex + 1);
         expect(deleteIndex).toBeLessThan(cancelIndex);
+    });
+});
+
+describe('WordPage — "Merge with…"', () => {
+    const house = (id: string, word: string, user = SESSION.id) => ({
+        ...SEED,
+        id,
+        user,
+        translations: [{ language: Lang.EN, cases: [{ caseName: NounCases.singularEN, word }] }],
+    });
+    const match: WordMatch = {
+        word: { id: 'word-2', partOfSpeech: PartOfSpeech.noun, forms: { English: 'home' }, meaning: null },
+        strength: 'weak',
+        matchedLanguages: [Lang.EN],
+    };
+
+    async function openDialog(options: { matches?: WordMatch[]; meaning?: WordBE['meaning'] } = {}) {
+        const fake = makeWordHandlers({
+            callerId: SESSION.id,
+            seed: [{ ...SEED, meaning: options.meaning }, house('word-2', 'home'), house('word-3', 'hut')],
+            matches: () => options.matches ?? [],
+        });
+        server.use(...fake.handlers);
+        const user = userEvent.setup();
+        const app = await renderApp({ initialEntry: `/word/${SEED.id}`, session: SESSION });
+        await user.click(await screen.findByRole('button', { name: 'Merge with…' }));
+        const dialog = await screen.findByRole('dialog');
+        return { ...app, fake, user, dialog };
+    }
+
+    it('lists the matches first, then the other own words, and opens the merge with the picked one', async () => {
+        const { dialog, fake, user, router } = await openDialog({ matches: [match] });
+        const matches = within(dialog).getByTestId('merge-with-matches');
+        const search = within(dialog).getByTestId('merge-with-search');
+
+        expect(await within(matches).findByRole('button', { name: 'home' })).toBeInTheDocument();
+        expect(await within(search).findByRole('button', { name: 'hut' })).toBeInTheDocument();
+        // The word itself is not an answer, in either list.
+        expect(within(search).queryByRole('button', { name: /house/ })).not.toBeInTheDocument();
+        expect(fake.matchRequests[0]).toMatchObject({ excludeWordId: SEED.id });
+
+        await user.click(within(search).getByRole('button', { name: 'hut' }));
+        await waitFor(() => expect(router.state.location.pathname).toBe('/merge'));
+        expect(router.state.location.search).toEqual({ a: SEED.id, b: 'word-3' });
+    });
+
+    it('searches the own words of the same type', async () => {
+        const { dialog, fake, user } = await openDialog();
+        expect(await within(dialog).findByText('No duplicate found.')).toBeInTheDocument();
+
+        await user.type(within(dialog).getByRole('searchbox', { name: 'Search your words' }), 'hu');
+
+        await waitFor(() => expect(within(dialog).queryByRole('button', { name: 'home' })).not.toBeInTheDocument());
+        expect(await within(dialog).findByRole('button', { name: 'hut' })).toBeInTheDocument();
+        expect(fake.simpleQueries.at(-1)).toContain('owner=me');
+        expect(fake.simpleQueries.at(-1)).toContain('pos=Noun');
+    });
+
+    it('shows the reason when the matcher fails, and a search pick still merges', async () => {
+        const fake = makeWordHandlers({ callerId: SESSION.id, seed: [SEED, house('word-3', 'hut')] });
+        server.use(
+            http.post('*/api/words/matches', () => HttpResponse.json({ message: 'Matcher down' }, { status: 500 })),
+            ...fake.handlers,
+        );
+        const user = userEvent.setup();
+        const { router } = await renderApp({ initialEntry: `/word/${SEED.id}`, session: SESSION });
+        await user.click(await screen.findByRole('button', { name: 'Merge with…' }));
+        const dialog = await screen.findByRole('dialog');
+
+        expect(within(dialog).getByTestId('merge-with-matches')).toHaveTextContent('The words could not be loaded.');
+        await user.click(await within(dialog).findByRole('button', { name: 'hut' }));
+        await waitFor(() => expect(router.state.location.pathname).toBe('/merge'));
+        expect(router.state.location.search).toEqual({ a: SEED.id, b: 'word-3' });
+    });
+
+    // The server trusts a meaning that it gets as a choice, and a tie must not be trusted.
+    it.each([
+        ['chosen', true],
+        ['inferred_tie', false],
+    ] as const)('sends a %s meaning to the matcher: %s', async (status, sent) => {
+        const { fake } = await openDialog({ meaning: { lemma: 'house', sense: 'abode', status } });
+        await waitFor(() => expect(fake.matchRequests).toHaveLength(1));
+        expect('meaning' in fake.matchRequests[0]!).toBe(sent);
+    });
+
+    it('is not offered on a word of someone else', async () => {
+        server.use(
+            ...makeWordHandlers({ callerId: SESSION.id, seed: [house('theirs', 'house', 'u2')], followedWordIds: ['theirs'] }).handlers,
+        );
+        await renderApp({ initialEntry: '/word/theirs', session: SESSION });
+
+        expect(await screen.findByRole('heading', { level: 1, name: 'house' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Merge with…' })).not.toBeInTheDocument();
     });
 });

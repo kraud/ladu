@@ -21,7 +21,7 @@ export function searchKey(word: string): string {
  *
  * `searchKey` trims every Unicode space; this trims space, tab, line feed, carriage return and
  * no-break space. A stored form with a rarer space is not found: a missed match, never a wrong one
- * (.context/plans/word-intake-1-duplicates-merge.md, O-1).
+ * (.context/features/word-intake.md, O-1).
  */
 export function searchKeySql(column: SQL | AnyColumn): SQL {
     return sql`lower(normalize(btrim(${column}, E' \\t\\n\\r\\u00a0'), NFC))`;

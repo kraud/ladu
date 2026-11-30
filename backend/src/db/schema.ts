@@ -401,7 +401,7 @@ export const words = pgTable(
         index('words_created_at_id_idx').on(table.createdAt, table.id),
         index('words_meaning_idx').on(table.userId, table.partOfSpeech, table.meaningLemma, table.meaningSense),
         // The clones of a word: the hiding rule reads them, a merge repoints them, and a word
-        // delete sets them to null (.context/plans/word-intake-1-duplicates-merge.md, O-2).
+        // delete sets them to null (.context/features/word-intake.md, O-2).
         index('words_source_word_id_idx').on(table.sourceWordId),
         check('words_meaning_status_check', sql`meaning_status IN ('chosen', 'inferred', 'inferred_tie')`),
         check(
@@ -426,7 +426,7 @@ export const translations = pgTable(
     },
     (table) => [
         // The translations of a word: every word read, the word matcher, a merge and the cascade
-        // of a word delete (.context/plans/word-intake-1-duplicates-merge.md, DM-7).
+        // of a word delete (.context/features/word-intake.md, DM-7).
         index('translations_word_id_idx').on(table.wordId),
     ],
 );
@@ -448,7 +448,7 @@ export const translationCases = pgTable(
         // The cases of a translation: every word read and the cascade of a translation delete.
         index('translation_cases_translation_id_idx').on(table.translationId),
         // The candidate query of the word matcher: "which stored base forms have this search key"
-        // (.context/plans/word-intake-1-duplicates-merge.md, DM-7 and O-1).
+        // (.context/features/word-intake.md, DM-7 and O-1).
         index('translation_cases_search_key_idx').on(table.caseName, searchKeySql(table.word)),
     ],
 );
@@ -688,7 +688,7 @@ export const exercisePerformances = pgTable(
         // One performance row per (user, translation) — phase-5-practice.md defect 8.
         uniqueIndex('ep_user_translation_unique').on(table.userId, table.translationId),
         // The history of a translation, for all users: a merge moves it, and a translation delete
-        // cascades into it (.context/plans/word-intake-1-duplicates-merge.md, O-2).
+        // cascades into it (.context/features/word-intake.md, O-2).
         index('ep_translation_idx').on(table.translationId),
         check('ep_modifier_check', sql`${table.performanceModifier} IN ('Mastered', 'Revise')`),
     ],

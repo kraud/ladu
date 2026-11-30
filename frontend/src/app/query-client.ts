@@ -25,6 +25,9 @@
  *                      (`wordKeys`), `features/metrics/keys.ts` (`metricsKeys`).
  *                      setWordMeaning ⇒ setQueryData on the word's detail, and invalidate `wordKeys.all`
  *                      (a meaning does not count in the metrics).
+ *                      mergeWords ⇒ setQueryData on the kept word, remove the other word's detail, keep
+ *                      `wordKeys.mergedInto(removed)`; invalidate `wordKeys.all` (not the open merge
+ *                      preview), `tagKeys.all` and `metricsKeys.all`.
  *   Phase 3 (review) — add: `wordKeys.list(filters)` cursor pages
  *   Phase 3.5 (dash) — ACTIVE: `useUserMetrics` (`metricsKeys.all`, staleTime
  *                      5min) — the Phase 2 edge above now has a real consumer.

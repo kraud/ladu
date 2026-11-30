@@ -26,9 +26,19 @@ import type { PageSize } from '@/lib/pagination';
 import * as wordApi from './api';
 import { wordKeys } from './keys';
 import { metricsKeys } from '@/features/metrics/keys';
+import { tagKeys } from '@/features/tags/keys';
 import { useDebouncedCallback } from '@/lib/useDebouncedCallback';
 import { comparableDraft, matchesBody } from './matchDraft';
-import type { CreateWordBody, SetWordMeaningBody, UpdateWordBody, WordListFilters, WordMatch, WordMatchesBody } from './types';
+import type {
+    CreateWordBody,
+    MergeWordsBody,
+    SetWordMeaningBody,
+    UpdateWordBody,
+    WordBE,
+    WordListFilters,
+    WordMatch,
+    WordMatchesBody,
+} from './types';
 
 /** One word by id. Disabled for an empty id so a not-yet-known route param doesn't fire. */
 export function useWord(id: string) {
@@ -44,7 +54,7 @@ const MATCH_DEBOUNCE_MS = 600;
 
 /**
  * The user's own words that the draft duplicates, checked when the user stops typing
- * (.context/plans/word-intake-1-duplicates-merge.md, DM-1). The list is empty while the answer is not
+ * (.context/features/word-intake.md, DM-1). The list is empty while the answer is not
  * for the text on screen, and also when the check fails: the check never blocks and never reports.
  */
 export function useWordMatches(draft: WordMatchesBody | undefined, { enabled = true } = {}): WordMatch[] {
@@ -131,6 +141,65 @@ export function useDeleteWord() {
             void queryClient.invalidateQueries({ queryKey: wordKeys.all });
             void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
         },
+    });
+}
+
+/** Both words of a merge. Not cached after the screen closes: the words can change at any time. */
+export function useMergePreview(a: string | undefined, b: string | undefined) {
+    return useQuery({
+        queryKey: wordKeys.mergePreview(a ?? '', b ?? ''),
+        queryFn: a && b ? ({ signal }) => wordApi.getMergePreview(a, b, signal) : skipToken,
+        gcTime: 0,
+    });
+}
+
+/** Join two words. Tags too: the word that stays gets the tag links of the other one. */
+export function useMergeWords() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (body: MergeWordsBody) => wordApi.mergeWords(body),
+        onSuccess: (kept, { a, b }) => {
+            const removed = kept.id === a ? b : a;
+            // Kept for the whole session: the history can still hold the page of the removed word.
+            queryClient.setQueryDefaults(wordKeys.mergedInto(removed), { gcTime: Infinity });
+            queryClient.setQueryData(wordKeys.mergedInto(removed), kept.id);
+            queryClient.removeQueries({ queryKey: wordKeys.detail(removed) });
+            queryClient.setQueryData(wordKeys.detail(kept.id), kept);
+            // Not the preview: the merge screen is still open, and one of its words is gone.
+            const [, previewKey] = wordKeys.mergePreview(a, b);
+            void queryClient.invalidateQueries({
+                queryKey: wordKeys.all,
+                predicate: (query) => query.queryKey[1] !== previewKey,
+            });
+            void queryClient.invalidateQueries({ queryKey: tagKeys.all });
+            void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
+        },
+    });
+}
+
+/** The id of the word that a word was merged into, in this session. */
+export function useMergedInto(id: string): string | undefined {
+    return useQueryClient().getQueryData<string>(wordKeys.mergedInto(id));
+}
+
+/**
+ * The user's own words that duplicate a saved word, asked at once (`useWordMatches` waits while the
+ * user types). The meaning goes along only when the user chose it: the server would trust a tie that
+ * is sent as a choice (.context/features/word-intake.md, DM-2).
+ */
+export function useWordDuplicates(word: WordBE) {
+    const body: WordMatchesBody = {
+        partOfSpeech: word.partOfSpeech,
+        translations: word.translations.map(({ language, cases }) => ({ language, cases })),
+        ...(word.meaning?.status === 'chosen' && {
+            meaning: { lemma: word.meaning.lemma, sense: word.meaning.sense },
+        }),
+        excludeWordId: word.id,
+    };
+    return useQuery({
+        queryKey: wordKeys.matches(body),
+        queryFn: ({ signal }) => wordApi.findWordMatches(body, signal),
     });
 }
 

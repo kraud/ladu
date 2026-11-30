@@ -11,6 +11,7 @@
  */
 import type { Id } from '@/api/types';
 import type { LangKey } from '@/lib/language';
+import type { Modifier } from '@/features/practice/types';
 import type { TagVisibility } from '@/features/tags/types';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 
@@ -141,6 +142,44 @@ export interface WordMatchesBody {
 export interface WordMatchesResponse {
     /** At most 5, the best match first. */
     matches: WordMatch[];
+}
+
+/** This user's practice of one translation, as stored at the last practice. */
+export interface MergePractice {
+    /** 0–100 */
+    knowledge: number | null;
+    /** ISO date */
+    lastPracticed: string | null;
+    modifier: Modifier | null;
+}
+
+/** One word of `GET /api/words/merge-preview`. */
+export interface MergeWordBE extends WordBE {
+    /** `null` for a word that is not a clone. */
+    origin: { sourceWordId: Id | null; originalCreatorId: Id | null; originalCreatorName: string | null } | null;
+    /** By translation id. A translation that was never practised has no entry. */
+    practice: Partial<Record<Id, MergePractice>>;
+}
+
+export interface MergePreview {
+    /** The word that stays: the older one. */
+    keptId: Id;
+    /** In the order of the request. */
+    words: { a: MergeWordBE; b: MergeWordBE };
+    /** The tags of both words, each one time. */
+    tags: WordTagRef[];
+}
+
+/** `POST /api/words/merge` body. `'a'` means "from the word that the request sends as `a`". */
+export interface MergeWordsBody {
+    a: Id;
+    b: Id;
+    /** Every language of either word, one choice each. */
+    languages: Partial<Record<Lang, 'a' | 'b' | 'drop'>>;
+    /** Only when both words have a clue and the clues differ. */
+    clue?: 'a' | 'b' | 'none';
+    /** Only when both words are clones. */
+    origin?: 'a' | 'b';
 }
 
 /**

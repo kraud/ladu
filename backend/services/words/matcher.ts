@@ -14,7 +14,7 @@
  * match (`findCandidates`), then `classifyMatch` decides the strength of each.
  *
  * A key is trusted when its status is `chosen` or `inferred`. `inferred_tie` counts as no key,
- * because a tie can store the wrong sense (.context/plans/word-intake-1-duplicates-merge.md, DM-2).
+ * because a tie can store the wrong sense (.context/features/word-intake.md, DM-2).
  */
 
 import type { SQL } from 'drizzle-orm';
