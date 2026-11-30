@@ -20,6 +20,8 @@ export const wordKeys = {
             : (['words', 'list', filters] as const),
     /** One word by id. */
     detail: (id: Id) => ['words', 'detail', id] as const,
+    /** Both words of a merge, with what the user needs to choose. */
+    mergePreview: (a: Id, b: Id) => ['words', 'merge-preview', a, b] as const,
     /** The duplicates of a draft. Under `all`, so a word create, edit or delete refreshes it. */
     matches: (draft: unknown) => ['words', 'matches', draft] as const,
 };

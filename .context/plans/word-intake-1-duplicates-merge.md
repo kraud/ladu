@@ -1,6 +1,6 @@
 # Plan: Word intake step 1, duplicate warning and merge
 
-Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day, merged (PR #178) and deployed to staging and production on 2026-11-30; PR 1b in progress (slices 1b-1 and 1b-2 built).** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
+Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day, merged (PR #178) and deployed to staging and production on 2026-11-30; PR 1b in progress (slices 1b-1 to 1b-3 built).** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
 
 Goal: a user adds a word that is already in their dictionary. Ladu tells the user while they type. The warning never blocks the save. The user can join two of their own words into one word.
 
@@ -491,6 +491,15 @@ Added POST /api/words/merge: in one locked transaction the older word survives, 
 
 **Done check.** `npm test -w frontend`. In the browser: open `/merge?a=<id>&b=<id>` for two own nouns; check desktop and phone widths.
 
+**As built (2026-11-30).**
+- A card shows the base form, the gender, the number of forms (the gender is not counted) and the practice. "Show all forms" opens `TranslationCard` read-only (Review log #20).
+- The summary also lists a clue and an origin that go, not only translations.
+- The radios read "Keep: kept word", "Keep: merged word" and "Drop"; a row with one translation has "Keep" and "Drop".
+- The refresh after a merge skips the preview query (Review log #21). A refused merge reads the preview again.
+- New small shared files: `features/practice/modifierPill.ts`, `features/words/review/genderClass.ts`. `ConfirmDialog` has a `children` slot. The route is `wide`.
+- Checks: `npm test -w frontend` 150 files, 2,184 tests; `tsc -b` clean; `eslint` 0 errors. In the browser (local seed account, no merge sent): desktop, 375px with no sideways scroll, verb forms open, German strings, the confirm dialog (practice data added in the browser only). `npm run test:e2e` runs in slice 1b-5.
+
+
 **Suggested commit message.**
 ```
 Added the merge screen /merge?a=&b=: one row per language with the two words side by side and their practice, Keep or Drop per row, clue and origin rows when both words have one, a list of everything that will be deleted, and a confirm when practice history would be lost. Strings in all five UI languages. Word intake step 1b, slice 3.
@@ -578,6 +587,10 @@ Folded word intake step 1 into features/word-intake.md, set step 1 to Built in t
 | 17 | Minor | O-9: `clue` or `origin` sent when the screen did not show that row. | 2026-11-30, slice 1b-2: (a), the obvious fix. The server ignores it. |
 | 18 | Minor | The planned tag copy gave each moved link a new date. The word list shows the newest link first, so the tags of the removed word would move to the front. | 2026-11-30, slice 1b-2: the obvious fix. The copy keeps `created_at`. |
 | 19 | Minor | A first practice answer for a translation, sent during a merge, can fail with a server error (the foreign key to the removed word). | 2026-11-30, slice 1b-2: accepted risk, as #7. Added to Risks. |
+| 20 | Moderate | The plan said "compact read-only cards" but not what they show. The full card is very long for a verb. | 2026-11-30, user: compact (base form, gender, number of forms), with "Show all forms". |
+| 21 | Moderate | The planned refresh of `wordKeys.all` also reads the preview of the open screen again, which then asks for the deleted word. | 2026-11-30, slice 1b-3: the obvious fix. The refresh skips the preview query (it is dropped when the screen closes, `gcTime: 0`). |
+| 22 | Minor | The plan had no state for a preview that fails. | 2026-11-30, slice 1b-3: the obvious fix. The mapped message and a button to the word list. |
+| 23 | Minor | `ConfirmDialog` takes one text, so a list in it is hard to read. | 2026-11-30, slice 1b-3: an optional `children` slot. |
 
 ## Decisions log
 

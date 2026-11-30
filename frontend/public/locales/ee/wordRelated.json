@@ -53,7 +53,10 @@
     "someWordsMissing": "Mõnda valitud sõnadest ei leitud.",
     "notAuthorizedToDeleteSome": "Saad kustutada ainult endale kuuluvaid sõnu.",
     "alreadyOwned": "See sõna on juba sinu oma.",
-    "alreadyCloned": "Sul on sellest sõnast juba koopia."
+    "alreadyCloned": "Sul on sellest sõnast juba koopia.",
+    "invalidMerge": "Neid kahte sõna ei saa liita.",
+    "differentPartsOfSpeech": "Liita saab ainult sama sõnaliigi sõnu.",
+    "invalidMergeChoice": "Sõnad on muutunud. Kontrolli oma valikuid ja proovi uuesti."
   },
   "displayWord": {
     "back": "Tagasi",
@@ -169,6 +172,44 @@
     "open": "Ava minu sõna",
     "more_one": "+{{count}} veel",
     "more_other": "+{{count}} veel"
+  },
+  "merge": {
+    "title": "Liida sõnad",
+    "subtitle": "Vali, mis jääb alles. Kahest sõnast saab üks.",
+    "kept": "Alles jääv sõna",
+    "merged": "Liidetav sõna",
+    "keep": {
+      "kept": "Jäta alles: alles jääv sõna",
+      "merged": "Jäta alles: liidetav sõna",
+      "only": "Jäta alles"
+    },
+    "drop": "Eemalda",
+    "absent": "Selles sõnas puudub",
+    "forms_one": "{{count}} vorm",
+    "forms_other": "{{count}} vormi",
+    "notPracticed": "Harjutamata",
+    "showForms": "Näita kõiki vorme",
+    "hideForms": "Peida vormid",
+    "clue": "Vihje",
+    "noClue": "Ilma vihjeta",
+    "origin": "Päritolu",
+    "originFrom": "Kopeeritud kasutajalt {{name}}",
+    "originUnknown": "Kopeeritud kustutatud kontolt",
+    "tags": "Sildid",
+    "tagsHint": "Alles jääv sõna saab mõlema sõna sildid.",
+    "summary": "Mida liitmine kustutab",
+    "nothingDeleted": "Midagi ei kustutata.",
+    "deleted": {
+      "translation": "{{language}} „{{form}}“ ({{word}})",
+      "translationWithHistory": "{{language}} „{{form}}“ ({{word}}) ja selle harjutamise ajalugu",
+      "clue": "Vihje „{{clue}}“ ({{word}})",
+      "origin": "{{origin}} ({{word}})"
+    },
+    "confirm": "Liida sõnad",
+    "confirmTitle": "Kas kustutada harjutamise ajalugu?",
+    "confirmDescription": "Liitmine kustutab selle. Seda ei saa tagasi võtta.",
+    "toastSuccess": "Sõnad on liidetud",
+    "toWords": "Minu sõnade juurde"
   },
   "meaningChange": {
     "title": "Tundub, et selle sõna tähendus on muutunud.",

@@ -3,6 +3,7 @@
  * (`components/ui/alert-dialog.tsx`, added in form-engine Slice 3, unused
  * until now). First consumer is `WordPage`'s delete flow.
  */
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
@@ -22,6 +23,8 @@ export interface ConfirmDialogProps {
     onOpenChange: (open: boolean) => void;
     title: string;
     description?: string;
+    /** More content under the description, for example a list of what will be deleted. */
+    children?: ReactNode;
     confirmLabel?: string;
     cancelLabel?: string;
     /** Styles the confirm action as destructive (red). Defaults to `true` — every current use is a delete. */
@@ -34,6 +37,7 @@ export function ConfirmDialog({
     onOpenChange,
     title,
     description,
+    children,
     confirmLabel,
     cancelLabel,
     destructive = true,
@@ -48,6 +52,7 @@ export function ConfirmDialog({
                     <AlertDialogTitle>{title}</AlertDialogTitle>
                     {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
                 </AlertDialogHeader>
+                {children}
                 <AlertDialogFooter>
                     <AlertDialogCancel>{cancelLabel ?? t('common:buttons.cancel')}</AlertDialogCancel>
                     <AlertDialogAction

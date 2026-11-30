@@ -93,4 +93,4 @@ Planned in PR 1b.
 
 ## Open items
 
-- The note texts in Spanish, German, Estonian and French are not reviewed by a native speaker.
+- The note texts and the merge screen texts in Spanish, German, Estonian and French are not reviewed by a native speaker.

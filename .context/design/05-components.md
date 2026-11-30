@@ -110,6 +110,11 @@ Files: `components/ui/form.tsx`, `input.tsx`, `textarea.tsx`, `select.tsx`, `com
 - `--warning` border, `--warning-soft` fill, 8px radius, 13px text, a warning-coloured icon. `outline` `sm` buttons for its actions. Capped at 35% of the window height, then it scrolls.
 - `app-add-word-duplicate.png`. File: `features/words/components/DuplicateNote.tsx`.
 
+### Side-by-side choice (merge screen)
+- Two things compared row by row: one `h2` per row (flag + language), two compact cards under two `.eyebrow` column headings, and a radio group under them. A card has the 2px language top border. What the choice deletes is struck through, and a `.card` under the rows lists every deletion.
+- Phone: the cards stack, each with its column name, and the radios sit under them.
+- `app-merge.png` (the local seed account). Files: `features/words/merge/MergeRow.tsx`, `MergeTranslationCard.tsx`.
+
 ### Type-ahead (start from a word)
 - A card with a sparkle icon (accent), serif title, one muted sentence, then language select, type select and the text input in one row.
 - The result list is a popover: group heading in accent mono-style caps (`NOUN`), each row has the word in 14px/500 and a muted gloss line under it.
@@ -124,7 +129,7 @@ Files: `components/ui/dialog.tsx`, `alert-dialog.tsx`, `sheet.tsx`, `dropdown-me
 | Overlay | `bg-black/10` with a small background blur. Fade 150ms. |
 | Dialog | max 448px wide (`max-w-md`), 12px radius, 24px padding, `shadow-lg` + 1px ring at 10% `--fg`. Scale-and-fade in 150ms. `×` close top right. `app-tag-create.png` |
 | Actions | Right-aligned: ghost or outline `Cancel`, then the primary action. |
-| Alert dialog | Same shape. Use for destructive confirmation. Component: `components/common/ConfirmDialog.tsx`. |
+| Alert dialog | Same shape. Use for destructive confirmation. Component: `components/common/ConfirmDialog.tsx` (`description` is one text; put a list in `children`). |
 | Sheet | Slides from an edge. Left on phone for the sidebar. |
 | Menu / select / combobox popup | 12px radius, `shadow-md`, 1px ring, 4px inner padding. Slides 8px and fades 100ms. |
 | Tooltip | `--fg` fill, `--bg` text, 12px, 6px radius. |

@@ -26,9 +26,18 @@ import type { PageSize } from '@/lib/pagination';
 import * as wordApi from './api';
 import { wordKeys } from './keys';
 import { metricsKeys } from '@/features/metrics/keys';
+import { tagKeys } from '@/features/tags/keys';
 import { useDebouncedCallback } from '@/lib/useDebouncedCallback';
 import { comparableDraft, matchesBody } from './matchDraft';
-import type { CreateWordBody, SetWordMeaningBody, UpdateWordBody, WordListFilters, WordMatch, WordMatchesBody } from './types';
+import type {
+    CreateWordBody,
+    MergeWordsBody,
+    SetWordMeaningBody,
+    UpdateWordBody,
+    WordListFilters,
+    WordMatch,
+    WordMatchesBody,
+} from './types';
 
 /** One word by id. Disabled for an empty id so a not-yet-known route param doesn't fire. */
 export function useWord(id: string) {
@@ -129,6 +138,36 @@ export function useDeleteWord() {
         onSuccess: (_result, id) => {
             queryClient.removeQueries({ queryKey: wordKeys.detail(id) });
             void queryClient.invalidateQueries({ queryKey: wordKeys.all });
+            void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
+        },
+    });
+}
+
+/** Both words of a merge. Not cached after the screen closes: the words can change at any time. */
+export function useMergePreview(a: string | undefined, b: string | undefined) {
+    return useQuery({
+        queryKey: wordKeys.mergePreview(a ?? '', b ?? ''),
+        queryFn: a && b ? ({ signal }) => wordApi.getMergePreview(a, b, signal) : skipToken,
+        gcTime: 0,
+    });
+}
+
+/** Join two words. Tags too: the word that stays gets the tag links of the other one. */
+export function useMergeWords() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (body: MergeWordsBody) => wordApi.mergeWords(body),
+        onSuccess: (kept, { a, b }) => {
+            queryClient.removeQueries({ queryKey: wordKeys.detail(kept.id === a ? b : a) });
+            queryClient.setQueryData(wordKeys.detail(kept.id), kept);
+            // Not the preview: the merge screen is still open, and one of its words is gone.
+            const [, previewKey] = wordKeys.mergePreview(a, b);
+            void queryClient.invalidateQueries({
+                queryKey: wordKeys.all,
+                predicate: (query) => query.queryKey[1] !== previewKey,
+            });
+            void queryClient.invalidateQueries({ queryKey: tagKeys.all });
             void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
         },
     });

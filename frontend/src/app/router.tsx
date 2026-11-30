@@ -45,6 +45,7 @@ import { DashboardPage } from '@/features/metrics/pages/DashboardPage';
 import { AccountPage } from '@/features/account/pages/AccountPage';
 import { AddWordPage } from '@/features/words/pages/AddWordPage';
 import { WordPage } from '@/features/words/pages/WordPage';
+import { MergePage } from '@/features/words/pages/MergePage';
 import { PracticePage } from '@/features/practice/pages/PracticePage';
 import { validatePracticeSearch } from '@/features/practice/search';
 import { usePracticeSessionStore } from '@/features/practice/sessionStore';
@@ -213,6 +214,18 @@ const wordRoute = createRoute({
     staticData: { wide: true, sidebar: true },
 });
 
+const mergeRoute = createRoute({
+    getParentRoute: () => protectedLayoutRoute,
+    path: '/merge',
+    // The two words to join. A missing one makes the page show the error of the preview.
+    validateSearch: (search: Record<string, unknown>): { a?: string; b?: string } => ({
+        a: typeof search.a === 'string' ? search.a : undefined,
+        b: typeof search.b === 'string' ? search.b : undefined,
+    }),
+    component: MergePage,
+    staticData: { wide: true },
+});
+
 const reviewRoute = createRoute({
     getParentRoute: () => protectedLayoutRoute,
     path: '/words',
@@ -294,6 +307,7 @@ const routeTree = rootRoute.addChildren([
         dashboardRoute,
         addWordRoute,
         wordRoute,
+        mergeRoute,
         reviewRoute,
         legacyReviewRoute,
         practiceRoute,

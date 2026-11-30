@@ -53,7 +53,10 @@
     "someWordsMissing": "No se pudieron encontrar algunas de las palabras seleccionadas.",
     "notAuthorizedToDeleteSome": "Solo puedes eliminar palabras que te pertenecen.",
     "alreadyOwned": "Esta palabra ya es tuya.",
-    "alreadyCloned": "Ya tienes una copia de esta palabra."
+    "alreadyCloned": "Ya tienes una copia de esta palabra.",
+    "invalidMerge": "Estas dos palabras no se pueden unir.",
+    "differentPartsOfSpeech": "Solo puedes unir palabras del mismo tipo.",
+    "invalidMergeChoice": "Las palabras han cambiado. Revisa tus opciones e inténtalo de nuevo."
   },
   "displayWord": {
     "back": "Atrás",
@@ -169,6 +172,44 @@
     "open": "Abrir mi palabra",
     "more_one": "+{{count}} más",
     "more_other": "+{{count}} más"
+  },
+  "merge": {
+    "title": "Unir palabras",
+    "subtitle": "Elige qué se queda. Las dos palabras pasan a ser una.",
+    "kept": "Palabra que se queda",
+    "merged": "Palabra unida",
+    "keep": {
+      "kept": "Conservar: la que se queda",
+      "merged": "Conservar: la unida",
+      "only": "Conservar"
+    },
+    "drop": "Descartar",
+    "absent": "No está en esta palabra",
+    "forms_one": "{{count}} forma",
+    "forms_other": "{{count}} formas",
+    "notPracticed": "Sin practicar",
+    "showForms": "Ver todas las formas",
+    "hideForms": "Ocultar formas",
+    "clue": "Pista",
+    "noClue": "Sin pista",
+    "origin": "Origen",
+    "originFrom": "Copiada de {{name}}",
+    "originUnknown": "Copiada de una cuenta eliminada",
+    "tags": "Etiquetas",
+    "tagsHint": "La palabra que se queda recibe las etiquetas de las dos.",
+    "summary": "Lo que se elimina al unir",
+    "nothingDeleted": "No se elimina nada.",
+    "deleted": {
+      "translation": "{{language}} “{{form}}” ({{word}})",
+      "translationWithHistory": "{{language}} “{{form}}” ({{word}}) y su historial de práctica",
+      "clue": "Pista “{{clue}}” ({{word}})",
+      "origin": "{{origin}} ({{word}})"
+    },
+    "confirm": "Unir palabras",
+    "confirmTitle": "¿Eliminar el historial de práctica?",
+    "confirmDescription": "Al unir se elimina esto. No se puede deshacer.",
+    "toastSuccess": "Las palabras se han unido",
+    "toWords": "Ir a mis palabras"
   },
   "meaningChange": {
     "title": "Parece que el significado de esta palabra ha cambiado.",

@@ -53,7 +53,10 @@
     "someWordsMissing": "Certains mots sélectionnés sont introuvables.",
     "notAuthorizedToDeleteSome": "Tu ne peux supprimer que les mots qui t’appartiennent.",
     "alreadyOwned": "Ce mot t’appartient déjà.",
-    "alreadyCloned": "Tu as déjà une copie de ce mot."
+    "alreadyCloned": "Tu as déjà une copie de ce mot.",
+    "invalidMerge": "Ces deux mots ne peuvent pas être fusionnés.",
+    "differentPartsOfSpeech": "Tu ne peux fusionner que des mots de même type.",
+    "invalidMergeChoice": "Les mots ont changé. Vérifie tes choix et réessaie."
   },
   "displayWord": {
     "back": "Retour",
@@ -175,6 +178,44 @@
     "open": "Ouvrir mon mot",
     "more_one": "+{{count}} autre",
     "more_other": "+{{count}} autres"
+  },
+  "merge": {
+    "title": "Fusionner les mots",
+    "subtitle": "Choisis ce qui reste. Les deux mots n’en font qu’un.",
+    "kept": "Mot conservé",
+    "merged": "Mot fusionné",
+    "keep": {
+      "kept": "Garder : mot conservé",
+      "merged": "Garder : mot fusionné",
+      "only": "Garder"
+    },
+    "drop": "Supprimer",
+    "absent": "Absent de ce mot",
+    "forms_one": "{{count}} forme",
+    "forms_other": "{{count}} formes",
+    "notPracticed": "Jamais pratiqué",
+    "showForms": "Voir toutes les formes",
+    "hideForms": "Masquer les formes",
+    "clue": "Indice",
+    "noClue": "Aucun indice",
+    "origin": "Origine",
+    "originFrom": "Copié de {{name}}",
+    "originUnknown": "Copié d’un compte supprimé",
+    "tags": "Étiquettes",
+    "tagsHint": "Le mot conservé reçoit les étiquettes des deux mots.",
+    "summary": "Ce que la fusion supprime",
+    "nothingDeleted": "Rien n’est supprimé.",
+    "deleted": {
+      "translation": "{{language}} « {{form}} » ({{word}})",
+      "translationWithHistory": "{{language}} « {{form}} » ({{word}}) et son historique d’entraînement",
+      "clue": "Indice « {{clue}} » ({{word}})",
+      "origin": "{{origin}} ({{word}})"
+    },
+    "confirm": "Fusionner les mots",
+    "confirmTitle": "Supprimer l’historique d’entraînement ?",
+    "confirmDescription": "La fusion supprime ces éléments. C’est irréversible.",
+    "toastSuccess": "Les mots sont fusionnés",
+    "toWords": "Aller à mes mots"
   },
   "meaningChange": {
     "title": "Le sens de ce mot semble avoir changé.",

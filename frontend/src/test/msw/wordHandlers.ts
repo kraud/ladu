@@ -34,6 +34,10 @@ import type {
     SetWordMeaningBody,
     WordMatch,
     WordMatchesBody,
+    MergePractice,
+    MergePreview,
+    MergeWordBE,
+    MergeWordsBody,
 } from '@/features/words/types';
 
 export interface SeedWord {
@@ -44,6 +48,8 @@ export interface SeedWord {
     translations: Array<{ id?: string; language: Lang; cases: WordCaseBE[] }>;
     tags?: WordTagRef[];
     meaning?: WordMeaning | null;
+    /** The author of the word this one was cloned from. */
+    originalCreator?: string;
 }
 
 let counter = 0;
@@ -245,6 +251,10 @@ export function makeWordHandlers(opts: {
     meaningProposal?: MeaningProposal;
     /** What `POST /matches` answers for a draft; no duplicate when absent. The fake does not compare words. */
     matches?: (body: WordMatchesBody) => WordMatch[];
+    /** The caller's practice that the merge preview shows, by translation id. */
+    practice?: Record<string, MergePractice>;
+    /** `POST /merge` refuses with this message. */
+    mergeError?: string;
 }) {
     const { callerId, seed = [] } = opts;
     const followedWordIds = new Set(opts.followedWordIds ?? []);
@@ -257,6 +267,8 @@ export function makeWordHandlers(opts: {
     const meaningRequests: SetWordMeaningBody[] = [];
     /** Bodies received by `POST /matches`, in call order. */
     const matchRequests: WordMatchesBody[] = [];
+    /** Bodies received by `POST /merge`, in call order. */
+    const mergeRequests: MergeWordsBody[] = [];
     /** Ids passed to `POST /:id/clone`, in call order. */
     const cloneRequests: string[] = [];
     /** The caller's copies: source word id -> id of the copy (what the real `myCloneId` reads). */
@@ -276,8 +288,8 @@ export function makeWordHandlers(opts: {
             partOfSpeech: s.partOfSpeech,
             translations: assembleTranslations(s.translations),
             clue: s.clue ?? null,
-            isCloned: false,
-            originalCreator: null,
+            isCloned: !!s.originalCreator,
+            originalCreator: s.originalCreator ?? null,
             meaning: s.meaning ?? null,
             tags: s.tags ?? [],
             createdAt: now,
@@ -390,6 +402,43 @@ export function makeWordHandlers(opts: {
             }
             for (const id of wordIds) store.delete(id);
             return HttpResponse.json({ deletedCount: wordIds.length });
+        }),
+
+        // GET /api/words/merge-preview — ahead of `:id`. The older word is kept; every origin is of a clone.
+        http.get('*/api/words/merge-preview', ({ request }) => {
+            const url = new URL(request.url);
+            const pair = ['a', 'b'].map((side) => store.get(url.searchParams.get(side) ?? ''));
+            const [a, b] = pair;
+            if (!a || !b) return HttpResponse.json({ message: 'Word not found' }, { status: 404 });
+            const mergeWord = (word: WordBE): MergeWordBE => ({
+                ...word,
+                origin: word.isCloned
+                    ? { sourceWordId: null, originalCreatorId: word.originalCreator, originalCreatorName: word.originalCreator }
+                    : null,
+                practice: Object.fromEntries(
+                    word.translations.flatMap(({ id }) => (opts.practice?.[id] ? [[id, opts.practice[id]]] : [])),
+                ),
+            });
+            const preview: MergePreview = {
+                keptId: a.createdAt <= b.createdAt ? a.id : b.id,
+                words: { a: mergeWord(a), b: mergeWord(b) },
+                tags: [...new Map([...a.tags, ...b.tags].map((tag) => [tag.id, tag])).values()],
+            };
+            return HttpResponse.json(preview);
+        }),
+
+        // POST /api/words/merge — records the body; answers the older word and forgets the other. The
+        // translations are not moved: the backend tests cover the rules.
+        http.post('*/api/words/merge', async ({ request }) => {
+            const body = (await request.json()) as MergeWordsBody;
+            mergeRequests.push(body);
+            if (opts.mergeError) return HttpResponse.json({ message: opts.mergeError }, { status: 400 });
+            const a = store.get(body.a);
+            const b = store.get(body.b);
+            if (!a || !b) return HttpResponse.json({ message: 'Word not found' }, { status: 404 });
+            const [kept, removed] = a.createdAt <= b.createdAt ? [a, b] : [b, a];
+            store.delete(removed.id);
+            return HttpResponse.json(kept);
         }),
 
         // GET /api/words/:id
@@ -531,5 +580,5 @@ export function makeWordHandlers(opts: {
         }),
     ];
 
-    return { handlers, matchRequests, store, requests, meaningRequests, simpleQueries, cloneRequests };
+    return { handlers, matchRequests, mergeRequests, store, requests, meaningRequests, simpleQueries, cloneRequests };
 }

@@ -1,0 +1,183 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { renderApp } from '@/test/render';
+import { server } from '@/test/msw/server';
+import { makeWordHandlers, type SeedWord } from '@/test/msw/wordHandlers';
+import { makeTagHandlers } from '@/test/msw/tagHandlers';
+import { mockMobileViewport } from '@/test/viewport';
+import { useAuthStore } from '@/stores/authStore';
+import { futureToken } from '@/test/tokens';
+import { Lang, NounCases, PartOfSpeech } from '@/ts/enums';
+
+const SESSION = {
+    id: 'u1',
+    name: 'Kai Rebane',
+    email: 'kai@example.com',
+    username: 'kai',
+    languages: ['English', 'German', 'Spanish'],
+    uiLanguage: 'English',
+    nativeLanguage: null,
+    verified: true,
+    token: futureToken(),
+};
+
+const english = (id: string, word: string) => ({ id, language: Lang.EN, cases: [{ caseName: NounCases.singularEN, word }] });
+const german = (id: string, word: string) => ({
+    id,
+    language: Lang.DE,
+    cases: [
+        { caseName: NounCases.genderDE, word: 'der' },
+        { caseName: NounCases.singularNominativDE, word },
+        { caseName: NounCases.pluralNominativDE, word: `${word}e` },
+    ],
+});
+const spanish = (id: string, word: string) => ({ id, language: Lang.ES, cases: [{ caseName: NounCases.singularES, word }] });
+
+/** Seeded first, so it is the older word: it stays. */
+const OLDER: SeedWord = {
+    id: 'older',
+    user: SESSION.id,
+    partOfSpeech: PartOfSpeech.noun,
+    translations: [english('en-old', 'dog'), german('de-old', 'Hund')],
+};
+const NEWER: SeedWord = {
+    id: 'newer',
+    user: SESSION.id,
+    partOfSpeech: PartOfSpeech.noun,
+    translations: [english('en-new', 'hound'), german('de-new', 'Jagdhund'), spanish('es-new', 'perro')],
+};
+
+const PRACTICE = { 'en-new': { knowledge: 40.4, lastPracticed: '2026-11-12T10:00:00.000Z', modifier: 'Mastered' as const } };
+
+async function open(options: Partial<Parameters<typeof makeWordHandlers>[0]> = {}, initialEntry = '/merge?a=newer&b=older') {
+    const fake = makeWordHandlers({ callerId: SESSION.id, seed: [OLDER, NEWER], ...options });
+    server.use(...fake.handlers, ...makeTagHandlers({ callerId: SESSION.id }).handlers);
+    const app = await renderApp({ initialEntry, session: SESSION });
+    return { ...app, fake, user: userEvent.setup() };
+}
+
+const row = (language: string) => screen.getByRole('region', { name: language });
+const choose = (user: ReturnType<typeof userEvent.setup>, language: string, name: string) =>
+    user.click(within(row(language)).getByRole('radio', { name }));
+const summary = () => screen.getByTestId('merge-summary');
+const mergeButton = () => screen.getByRole('button', { name: 'Merge words' });
+
+afterEach(() => {
+    useAuthStore.getState().clearSession();
+});
+
+describe('MergePage', () => {
+    it('shows each language with the kept word chosen, the practice, and what the merge deletes', async () => {
+        await open({ practice: PRACTICE });
+        expect(await screen.findByRole('heading', { level: 1, name: 'Merge words' })).toBeInTheDocument();
+
+        expect(within(row('English')).getByRole('radio', { name: 'Keep: kept word' })).toBeChecked();
+        expect(within(row('Español')).getByRole('radio', { name: 'Keep' })).toBeChecked();
+        const merged = within(row('English')).getByTestId('merge-merged');
+        expect(merged).toHaveTextContent('hound');
+        expect(merged).toHaveTextContent('Mastered');
+        expect(merged).toHaveTextContent('40 %');
+        expect(within(row('English')).getByTestId('merge-kept')).toHaveTextContent('Not practiced');
+        expect(summary()).toHaveTextContent('English “hound” (Merged word) and its practice history');
+        expect(summary()).toHaveTextContent('Deutsch “Jagdhund” (Merged word)');
+        expect(summary()).not.toHaveTextContent('perro');
+    });
+
+    it('shows all forms of a translation on request', async () => {
+        const { user } = await open();
+        await screen.findByRole('heading', { level: 1 });
+        const kept = within(row('Deutsch')).getByTestId('merge-kept');
+        expect(kept).toHaveTextContent('2 forms');
+        expect(screen.queryByText('Hunde')).not.toBeInTheDocument();
+
+        await user.click(within(kept).getByRole('button', { name: 'Show all forms' }));
+        expect(within(kept).getByText('Hunde')).toBeInTheDocument();
+    });
+
+    it('does not merge when fewer than 2 languages stay', async () => {
+        const { user } = await open();
+        await screen.findByRole('heading', { level: 1 });
+        await choose(user, 'English', 'Drop');
+        expect(summary()).toHaveTextContent('English “dog” (Kept word)');
+        expect(mergeButton()).toBeEnabled();
+
+        await choose(user, 'Español', 'Drop');
+        expect(mergeButton()).toBeDisabled();
+        expect(screen.getByRole('status')).toHaveTextContent('Add at least two translations');
+    });
+
+    it('merges at once when no practice history is deleted, and opens the kept word', async () => {
+        const { user, fake, router } = await open();
+        await screen.findByRole('heading', { level: 1 });
+        await choose(user, 'Deutsch', 'Keep: merged word');
+        await user.click(mergeButton());
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/word/older'));
+        expect(fake.mergeRequests).toEqual([
+            { a: 'newer', b: 'older', languages: { English: 'b', German: 'a', Spanish: 'a' } },
+        ]);
+        expect(await screen.findByText('The words are merged')).toBeInTheDocument();
+    });
+
+    it('asks again before it deletes practice history', async () => {
+        const { user, fake, router } = await open({ practice: PRACTICE });
+        await screen.findByRole('heading', { level: 1 });
+        await user.click(mergeButton());
+
+        const dialog = await screen.findByRole('alertdialog');
+        expect(dialog).toHaveTextContent('English “hound” (Merged word) and its practice history');
+        expect(fake.mergeRequests).toHaveLength(0);
+
+        await user.click(within(dialog).getByRole('button', { name: 'Merge words' }));
+        await waitFor(() => expect(router.state.location.pathname).toBe('/word/older'));
+        expect(fake.mergeRequests).toHaveLength(1);
+    });
+
+    it('asks which clue and origin stay when both words have one', async () => {
+        const { user, fake } = await open({
+            seed: [
+                { ...OLDER, clue: 'a pet', originalCreator: 'ann' },
+                { ...NEWER, clue: 'it hunts', originalCreator: 'bob' },
+            ],
+        });
+        await screen.findByRole('heading', { level: 1 });
+        await choose(user, 'Clue', 'No clue');
+        await choose(user, 'Origin', 'Keep: merged word');
+        expect(summary()).toHaveTextContent('Clue “a pet” (Kept word)');
+        expect(summary()).toHaveTextContent('Copied from ann (Kept word)');
+
+        await user.click(mergeButton());
+        await waitFor(() => expect(fake.mergeRequests[0]).toMatchObject({ clue: 'none', origin: 'a' }));
+    });
+
+    it('stays on the screen and shows the reason when the server refuses', async () => {
+        const { user, router } = await open({ mergeError: 'Invalid merge choice' });
+        await screen.findByRole('heading', { level: 1 });
+        await user.click(mergeButton());
+
+        expect(await screen.findByText(/The words changed/)).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/merge');
+        expect(mergeButton()).toBeEnabled();
+    });
+
+    it.each([
+        ['a word that does not exist', '/merge?a=newer&b=gone', 'This word could not be found.'],
+        ['a missing word in the address', '/merge?a=newer', 'These two words cannot be merged.'],
+    ])('shows a message and a way to the word list for %s', async (_name, entry, message) => {
+        await open({}, entry);
+        expect(await screen.findByRole('alert')).toHaveTextContent(message);
+        expect(screen.getByRole('button', { name: 'Go to my words' })).toBeInTheDocument();
+    });
+
+    it('phone: each card names its word, and the choices come after the cards', async () => {
+        mockMobileViewport();
+        await open();
+        await screen.findByRole('heading', { level: 1 });
+        const kept = within(row('English')).getByTestId('merge-kept');
+        expect(kept).toHaveTextContent('Kept word');
+        const choices = within(row('English')).getByRole('radiogroup');
+        const merged = within(row('English')).getByTestId('merge-merged');
+        expect(merged.compareDocumentPosition(choices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+});
