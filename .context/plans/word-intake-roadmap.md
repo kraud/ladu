@@ -54,7 +54,7 @@ Estimated split (each step plan confirms it):
 | Step | Name | Needs | Status |
 |---|---|---|---|
 | 0 | Store the meaning | — | Built 2026-11-29 ([record](../archive/2026-11-word-intake-0-meaning-key.md)) |
-| 1 | Duplicate warning and merge | 0 | Planned ([plan](word-intake-1-duplicates-merge.md)) |
+| 1 | Duplicate warning and merge | 0 | In progress ([plan](word-intake-1-duplicates-merge.md)) |
 | 2 | Duplicates in tags (follow and clone) | 1 | Not started |
 | 3 | Paste a word list (no LLM) | 1 | Not started |
 | 4 | Paste text (no LLM) | 3 | Not started |

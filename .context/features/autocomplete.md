@@ -85,7 +85,7 @@ A Word is one concept, so it stores one **meaning key**: the dictionary sense th
 
 ### Traps
 
-- A tie can store the wrong sense (about 23% of the local backfill were ties). The step 1 matcher must treat `inferred_tie` with care.
+- A tie can store the wrong sense (about 23% of the local backfill were ties). The word matcher counts `inferred_tie` as no key (`word-intake.md`, DM-2).
 - Two dictionary rows have a mark after the second part ("tanto... como..."); a pair does not match them.
 - English verbs have no infinitive case: "I" stands for the base form, so "to be" ("am") does not match in English.
 - A demo template that was seeded before migration `0035` has no keys until the backfill or `demo:template --reset`.

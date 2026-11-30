@@ -1,6 +1,6 @@
 # Plan: Word intake step 1, duplicate warning and merge
 
-Status: **in progress. Planned on 2026-11-30; slices 1a-1 to 1a-3 built the same day.** Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
+Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day; PR 1b not started.** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
 
 Goal: a user adds a word that is already in their dictionary. Ladu tells the user while they type. The warning never blocks the save. The user can join two of their own words into one word.
 
@@ -349,6 +349,13 @@ The Add word form shows a note when the user already has the word: about 600 ms 
 5. New `e2e/tests/duplicate-warning.spec.ts`. Journey: register a user with English and German; `createNoun(request, token, 'Dog', 'Hund')`; sign in; open `/addWord`; pick Noun; add English and German; type "dog" and "Hund" and pick the German gender; expect `duplicate-note` with "You already have this word"; "Open my word" → confirm → the word opens (with O-5 (a): `page.waitForEvent('popup')` and check the popup shows the word); back on the form, "Save word" → the success toast. `afterAll`: `deleteUsersByEmail(createdEmails)` and `closePool()`.
 
 **Done check.** `npm test`, `npm test -w frontend`, `npm run test:e2e` all green. Then the user opens PR 1a.
+
+**As built (2026-11-30).**
+- O-4: the spec uses "Dog / Hund", the first choice. The test dictionary gives it a tie, so the note comes from a strong text match; the journey needs no meaning match.
+- `features/word-intake.md` also records the open-point answers O-1, O-3, O-5, O-7 and the "hide while typing" answer as decisions, because code cites them.
+- Added one line to the traps of `plans/postgres-major-upgrade.md` (rebuild of the expression index, from the Risks table).
+- The overview text of this slice was wrong about the fixture: see Review log #8.
+- Checks: `npm test` 86 files, 3,097 tests; `npm test -w frontend` 148 files, 2,164 tests; `npm run test:e2e` 151 passed. `tsc --noEmit` in `e2e/` reports one unused constant in `language-french-forms.spec.ts` (not from this PR).
 
 **Suggested commit message.**
 ```

@@ -69,6 +69,7 @@ Every slice ends with a green CI run. Slices 1 and 2 also need a green `npm run 
 - **`public` schema rights.** Since Postgres 15, only the schema owner can create tables in `public` (the first live migration failed on this: `deployment-strategy.md:275`). The restored databases keep their owners, but check this after the restore by running a migration on staging.
 - **`restore-test.sh` hard-codes the image** (`postgres:15-alpine`, line 38). Change it with the VPS, or the weekly check tests the wrong version.
 - **Dependabot ignores Postgres majors** (`.github/dependabot.yml`, since 2026-11-27). It does not propose the new version, so choose it and change the files by hand. Keep the rule after the upgrade.
+- **The expression index of the word matcher.** `translation_cases_search_key_idx` stores the results of `normalize()` and `lower()`, and a new version can change them (`features/word-intake.md`). A dump and restore builds the index again. With any other method, run `REINDEX INDEX translation_cases_search_key_idx;` on each database.
 - **Client and server versions.** `pg_dump` must be the same version as the server or newer. The VPS runs it inside the container, so this is safe there. On the laptop, check `pg_dump --version` if you dump by hand.
 
 ## Not in scope
