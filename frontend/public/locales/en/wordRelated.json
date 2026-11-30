@@ -163,6 +163,13 @@
     "description": "Link words that are synonyms or are related in another way.",
     "comingSoon": "Coming soon."
   },
+  "duplicateNote": {
+    "same": "You already have this word: {{word}}",
+    "possible": "Possible duplicate: you have {{word}} (same in {{language}})",
+    "open": "Open my word",
+    "more_one": "+{{count}} more",
+    "more_other": "+{{count}} more"
+  },
   "meaningChange": {
     "title": "The meaning of this word seems to have changed.",
     "before": "Before:",

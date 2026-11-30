@@ -18,6 +18,8 @@ import type {
     WordListFilters,
     WordSimpleBE,
     SetWordMeaningBody,
+    WordMatchesBody,
+    WordMatchesResponse,
 } from './types';
 import type { CursorPage, OffsetPage } from '@/api/types';
 
@@ -60,6 +62,12 @@ export async function updateWord(body: UpdateWordBody): Promise<WordBE> {
 /** `PUT /api/words/:id/meaning` — 404 unknown word, 403 not the author. Returns the word. */
 export async function setWordMeaning(id: string, body: SetWordMeaningBody): Promise<WordBE> {
     const { data } = await apiClient.put<WordBE>(`/words/${encodeURIComponent(id)}/meaning`, body);
+    return data;
+}
+
+/** `POST /api/words/matches` — the caller's own words that a draft duplicates. 400 "Invalid draft". */
+export async function findWordMatches(body: WordMatchesBody, signal?: AbortSignal): Promise<WordMatchesResponse> {
+    const { data } = await apiClient.post<WordMatchesResponse>('/words/matches', body, { signal });
     return data;
 }
 

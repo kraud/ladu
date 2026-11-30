@@ -21,12 +21,14 @@
  * mean an infinite query with N pages loaded refetches all N sequentially;
  * `useWordsPage` caches one page per key, so it refetches only that page.)
  */
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, skipToken, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PageSize } from '@/lib/pagination';
 import * as wordApi from './api';
 import { wordKeys } from './keys';
 import { metricsKeys } from '@/features/metrics/keys';
-import type { CreateWordBody, SetWordMeaningBody, UpdateWordBody, WordListFilters } from './types';
+import { useDebouncedCallback } from '@/lib/useDebouncedCallback';
+import { comparableDraft, matchesBody } from './matchDraft';
+import type { CreateWordBody, SetWordMeaningBody, UpdateWordBody, WordListFilters, WordMatch, WordMatchesBody } from './types';
 
 /** One word by id. Disabled for an empty id so a not-yet-known route param doesn't fire. */
 export function useWord(id: string) {
@@ -35,6 +37,32 @@ export function useWord(id: string) {
         queryFn: () => wordApi.getWordById(id),
         enabled: id !== '',
     });
+}
+
+/** How long the user must stop typing before the duplicate check runs. */
+const MATCH_DEBOUNCE_MS = 600;
+
+/**
+ * The user's own words that the draft duplicates, checked when the user stops typing
+ * (.context/plans/word-intake-1-duplicates-merge.md, DM-1). The list is empty while the answer is not
+ * for the text on screen, and also when the check fails: the check never blocks and never reports.
+ */
+export function useWordMatches(draft: WordMatchesBody | undefined, { enabled = true } = {}): WordMatch[] {
+    const body = enabled && draft ? matchesBody(draft) : undefined;
+    // Debounced as text: a draft object is new on each render, so its timer would never end.
+    const current = body ? JSON.stringify(body) : '';
+    const settled = useDebouncedCallback(current, MATCH_DEBOUNCE_MS);
+    const settledBody = settled === '' ? undefined : (JSON.parse(settled) as WordMatchesBody);
+    const settledKey = settledBody && comparableDraft(settledBody);
+
+    const query = useQuery({
+        queryKey: wordKeys.matches(settledKey),
+        queryFn: settledBody ? ({ signal }) => wordApi.findWordMatches(settledBody, signal) : skipToken,
+        retry: false,
+    });
+
+    const answersTheScreen = body !== undefined && comparableDraft(body) === settledKey;
+    return answersTheScreen && !query.isError ? (query.data?.matches ?? []) : [];
 }
 
 export function useCreateWord() {

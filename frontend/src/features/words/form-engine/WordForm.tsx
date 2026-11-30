@@ -39,6 +39,8 @@ import { tagErrorKey } from '@/features/tags/errors';
 import type { TagComboboxItem } from '@/features/tags/components/TagCombobox';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { PageColumn } from '@/components/layout/PageColumn';
+import { DuplicateNote } from '../components/DuplicateNote';
+import { useWordMatches } from '../hooks';
 import { useWordSidebarSections } from '../layout/SidebarFields';
 import type { EditorAction } from '../layout/WordEditorBar';
 import { WordEditorLayout } from '../layout/WordEditorLayout';
@@ -157,6 +159,12 @@ export function WordForm({
                 : initialDraft?.meaning && { ...initialDraft.meaning, status: 'chosen' },
         tagPicker: { selected: selectedTags, onSelectedChange: handleTagsChange },
     });
+
+    // A new word only: an edit of a saved word asks nothing. Before the early return, as every hook.
+    const duplicates = useWordMatches(
+        state.partOfSpeech ? { ...state.buildPayload(), meaning: initialDraft?.meaning } : undefined,
+        { enabled: mode === 'create' },
+    );
 
     // Create-mode PoS gate: nothing else renders until a part of speech is picked.
     // No sidebar yet, so the gate brings its own centered column.
@@ -288,6 +296,7 @@ export function WordForm({
             }}
             statusText={statusText}
             showRequiredHint
+            notice={duplicates.length > 0 ? <DuplicateNote matches={duplicates} /> : undefined}
         >
             <div className="flex flex-col gap-5">
                 <div className={translationGridClass(partOfSpeech)}>

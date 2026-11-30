@@ -48,6 +48,8 @@ export interface WordEditorLayoutProps {
     statusText?: string;
     /** Create/edit: show the "* required" note in the bar (desktop). */
     showRequiredHint?: boolean;
+    /** A message about the whole word, directly above the bar (the duplicate note). It never blocks `primary`. */
+    notice?: ReactNode;
     children: ReactNode;
 }
 
@@ -133,6 +135,7 @@ export function WordEditorLayout({
     readOnly,
     statusText,
     showRequiredHint,
+    notice,
     children,
 }: WordEditorLayoutProps) {
     const { t } = useTranslation();
@@ -162,15 +165,20 @@ export function WordEditorLayout({
             // `MenuActions` reads the open state from the layout's context, so it must render inside it.
             drawerTop={topActions.length > 0 ? <MenuActions actions={topActions} position="top" /> : undefined}
             drawerBottom={bottomActions.length > 0 ? <MenuActions actions={bottomActions} position="bottom" /> : undefined}
+            // The layout measures the footer, so the notice never hides the end of the page.
             footer={
-                <WordEditorBar
-                    actions={actions}
-                    cancelAction={cancelAction}
-                    primary={primary}
-                    statusText={statusText}
-                    showRequiredHint={showRequiredHint}
-                    isMobile={isMobile}
-                />
+                <>
+                    {/* The column and gutter of the bar. */}
+                    {notice && <div className="mx-auto max-w-7xl px-6 pt-2.5">{notice}</div>}
+                    <WordEditorBar
+                        actions={actions}
+                        cancelAction={cancelAction}
+                        primary={primary}
+                        statusText={statusText}
+                        showRequiredHint={showRequiredHint}
+                        isMobile={isMobile}
+                    />
+                </>
             }
         >
             <div className="flex flex-col gap-4">{children}</div>

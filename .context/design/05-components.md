@@ -105,6 +105,11 @@ Files: `components/ui/form.tsx`, `input.tsx`, `textarea.tsx`, `select.tsx`, `com
 - Required fields show first. Optional fields stay out of the way.
 - Screenshots: `app-add-word-draft.png`, `signup-account.png`, `login-google.png`.
 
+### Note above the save bar (duplicate warning)
+- A message about the whole form that never blocks the action: `notice` of `WordEditorLayout`, in the fixed footer directly above the bar, in the bar's column.
+- `--warning` border, `--warning-soft` fill, 8px radius, 13px text, a warning-coloured icon. `outline` `sm` buttons for its actions. Capped at 35% of the window height, then it scrolls.
+- `app-add-word-duplicate.png`. File: `features/words/components/DuplicateNote.tsx`.
+
 ### Type-ahead (start from a word)
 - A card with a sparkle icon (accent), serif title, one muted sentence, then language select, type select and the text input in one row.
 - The result list is a popover: group heading in accent mono-style caps (`NOUN`), each row has the word in 14px/500 and a muted gloss line under it.
