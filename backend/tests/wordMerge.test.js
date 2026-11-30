@@ -9,7 +9,7 @@ const app = require('../app');
 const testDb = require('./db');
 const { complete } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
-const { exercisePerformances, practiceConfigs, tags, tagWords, translationCases, translations, words } = require('../src/db/schema');
+const { exercisePerformances, practiceConfigs, practiceSessions, tags, tagWords, translationCases, translations, words } = require('../src/db/schema');
 const { loadLexiconFile } = require('../scripts/lexicon/load');
 const { pickSurvivor } = require('../services/words/merge');
 
@@ -272,6 +272,15 @@ describe('POST /api/words/merge', () => {
         expect(byId.get(replaced.id).updatedAt).toEqual(updatedAt);
     });
 
+    it('leaves the saved practice sessions alone (DM-5: they handle a missing word)', async () => {
+        const session = (await db.insert(practiceSessions).values({
+            userId: owner.id, snapshot: { words: [dog.id, hound.id] }, summary: {}, expiresAt: new Date('2026-06-01T00:00:00Z'),
+        }).returning())[0];
+        await merge();
+        const rows = await db.select().from(practiceSessions);
+        expect(rows.map((row) => row.id)).toEqual([session.id]);
+    });
+
     it("points another user's clone to the kept word", async () => {
         const clone = await createWord(other, noun('hound', 'Jagdhund'));
         await setWord(clone, { isCloned: true, originalCreatorId: owner.id, sourceWordId: hound.id });
@@ -293,6 +302,13 @@ describe('POST /api/words/merge', () => {
         it('keeps the only clue, without a choice', async () => {
             await setWord(dog, { clue: null });
             const res = await merge(choices({ clue: 'none' }));
+            expect(res.body.clue).toBe('hunter');
+        });
+
+        it('treats a clue of only spaces as no clue, so no choice is needed', async () => {
+            await setWord(dog, { clue: '   ' });
+            const res = await merge();
+            expect(res.statusCode).toBe(200);
             expect(res.body.clue).toBe('hunter');
         });
     });

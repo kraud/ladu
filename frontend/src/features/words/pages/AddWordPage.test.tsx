@@ -298,6 +298,44 @@ describe('AddWordPage', () => {
         await waitFor(() => expect(router.state.location.pathname).toBe(`/word/${saved!.id}`));
     });
 
+    it('"Save and merge" saves a draft with its picked sense, as "Save word" does', async () => {
+        const fake = makeStartFromWordHandlers({
+            suggestions: {
+                English: [{ word: 'bank', partOfSpeech: 'Noun', english: 'bank', sense: 'financial institution', key: { englishLemma: 'bank', entryOrder: 0, senseOrder: 0 }, languages: ['English', 'Spanish'] }],
+            },
+            senses: {
+                'bank|0|0': { sense: { english: 'bank', sense: 'financial institution', words: { English: [{ word: 'bank' }], Spanish: [{ word: 'banco', gender: 'el' }] } } },
+            },
+            drafts: {
+                'English|bank': { status: 'found', cases: [
+                    { caseName: 'regularityEN', word: 'regular' }, { caseName: 'singularEN', word: 'bank' }, { caseName: 'pluralEN', word: 'banks' },
+                ] },
+                'Spanish|banco': { status: 'found', cases: [
+                    { caseName: 'genderES', word: 'el' }, { caseName: 'regularityES', word: 'regular' },
+                    { caseName: 'singularES', word: 'banco' }, { caseName: 'pluralES', word: 'bancos' },
+                ] },
+            },
+        });
+        const words = makeWordHandlers({ callerId: SESSION.id, matches: () => [duplicate('w1', 'weak', { English: 'bank' })] });
+        server.use(...words.handlers, ...fake.handlers);
+        const user = userEvent.setup();
+        const { router } = await renderApp({ initialEntry: '/addWord', session: SESSION });
+
+        await user.type(screen.getByTestId('start-word-input'), 'ban');
+        await user.click(await screen.findByRole('option', { name: /bank/ }));
+        await user.click(await screen.findByRole('button', { name: 'Create draft' }));
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Save word' })).toBeEnabled());
+
+        await user.click(await screen.findByRole('button', { name: 'Save and merge' }, AFTER_THE_CHECK));
+
+        // The picked sense goes with the save, as with "Save word" (plan 1b-4: same body).
+        expect(words.requests).toHaveLength(1);
+        expect(words.requests[0]?.body).toMatchObject({ meaning: { lemma: 'bank', sense: 'financial institution' } });
+        await waitFor(() => expect(router.state.location.pathname).toBe('/merge'));
+        const [saved] = [...words.store.values()];
+        expect(router.state.location.search).toEqual({ a: 'w1', b: saved!.id });
+    });
+
     it('"Save and merge" waits, as "Save word" does, until the draft can be saved', async () => {
         const fake = makeWordHandlers({ callerId: SESSION.id, matches: () => [duplicate('w1', 'weak', { English: 'house' })] });
         server.use(...fake.handlers);

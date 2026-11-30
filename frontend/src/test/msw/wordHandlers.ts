@@ -269,6 +269,8 @@ export function makeWordHandlers(opts: {
     const matchRequests: WordMatchesBody[] = [];
     /** Bodies received by `POST /merge`, in call order. */
     const mergeRequests: MergeWordsBody[] = [];
+    /** Query strings received by `GET /merge-preview`, in call order. */
+    const previewRequests: string[] = [];
     /** Ids passed to `POST /:id/clone`, in call order. */
     const cloneRequests: string[] = [];
     /** The caller's copies: source word id -> id of the copy (what the real `myCloneId` reads). */
@@ -406,6 +408,7 @@ export function makeWordHandlers(opts: {
 
         // GET /api/words/merge-preview — ahead of `:id`. The older word is kept; every origin is of a clone.
         http.get('*/api/words/merge-preview', ({ request }) => {
+            previewRequests.push(new URL(request.url).search);
             const url = new URL(request.url);
             const pair = ['a', 'b'].map((side) => store.get(url.searchParams.get(side) ?? ''));
             const [a, b] = pair;
@@ -580,5 +583,5 @@ export function makeWordHandlers(opts: {
         }),
     ];
 
-    return { handlers, matchRequests, mergeRequests, store, requests, meaningRequests, simpleQueries, cloneRequests };
+    return { handlers, matchRequests, mergeRequests, previewRequests, store, requests, meaningRequests, simpleQueries, cloneRequests };
 }

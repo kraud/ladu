@@ -617,6 +617,23 @@ describe('WordPage — "Merge with…"', () => {
         expect(fake.simpleQueries.at(-1)).toContain('pos=Noun');
     });
 
+    it('shows the reason when the matcher fails, and a search pick still merges', async () => {
+        const fake = makeWordHandlers({ callerId: SESSION.id, seed: [SEED, house('word-3', 'hut')] });
+        server.use(
+            http.post('*/api/words/matches', () => HttpResponse.json({ message: 'Matcher down' }, { status: 500 })),
+            ...fake.handlers,
+        );
+        const user = userEvent.setup();
+        const { router } = await renderApp({ initialEntry: `/word/${SEED.id}`, session: SESSION });
+        await user.click(await screen.findByRole('button', { name: 'Merge with…' }));
+        const dialog = await screen.findByRole('dialog');
+
+        expect(within(dialog).getByTestId('merge-with-matches')).toHaveTextContent('The words could not be loaded.');
+        await user.click(await within(dialog).findByRole('button', { name: 'hut' }));
+        await waitFor(() => expect(router.state.location.pathname).toBe('/merge'));
+        expect(router.state.location.search).toEqual({ a: SEED.id, b: 'word-3' });
+    });
+
     // The server trusts a meaning that it gets as a choice, and a tie must not be trusted.
     it.each([
         ['chosen', true],

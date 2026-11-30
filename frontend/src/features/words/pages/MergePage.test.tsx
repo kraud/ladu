@@ -151,6 +151,8 @@ describe('MergePage', () => {
         expect(fake.mergeRequests).toEqual([
             { a: 'newer', b: 'older', languages: { English: 'b', German: 'a', Spanish: 'a' } },
         ]);
+        // The refresh skips the preview: one of its words is gone (Review log #21).
+        expect(fake.previewRequests).toHaveLength(1);
         expect(await screen.findByText('The words are merged')).toBeInTheDocument();
     });
 

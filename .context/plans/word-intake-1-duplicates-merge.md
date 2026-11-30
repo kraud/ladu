@@ -637,3 +637,21 @@ Folded word intake step 1 into features/word-intake.md, set step 1 to Built in t
 | WI-13 | 2026-11-28 | Applies: `practice_configs.word_ids` of the removed word point to the survivor. | — |
 | WI-14 | 2026-11-28 | Applies: one origin; the user picks when both words have one. | — |
 | WI-27 | 2026-11-29 | Applies: the conflict rule cancels a text match. | — |
+
+## Test review log
+
+Audit of the PR 1b tests (2026-11-30, `/audit-tests`): 10 mutations in a scratch worktree; 5 killed by the
+existing tests (survivor rule, history-move order, ownership 403, choice mapping, tie meaning), 5 survived.
+
+| # | Severity | Finding | Resolution |
+|---|---|---|---|
+| T1 | Moderate | "Save and merge" had no test of the body it saves; nothing proved the draft's picked sense (`meaning`) travels with it (plan 1b-4: same body as "Save word"). Mutation: bypass `save()` in `handleSaveAndMerge` — survived. | Test added (`AddWordPage.test.tsx`): a Start-from-a-word draft saved through "Save and merge" asserts `meaning` in the POST body. Mutation re-run: killed. The first mutation tried (dropping `meaning` from the argument) was equivalent — `save()` re-adds it from the draft. |
+| T2 | Minor | The preview-skip of the refresh (Review log #21) had no guard. Mutation: invalidate the open preview too — survived, and still survives with the new assertion: the refetch is aborted before it reaches MSW once the screen unmounts, so the flash the rule prevents is not observable in jsdom. | The "merges at once" test now asserts exactly one preview request (pins the contract, catches double-fetch regressions); the skip rule itself stays under code review. |
+| T3 | Minor | The "Merge with…" dialog's failed state (Review log #27) was never exercised: no test made a request fail. Mutation: `status('failed')` renders nothing — survived. | Test added (`WordPage.test.tsx`): a 500 from `POST /words/matches` shows "The words could not be loaded." and a search pick still merges. Mutation re-run: killed. |
+| T4 | Minor | DM-5 ("saved practice sessions do not change") had no test; the refused-request snapshot does not cover `practice_sessions`. Mutation: the merge deletes the user's sessions — survived. | Test added (`wordMerge.test.js`): a session of the owner survives the merge. Mutation re-run: killed. |
+| T5 | Minor | The server clue rule "a clue of only spaces is no clue" (feature doc §Merge) was covered only by the screen unit test. Mutation: `mergedClue` no longer trims — survived. | Test added (`wordMerge.test.js`): a spaces-only clue needs no choice; the other clue is kept. Mutation re-run: killed. |
+
+Not findings: demo/admin permission cases (merge is not in the demo-restricted list, `features/demo.md` D10;
+`wordMergeController` has no `assertNotDemo`), e2e mutations (every e2e assertion sits on a rule a lower
+layer proved; the spec was flake-checked ×3 instead). No flakes: backend and frontend green twice under
+`--sequence.shuffle`, e2e green ×3.
