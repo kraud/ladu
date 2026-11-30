@@ -13,6 +13,8 @@
  * per word, in the tags dialog of its Tags cell. On a phone (`onClear`) an
  * "Unselect" button clears the selection: rows have no checkboxes there.
  *
+ * "Merge" shows when the page passes `onMerge` (two own words of the same type).
+ *
  * Any row can be selected, also words from followed tags. Add tags and Delete
  * act on words, so they need every selected word to be the user's own
  * (`canEdit`). Otherwise they are not shown, and a hint under the bar says why.
@@ -34,7 +36,7 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrainIcon, TagIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowsMergeIcon, BrainIcon, TagIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { TagPickerDialog } from '@/features/tags/components/TagPickerDialog';
@@ -49,6 +51,8 @@ export interface BulkActionBarProps {
     /** Called once the user has confirmed the delete — this component owns the confirm step. */
     onDelete?: () => void;
     onTagsApplied?: (tags: TagSummary[]) => void;
+    /** Set when the selection is two own words of one type: shows "Merge". */
+    onMerge?: () => void;
     /** Practice is the only action: Add tags, Delete and the hint are not shown. */
     practiceOnly?: boolean;
     /** Phone only: clears the selection. */
@@ -68,6 +72,7 @@ export function BulkActionBar({
     onPractice,
     onDelete,
     onTagsApplied,
+    onMerge,
     practiceOnly = false,
     onClear,
     onSelectAll,
@@ -122,6 +127,12 @@ export function BulkActionBar({
                 </Button>
                 {canEdit && !practiceOnly && (
                     <>
+                        {onMerge && (
+                            <Button type="button" variant="outline" size="sm" onClick={onMerge}>
+                                <ArrowsMergeIcon size={14} aria-hidden="true" />
+                                {t('review:bulk.merge')}
+                            </Button>
+                        )}
                         <Button type="button" variant="outline" size="sm" onClick={() => setTagPickerOpen(true)}>
                             <TagIcon size={14} aria-hidden="true" />
                             {t('review:bulk.addTags')}

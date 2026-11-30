@@ -51,6 +51,7 @@
   "bulk": {
     "selected": "selected",
     "practice": "Practice",
+    "merge": "Merge",
     "delete": "Delete",
     "confirmTitle_one": "Delete {{count}} word?",
     "confirmTitle_other": "Delete {{count}} words?",

@@ -34,6 +34,7 @@ import type {
     MergeWordsBody,
     SetWordMeaningBody,
     UpdateWordBody,
+    WordBE,
     WordListFilters,
     WordMatch,
     WordMatchesBody,
@@ -159,7 +160,11 @@ export function useMergeWords() {
     return useMutation({
         mutationFn: (body: MergeWordsBody) => wordApi.mergeWords(body),
         onSuccess: (kept, { a, b }) => {
-            queryClient.removeQueries({ queryKey: wordKeys.detail(kept.id === a ? b : a) });
+            const removed = kept.id === a ? b : a;
+            // Kept for the whole session: the history can still hold the page of the removed word.
+            queryClient.setQueryDefaults(wordKeys.mergedInto(removed), { gcTime: Infinity });
+            queryClient.setQueryData(wordKeys.mergedInto(removed), kept.id);
+            queryClient.removeQueries({ queryKey: wordKeys.detail(removed) });
             queryClient.setQueryData(wordKeys.detail(kept.id), kept);
             // Not the preview: the merge screen is still open, and one of its words is gone.
             const [, previewKey] = wordKeys.mergePreview(a, b);
@@ -170,6 +175,31 @@ export function useMergeWords() {
             void queryClient.invalidateQueries({ queryKey: tagKeys.all });
             void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
         },
+    });
+}
+
+/** The id of the word that a word was merged into, in this session. */
+export function useMergedInto(id: string): string | undefined {
+    return useQueryClient().getQueryData<string>(wordKeys.mergedInto(id));
+}
+
+/**
+ * The user's own words that duplicate a saved word, asked at once (`useWordMatches` waits while the
+ * user types). The meaning goes along only when the user chose it: the server would trust a tie that
+ * is sent as a choice (.context/features/word-intake.md, DM-2).
+ */
+export function useWordDuplicates(word: WordBE) {
+    const body: WordMatchesBody = {
+        partOfSpeech: word.partOfSpeech,
+        translations: word.translations.map(({ language, cases }) => ({ language, cases })),
+        ...(word.meaning?.status === 'chosen' && {
+            meaning: { lemma: word.meaning.lemma, sense: word.meaning.sense },
+        }),
+        excludeWordId: word.id,
+    };
+    return useQuery({
+        queryKey: wordKeys.matches(body),
+        queryFn: ({ signal }) => wordApi.findWordMatches(body, signal),
     });
 }
 

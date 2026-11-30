@@ -60,6 +60,7 @@
   },
   "displayWord": {
     "back": "Atrás",
+    "mergeWith": "Unir con…",
     "titlePos": "Vista detallada: {{currentPoS}}",
     "titleSimple": "Vista detallada",
     "subtitle": "Todas las traducciones almacenadas actualmente para esta palabra",
@@ -170,6 +171,7 @@
     "same": "Ya tienes esta palabra: {{word}}",
     "possible": "Posible duplicado: tienes {{word}} (coincide en {{language}})",
     "open": "Abrir mi palabra",
+    "merge": "Guardar y unir",
     "more_one": "+{{count}} más",
     "more_other": "+{{count}} más"
   },
@@ -184,6 +186,7 @@
       "only": "Conservar"
     },
     "drop": "Descartar",
+    "discarded": "se descartará",
     "absent": "No está en esta palabra",
     "forms_one": "{{count}} forma",
     "forms_other": "{{count}} formas",
@@ -210,6 +213,16 @@
     "confirmDescription": "Al unir se elimina esto. No se puede deshacer.",
     "toastSuccess": "Las palabras se han unido",
     "toWords": "Ir a mis palabras"
+  },
+  "mergeWith": {
+    "title": "Unir con…",
+    "description": "Elige la palabra que es igual a esta.",
+    "matches": "Posibles duplicados",
+    "noMatches": "No se ha encontrado ningún duplicado.",
+    "search": "Busca en tus palabras",
+    "noResults": "No se ha encontrado ninguna palabra.",
+    "loading": "Cargando…",
+    "failed": "No se han podido cargar las palabras."
   },
   "meaningChange": {
     "title": "Parece que el significado de esta palabra ha cambiado.",

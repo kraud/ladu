@@ -60,6 +60,7 @@
   },
   "displayWord": {
     "back": "Zurück",
+    "mergeWith": "Zusammenführen mit…",
     "titlePos": "Detailansicht: {{currentPoS}}",
     "titleSimple": "Detailansicht",
     "subtitle": "Alle derzeit gespeicherten Übersetzungen für dieses Wort",
@@ -170,6 +171,7 @@
     "same": "Dieses Wort hast du schon: {{word}}",
     "possible": "Mögliches Duplikat: Du hast {{word}} (gleich auf {{language}})",
     "open": "Mein Wort öffnen",
+    "merge": "Speichern und zusammenführen",
     "more_one": "+{{count}} weitere",
     "more_other": "+{{count}} weitere"
   },
@@ -184,6 +186,7 @@
       "only": "Behalten"
     },
     "drop": "Verwerfen",
+    "discarded": "wird verworfen",
     "absent": "Nicht in diesem Wort",
     "forms_one": "{{count}} Form",
     "forms_other": "{{count}} Formen",
@@ -210,6 +213,16 @@
     "confirmDescription": "Beim Zusammenführen wird das gelöscht. Du kannst es nicht rückgängig machen.",
     "toastSuccess": "Die Wörter wurden zusammengeführt",
     "toWords": "Zu meinen Wörtern"
+  },
+  "mergeWith": {
+    "title": "Zusammenführen mit…",
+    "description": "Wähle das Wort, das dasselbe ist wie dieses.",
+    "matches": "Mögliche Duplikate",
+    "noMatches": "Kein Duplikat gefunden.",
+    "search": "Deine Wörter durchsuchen",
+    "noResults": "Kein Wort gefunden.",
+    "loading": "Wird geladen…",
+    "failed": "Die Wörter konnten nicht geladen werden."
   },
   "meaningChange": {
     "title": "Die Bedeutung dieses Wortes scheint sich geändert zu haben.",

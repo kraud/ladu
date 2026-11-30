@@ -60,6 +60,7 @@
   },
   "displayWord": {
     "back": "Back",
+    "mergeWith": "Merge with…",
     "titlePos": "Detailed view: {{currentPoS}}",
     "titleSimple": "Detailed view",
     "subtitle": "All the currently stored translations for this word",
@@ -170,6 +171,7 @@
     "same": "You already have this word: {{word}}",
     "possible": "Possible duplicate: you have {{word}} (same in {{language}})",
     "open": "Open my word",
+    "merge": "Save and merge",
     "more_one": "+{{count}} more",
     "more_other": "+{{count}} more"
   },
@@ -184,6 +186,7 @@
       "only": "Keep"
     },
     "drop": "Drop",
+    "discarded": "will be discarded",
     "absent": "Not in this word",
     "forms_one": "{{count}} form",
     "forms_other": "{{count}} forms",
@@ -210,6 +213,16 @@
     "confirmDescription": "The merge deletes this. You cannot undo it.",
     "toastSuccess": "The words are merged",
     "toWords": "Go to my words"
+  },
+  "mergeWith": {
+    "title": "Merge with…",
+    "description": "Choose the word that is the same as this one.",
+    "matches": "Possible duplicates",
+    "noMatches": "No duplicate found.",
+    "search": "Search your words",
+    "noResults": "No word found.",
+    "loading": "Loading…",
+    "failed": "The words could not be loaded."
   },
   "meaningChange": {
     "title": "The meaning of this word seems to have changed.",

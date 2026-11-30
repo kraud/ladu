@@ -84,6 +84,19 @@ describe('MergePage', () => {
         expect(summary()).not.toHaveTextContent('perro');
     });
 
+    it('labels each translation that will be discarded, and moves the label with the choice', async () => {
+        const { user } = await open();
+        await screen.findByRole('heading', { level: 1 });
+        const kept = within(row('English')).getByTestId('merge-kept');
+        const merged = within(row('English')).getByTestId('merge-merged');
+        expect(merged).toHaveTextContent('(will be discarded)');
+        expect(kept).not.toHaveTextContent('(will be discarded)');
+
+        await choose(user, 'English', 'Keep: merged word');
+        expect(kept).toHaveTextContent('(will be discarded)');
+        expect(merged).not.toHaveTextContent('(will be discarded)');
+    });
+
     it('shows all forms of a translation on request', async () => {
         const { user } = await open();
         await screen.findByRole('heading', { level: 1 });
@@ -118,6 +131,20 @@ describe('MergePage', () => {
             { a: 'newer', b: 'older', languages: { English: 'b', German: 'a', Spanish: 'a' } },
         ]);
         expect(await screen.findByText('The words are merged')).toBeInTheDocument();
+    });
+
+    it('steps over the page of the removed word on the way back', async () => {
+        const { user, router } = await open({}, '/words');
+        await router.navigate({ to: '/word/$wordId', params: { wordId: 'newer' } });
+        await screen.findByRole('heading', { level: 1, name: 'hound' });
+        await router.navigate({ to: '/merge', search: { a: 'newer', b: 'older' } });
+        await user.click(await screen.findByRole('button', { name: 'Merge words' }));
+        await waitFor(() => expect(router.state.location.pathname).toBe('/word/older'));
+
+        // The entry under the merge screen is the removed word: Back passes it.
+        router.history.back();
+        await waitFor(() => expect(router.state.location.pathname).toBe('/words'));
+        expect(screen.queryByText('This word could not be found.')).not.toBeInTheDocument();
     });
 
     it('asks again before it deletes practice history', async () => {

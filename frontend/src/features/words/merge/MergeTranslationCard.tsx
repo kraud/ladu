@@ -32,12 +32,20 @@ export function MergeTranslationCard({ pos, translation, practice, deleted }: Me
 
     return (
         <div
-            className="flex min-w-0 flex-col items-start gap-1.5 rounded-lg border bg-card px-3 py-2"
-            style={{ borderTopColor: langTint(translation.language), borderTopWidth: 2 }}
+            // A translation that goes: a gray card, and the language colour of its top line without the hue.
+            className={cn(
+                'flex min-w-0 flex-col items-start gap-1.5 rounded-lg border px-3 py-2',
+                deleted ? 'bg-(--fg-soft2)' : 'bg-card',
+            )}
+            style={{
+                borderTopColor: deleted ? `oklch(from ${langTint(translation.language)} l 0 h)` : langTint(translation.language),
+                borderTopWidth: 2,
+            }}
         >
-            <p className={cn('flex flex-wrap items-center gap-2 text-sm font-semibold break-words', deleted && 'text-muted-foreground line-through')}>
-                {shownForm(pos, translation)}
+            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold break-words">
+                <span className={cn(deleted && 'text-muted-foreground line-through')}>{shownForm(pos, translation)}</span>
                 {gender && <span className={`gender-chip ${genderClass(gender) ?? ''}`}>{gender}</span>}
+                {deleted && <span className="font-normal text-muted-foreground">({t('wordRelated:merge.discarded')})</span>}
             </p>
             <p className="meta">{t('wordRelated:merge.forms', { count: formCount(translation) })}</p>
             <p className="meta flex flex-wrap items-center gap-2">

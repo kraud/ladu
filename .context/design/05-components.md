@@ -108,10 +108,10 @@ Files: `components/ui/form.tsx`, `input.tsx`, `textarea.tsx`, `select.tsx`, `com
 ### Note above the save bar (duplicate warning)
 - A message about the whole form that never blocks the action: `notice` of `WordEditorLayout`, in the fixed footer directly above the bar, in the bar's column.
 - `--warning` border, `--warning-soft` fill, 8px radius, 13px text, a warning-coloured icon. `outline` `sm` buttons for its actions. Capped at 35% of the window height, then it scrolls.
-- `app-add-word-duplicate.png`. File: `features/words/components/DuplicateNote.tsx`.
+- `app-add-word-duplicate.png` (the local seed account). File: `features/words/components/DuplicateNote.tsx`.
 
 ### Side-by-side choice (merge screen)
-- Two things compared row by row: one `h2` per row (flag + language), two compact cards under two `.eyebrow` column headings, and a radio group under them. A card has the 2px language top border. What the choice deletes is struck through, and a `.card` under the rows lists every deletion.
+- Two things compared row by row: one `h2` per row (flag + language), two compact cards under two `.eyebrow` column headings, and a radio group under them. A card has the 2px language top border. A card that the choice discards has a gray fill (`--fg-soft2`), a top border in the gray of the language colour (`oklch(from … l 0 h)`), its word struck through and the label "(will be discarded)". A `.card` under the rows lists every deletion.
 - Phone: the cards stack, each with its column name, and the radios sit under them.
 - `app-merge.png` (the local seed account). Files: `features/words/merge/MergeRow.tsx`, `MergeTranslationCard.tsx`.
 

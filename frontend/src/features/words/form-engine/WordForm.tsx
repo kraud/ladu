@@ -57,6 +57,8 @@ export interface WordFormProps {
     onSubmit: (body: CreateWordBody | UpdateWordBody) => void;
     onDelete?: () => void;
     submitting?: boolean;
+    /** Create mode only: "Save and merge" in the duplicate note, with the body that "Save word" would send. */
+    onSaveAndMerge?: (body: CreateWordBody, wordId: string) => void;
     /**
      * Create mode only: lets the user pick a different part of speech before
      * the first save, discarding whatever is in the form. Absent in edit mode
@@ -98,6 +100,7 @@ export function WordForm({
     defaultPartOfSpeech,
     onSubmit,
     onDelete,
+    onSaveAndMerge,
     onChangePartOfSpeech,
     onPartOfSpeechChange,
     onStartDraft,
@@ -214,6 +217,12 @@ export function WordForm({
         setRemoveCandidate(null);
     }
 
+    // D4: tags picked before the word exists ride along on the create request.
+    function createBody(): CreateWordBody {
+        const payload = state.buildPayload();
+        return selectedTags.length > 0 ? { ...payload, tagIds: selectedTags.map((tag) => tag.id) } : payload;
+    }
+
     function handleSave() {
         const payload = state.buildPayload();
         if (mode === 'edit' && initialWord) {
@@ -240,8 +249,7 @@ export function WordForm({
             onSubmit({ ...payload, id: word.id });
             return;
         }
-        // D4: tags picked before the word exists ride along on the create request.
-        onSubmit(selectedTags.length > 0 ? { ...payload, tagIds: selectedTags.map((tag) => tag.id) } : payload);
+        onSubmit(createBody());
     }
 
     const actions: EditorAction[] = [
@@ -296,7 +304,15 @@ export function WordForm({
             }}
             statusText={statusText}
             showRequiredHint
-            notice={duplicates.length > 0 ? <DuplicateNote matches={duplicates} /> : undefined}
+            notice={
+                duplicates.length > 0 ? (
+                    <DuplicateNote
+                        matches={duplicates}
+                        saveDisabled={!canSave || !!submitting}
+                        onSaveAndMerge={(wordId) => onSaveAndMerge?.(createBody(), wordId)}
+                    />
+                ) : undefined
+            }
         >
             <div className="flex flex-col gap-5">
                 <div className={translationGridClass(partOfSpeech)}>

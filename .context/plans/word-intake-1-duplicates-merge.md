@@ -1,6 +1,6 @@
 # Plan: Word intake step 1, duplicate warning and merge
 
-Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day, merged (PR #178) and deployed to staging and production on 2026-11-30; PR 1b in progress (slices 1b-1 to 1b-3 built).** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
+Status: **in progress. Planned on 2026-11-30; PR 1a (slices 1a-1 to 1a-4) built the same day, merged (PR #178) and deployed to staging and production on 2026-11-30; PR 1b in progress (slices 1b-1 to 1b-4 built).** The lasting rules of PR 1a are in `.context/features/word-intake.md`. Step 1 of `.context/plans/word-intake-roadmap.md` (roadmap "Step 1: Duplicate warning and merge", lines 132 to 158). It needs step 0, which is built (`.context/archive/2026-11-word-intake-0-meaning-key.md`).
 
 Goal: a user adds a word that is already in their dictionary. Ladu tells the user while they type. The warning never blocks the save. The user can join two of their own words into one word.
 
@@ -492,6 +492,7 @@ Added POST /api/words/merge: in one locked transaction the older word survives, 
 **Done check.** `npm test -w frontend`. In the browser: open `/merge?a=<id>&b=<id>` for two own nouns; check desktop and phone widths.
 
 **As built (2026-11-30).**
+- After slice 1b-4 the user asked for a clearer discarded card: gray fill, gray top border, and "(will be discarded)" after the word.
 - A card shows the base form, the gender, the number of forms (the gender is not counted) and the practice. "Show all forms" opens `TranslationCard` read-only (Review log #20).
 - The summary also lists a clue and an origin that go, not only translations.
 - The radios read "Keep: kept word", "Keep: merged word" and "Drop"; a row with one translation has "Keep" and "Drop".
@@ -521,6 +522,14 @@ Added the merge screen /merge?a=&b=: one row per language with the two words sid
 - `WordPage.test.tsx`: the owner sees "Merge with…"; a follower does not; the dialog lists the match first; a pick navigates.
 
 **Done check.** `npm test -w frontend`. In the browser: each of the three ways.
+
+**As built (2026-11-30).**
+- "Save and merge" is disabled while "Save word" is disabled (Review log #25). It saves, replaces the form with the new word's page, and opens `/merge` on top of it, so "Cancel" shows the saved word (Review log #24).
+- "Merge with…" asks the matcher at once (`useWordDuplicates`), not with `useWordMatches`. It sends the meaning only when it is `chosen` (Review log #26, #27). The search reuses `useWordsInfinite` (`owner=me`, same type, 10 results, 300 ms wait).
+- A page of a removed word steps over itself on the way back (`wordKeys.mergedInto`, Review log #28).
+- `features/words/formsLabel.ts` makes the "dog / Hund" line for the note and the dialog.
+- Checks: `npm test -w frontend` 150 files, 2,198 tests; `tsc -b` clean; `eslint` 0 errors. In the browser (local seed account): the three ways reach `/merge`; the phone bulk bar wraps to two lines with no sideways scroll; "Save and merge" then "Cancel" shows the new word (that one test word was deleted after). No merge was sent.
+
 
 **Suggested commit message.**
 ```
@@ -591,6 +600,11 @@ Folded word intake step 1 into features/word-intake.md, set step 1 to Built in t
 | 21 | Moderate | The planned refresh of `wordKeys.all` also reads the preview of the open screen again, which then asks for the deleted word. | 2026-11-30, slice 1b-3: the obvious fix. The refresh skips the preview query (it is dropped when the screen closes, `gcTime: 0`). |
 | 22 | Minor | The plan had no state for a preview that fails. | 2026-11-30, slice 1b-3: the obvious fix. The mapped message and a button to the word list. |
 | 23 | Minor | `ConfirmDialog` takes one text, so a list in it is hard to read. | 2026-11-30, slice 1b-3: an optional `children` slot. |
+| 24 | Moderate | The plan did not say where "Cancel" goes after "Save and merge". Back would show an empty Add word form, although the word is saved, so the user could type it again. | 2026-11-30, user: the new word's page. |
+| 25 | Moderate | The duplicate note shows also while the draft cannot be saved. | 2026-11-30, slice 1b-4: the obvious fix. "Save and merge" is disabled as "Save word" is. |
+| 26 | Moderate | "Merge with…" sends the saved word to the matcher. A tie meaning sent as a picked sense would be trusted as `chosen` (against DM-2). | 2026-11-30, slice 1b-4: the obvious fix. The meaning goes only when its status is `chosen`. |
+| 27 | Minor | `useWordMatches` waits 600 ms and has no loading state. | 2026-11-30, slice 1b-4: the dialog has its own query, with loading and error states. |
+| 28 | Moderate | Found while building: after a merge, Back can reach the page of the removed word (always after "Save and merge", because the new word is the newer one). It showed "This word could not be found". | 2026-11-30, slice 1b-4: the obvious fix. The session keeps where a merged word went; its page steps back once more, or opens the kept word when there is no history. |
 
 ## Decisions log
 

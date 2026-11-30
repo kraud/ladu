@@ -60,6 +60,7 @@
   },
   "displayWord": {
     "back": "Retour",
+    "mergeWith": "Fusionner avec…",
     "titlePos": "Vue détaillée : {{currentPoS}}",
     "titleSimple": "Vue détaillée",
     "subtitle": "Toutes les traductions actuellement enregistrées pour ce mot",
@@ -176,6 +177,7 @@
     "same": "Vous avez déjà ce mot : {{word}}",
     "possible": "Doublon possible : vous avez {{word}} (identique en {{language}})",
     "open": "Ouvrir mon mot",
+    "merge": "Enregistrer et fusionner",
     "more_one": "+{{count}} autre",
     "more_other": "+{{count}} autres"
   },
@@ -190,6 +192,7 @@
       "only": "Garder"
     },
     "drop": "Supprimer",
+    "discarded": "sera supprimée",
     "absent": "Absent de ce mot",
     "forms_one": "{{count}} forme",
     "forms_other": "{{count}} formes",
@@ -216,6 +219,16 @@
     "confirmDescription": "La fusion supprime ces éléments. C’est irréversible.",
     "toastSuccess": "Les mots sont fusionnés",
     "toWords": "Aller à mes mots"
+  },
+  "mergeWith": {
+    "title": "Fusionner avec…",
+    "description": "Choisis le mot identique à celui-ci.",
+    "matches": "Doublons possibles",
+    "noMatches": "Aucun doublon trouvé.",
+    "search": "Cherche dans tes mots",
+    "noResults": "Aucun mot trouvé.",
+    "loading": "Chargement…",
+    "failed": "Impossible de charger les mots."
   },
   "meaningChange": {
     "title": "Le sens de ce mot semble avoir changé.",

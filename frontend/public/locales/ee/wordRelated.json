@@ -60,6 +60,7 @@
   },
   "displayWord": {
     "back": "Tagasi",
+    "mergeWith": "Liida sõnaga…",
     "titlePos": "Üksikasjalik vaatamine: {{currentPoS}}",
     "titleSimple": "Üksikasjalik vaatamine",
     "subtitle": "Kõik praegu salvestatud tõlked sellele sõnale",
@@ -170,6 +171,7 @@
     "same": "See sõna on sul juba olemas: {{word}}",
     "possible": "Võimalik duplikaat: sul on {{word}} (kattuv keel: {{language}})",
     "open": "Ava minu sõna",
+    "merge": "Salvesta ja liida",
     "more_one": "+{{count}} veel",
     "more_other": "+{{count}} veel"
   },
@@ -184,6 +186,7 @@
       "only": "Jäta alles"
     },
     "drop": "Eemalda",
+    "discarded": "eemaldatakse",
     "absent": "Selles sõnas puudub",
     "forms_one": "{{count}} vorm",
     "forms_other": "{{count}} vormi",
@@ -210,6 +213,16 @@
     "confirmDescription": "Liitmine kustutab selle. Seda ei saa tagasi võtta.",
     "toastSuccess": "Sõnad on liidetud",
     "toWords": "Minu sõnade juurde"
+  },
+  "mergeWith": {
+    "title": "Liida sõnaga…",
+    "description": "Vali sõna, mis on sama mis see.",
+    "matches": "Võimalikud duplikaadid",
+    "noMatches": "Duplikaati ei leitud.",
+    "search": "Otsi oma sõnade seast",
+    "noResults": "Sõna ei leitud.",
+    "loading": "Laadimine…",
+    "failed": "Sõnu ei õnnestunud laadida."
   },
   "meaningChange": {
     "title": "Tundub, et selle sõna tähendus on muutunud.",

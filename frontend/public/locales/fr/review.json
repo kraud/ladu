@@ -51,6 +51,7 @@
   "bulk": {
     "selected": "sélectionnés",
     "practice": "Entraînement",
+    "merge": "Fusionner",
     "delete": "Supprimer",
     "confirmTitle_one": "Supprimer {{count}} mot ?",
     "confirmTitle_other": "Supprimer {{count}} mots ?",

@@ -51,6 +51,7 @@
   "bulk": {
     "selected": "seleccionadas",
     "practice": "Practicar",
+    "merge": "Unir",
     "delete": "Eliminar",
     "confirmTitle_one": "¿Eliminar {{count}} palabra?",
     "confirmTitle_other": "¿Eliminar {{count}} palabras?",
