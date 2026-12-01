@@ -397,7 +397,8 @@
         "vowelFormFR": "Forme devant une voyelle",
         "positionFR": "Position"
       },
-      "derivedFromComparative": "Dépend du comparatif"
+      "derivedFromComparative": "Dépend du comparatif",
+      "plusComparative": "+ comparatif"
     },
     "adverb": {
       "errors": {

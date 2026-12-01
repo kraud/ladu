@@ -391,7 +391,8 @@
         "vowelFormFR": "Form before a vowel",
         "positionFR": "Position"
       },
-      "derivedFromComparative": "Depends on the comparative"
+      "derivedFromComparative": "Depends on the comparative",
+      "plusComparative": "+ comparative"
     },
     "adverb": {
       "errors": {

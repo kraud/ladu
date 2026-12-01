@@ -25,7 +25,7 @@ Checked on 2026-12-01 in the running app, with `GET /api/dictionary/...` and `PO
 | RW-4 | RW-1 applies to all five languages (was O-1). | Only English and Estonian. |
 | RW-5 | The "Non-gradable" default fills only an empty radio, and only when no degree field has text and the periphrastic box is off. A choice of the user stays. All other autocomplete fields keep the overwrite behaviour. | Overwrite, as the other fields do. |
 | RW-6 | The default is added at lookup time (`services/dictionary/registry.ts`), in one place for all languages. The selectors and the loaded dictionary data do not change. | Change the selectors (needs a new load of each language in each environment). |
-| RW-7 | An Estonian adjective with the "kõige" box on and no comparative shows an empty superlative field with the hint that French uses (`wordForm.adjective.derivedFromComparative`) (was O-2). The Estonian adverb does not change. | Disable the box (needs a new rule type in the form engine); keep "kõige …". |
+| RW-7 | An Estonian adjective with the "kõige" box on and no comparative shows an empty superlative field with the short hint "+ comparative" (`wordForm.adjective.plusComparative`) (was O-2). The longer French hint was cut off in the narrow field. The Estonian adverb does not change. | Disable the box (needs a new rule type in the form engine); keep "kõige …". |
 
 ### Data for RW-4
 

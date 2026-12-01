@@ -814,7 +814,7 @@ describe('TranslationCard — Estonian adjective superlative (D20)', () => {
         await user.click(screen.getByRole('checkbox', { name: CHECKBOX }));
 
         expect(screen.getByTestId('derived-ulivorre')).toHaveValue('');
-        expect(screen.getByTestId('derived-ulivorre')).toHaveAttribute('placeholder', 'Depends on the comparative');
+        expect(screen.getByTestId('derived-ulivorre')).toHaveAttribute('placeholder', '+ comparative');
     });
 
     it('the read-only view shows the derived superlative of a saved "kõige …" adjective', () => {

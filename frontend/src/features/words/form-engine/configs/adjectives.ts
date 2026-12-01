@@ -138,7 +138,8 @@ function buildEeConfig(): TranslationFormConfig {
                 when: { field: 'periphrasticSuperlative', equals: true },
                 prefix: 'kõige ',
                 fromField: 'keskvorre',
-                emptyPlaceholderKey: 'wordRelated:wordForm.adjective.derivedFromComparative',
+                // A shorter hint than the French one: three degree fields share this row.
+                emptyPlaceholderKey: 'wordRelated:wordForm.adjective.plusComparative',
             }),
             {
                 kind: 'checkbox',

@@ -391,7 +391,8 @@
         "vowelFormFR": "Vokaali ees olev kuju",
         "positionFR": "Asukoht"
       },
-      "derivedFromComparative": "Sõltub keskvõrdest"
+      "derivedFromComparative": "Sõltub keskvõrdest",
+      "plusComparative": "+ keskvõrre"
     },
     "adverb": {
       "errors": {

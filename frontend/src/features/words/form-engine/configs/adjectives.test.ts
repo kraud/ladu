@@ -70,7 +70,7 @@ describe('getFormConfig(Adjective, lang) — old field-list parity', () => {
             when: { field: 'periphrasticSuperlative', equals: true },
             prefix: 'kõige ',
             fromField: 'keskvorre',
-            emptyPlaceholderKey: 'wordRelated:wordForm.adjective.derivedFromComparative',
+            emptyPlaceholderKey: 'wordRelated:wordForm.adjective.plusComparative',
         });
         const flag = fields.find((f) => f.name === 'periphrasticSuperlative');
         expect(flag).toMatchObject({ kind: 'checkbox', caseName: AdjectiveCases.periphrasticSuperlativeEE });
