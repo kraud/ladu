@@ -25,7 +25,7 @@ import type { MeaningExecutor, MeaningStatus, MeaningTranslation } from '../dict
 const { and, eq, inArray, like, or, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { translationCases, translations: translationsTable, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { searchKeysOf, meaningOf }: typeof import('../dictionary/meaning') = require('../dictionary/meaning');
-const { BASE_FORM_CASES, plainBaseFormOf }: typeof import('../../lib/baseForms') = require('../../lib/baseForms');
+const { BASE_FORM_CASES, displayFormsOf, plainBaseFormOf }: typeof import('../../lib/baseForms') = require('../../lib/baseForms');
 const { searchKey, searchKeySql }: typeof import('../../lib/lexicon/searchKey') = require('../../lib/lexicon/searchKey');
 
 export type MatchStrength = 'meaning' | 'strong' | 'weak' | 'conflict' | 'none';
@@ -337,6 +337,27 @@ export async function loadBaseForms(executor: MeaningExecutor, wordIds: string[]
         translation.cases.push({ caseName, word });
     }
     return loaded;
+}
+
+/** A word as a list of pairs shows it. `forms` holds the first spelling of each base form. */
+export interface WordSummary {
+    id: string;
+    partOfSpeech: string;
+    forms: ReturnType<typeof displayFormsOf>;
+}
+
+/**
+ * The summaries of the words, with the creation date for the order of a list. The caller decides who
+ * may read the words. One query.
+ */
+export async function loadWordSummaries(
+    executor: MeaningExecutor,
+    wordIds: string[],
+): Promise<Map<string, { summary: WordSummary; createdAt: Date }>> {
+    if (wordIds.length === 0) return new Map();
+    const loaded = await loadBaseForms(executor, [...new Set(wordIds)]);
+    return new Map([...loaded].map(([id, { partOfSpeech, translations, createdAt }]) =>
+        [id, { summary: { id, partOfSpeech, forms: displayFormsOf(partOfSpeech, translations) }, createdAt }]));
 }
 
 /**

@@ -18,9 +18,10 @@
 import type { SQL } from 'drizzle-orm';
 import type { MeaningExecutor } from '../dictionary/meaning';
 
-const { and, asc, eq, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
+const { eq, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { tags, tagWords, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { findOwnMatchesOf }: typeof import('./matcher') = require('./matcher');
+const { oldestCopiesOf }: typeof import('./copies') = require('./copies');
 const { revealedIds }: typeof import('./reveals') = require('./reveals');
 const { canViewTag, getWordsIdFromFollowedTagsByUserId } = require('../../controllers/tagController.ts');
 
@@ -54,20 +55,6 @@ async function followedWordsOnTag(
     return followedIds.filter((id) => onTag.has(id));
 }
 
-/** The oldest own copy of each of the words, as a map `source word id -> copy id`. */
-async function copiesOf(executor: MeaningExecutor, userId: string, sourceIds: string[]): Promise<Map<string, string>> {
-    const rows = await executor
-        .select({ sourceId: words.sourceWordId, copyId: words.id })
-        .from(words)
-        .where(and(eq(words.userId, userId), sql`${words.sourceWordId} = ANY(${sql.param(sourceIds)}::uuid[])`))
-        .orderBy(asc(words.createdAt), asc(words.id));
-    const copies = new Map<string, string>();
-    for (const { sourceId, copyId } of rows) {
-        if (sourceId && !copies.has(sourceId)) copies.set(sourceId, copyId);
-    }
-    return copies;
-}
-
 interface Comparison {
     copies: Map<string, string>;
     /** Only for the words with no copy. */
@@ -75,7 +62,7 @@ interface Comparison {
 }
 
 async function compare(executor: MeaningExecutor, userId: string, followed: string[]): Promise<Comparison> {
-    const copies = await copiesOf(executor, userId, followed);
+    const copies = await oldestCopiesOf(executor, userId, followed);
     const matches = await findOwnMatchesOf(executor, userId, followed.filter((id) => !copies.has(id)));
     return { copies, matches };
 }

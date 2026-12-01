@@ -1,6 +1,6 @@
 # Plan: Word intake step 2, duplicates in tags (follow and clone)
 
-Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone".** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
+Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone". PR 2a is merged and deployed. PR 2b is in progress: slice 2b-1 is built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
 
 Goal: a learner follows or clones a public tag. Ladu does not fill the learner's dictionary with words that the learner already has.
 
@@ -138,7 +138,7 @@ All decisions are in the **Decisions log** at the end (FC-1 to FC-23, and the ea
 
 ## Open points
 
-Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. O-5 and O-6 are **closed** (Review log 5 and 6). O-7 is **closed** (Review log 8). O-1 is **closed for slice 2a-5** (Review log 9); show the English strings again at the start of each later UI slice. The other points are **open**.
+Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. O-3 is **closed** (Review log 10). O-5 and O-6 are **closed** (Review log 5 and 6). O-7 is **closed** (Review log 8). O-1 is **closed for slice 2a-5** (Review log 9); show the English strings again at the start of each later UI slice. The other points are **open**.
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
@@ -479,6 +479,13 @@ Start only after PR 2a is merged to `main` and is on staging. The user makes the
 Added the clone review on the server: GET /api/tags/:id/clone-preview lists the tag's words that the user already has (a copy, or a meaning, strong or weak match), and POST /api/tags/:id/clone takes a choice per word (skip, clone, merge) and linkMatches. The server finds the matches again inside the transaction; a word with no choice is skipped for a copy, meaning or strong match and cloned for a weak one. Skipped words' own words can join the new tag, and "Clone and merge" writes a row into the new merge_queue table (migration 0038). An old request clones as before. Word intake step 2b, slice 1.
 ```
 
+**As built (2026-12-01).**
+- New file `services/words/copies.ts` (`oldestCopiesOf`), used by `hiding.ts` and `cloneReview.ts` (Review log 11).
+- `cloneReview.ts` also has the pure `planClone` and `isCloneChoices`. `cloneTag` builds the plan inside the transaction, before the demo cap. `cloneTagForUser` takes `review?: { plan, linkMatches }`, not the sent choices.
+- `loadWordSummaries` in `matcher.ts` gives the `{ id, partOfSpeech, forms }` of the preview. `followHidingController.ts` uses it too.
+- `assertCloneableTag` holds the checks of the preview and the clone. A tag id that is not a UUID now gives 404.
+- One old assertion in `tests/tags.test.js` has the three new count fields.
+
 ### Slice 2b-2: The clone review page (frontend)
 
 **Overview for the user.** "Clone" now asks the server first. With no match, today's dialog opens. With matches, a page opens: the summary, one row for each matched word with Skip, Clone anyway, or Clone and merge, a bulk row, and the checkbox that adds the user's matching words to the new tag. Present O-1 with the English strings.
@@ -498,6 +505,7 @@ Added the clone review on the server: GET /api/tags/:id/clone-preview lists the 
    - After success: `mergeCount > 0` → `/merge-queue?sourceTag=<new tag id>` (or `/merge-queue` per O-3 when there is no tag); else the new tag page, or `/words` with no tag, with the toast of today.
    - A preview that fails: the mapped error and a way back.
 5. `CloneTagDialog.tsx`: unchanged for the "no match" case.
+The request holds only the choices that differ from the default (Review log 13).
 6. i18n: a `cloneReview` group in `tags.json`, five files. MSW: `GET */api/tags/:id/clone-preview`; the clone handler accepts the new body.
 
 **Tests.**
@@ -641,6 +649,10 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 | 7 | Minor | Slice 2a-4: a reveal of a word that the user has a copy of is in neither the plan's "shown" nor "hidden" rule clearly. | Applied: such a word is listed only in `hidden` (reason `copy`), because it is not shown. |
 | 8 | Minor | O-7: a merge by the tag owner deletes a follower's reveal of the merged word. | The user chose (a): the choice moves to the kept word (FC-25). Built in slice 2a-6. |
 | 9 | Minor | O-1: the English texts of the Hidden tab. | The user approved the draft texts. ES, DE, EE and FR are written; a native speaker has not reviewed them. |
+| 10 | Moderate | O-3: which tag a queue row holds, and what the `/words` banner counts. | The user chose (a): the new tag (FC-26). |
+| 11 | Minor | Slice 2b-1: `cloneReview.ts` needs the "oldest own copy" query of `hiding.ts`, which the tag controller cannot load (the two files would load each other). | Applied: the query is in `services/words/copies.ts`. |
+| 12 | Minor | Slice 2b-1: the plan did not say what `linkMatches` does with no `choices`. | Applied: it has no effect (FC-15); a value that is not a boolean is still 400. |
+| 13 | Minor | A request body is limited to 100 kB (`backend/app.js:36`), about 2,000 choices. | Slice 2b-2 sends only the choices that differ from the default. |
 
 ## Decisions log
 
@@ -668,6 +680,7 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 | FC-20 | 2026-12-01 | API: `GET /api/words/merge-queue?sourceTag=` → `{ pairs: [{ id, word, otherWord, strength, historyLost: { tag, mine } }] }`; `POST /api/words/merge-queue/merge` `{ ids, prefer }` runs all pairs in one transaction with the step 1 merge (all or nothing), at most 200 pairs, answer `{ mergedCount }`; `DELETE /api/words/merge-queue/:id`. Only own rows; others 404. One own word in two pairs merges in turn. | — |
 | FC-21 | 2026-12-01 | Single-word clone (W-9): the confirm dialog asks `POST /api/words/matches` and shows `DuplicateNote` ("You already have: …", "Open my word"). It never blocks. No queue row; merge later with "Merge with…". | — |
 | FC-22 | 2026-12-01 | Out of scope: duplicates between two followed tags (no own word); a page of all duplicates in the dictionary; any LLM use. | — |
+| FC-26 | 2026-12-01 | `merge_queue.source_tag_id` holds the **new** tag (`ON DELETE SET NULL`); null without "Keep the tag". The new tag's page counts its rows; `/words` counts only the rows with no tag. | `/words` counts all rows (two banners count the same words); the original tag. |
 | FC-25 | 2026-12-01 | A merge moves each reveal of the merged word to the kept word, one row for each user. | The follower selects "Show anyway" again. |
 | FC-24 | 2026-12-01 | The end of a follow (unfollow, or a clone of the tag, D11) removes the user's reveals of the words of that tag. A word that is also on another followed tag keeps its reveal, because the user still follows it. A tag delete by its owner removes no reveal. | Keeping the reveals (the recommended option of O-5). |
 | FC-23 | 2026-12-01 | Two PRs: 2a (slices 2a-1 to 2a-6, e2e `follow-hiding.spec.ts`) and 2b (slices 2b-1 to 2b-6, e2e `tag-clone-review.spec.ts`). 2b starts after 2a is merged and on staging. | One PR (a large review; WI-28). |

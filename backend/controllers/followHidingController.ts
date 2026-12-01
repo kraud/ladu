@@ -9,9 +9,8 @@ const { tags, userFollowingTags, words }: typeof import('../src/db/schema') = re
 const { and, eq } = require('drizzle-orm');
 const { isUuid }: typeof import('../services/exercises') = require('../services/exercises');
 const { hidingOfTag }: typeof import('../services/words/hiding') = require('../services/words/hiding');
-const { loadBaseForms }: typeof import('../services/words/matcher') = require('../services/words/matcher');
+const { loadWordSummaries }: typeof import('../services/words/matcher') = require('../services/words/matcher');
 const { addReveal, removeReveal }: typeof import('../services/words/reveals') = require('../services/words/reveals');
-const { displayFormsOf }: typeof import('../lib/baseForms') = require('../lib/baseForms');
 const { canViewTag, getWordsIdFromFollowedTagsByUserId } = require('./tagController.ts');
 const asyncHandler = require('express-async-handler');
 
@@ -71,11 +70,8 @@ const getHiddenWords = asyncHandler(async (req: any, res: any) => {
     // A followed tag that turned Private gives two empty lists (decision O-6).
     const { hidden, shownAnyway } = await hidingOfTag(db, req.user.id, tag.id);
     const ids = [...hidden, ...shownAnyway].flatMap(({ wordId, ownWordId }) => (ownWordId ? [wordId, ownWordId] : [wordId]));
-    const loaded = ids.length > 0 ? await loadBaseForms(db, [...new Set(ids)]) : new Map();
-    const toWord = (wordId: string) => {
-        const word = loaded.get(wordId);
-        return word ? { id: word.id, partOfSpeech: word.partOfSpeech, forms: displayFormsOf(word.partOfSpeech, word.translations) } : null;
-    };
+    const loaded = await loadWordSummaries(db, ids);
+    const toWord = (wordId: string) => loaded.get(wordId)?.summary ?? null;
     // The older word first, so a reload keeps the order.
     const byAge = <T extends { wordId: string }>(rows: T[]): T[] => [...rows].sort((a, b) =>
         (loaded.get(a.wordId)?.createdAt.getTime() ?? 0) - (loaded.get(b.wordId)?.createdAt.getTime() ?? 0)
