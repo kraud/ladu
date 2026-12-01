@@ -19,10 +19,21 @@ The server checks every translation that it writes. A word that misses a mandato
 
 Rejected: a smaller server list (`KEY_CASES`, removed) and a check of changed translations only.
 
+## Fields that are optional on purpose
+
+A field that the dictionary often cannot fill is not mandatory (decided 2026-12-01).
+
+| ID | Rule | Rejected |
+|---|---|---|
+| RW-2 | A Spanish verb requires only the infinitive. The gerund and the participle are optional: the local dictionary had no gerund for 1,936 of 2,024 multi-word verbs ("querer decir"). A verb without one of them gives no exercise for that form. | Derive the gerund of a multi-word verb; the user types it. |
+| RW-3 | An Estonian adjective requires only the positive. Ekilex has no comparative for some adjectives ("välismaine"). | Build it by rule (genitive + "m"); the user types it. |
+
+Gate: `e2e/tests/relaxed-word-rules.spec.ts`.
+
 ## Not checked
 
 The server does not check the text rules of the form: no digits, the infinitive endings, and the options of optional radios and selects (`../../backlog/deferred-ideas.md`, I-23).
 
 ## Open items
 
-- Stored words that are older than the rules are not repaired. Their owner must fill the missing fields at the next edit, and others cannot clone them. List them in staging and production with `scripts/words/check.js` (infrastructure guide 02), then decide on a repair.
+- Stored words that are older than the rules are not repaired. Their owner must fill the missing fields at the next edit, and others cannot clone them. List them in staging and production with `scripts/words/check.js` (infrastructure guide 02), then decide on a repair. Checked on 2026-12-01, before the release of RW-2 and RW-3: 0 of 14 words fail on staging and 0 of 217 on production.
