@@ -86,7 +86,8 @@ export const ADJECTIVE_SELECTORS_EN: CaseSelector[] = [
  * Adverbs (gradable-radio plan, decision Q6). "more quickly / most quickly" is not typed: the form's
  * "Uses more / most" box derives both words, so the selectors send the box and no phrase. A mixed
  * shape (a "more" comparative with a one-word superlative, or only one of the two) keeps the typed text.
- * "Gradable" only when a degree form exists: a missing form does not prove a non-gradable adverb (Q2).
+ * "Gradable" only when a degree form exists. Without one the lexicon stores no value; the lookup adds the
+ * "Non-gradable" default (`withNonGradableDefault`, services/dictionary/registry.ts).
  */
 const comparativeEN = degreeEN('comparative');
 const superlativeEN = degreeEN('superlative');

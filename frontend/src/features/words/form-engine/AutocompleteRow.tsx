@@ -10,7 +10,8 @@
  * already holds something else. The button only ever appears when at least
  * one such field disagrees with the lookup in the first place (`valuesMatch`
  * below), so by the time it's visible there's always a real, potentially
- * wrong, value it's offering to replace.
+ * wrong, value it's offering to replace. One exception: a radio's `lookupDefault` (the adverb
+ * "Non-gradable") is not data, so it fills only a card where the user chose and typed nothing for it.
  *
  * Lives in `TranslationCard`'s footer, left of Clear/Remove. Before the query
  * field has a value, or once a lookup comes back with nothing usable to fill
@@ -158,6 +159,25 @@ function lookedUpToggles(fields: FieldConfig[], data: AutocompleteResult): Recor
 }
 
 /**
+ * The lookup result without a radio's `lookupDefault` where the card already holds input of its own: the
+ * radio has a choice, or a field that depends on it has text or a ticked box. The fill and the "applied"
+ * check both read this result, so a blocked default is not offered again.
+ */
+function withoutBlockedDefaults(fields: FieldConfig[], data: AutocompleteResult, values: Record<string, unknown>): AutocompleteResult {
+    const isFilled = (value: unknown) => value === true || (typeof value === 'string' && value.trim() !== '');
+    const blocked = fields.flatMap((field) => {
+        if (field.kind !== 'radio' || !field.caseName || field.lookupDefault === undefined) return [];
+        if (data.cases.get(field.caseName) !== field.lookupDefault) return [];
+        const dependents = fields.filter((other) => other.visibleWhen?.field === field.name);
+        return isFilled(values[field.name]) || dependents.some((other) => isFilled(values[other.name])) ? [field.caseName] : [];
+    });
+    if (blocked.length === 0) return data;
+    const cases = new Map(data.cases);
+    for (const caseName of blocked) cases.delete(caseName);
+    return { ...data, cases };
+}
+
+/**
  * True once every case the lookup found is already sitting in the form —
  * i.e. clicking the fill button would change nothing. A field the lookup has
  * no opinion on, or one currently hidden by its own `visibleWhen` (the other
@@ -166,10 +186,11 @@ function lookedUpToggles(fields: FieldConfig[], data: AutocompleteResult): Recor
  */
 function valuesMatchLookup(
     fields: FieldConfig[],
-    data: AutocompleteResult | undefined,
+    found: AutocompleteResult | undefined,
     values: Record<string, unknown>
 ): boolean {
-    if (!data) return false;
+    if (!found) return false;
+    const data = withoutBlockedDefaults(fields, found, values);
     const radios = lookedUpRadios(fields, data);
     const afterFill = { ...values, ...radios, ...lookedUpToggles(fields, data) };
     return fields.every((field) => {
@@ -184,15 +205,16 @@ function valuesMatchLookup(
 
 /**
  * Writes every case the lookup has a word for into its field — overwriting unconditionally (see the
- * file header on why). Skips a field hidden by its own `visibleWhen`. Shared by the "Use
+ * file header on why), except a radio's default (`withoutBlockedDefaults`). Skips a field hidden by its own `visibleWhen`. Shared by the "Use
  * autocomplete values" button and a type-ahead pick (D21: the same fill).
  */
 export function applyLookup(
     fields: FieldConfig[],
-    data: AutocompleteResult,
+    found: AutocompleteResult,
     values: Record<string, unknown>,
     setValue: UseFormSetValue<FieldValues>
 ): void {
+    const data = withoutBlockedDefaults(fields, found, values);
     // The branch radios and the checkboxes that show fields come first, so those fields are filled in this same pass.
     const radios = lookedUpRadios(fields, data);
     for (const [name, value] of Object.entries(radios)) setValue(name, value, { shouldDirty: true, shouldValidate: true });

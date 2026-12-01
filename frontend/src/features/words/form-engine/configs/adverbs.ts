@@ -65,6 +65,8 @@ function gradableRadio(suffix: string, caseName: AdverbCases): FieldConfig {
         requiredMessageKey: adverbErrorKey(suffix, 'gradableRequired'),
         invalidMessageKey: adverbErrorKey(suffix, 'gradableRequired'),
         options: GRADABLE_OPTIONS,
+        // The lookup sends it for an adverb with no degree data: a default only (RW-5).
+        lookupDefault: 'Non-gradable',
     };
 }
 

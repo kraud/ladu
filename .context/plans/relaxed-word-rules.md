@@ -1,6 +1,6 @@
 # Plan: Relaxed word rules and the "Non-gradable" fill of autocomplete
 
-Status: **decided on 2026-12-01. Slices written and open points closed on 2026-12-01. Slice 1 built on 2026-12-01.**
+Status: **decided on 2026-12-01. Slices written and open points closed on 2026-12-01. Slices 1 and 2 built on 2026-12-01.**
 Branch: `relaxed-word-rules`.
 
 Goal: autocomplete does not leave a mandatory field empty because the dictionary has no data.
@@ -46,7 +46,7 @@ wrong for a gradable adverb ("rápidamente", "schnell", "vite"). The user accept
 - Check the tables with the empty fields in the app.
 - Documents: `validation.md`, `forms-verbs.md`, `forms-adjectives-adverbs.md`.
 
-### Slice 2: the "Non-gradable" fill (RW-1, RW-4, RW-5, RW-6)
+### Slice 2: the "Non-gradable" fill (RW-1, RW-4, RW-5, RW-6). Built 2026-12-01
 
 - `services/dictionary/registry.ts`: a found adverb with no `gradable<XX>` case gets "Non-gradable".
 - `AutocompleteRow.tsx` (`applyLookup` and the "values applied" check): the rule of RW-5. When the

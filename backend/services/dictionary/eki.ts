@@ -21,7 +21,8 @@
  *   ("kõige paremini"; the one-word "parimini" is rare), so when any "kõige …" form is listed the
  *   flag `periphrasticSuperlativeEE` is "true" and no superlative is sent. Only when none is
  *   listed does a one-word superlative fill `superlativeEE` (flag "false"). Any degree form also sends
- *   `gradableEE: "Gradable"`. No relations: nothing, not even the radio (no proof of "Non-gradable").
+ *   `gradableEE: "Gradable"`. No relations: no radio value here; the registry adds
+ *   the "Non-gradable" default (`withNonGradableDefault`).
  * - Conjunctions and adpositions (conjunctions-and-prepositions plan, slice 3a, 3 calls): also
  *   "muutumatu" with one form `ID`. The part-of-speech codes of `api/word/details/{id}` are `konj`
  *   (conjunction), `prep` and `postp` (a lexeme can carry both). Ekilex gives a conjunction no type.
@@ -175,7 +176,7 @@ export function transformAdverb(paradigm: Paradigm | undefined, details: WordDet
     if (!paradigm) return NOT_FOUND;
     const comparison = adverbComparisonCases(details);
     return found(toCases([
-        // Gradable only when a degree form exists: no relation does not prove a non-gradable adverb.
+        // Gradable only when a degree form exists; the registry adds the "Non-gradable" default.
         ...(comparison.length > 0 ? ([['gradableEE', 'Gradable']] as [string, string][]) : []),
         ['adverbEE', formOf(paradigm, 'ID')],
         ...comparison,
