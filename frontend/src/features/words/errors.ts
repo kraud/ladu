@@ -24,6 +24,7 @@ const MESSAGE_TO_KEY: Record<string, string> = {
     'Invalid merge request': 'wordRelated:apiErrors.invalidMerge',
     'Words have different parts of speech': 'wordRelated:apiErrors.differentPartsOfSpeech',
     'Invalid merge choice': 'wordRelated:apiErrors.invalidMergeChoice',
+    'Merge pair not found': 'wordRelated:apiErrors.mergePairNotFound',
     'You already own this word': 'wordRelated:apiErrors.alreadyOwned',
     'You already have a copy of this word': 'wordRelated:apiErrors.alreadyCloned',
     'User not authorized to delete at least one of the words':

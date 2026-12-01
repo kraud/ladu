@@ -3,6 +3,7 @@
  * conflict (.context/features/word-intake.md, "Merge"). The rows, the defaults and
  * the request are in `../merge/mergeChoices.ts`. Every deletion is listed before the merge; a
  * deletion of practice history asks again.
+ * A merge that starts on the merge queue (`from=queue`) returns there.
  */
 import { useState } from 'react';
 import { getRouteApi, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
@@ -63,6 +64,7 @@ export function MergePage() {
 
 function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () => void }) {
     const { t } = useTranslation();
+    const { from, sourceTag } = route.useSearch();
     const navigate = useNavigate();
     const router = useRouter();
     const canGoBack = useCanGoBack();
@@ -92,7 +94,9 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
             onSuccess: (word) => {
                 toast.success(t('wordRelated:merge.toastSuccess'));
                 // `replace`: the Back button must not return to a merge of a word that is gone.
-                void navigate({ to: '/word/$wordId', params: { wordId: word.id }, replace: true });
+                // From the merge queue: back to the queue, not to the kept word (FC-18).
+                if (from === 'queue') void navigate({ to: '/merge-queue', search: { sourceTag }, replace: true });
+                else void navigate({ to: '/word/$wordId', params: { wordId: word.id }, replace: true });
             },
             onError: (error) => {
                 toast.error(t(wordErrorKey(error)));

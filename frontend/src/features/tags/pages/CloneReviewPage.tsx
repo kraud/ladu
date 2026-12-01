@@ -92,7 +92,7 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
         cloneTag.mutate(
             { id: tag.id, body: cloneBody(matches, { keepTag, visibility, linkMatches, choices }) },
             {
-                onSuccess: ({ tag: clone, wordCount: copied }) => {
+                onSuccess: ({ tag: clone, wordCount: copied, mergeCount }) => {
                     resolveLoadingToastSuccess(
                         startLoadingToast(t('common:status.saving')),
                         clone
@@ -100,7 +100,9 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                             : t('tags:page.toastWordsCopied', { count: copied }),
                     );
                     // `replace`: the Back button must not return to the review of a clone that is done.
-                    if (clone) void navigate({ to: '/tag/$tagId', params: { tagId: clone.id }, replace: true });
+                    if (mergeCount > 0) {
+                        void navigate({ to: '/merge-queue', search: { sourceTag: clone?.id ?? 'none' }, replace: true });
+                    } else if (clone) void navigate({ to: '/tag/$tagId', params: { tagId: clone.id }, replace: true });
                     else void navigate({ to: '/words', replace: true });
                 },
             },

@@ -36,6 +36,7 @@ import type {
     WordMatchesBody,
     MergePractice,
     MergePreview,
+    MergeQueuePair,
     MergeWordBE,
     MergeWordsBody,
 } from '@/features/words/types';
@@ -255,6 +256,8 @@ export function makeWordHandlers(opts: {
     practice?: Record<string, MergePractice>;
     /** `POST /merge` refuses with this message. */
     mergeError?: string;
+    /** The merge queue. The fake does not filter by tag; a bulk merge and a dismiss remove their pairs. */
+    mergeQueue?: MergeQueuePair[];
 }) {
     const { callerId, seed = [] } = opts;
     const followedWordIds = new Set(opts.followedWordIds ?? []);
@@ -271,6 +274,11 @@ export function makeWordHandlers(opts: {
     const mergeRequests: MergeWordsBody[] = [];
     /** Query strings received by `GET /merge-preview`, in call order. */
     const previewRequests: string[] = [];
+    let queue = opts.mergeQueue ?? [];
+    /** Query strings of `GET /merge-queue`, bodies of the bulk merge, and ids of the dismissed pairs. */
+    const queueQueries: string[] = [];
+    const bulkMergeRequests: { ids: string[]; prefer: string }[] = [];
+    const dismissedPairs: string[] = [];
     /** Ids passed to `POST /:id/clone`, in call order. */
     const cloneRequests: string[] = [];
     /** The caller's copies: source word id -> id of the copy (what the real `myCloneId` reads). */
@@ -404,6 +412,23 @@ export function makeWordHandlers(opts: {
             }
             for (const id of wordIds) store.delete(id);
             return HttpResponse.json({ deletedCount: wordIds.length });
+        }),
+
+        // The merge queue — ahead of `:id`.
+        http.get('*/api/words/merge-queue', ({ request }) => {
+            queueQueries.push(new URL(request.url).search);
+            return HttpResponse.json({ pairs: queue });
+        }),
+        http.post('*/api/words/merge-queue/merge', async ({ request }) => {
+            const body = (await request.json()) as { ids: string[]; prefer: string };
+            bulkMergeRequests.push(body);
+            queue = queue.filter((pair) => !body.ids.includes(pair.id));
+            return HttpResponse.json({ mergedCount: body.ids.length });
+        }),
+        http.delete('*/api/words/merge-queue/:id', ({ params }) => {
+            dismissedPairs.push(params.id as string);
+            queue = queue.filter((pair) => pair.id !== params.id);
+            return new HttpResponse(null, { status: 204 });
         }),
 
         // GET /api/words/merge-preview — ahead of `:id`. The older word is kept; every origin is of a clone.
@@ -583,5 +608,5 @@ export function makeWordHandlers(opts: {
         }),
     ];
 
-    return { handlers, matchRequests, mergeRequests, previewRequests, store, requests, meaningRequests, simpleQueries, cloneRequests };
+    return { handlers, matchRequests, mergeRequests, previewRequests, store, requests, meaningRequests, simpleQueries, cloneRequests, queueQueries, bulkMergeRequests, dismissedPairs };
 }

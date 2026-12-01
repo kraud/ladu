@@ -46,6 +46,7 @@ import { AccountPage } from '@/features/account/pages/AccountPage';
 import { AddWordPage } from '@/features/words/pages/AddWordPage';
 import { WordPage } from '@/features/words/pages/WordPage';
 import { MergePage } from '@/features/words/pages/MergePage';
+import { MergeQueuePage } from '@/features/words/pages/MergeQueuePage';
 import { PracticePage } from '@/features/practice/pages/PracticePage';
 import { validatePracticeSearch } from '@/features/practice/search';
 import { usePracticeSessionStore } from '@/features/practice/sessionStore';
@@ -219,12 +220,25 @@ const mergeRoute = createRoute({
     getParentRoute: () => protectedLayoutRoute,
     path: '/merge',
     // The two words to join. A missing one makes the page show the error of the preview.
-    validateSearch: (search: Record<string, unknown>): { a?: string; b?: string } => ({
+    // `from=queue`: after the merge the app returns to the merge queue, with the same `sourceTag`.
+    validateSearch: (search: Record<string, unknown>): { a?: string; b?: string; from?: 'queue'; sourceTag?: string } => ({
         a: typeof search.a === 'string' ? search.a : undefined,
         b: typeof search.b === 'string' ? search.b : undefined,
+        from: search.from === 'queue' ? 'queue' : undefined,
+        sourceTag: typeof search.sourceTag === 'string' ? search.sourceTag : undefined,
     }),
     component: MergePage,
     staticData: { wide: true },
+});
+
+const mergeQueueRoute = createRoute({
+    getParentRoute: () => protectedLayoutRoute,
+    path: '/merge-queue',
+    // A tag id, or `none` for the pairs with no tag. Without it, every pair.
+    validateSearch: (search: Record<string, unknown>): { sourceTag?: string } => ({
+        sourceTag: typeof search.sourceTag === 'string' ? search.sourceTag : undefined,
+    }),
+    component: MergeQueuePage,
 });
 
 const reviewRoute = createRoute({
@@ -316,6 +330,7 @@ const routeTree = rootRoute.addChildren([
         addWordRoute,
         wordRoute,
         mergeRoute,
+        mergeQueueRoute,
         reviewRoute,
         legacyReviewRoute,
         practiceRoute,

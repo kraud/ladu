@@ -56,7 +56,8 @@
     "alreadyCloned": "Sul on sellest sõnast juba koopia.",
     "invalidMerge": "Neid kahte sõna ei saa liita.",
     "differentPartsOfSpeech": "Liita saab ainult sama sõnaliigi sõnu.",
-    "invalidMergeChoice": "Sõnad on muutunud. Kontrolli oma valikuid ja proovi uuesti."
+    "invalidMergeChoice": "Sõnad on muutunud. Kontrolli oma valikuid ja proovi uuesti.",
+    "mergePairNotFound": "Seda paari pole enam nimekirjas."
   },
   "displayWord": {
     "back": "Tagasi",
@@ -174,6 +175,39 @@
     "merge": "Salvesta ja liida",
     "more_one": "+{{count}} veel",
     "more_other": "+{{count}} veel"
+  },
+  "mergeQueue": {
+    "title": "Liitmist ootavad sõnad",
+    "subtitle": "Igas paaris on uus koopia ja sinu sõna.",
+    "tagWord": "Tagi versioon: {{word}}",
+    "myWord": "Sinu sõna: {{word}}",
+    "strength": {
+      "meaning": "Sama tähendus",
+      "strong": "Samad sõnad 2 või enamas keeles",
+      "weak": "Sama sõna 1 keeles",
+      "conflict": "Ühes keeles erinevad sõnad",
+      "none": "Enam ei kattu"
+    },
+    "merge": "Liida",
+    "dismiss": "Pole duplikaat",
+    "mergeAll": {
+      "tag": "Liida kõik, jäta tagi versioon",
+      "mine": "Liida kõik, jäta minu versioon"
+    },
+    "confirm": {
+      "title": "Kas liita kõik paarid?",
+      "history_one": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse.",
+      "history_other": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse.",
+      "action": "Liida kõik"
+    },
+    "toastMerged_one": "{{count}} paar liidetud",
+    "toastMerged_other": "{{count}} paari liidetud",
+    "empty": "Liidetavaid sõnu pole.",
+    "backToTag": "Tagasi tagi juurde",
+    "toWords": "Ava sõnad",
+    "banner_one": "{{count}} sõna ootab liitmist",
+    "banner_other": "{{count}} sõna ootavad liitmist",
+    "bannerAction": "Vaata üle"
   },
   "merge": {
     "title": "Liida sõnad",

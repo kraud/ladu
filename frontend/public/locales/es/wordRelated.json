@@ -56,7 +56,8 @@
     "alreadyCloned": "Ya tienes una copia de esta palabra.",
     "invalidMerge": "Estas dos palabras no se pueden unir.",
     "differentPartsOfSpeech": "Solo puedes unir palabras del mismo tipo.",
-    "invalidMergeChoice": "Las palabras han cambiado. Revisa tus opciones e inténtalo de nuevo."
+    "invalidMergeChoice": "Las palabras han cambiado. Revisa tus opciones e inténtalo de nuevo.",
+    "mergePairNotFound": "Esta pareja ya no está en la lista."
   },
   "displayWord": {
     "back": "Atrás",
@@ -174,6 +175,39 @@
     "merge": "Guardar y unir",
     "more_one": "+{{count}} más",
     "more_other": "+{{count}} más"
+  },
+  "mergeQueue": {
+    "title": "Palabras por fusionar",
+    "subtitle": "Cada pareja es una copia nueva y tu palabra.",
+    "tagWord": "Versión de la etiqueta: {{word}}",
+    "myWord": "Tu palabra: {{word}}",
+    "strength": {
+      "meaning": "Mismo significado",
+      "strong": "Mismas palabras en 2 idiomas o más",
+      "weak": "Misma palabra en 1 idioma",
+      "conflict": "Palabras distintas en un idioma",
+      "none": "Ya no coinciden"
+    },
+    "merge": "Fusionar",
+    "dismiss": "No es un duplicado",
+    "mergeAll": {
+      "tag": "Fusionar todo y conservar la versión de la etiqueta",
+      "mine": "Fusionar todo y conservar mi versión"
+    },
+    "confirm": {
+      "title": "¿Fusionar todas las parejas?",
+      "history_one": "Se borrará tu historial de práctica de {{count}} traducción.",
+      "history_other": "Se borrará tu historial de práctica de {{count}} traducciones.",
+      "action": "Fusionar todo"
+    },
+    "toastMerged_one": "{{count}} pareja fusionada",
+    "toastMerged_other": "{{count}} parejas fusionadas",
+    "empty": "No hay palabras por fusionar.",
+    "backToTag": "Volver a la etiqueta",
+    "toWords": "Ir a Palabras",
+    "banner_one": "{{count}} palabra por fusionar",
+    "banner_other": "{{count}} palabras por fusionar",
+    "bannerAction": "Revisar"
   },
   "merge": {
     "title": "Unir palabras",

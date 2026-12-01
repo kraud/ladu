@@ -56,7 +56,8 @@
     "alreadyCloned": "You already have a copy of this word.",
     "invalidMerge": "These two words cannot be merged.",
     "differentPartsOfSpeech": "You can merge only words of the same type.",
-    "invalidMergeChoice": "The words changed. Check your choices and try again."
+    "invalidMergeChoice": "The words changed. Check your choices and try again.",
+    "mergePairNotFound": "This pair is no longer in the list."
   },
   "displayWord": {
     "back": "Back",
@@ -174,6 +175,39 @@
     "merge": "Save and merge",
     "more_one": "+{{count}} more",
     "more_other": "+{{count}} more"
+  },
+  "mergeQueue": {
+    "title": "Words to merge",
+    "subtitle": "Each pair is a new copy and your word.",
+    "tagWord": "Tag's version: {{word}}",
+    "myWord": "Your word: {{word}}",
+    "strength": {
+      "meaning": "Same meaning",
+      "strong": "Same words in 2 or more languages",
+      "weak": "Same word in 1 language",
+      "conflict": "Different words in a language",
+      "none": "No longer a match"
+    },
+    "merge": "Merge",
+    "dismiss": "Not a duplicate",
+    "mergeAll": {
+      "tag": "Merge all, keep the tag's version",
+      "mine": "Merge all, keep my version"
+    },
+    "confirm": {
+      "title": "Merge all the pairs?",
+      "history_one": "Your practice history of {{count}} translation will be deleted.",
+      "history_other": "Your practice history of {{count}} translations will be deleted.",
+      "action": "Merge all"
+    },
+    "toastMerged_one": "{{count}} pair merged",
+    "toastMerged_other": "{{count}} pairs merged",
+    "empty": "No words to merge.",
+    "backToTag": "Return to the tag",
+    "toWords": "Go to Words",
+    "banner_one": "{{count}} word to merge",
+    "banner_other": "{{count}} words to merge",
+    "bannerAction": "Review"
   },
   "merge": {
     "title": "Merge words",

@@ -13,6 +13,8 @@ import type {
     CreateWordBody,
     DeleteManyResponse,
     DeleteWordResponse,
+    MergePreference,
+    MergeQueuePair,
     UpdateWordBody,
     WordBE,
     WordListFilters,
@@ -93,6 +95,26 @@ export async function getMergePreview(a: string, b: string, signal?: AbortSignal
 export async function mergeWords(body: MergeWordsBody): Promise<WordBE> {
     const { data } = await apiClient.post<WordBE>('/words/merge', body);
     return data;
+}
+
+/**
+ * `GET /api/words/merge-queue` — the pairs that wait for a merge. `sourceTag`: a tag id, `'none'` for the
+ * pairs with no tag, or nothing for all of them.
+ */
+export async function getMergeQueue(sourceTag?: string, signal?: AbortSignal): Promise<MergeQueuePair[]> {
+    const { data } = await apiClient.get<{ pairs: MergeQueuePair[] }>('/words/merge-queue', { params: { sourceTag }, signal });
+    return data.pairs;
+}
+
+/** `POST /api/words/merge-queue/merge` — at most 200 pairs, all or nothing. 404 "Merge pair not found". */
+export async function mergeQueuedPairs(ids: string[], prefer: MergePreference): Promise<{ mergedCount: number }> {
+    const { data } = await apiClient.post<{ mergedCount: number }>('/words/merge-queue/merge', { ids, prefer });
+    return data;
+}
+
+/** `DELETE /api/words/merge-queue/:id` — "Not a duplicate": removes the pair, keeps both words. */
+export async function dismissQueuePair(id: string): Promise<void> {
+    await apiClient.delete(`/words/merge-queue/${encodeURIComponent(id)}`);
 }
 
 /** `DELETE /api/words/:id` — 401 if not the author; cascades translations/cases/tag links. */

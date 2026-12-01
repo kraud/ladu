@@ -401,6 +401,35 @@ describe('TagViewPage — discover tag', () => {
     });
 });
 
+describe('TagViewPage — the merge queue', () => {
+    const word = { id: 'w', partOfSpeech: PartOfSpeech.verb, forms: { [Lang.EN]: 'simmer' } };
+    const pair = { id: 'p1', word, otherWord: { ...word, id: 'own' }, strength: 'strong' as const, historyLost: { tag: 0, mine: 0 } };
+
+    function openOwnedTag(mergeQueue: (typeof pair)[]) {
+        const tagFake = makeTagHandlers({ callerId: ME, seedTags: [{ id: 'tag-1', authorId: ME, label: 'Kitchen', visibility: 'Private' }] });
+        const wordFake = makeWordHandlers({ callerId: ME, mergeQueue });
+        server.use(...tagFake.handlers, ...wordFake.handlers);
+        return { wordFake, app: renderApp({ initialEntry: '/tag/tag-1', session: SESSION }) };
+    }
+
+    it('shows how many words of an owned tag wait for a merge', async () => {
+        const { wordFake, app } = openOwnedTag([pair]);
+        await app;
+
+        expect(await screen.findByText('1 word to merge')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/merge-queue?sourceTag=tag-1');
+        expect(wordFake.queueQueries[0]).toBe('?sourceTag=tag-1');
+    });
+
+    it('shows no banner with no pair', async () => {
+        const { wordFake, app } = openOwnedTag([]);
+        await app;
+
+        await waitFor(() => expect(wordFake.queueQueries).toHaveLength(1));
+        expect(screen.queryByTestId('merge-queue-banner')).not.toBeInTheDocument();
+    });
+});
+
 describe('TagViewPage — a click on a row opens the word', () => {
     const otherWord = (): SeedWord => ({ ...verbSeed('wander', 'w9', 'tag-1'), user: OTHER });
 

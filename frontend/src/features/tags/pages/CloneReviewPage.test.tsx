@@ -68,14 +68,24 @@ describe('CloneReviewPage', () => {
         expect(screen.getByRole('button', { name: 'Clone 3 words' })).toBeEnabled();
     });
 
-    it('sends the changed choices and the link, and opens the new tag', async () => {
-        const { user, tagFake, router } = await open();
+    it('after a clone with a pair to merge, opens the merge queue of the new tag', async () => {
+        const { user, router } = await open();
 
         await user.click(row('tree / Baum').getByRole('radio', { name: 'Clone and merge' }));
         await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
 
+        await waitFor(() => expect(router.state.location.pathname).toBe('/merge-queue'));
+        expect(router.state.location.search).toEqual({ sourceTag: expect.stringMatching(/^tag-\d+$/) });
+    });
+
+    it('sends the changed choices and the link, and opens the new tag', async () => {
+        const { user, tagFake, router } = await open();
+
+        await user.click(row('dog / Hund').getByRole('radio', { name: 'Clone anyway' }));
+        await user.click(screen.getByRole('button', { name: 'Clone 4 words' }));
+
         await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/tag\/tag-\d+$/));
-        expect(sentBody(tagFake)).toEqual({ visibility: 'Private', choices: { 'w-tree': 'merge' }, linkMatches: true });
+        expect(sentBody(tagFake)).toEqual({ visibility: 'Private', choices: { 'w-dog': 'clone' }, linkMatches: true });
         expect(await screen.findByText('Copy of "Travel" created — it\'s all yours now')).toBeInTheDocument();
     });
 

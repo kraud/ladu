@@ -60,6 +60,7 @@ import { TagFormDialog } from '../components/TagFormDialog';
 import { CloneTagDialog } from '../components/CloneTagDialog';
 import { AddWordsDialog } from '../components/AddWordsDialog';
 import { TagWordsTable } from '../components/TagWordsTable';
+import { MergeQueueBanner } from '@/features/words/components/MergeQueueBanner';
 import { HiddenWordsPanel } from '../components/HiddenWordsPanel';
 import type { TagSearch } from '../search';
 
@@ -529,6 +530,7 @@ export function TagViewPage() {
                 />
             ) : (
                 <div className="flex flex-col gap-3.5 min-[921px]:mt-3">
+                    {relation === 'owned' && <MergeQueueBanner sourceTag={tag.id} />}
                     {relation === 'followed' ? (
                         <Tabs
                             value={view}

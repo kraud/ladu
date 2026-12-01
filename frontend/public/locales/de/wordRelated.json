@@ -56,7 +56,8 @@
     "alreadyCloned": "Du hast schon eine Kopie dieses Wortes.",
     "invalidMerge": "Diese zwei Wörter können nicht zusammengeführt werden.",
     "differentPartsOfSpeech": "Du kannst nur Wörter derselben Wortart zusammenführen.",
-    "invalidMergeChoice": "Die Wörter haben sich geändert. Prüfe deine Auswahl und versuche es noch einmal."
+    "invalidMergeChoice": "Die Wörter haben sich geändert. Prüfe deine Auswahl und versuche es noch einmal.",
+    "mergePairNotFound": "Dieses Paar ist nicht mehr in der Liste."
   },
   "displayWord": {
     "back": "Zurück",
@@ -174,6 +175,39 @@
     "merge": "Speichern und zusammenführen",
     "more_one": "+{{count}} weitere",
     "more_other": "+{{count}} weitere"
+  },
+  "mergeQueue": {
+    "title": "Wörter zum Zusammenführen",
+    "subtitle": "Jedes Paar besteht aus einer neuen Kopie und deinem Wort.",
+    "tagWord": "Version des Tags: {{word}}",
+    "myWord": "Dein Wort: {{word}}",
+    "strength": {
+      "meaning": "Gleiche Bedeutung",
+      "strong": "Gleiche Wörter in 2 oder mehr Sprachen",
+      "weak": "Gleiches Wort in 1 Sprache",
+      "conflict": "Verschiedene Wörter in einer Sprache",
+      "none": "Kein Treffer mehr"
+    },
+    "merge": "Zusammenführen",
+    "dismiss": "Kein Duplikat",
+    "mergeAll": {
+      "tag": "Alle zusammenführen, Version des Tags behalten",
+      "mine": "Alle zusammenführen, meine Version behalten"
+    },
+    "confirm": {
+      "title": "Alle Paare zusammenführen?",
+      "history_one": "Dein Übungsverlauf von {{count}} Übersetzung wird gelöscht.",
+      "history_other": "Dein Übungsverlauf von {{count}} Übersetzungen wird gelöscht.",
+      "action": "Alle zusammenführen"
+    },
+    "toastMerged_one": "{{count}} Paar zusammengeführt",
+    "toastMerged_other": "{{count}} Paare zusammengeführt",
+    "empty": "Keine Wörter zum Zusammenführen.",
+    "backToTag": "Zurück zum Tag",
+    "toWords": "Zu den Wörtern",
+    "banner_one": "{{count}} Wort zum Zusammenführen",
+    "banner_other": "{{count}} Wörter zum Zusammenführen",
+    "bannerAction": "Ansehen"
   },
   "merge": {
     "title": "Wörter zusammenführen",

@@ -1,6 +1,6 @@
 # Plan: Word intake step 2, duplicates in tags (follow and clone)
 
-Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone". PR 2a is merged and deployed. PR 2b is in progress: slices 2b-1 to 2b-3 are built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
+Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone". PR 2a is merged and deployed. PR 2b is in progress: slices 2b-1 to 2b-4 are built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
 
 Goal: a learner follows or clones a public tag. Ladu does not fill the learner's dictionary with words that the learner already has.
 
@@ -592,6 +592,13 @@ Added the merge queue API: GET /api/words/merge-queue lists the pairs that a clo
 Added the merge queue page /merge-queue: each queued pair has Merge (the merge screen, which then comes back to the queue) and Not a duplicate, and two buttons merge all pairs keeping the tag's version or the user's version, with a confirm when the user's practice history would be deleted. A banner on the new tag's page shows how many words are left to merge. Strings in all five UI languages. Word intake step 2b, slice 4.
 ```
 
+**As built (2026-12-01).**
+- New: `features/words/pages/MergeQueuePage.tsx`, `components/MergeQueueBanner.tsx` (used by `TagViewPage` for an owned tag and by `ReviewPage` with `none`), the route `/merge-queue`, three hooks. The strings are in five files.
+- `/merge` takes `from=queue` and `sourceTag`. A clone with merges opens the queue of the new tag, or `sourceTag=none`.
+- "Merge all" sends batches of 200 (Review log 21). Between two batches the page reads the queue again, so a pair that is gone is not sent. When a later batch fails, a toast says how many pairs merged, then the error (`BulkMergeError`). The confirm counts all listed pairs.
+- Browser check with a temporary spec on the e2e database (not kept): clone, queue, one merge through the merge screen and back, "Not a duplicate", bulk merge, both banners; 1440 px and 375 px with no horizontal scroll. Dark mode and the other UI languages were not checked in the browser.
+- Gate: frontend 2238 passed (153 files), type check clean, lint 0 errors; the e2e specs `phase-4-tags`, `word-merge`, `follow-hiding` and `duplicate-warning`: 5 passed.
+
 ### Slice 2b-5: The note in the single-word clone dialog
 
 **Overview for the user.** On the page of a followed word, "Clone" opens a confirm dialog. Now the dialog also says "You already have: …" when the user has a matching word, with "Open my word". It never blocks the clone. No queue row is written; the user can merge later with "Merge with…" on the word page.
@@ -675,6 +682,9 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 | 17 | Minor | O-2: what "Not a duplicate" remembers. | The user chose (a): nothing. |
 | 18 | Moderate | Slice 2b-3: a history count for each pair alone is wrong when one own word is in two pairs (counted two times, and the second loss missed). | Applied: the server follows the merges in order. A test covers it. |
 | 19 | Minor | Slice 2b-3: the `/words` banner needs the pairs with no tag, and the slice text gave no filter. | Applied: `sourceTag=none` (the option of O-3). |
+| 20 | Minor | O-1 for slice 2b-4. | The user approved the English texts. ES, DE, EE and FR are written; a native speaker has not reviewed them. |
+| 21 | Moderate | Slice 2b-4: a queue can hold more pairs than one bulk request merges (200), and the plan did not say what the page does. | The user chose "all, in batches" (FC-29), not the recommended option. |
+| 22 | Minor | Slice 2b-4: after a clone with no tag the plan opens `/merge-queue` (all pairs), and the banner counts only the pairs with no tag. | Applied: `/merge-queue?sourceTag=none`. |
 
 ## Decisions log
 
@@ -702,6 +712,7 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 | FC-20 | 2026-12-01 | API: `GET /api/words/merge-queue?sourceTag=` → `{ pairs: [{ id, word, otherWord, strength, historyLost: { tag, mine } }] }`; `POST /api/words/merge-queue/merge` `{ ids, prefer }` runs all pairs in one transaction with the step 1 merge (all or nothing), at most 200 pairs, answer `{ mergedCount }`; `DELETE /api/words/merge-queue/:id`. Only own rows; others 404. One own word in two pairs merges in turn. | — |
 | FC-21 | 2026-12-01 | Single-word clone (W-9): the confirm dialog asks `POST /api/words/matches` and shows `DuplicateNote` ("You already have: …", "Open my word"). It never blocks. No queue row; merge later with "Merge with…". | — |
 | FC-22 | 2026-12-01 | Out of scope: duplicates between two followed tags (no own word); a page of all duplicates in the dictionary; any LLM use. | — |
+| FC-29 | 2026-12-01 | "Merge all" merges every listed pair, in requests of 200. Each request is all or nothing; when a later one fails, the earlier ones stay. This narrows "all or nothing" (FC-20) to one request. | Merge only the first 200; raise the server limit. |
 | FC-28 | 2026-12-01 | A merge points each queued pair of the merged word to the kept word. A pair of these two words, and the pair whose new copy is the merged word, are removed. | Skip the pair that is gone; refuse the bulk merge. |
 | FC-27 | 2026-12-01 | The review page needs 1 or more words to copy: else the clone button is disabled. | "Create the tag" (a tag of only the user's own words); an active "Clone 0 words". |
 | FC-26 | 2026-12-01 | `merge_queue.source_tag_id` holds the **new** tag (`ON DELETE SET NULL`); null without "Keep the tag". The new tag's page counts its rows; `/words` counts only the rows with no tag. | `/words` counts all rows (two banners count the same words); the original tag. |

@@ -230,4 +230,14 @@ describe('MergePage', () => {
             expect(within(card).getByRole('button', { name: `Keep: ${side} word` })).toBeInTheDocument();
         }
     });
+
+    it('from the merge queue, returns to the queue after the merge', async () => {
+        const { user, router } = await open({}, '/merge?a=older&b=newer&from=queue&sourceTag=tag-9');
+        await screen.findByRole('heading', { level: 1, name: 'Merge words' });
+
+        await user.click(mergeButton());
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/merge-queue'));
+        expect(router.state.location.search).toEqual({ sourceTag: 'tag-9' });
+    });
 });
