@@ -10,10 +10,12 @@
  * reveals ("Show anyway"), which turn off the match rule only: all else is computed on each call. A
  * tag that the user cannot view now gives no words (.context/features/tags.md, D9).
  *
- * Where a list shows the hidden words anyway (a Tags filter, `owner=others`, the tag page), the caller
- * decides that.
+ * The word list, the Practice pool and the dashboard coverage use `notHiddenByOwnCopy` (the copy rule,
+ * in SQL) together with `matchHiddenIds` and `notHiddenByMatch`. Where a list shows the hidden words
+ * anyway (a Tags filter, `owner=others`, the tag page), the caller decides that.
  */
 
+import type { SQL } from 'drizzle-orm';
 import type { MeaningExecutor } from '../dictionary/meaning';
 
 const { and, asc, eq, inArray, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
@@ -104,4 +106,12 @@ export async function hiddenFollowedWords(
 export async function matchHiddenIds(executor: MeaningExecutor, userId: string, followedIds?: string[]): Promise<string[]> {
     const hidden = await hiddenFollowedWords(executor, userId, { followedIds });
     return hidden.filter(({ reason }) => reason === 'match').map(({ wordId }) => wordId);
+}
+
+/**
+ * SQL condition on `words`: leaves out the words of `matchHiddenIds`. The ids go as one array
+ * parameter: a parameter per id could pass the Postgres limit of one query (65,535).
+ */
+export function notHiddenByMatch(ids: string[]): SQL {
+    return ids.length === 0 ? sql`true` : sql`${words.id} <> ALL(${sql.param(ids)}::uuid[])`;
 }

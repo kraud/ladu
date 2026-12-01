@@ -175,3 +175,84 @@ describe('hiddenFollowedWords', () => {
         expect(await hidden()).toHaveLength(1);
     });
 });
+
+describe('the rule in the lists, Practice, the dashboard and saved lists', () => {
+    let followed; // "dog / Hund": the follower has a strong match
+    let other; // "house / Haus": the follower does not have it
+    let own;
+    let tagId;
+    beforeEach(async () => {
+        followed = await saveNoun(author, { English: 'dog', German: 'Hund' });
+        other = await saveNoun(author, { English: 'house', German: 'Haus' });
+        own = await saveNoun(follower, { English: 'dog', German: 'Hund' });
+        tagId = await followTagWith([followed, other]);
+    });
+
+    const list = async (query) => (await as(follower)('get', `/api/words/simple${query}`).expect(200)).body;
+    const ids = (body) => body.items.map(({ id }) => id).sort();
+    const params = {
+        languages: ['English', 'German'], partsOfSpeech: ['Noun'], amount: 20, type: 'Text-Input',
+        multiLang: 'Multi-Language', wordSelection: 'Random',
+    };
+    const generate = async (extra = {}) => {
+        const res = await as(follower)('post', '/api/exercises/generate').send({ ...params, ...extra }).expect(200);
+        return [...new Set(res.body.exercises.map(({ wordId }) => wordId))].sort();
+    };
+
+    it('leaves a matched word out of the word list, in the total and in every page', async () => {
+        const first = await list('?page=1&limit=1');
+        const second = await list('?page=2&limit=1');
+
+        expect([first.total, second.total]).toEqual([2, 2]);
+        expect([...ids(first), ...ids(second)].sort()).toEqual([own, other].sort());
+    });
+
+    it('still lists a weak match', async () => {
+        const weak = await saveNoun(author, { German: 'Hund', Spanish: 'perro' });
+        await as(author)('post', '/api/tags/links').send({ tagIds: [tagId], wordIds: [weak] }).expect(200);
+
+        expect(ids(await list(''))).toEqual([own, other, weak].sort());
+    });
+
+    it('shows the matched word with a Tags filter and with the owner filter "Not mine"', async () => {
+        expect(ids(await list(`?tag=${tagId}`))).toEqual([followed, other].sort());
+        expect(ids(await list('?owner=others'))).toEqual([followed, other].sort());
+    });
+
+    it('never picks a matched word for Practice, also when its id is asked for', async () => {
+        expect(await generate()).toEqual([own, other].sort());
+        expect(await generate({ wordIds: [followed, other] })).toEqual([other]);
+    });
+
+    // A word of a running exercise can become hidden.
+    it('still saves an answer for a matched word', async () => {
+        const word = (await as(follower)('get', `/api/words/${followed}`).expect(200)).body;
+        const english = word.translations.find(({ language }) => language === 'English');
+
+        await as(follower)('post', '/api/exercises/answers')
+            .send({ translationId: english.id, caseName: 'singularEN', result: 'correct' })
+            .expect(200);
+    });
+
+    it('leaves a matched word out of the dashboard coverage', async () => {
+        const res = await as(follower)('get', '/api/users/getUserMetrics').expect(200);
+
+        expect(res.body.unpracticedWordsCount).toBe(2);
+    });
+
+    it('puts the matching own word in the place of a followed word in a saved list, one time', async () => {
+        const saveList = async (name, wordIds) => (await as(follower)('post', '/api/practice/configs')
+            .send({ name, wordIds, params: { ...params, difficultyMC: 2, strictnessTI: 3, excludeNative: false } })
+            .expect(201)).body;
+        const wordsOf = async (config) =>
+            (await as(follower)('get', `/api/practice/configs/${config.id}/words`).expect(200)).body.map(({ id }) => id);
+
+        const original = await saveList('original', [followed, other]);
+        const both = await saveList('both', [followed, other, own]);
+
+        expect(await wordsOf(original)).toEqual([own, other]);
+        expect(await wordsOf(both)).toEqual([own, other]);
+        expect([original.missingCount, both.missingCount]).toEqual([0, 0]);
+    });
+});
+

@@ -1,6 +1,6 @@
 # Plan: Word intake step 2, duplicates in tags (follow and clone)
 
-Status: **planned on 2026-12-01. PR 2a is in progress: slice 2a-1 is built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
+Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 and 2a-2 are built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
 
 Goal: a learner follows or clones a public tag. Ladu does not fill the learner's dictionary with words that the learner already has.
 
@@ -260,6 +260,12 @@ Added the pair finder (findOwnMatchesOf in services/words/matcher.ts: one SQL qu
 - A weak match is still listed (one case is enough; slice 2a-1 owns the strengths).
 
 **Done check.** `npx vitest run tests/followHiding.test.js`, then `npm test` (the copy tests in `wordClone.test.js`, `exercises.test.js`, `metrics.test.js`, `practiceConfigs.test.js` must stay green).
+
+**As built (2026-12-01).**
+- `getWordsSimplified` also skips the matching for `owner=me`: that list has no followed word.
+- `replacementsBySource` matches only the followed words that are in the saved lists, not all followed words.
+- Three old tests gave the follower an own word with the forms of the followed word, so the match rule hid it. Their own words now have other forms (Review log 3).
+- Tests: 7 new cases in `tests/followHiding.test.js`. Backend suite: 3164 passed in 88 files.
 
 **Suggested commit message.**
 ```
@@ -590,6 +596,7 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 |---|---|---|---|
 | 1 | Minor | Slice 2a-1: with `tagIds`, an intersection with the followed words is not enough for D9. A word of a tag that turned Private can also be on another followed tag, so the Private tag would still answer. | Applied: `hiding.ts` asks `canViewTag` for each requested tag. A test covers it. |
 | 2 | Moderate | Slice 2a-1: `EXPLAIN` showed that Postgres inlined `foreign_form` and did not use `translation_cases_search_key_idx` on the own side. | Applied: `foreign_form AS MATERIALIZED`. |
+| 3 | Minor | Slice 2a-2: the plan expected the copy tests to stay green. Two in `metrics.test.js` and one in `wordClone.test.js` failed, because the follower's own word and the followed word had the same forms. The new result is correct. | Applied: the own words in these tests have other forms. The assertions did not change. |
 
 ## Decisions log
 

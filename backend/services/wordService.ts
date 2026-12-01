@@ -483,7 +483,8 @@ const cloneWordsForUser = async (
  * `userId` has an own copy (clone) of it (`source_word_id` points to it). Own
  * words are always kept. Nothing is stored: when the copy is deleted, the
  * original is kept again. Shared by the word list (`getWordsSimplified`) and the
- * Practice word pool.
+ * Practice word pool. This is the copy rule only: a followed word that an own word matches is left out
+ * by `services/words/hiding.ts`.
  *
  * The word list turns it off while a Tags filter is active (the copy is not on
  * the tag, and the user must still see the tag's real content) and with the
@@ -502,8 +503,9 @@ const notHiddenByOwnCopy = (userId: string) =>
  * same word (a word clone and a tag clone), the oldest copy is used, so the answer is stable.
  *
  * Used by saved practice lists: a list that holds a followed original practises the copy instead
- * (.context/features/words-list.md, Slice 7). Nothing is stored: when the copy is deleted, the map no
- * longer has it and the list uses the original again.
+ * (.context/features/words-list.md, Slice 7; the match rule is added in `practiceConfigService.ts`).
+ * Nothing is stored: when the copy is deleted, the map
+ * no longer has it and the list uses the original again.
  */
 const ownCopyIdsBySource = async (userId: string, sourceIds: string[]): Promise<Map<string, string>> => {
     const copyIdBySource = new Map<string, string>();

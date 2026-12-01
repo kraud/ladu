@@ -34,6 +34,7 @@ const {
 }: typeof import('./exercises') = require('./exercises');
 const { fetchWordsWithRelations, notHiddenByOwnCopy }: typeof import('./wordService') = require('./wordService');
 const { getWordsIdFromFollowedTagsByUserId } = require('../controllers/tagController.ts');
+const { matchHiddenIds, notHiddenByMatch }: typeof import('./words/hiding') = require('./words/hiding');
 
 import type {
     AnswerRequest,
@@ -102,9 +103,11 @@ export async function rankCandidateWords(
     const conditions = [
         await visibleWordCondition(viewer.id),
         // A followed word is left out when the viewer has an own copy of it (.context/features/words-list.md,
-        // Slice 5): the same rule as the word list, with no exception here. Not applied to `visibleWordCondition`
-        // itself: saving an answer for a word that is already in an exercise must still work.
+        // Slice 5) or an own word that matches it (.context/plans/word-intake-2-follow-clone.md, FC-3): the
+        // same rules as the word list, with no exception here. Not applied to `visibleWordCondition` itself:
+        // saving an answer for a word that is already in an exercise must still work.
         notHiddenByOwnCopy(viewer.id),
+        notHiddenByMatch(await matchHiddenIds(db, viewer.id)),
         inArray(words.partOfSpeech, request.partsOfSpeech),
         // The word must have enough translations in the selected languages.
         sql`${words.id} IN (

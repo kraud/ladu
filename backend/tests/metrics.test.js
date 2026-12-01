@@ -247,7 +247,10 @@ describe('GET /api/users/getUserMetrics - practice coverage scope', () => {
         user = await registerAndLogin();
         other = await registerAndLogin({ email: 'other@test.com', username: 'other' });
         theirs = (await create(other.token)).body;
-        await create(user.token);
+        // Other forms: an own word with the forms of the followed word would hide it.
+        await create(user.token, {
+            translations: [t('English', 'eat', 'simplePresent1sEN'), t('Spanish', 'comer', 'infinitiveNonFiniteSimpleES')],
+        });
     });
 
     it('words of a followed Public tag count (words and translations), and stop counting when the tag turns Private', async () => {
