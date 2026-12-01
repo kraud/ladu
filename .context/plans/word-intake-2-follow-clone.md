@@ -1,6 +1,6 @@
 # Plan: Word intake step 2, duplicates in tags (follow and clone)
 
-Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone". PR 2a is merged and deployed. PR 2b is in progress: slices 2b-1 to 2b-4 are built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
+Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone". PR 2a is merged and deployed. PR 2b is in progress: slices 2b-1 to 2b-5 are built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
 
 Goal: a learner follows or clones a public tag. Ladu does not fill the learner's dictionary with words that the learner already has.
 
@@ -618,6 +618,12 @@ Added the merge queue page /merge-queue: each queued pair has Merge (the merge s
 ```
 The clone dialog of a followed word now shows the duplicate note ("You already have: …", "Open my word") when the user has a matching word. It never blocks the clone. Word intake step 2b, slice 5.
 ```
+
+**As built (2026-12-01).**
+- `DuplicateNote` shows "Save and merge" only with `onSaveAndMerge`. `useWordDuplicates` takes `enabled`. The clone dialog is `CloneWordDialog` in `WordPage.tsx`.
+- No new string. The note uses the Add word texts.
+- Browser check with a temporary spec on the e2e database (not kept), 375 px and 1440 px: the note shows, "Open my word" asks and opens a new tab, the dialog stays, and Clone works.
+- Gate: frontend 2240 passed (153 files), type check clean, lint 0 errors.
 
 ### Slice 2b-6: Docs, the e2e spec, and the fold
 

@@ -1,8 +1,9 @@
 /**
- * "You already have this word" on Add word (.context/features/word-intake.md, DM-1).
- * It informs only: Save stays as it is. The first (best) match shows; "+N more" lists the others.
- * "Open my word" asks first, then opens the word in a new browser tab, so the draft stays (O-5).
- * "Save and merge" saves the draft and opens the merge of the two words (`onSaveAndMerge`).
+ * "You already have this word", on Add word and in the clone dialog of a followed word
+ * (.context/features/word-intake.md, DM-1). It informs only: Save and Clone stay as they are. The first
+ * (best) match shows; "+N more" lists the others. "Open my word" asks first, then opens the word in a new
+ * browser tab, so the draft stays (O-5). With `onSaveAndMerge` (Add word), "Save and merge" saves the
+ * draft and opens the merge of the two words.
  */
 import { useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
@@ -17,10 +18,10 @@ import type { WordMatch } from '../types';
 
 export interface DuplicateNoteProps {
     matches: WordMatch[];
-    /** Called with the id of the existing word. */
-    onSaveAndMerge: (wordId: string) => void;
+    /** Called with the id of the existing word. Without it there is no "Save and merge" button. */
+    onSaveAndMerge?: (wordId: string) => void;
     /** The draft cannot be saved now: the same rule as "Save word". */
-    saveDisabled: boolean;
+    saveDisabled?: boolean;
 }
 
 export function DuplicateNote({ matches, onSaveAndMerge, saveDisabled }: DuplicateNoteProps) {
@@ -65,16 +66,18 @@ export function DuplicateNote({ matches, onSaveAndMerge, saveDisabled }: Duplica
                                 <Button type="button" size="sm" variant="outline" onClick={() => setOpenId(match.word.id)}>
                                     {t('wordRelated:duplicateNote.open')}
                                 </Button>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={saveDisabled}
-                                    onClick={() => onSaveAndMerge(match.word.id)}
-                                >
-                                    <ArrowsMergeIcon size={14} aria-hidden="true" />
-                                    {t('wordRelated:duplicateNote.merge')}
-                                </Button>
+                                {onSaveAndMerge && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={saveDisabled}
+                                        onClick={() => onSaveAndMerge(match.word.id)}
+                                    >
+                                        <ArrowsMergeIcon size={14} aria-hidden="true" />
+                                        {t('wordRelated:duplicateNote.merge')}
+                                    </Button>
+                                )}
                             </span>
                         </li>
                     ))}

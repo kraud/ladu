@@ -262,7 +262,7 @@ export function useMergedInto(id: string): string | undefined {
  * user types). The meaning goes along only when the user chose it: the server would trust a tie that
  * is sent as a choice (.context/features/word-intake.md, DM-2).
  */
-export function useWordDuplicates(word: WordBE) {
+export function useWordDuplicates(word: WordBE, { enabled = true }: { enabled?: boolean } = {}) {
     const body: WordMatchesBody = {
         partOfSpeech: word.partOfSpeech,
         translations: word.translations.map(({ language, cases }) => ({ language, cases })),
@@ -274,6 +274,7 @@ export function useWordDuplicates(word: WordBE) {
     return useQuery({
         queryKey: wordKeys.matches(body),
         queryFn: ({ signal }) => wordApi.findWordMatches(body, signal),
+        enabled,
     });
 }
 

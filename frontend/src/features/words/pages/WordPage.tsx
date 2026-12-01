@@ -47,8 +47,9 @@ import { WordEditorLayout } from '../layout/WordEditorLayout';
 import { TranslationCard, translationGridClass } from '../form-engine/TranslationCard';
 import { WordForm } from '../form-engine/WordForm';
 import { MeaningChangeDialog } from '../components/MeaningChangeDialog';
+import { DuplicateNote } from '../components/DuplicateNote';
 import { MergeWithDialog } from '../components/MergeWithDialog';
-import { useCloneWord, useDeleteWord, useMergedInto, useUpdateWord, useSetWordMeaning, useWord } from '../hooks';
+import { useCloneWord, useDeleteWord, useMergedInto, useUpdateWord, useSetWordMeaning, useWord, useWordDuplicates } from '../hooks';
 import { wordErrorKey } from '../errors';
 import type { CreateWordBody, UpdateWordBody, WordBE, MeaningProposal, SetWordMeaningBody } from '../types';
 import type { WordItem } from '@/ts/interfaces';
@@ -335,13 +336,10 @@ export function WordPage() {
                 />
             )}
 
-            <ConfirmDialog
+            <CloneWordDialog
+                word={word}
                 open={confirmingClone}
                 onOpenChange={setConfirmingClone}
-                title={t('wordRelated:displayWord.cloneConfirmTitle')}
-                description={t('wordRelated:displayWord.cloneConfirmDescription')}
-                confirmLabel={t('wordRelated:displayWord.clone')}
-                destructive={false}
                 onConfirm={() => {
                     setConfirmingClone(false);
                     handleClone();
@@ -359,6 +357,41 @@ export function WordPage() {
                 }}
             />
         </>
+    );
+}
+
+/**
+ * "Clone this word?" with the user's own words that match it. The check informs only: Clone works
+ * while it runs, and a failed check shows nothing. A component of its own, because the check needs the
+ * loaded word. It writes no merge queue row; the user can merge later with "Merge with…" (FC-21).
+ */
+function CloneWordDialog({
+    word,
+    open,
+    onOpenChange,
+    onConfirm,
+}: {
+    word: WordBE;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onConfirm: () => void;
+}) {
+    const { t } = useTranslation();
+    // Asked only while the dialog is open.
+    const matches = useWordDuplicates(word, { enabled: open }).data?.matches ?? [];
+
+    return (
+        <ConfirmDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={t('wordRelated:displayWord.cloneConfirmTitle')}
+            description={t('wordRelated:displayWord.cloneConfirmDescription')}
+            confirmLabel={t('wordRelated:displayWord.clone')}
+            destructive={false}
+            onConfirm={onConfirm}
+        >
+            {matches.length > 0 && <DuplicateNote matches={matches} />}
+        </ConfirmDialog>
     );
 }
 
