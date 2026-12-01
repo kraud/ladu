@@ -7,7 +7,7 @@ import type { MeaningExecutor, MeaningTranslation } from '../dictionary/meaning'
 
 const { and, eq, inArray, ne, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../../src/db') = require('../../src/db');
-const { exercisePerformances, translationCases, translations, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
+const { exercisePerformances, mergeQueue, translationCases, translations, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { HttpError }: typeof import('../../lib/httpError') = require('../../lib/httpError');
 const { isUuid }: typeof import('../exercises') = require('../exercises');
 const { fitsMeaning, inferMeaning, meaningColumns, meaningOf }: typeof import('../dictionary/meaning') = require('../dictionary/meaning');
@@ -50,11 +50,11 @@ export async function loadMergePair(
 // ---------------------------------------------------------------------------
 
 type Side = 'a' | 'b';
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type StoredTranslation = MeaningTranslation & { id: string; wordId: string };
 
 /** The choices of a request. `'a'` means "from the word that the request sent as `a`". */
-interface MergeBody {
+export interface MergeBody {
     a?: unknown;
     b?: unknown;
     /** Language → `'a'`, `'b'` or `'drop'`. */
@@ -172,79 +172,91 @@ async function translationsOf(tx: Transaction, wordIds: string[]): Promise<Store
  */
 export async function mergeWords(userId: string, body: MergeBody): Promise<string> {
     // Refuses a bad request before any row is locked.
-    const request = await loadMergePair(db, userId, body.a, body.b);
+    await loadMergePair(db, userId, body.a, body.b);
 
-    return db.transaction(async (tx) => {
-        // A second merge of these words waits here. The id order prevents a deadlock between
-        // merge(a, b) and merge(b, a).
-        await tx
-            .select({ id: words.id })
-            .from(words)
-            .where(inArray(words.id, [request.a.id, request.b.id]))
-            .orderBy(words.id)
-            .for('update');
-        // Read again: another request can have changed the words before the lock.
-        const pair = await loadMergePair(tx, userId, request.a.id, request.b.id);
-        const survivor = pickSurvivor(pair.a, pair.b);
-        const removed = survivor === pair.a ? pair.b : pair.a;
+    return db.transaction((tx) => mergeInTransaction(tx, userId, body));
+}
 
-        const stored = await translationsOf(tx, [pair.a.id, pair.b.id]);
-        const kept = keptTranslations(body.languages, {
-            a: stored.filter((t) => t.wordId === pair.a.id),
-            b: stored.filter((t) => t.wordId === pair.b.id),
-        });
-        const clue = mergedClue(body.clue, pair, survivor, removed);
-        const origin = mergedOrigin(body.origin, pair, survivor, removed);
+/** Locks the word rows until the end of the transaction, in id order. */
+export async function lockWords(tx: Transaction, wordIds: string[]): Promise<void> {
+    await tx.select({ id: words.id }).from(words).where(inArray(words.id, wordIds)).orderBy(words.id).for('update');
+}
 
-        // 1. Translations. A deleted one takes the practice history of every user with it (DM-4).
-        const keptIds = new Set(kept.map((t) => t.id));
-        const deletedIds = stored.filter((t) => !keptIds.has(t.id)).map((t) => t.id);
-        if (deletedIds.length > 0) await tx.delete(translations).where(inArray(translations.id, deletedIds));
-        const movedIds = kept.filter((t) => t.wordId === removed.id).map((t) => t.id);
-        if (movedIds.length > 0) {
-            await tx.update(translations).set({ wordId: survivor.id, updatedAt: new Date() }).where(inArray(translations.id, movedIds));
-            // Before the delete of the removed word, which would delete these rows (WI-12).
-            await tx.update(exercisePerformances).set({ wordId: survivor.id }).where(inArray(exercisePerformances.translationId, movedIds));
-        }
+/** `mergeWords` inside the caller's transaction, so that several merges can succeed or fail together. */
+export async function mergeInTransaction(tx: Transaction, userId: string, body: MergeBody): Promise<string> {
+    const request = await loadMergePair(tx, userId, body.a, body.b);
+    // A second merge of these words waits here. The id order prevents a deadlock between
+    // merge(a, b) and merge(b, a).
+    await lockWords(tx, [request.a.id, request.b.id]);
+    // Read again: another request can have changed the words before the lock.
+    const pair = await loadMergePair(tx, userId, request.a.id, request.b.id);
+    const survivor = pickSurvivor(pair.a, pair.b);
+    const removed = survivor === pair.a ? pair.b : pair.a;
 
-        // 2. Tags (WI-11). A moved link keeps its date: the word list shows the newest link first.
-        await tx.execute(sql`
-            INSERT INTO tag_words (tag_id, word_id, created_at)
-            SELECT tag_id, ${survivor.id}::uuid, created_at FROM tag_words WHERE word_id = ${removed.id}
-            ON CONFLICT DO NOTHING`);
-
-        // 3. Saved practice settings of every user (WI-13): the survivor takes the place of the removed
-        // word, one time only. `updated_at` stays: the owner of the settings did not edit them.
-        await tx.execute(sql`
-            UPDATE practice_configs SET word_ids = (
-                SELECT array_agg(id ORDER BY pos) FROM (
-                    SELECT CASE WHEN w = ${removed.id}::uuid THEN ${survivor.id}::uuid ELSE w END AS id, min(ord) AS pos
-                    FROM unnest(word_ids) WITH ORDINALITY AS u(w, ord)
-                    GROUP BY 1
-                ) AS replaced
-            )
-            WHERE ${removed.id}::uuid = ANY(word_ids)`);
-
-        // 4. Clones of other users (DM-5).
-        await tx
-            .update(words)
-            .set({ sourceWordId: survivor.id })
-            .where(and(eq(words.sourceWordId, removed.id), ne(words.id, survivor.id)));
-
-        // 5. "Show anyway" choices of followers: the kept word takes the place of the other, one row for
-        // each user (.context/features/word-intake.md, FC-25). The delete of the removed word takes its old rows.
-        await tx.execute(sql`
-            INSERT INTO followed_word_reveals (user_id, word_id, created_at)
-            SELECT user_id, ${survivor.id}::uuid, created_at FROM followed_word_reveals WHERE word_id = ${removed.id}
-            ON CONFLICT DO NOTHING`);
-
-        // 6. The word itself: clue, origin and meaning.
-        const meaning = await mergedMeaning(tx, survivor, removed, kept);
-        await tx.delete(words).where(eq(words.id, removed.id));
-        await tx
-            .update(words)
-            .set({ clue, ...origin, ...meaning, updatedAt: new Date() })
-            .where(eq(words.id, survivor.id));
-        return survivor.id;
+    const stored = await translationsOf(tx, [pair.a.id, pair.b.id]);
+    const kept = keptTranslations(body.languages, {
+        a: stored.filter((t) => t.wordId === pair.a.id),
+        b: stored.filter((t) => t.wordId === pair.b.id),
     });
+    const clue = mergedClue(body.clue, pair, survivor, removed);
+    const origin = mergedOrigin(body.origin, pair, survivor, removed);
+
+    // 1. Translations. A deleted one takes the practice history of every user with it (DM-4).
+    const keptIds = new Set(kept.map((t) => t.id));
+    const deletedIds = stored.filter((t) => !keptIds.has(t.id)).map((t) => t.id);
+    if (deletedIds.length > 0) await tx.delete(translations).where(inArray(translations.id, deletedIds));
+    const movedIds = kept.filter((t) => t.wordId === removed.id).map((t) => t.id);
+    if (movedIds.length > 0) {
+        await tx.update(translations).set({ wordId: survivor.id, updatedAt: new Date() }).where(inArray(translations.id, movedIds));
+        // Before the delete of the removed word, which would delete these rows (WI-12).
+        await tx.update(exercisePerformances).set({ wordId: survivor.id }).where(inArray(exercisePerformances.translationId, movedIds));
+    }
+
+    // 2. Tags (WI-11). A moved link keeps its date: the word list shows the newest link first.
+    await tx.execute(sql`
+        INSERT INTO tag_words (tag_id, word_id, created_at)
+        SELECT tag_id, ${survivor.id}::uuid, created_at FROM tag_words WHERE word_id = ${removed.id}
+        ON CONFLICT DO NOTHING`);
+
+    // 3. Saved practice settings of every user (WI-13): the survivor takes the place of the removed
+    // word, one time only. `updated_at` stays: the owner of the settings did not edit them.
+    await tx.execute(sql`
+        UPDATE practice_configs SET word_ids = (
+            SELECT array_agg(id ORDER BY pos) FROM (
+                SELECT CASE WHEN w = ${removed.id}::uuid THEN ${survivor.id}::uuid ELSE w END AS id, min(ord) AS pos
+                FROM unnest(word_ids) WITH ORDINALITY AS u(w, ord)
+                GROUP BY 1
+            ) AS replaced
+        )
+        WHERE ${removed.id}::uuid = ANY(word_ids)`);
+
+    // 4. Clones of other users (DM-5).
+    await tx
+        .update(words)
+        .set({ sourceWordId: survivor.id })
+        .where(and(eq(words.sourceWordId, removed.id), ne(words.id, survivor.id)));
+
+    // 5. "Show anyway" choices of followers: the kept word takes the place of the other, one row for
+    // each user (.context/features/word-intake.md, FC-25). The delete of the removed word takes its old rows.
+    await tx.execute(sql`
+        INSERT INTO followed_word_reveals (user_id, word_id, created_at)
+        SELECT user_id, ${survivor.id}::uuid, created_at FROM followed_word_reveals WHERE word_id = ${removed.id}
+        ON CONFLICT DO NOTHING`);
+
+    // 6. Pairs that wait for a merge with the removed word now wait for the kept word
+    // (.context/plans/word-intake-2-follow-clone.md, FC-28). A pair of these two words, and the
+    // pair of the removed word as a new copy, go with the delete of that word.
+    await tx
+        .update(mergeQueue)
+        .set({ otherWordId: survivor.id })
+        .where(and(eq(mergeQueue.otherWordId, removed.id), ne(mergeQueue.wordId, survivor.id)));
+
+    // 7. The word itself: clue, origin and meaning.
+    const meaning = await mergedMeaning(tx, survivor, removed, kept);
+    await tx.delete(words).where(eq(words.id, removed.id));
+    await tx
+        .update(words)
+        .set({ clue, ...origin, ...meaning, updatedAt: new Date() })
+        .where(eq(words.id, survivor.id));
+    return survivor.id;
 }

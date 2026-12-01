@@ -1,6 +1,6 @@
 # Plan: Word intake step 2, duplicates in tags (follow and clone)
 
-Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone". PR 2a is merged and deployed. PR 2b is in progress: slices 2b-1 and 2b-2 are built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
+Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone". PR 2a is merged and deployed. PR 2b is in progress: slices 2b-1 to 2b-3 are built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
 
 Goal: a learner follows or clones a public tag. Ladu does not fill the learner's dictionary with words that the learner already has.
 
@@ -138,7 +138,7 @@ All decisions are in the **Decisions log** at the end (FC-1 to FC-23, and the ea
 
 ## Open points
 
-Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. O-3 is **closed** (Review log 10). O-5 and O-6 are **closed** (Review log 5 and 6). O-7 is **closed** (Review log 8). O-1 is **closed for slice 2a-5** (Review log 9); show the English strings again at the start of each later UI slice. The other points are **open**.
+Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. O-2 and O-4 are **closed** (Review log 17 and 16). O-3 is **closed** (Review log 10). O-5 and O-6 are **closed** (Review log 5 and 6). O-7 is **closed** (Review log 8). O-1 is **closed for slice 2a-5** (Review log 9); show the English strings again at the start of each later UI slice. The other points are **open**.
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
@@ -558,6 +558,14 @@ Added the clone review page /tag/:id/clone: when a tag has words that the user a
 Added the merge queue API: GET /api/words/merge-queue lists the pairs that a clone queued, with the practice history each choice would delete; POST /api/words/merge-queue/merge merges up to 200 pairs in one transaction (all or nothing), keeping the tag's version or the user's version in each shared language; DELETE /api/words/merge-queue/:id removes a pair as "not a duplicate". The step 1 merge now runs inside a given transaction. Word intake step 2b, slice 3.
 ```
 
+**As built (2026-12-01).**
+- `merge.ts` exports `mergeInTransaction` and `lockWords`. New merge step 6 points each waiting pair to the kept word, also from the merge screen (FC-28).
+- New `services/words/mergeQueue.ts` (`queuePairs`, `mergeQueued`, `dismissPair`) and `controllers/mergeQueueController.ts`.
+- The bulk merge works oldest pair first, whatever the order of `ids`. A repeated id counts one time. The limit of 200 counts the sent ids.
+- `historyLost` follows the merges in that order (Review log 18). It is right for a bulk merge of exactly the listed pairs.
+- `GET` accepts `sourceTag=none` (Review log 19). The page of slice 2b-4 sends the ids of the list that it shows.
+- Slice 2b-6 adds merge step 6 to "The transaction, in order" of `features/word-intake.md`.
+
 ### Slice 2b-4: The merge queue page, the banner and the confirm (frontend)
 
 **Overview for the user.** This slice shows the queue. Each pair has "Merge" (the step 1 screen; after it, Ladu comes back to the queue) and "Not a duplicate". Two bulk buttons merge all pairs. A confirm dialog comes first when this user's practice history would be deleted. A banner on the new tag's page (or on `/words`) shows "N words to merge" while rows remain. Explain the exception to "after a merge: the kept word's page" (FC-18).
@@ -663,6 +671,10 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 | 13 | Minor | A request body is limited to 100 kB (`backend/app.js:36`), about 2,000 choices. | Slice 2b-2 sends only the choices that differ from the default. |
 | 14 | Minor | Slice 2b-2: the plan sends the user to `/merge-queue`, which does not exist until slice 2b-4. | Applied: the jump and its test are in slice 2b-4. |
 | 15 | Minor | O-1 for slice 2b-2, and the clone button with no word to copy. | The user approved the English texts. The button is disabled when there is nothing to copy (not the recommended option, "Create the tag"). ES, DE, EE and FR are written; a native speaker has not reviewed them. |
+| 16 | Moderate | O-4: a merge removes a word that a later pair needs. The merge screen has the same effect. | The user chose to move the pair to the kept word (FC-28), a new option. |
+| 17 | Minor | O-2: what "Not a duplicate" remembers. | The user chose (a): nothing. |
+| 18 | Moderate | Slice 2b-3: a history count for each pair alone is wrong when one own word is in two pairs (counted two times, and the second loss missed). | Applied: the server follows the merges in order. A test covers it. |
+| 19 | Minor | Slice 2b-3: the `/words` banner needs the pairs with no tag, and the slice text gave no filter. | Applied: `sourceTag=none` (the option of O-3). |
 
 ## Decisions log
 
@@ -690,6 +702,7 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 | FC-20 | 2026-12-01 | API: `GET /api/words/merge-queue?sourceTag=` → `{ pairs: [{ id, word, otherWord, strength, historyLost: { tag, mine } }] }`; `POST /api/words/merge-queue/merge` `{ ids, prefer }` runs all pairs in one transaction with the step 1 merge (all or nothing), at most 200 pairs, answer `{ mergedCount }`; `DELETE /api/words/merge-queue/:id`. Only own rows; others 404. One own word in two pairs merges in turn. | — |
 | FC-21 | 2026-12-01 | Single-word clone (W-9): the confirm dialog asks `POST /api/words/matches` and shows `DuplicateNote` ("You already have: …", "Open my word"). It never blocks. No queue row; merge later with "Merge with…". | — |
 | FC-22 | 2026-12-01 | Out of scope: duplicates between two followed tags (no own word); a page of all duplicates in the dictionary; any LLM use. | — |
+| FC-28 | 2026-12-01 | A merge points each queued pair of the merged word to the kept word. A pair of these two words, and the pair whose new copy is the merged word, are removed. | Skip the pair that is gone; refuse the bulk merge. |
 | FC-27 | 2026-12-01 | The review page needs 1 or more words to copy: else the clone button is disabled. | "Create the tag" (a tag of only the user's own words); an active "Clone 0 words". |
 | FC-26 | 2026-12-01 | `merge_queue.source_tag_id` holds the **new** tag (`ON DELETE SET NULL`); null without "Keep the tag". The new tag's page counts its rows; `/words` counts only the rows with no tag. | `/words` counts all rows (two banners count the same words); the original tag. |
 | FC-25 | 2026-12-01 | A merge moves each reveal of the merged word to the kept word, one row for each user. | The follower selects "Show anyway" again. |
