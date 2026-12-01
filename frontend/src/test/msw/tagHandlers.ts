@@ -15,6 +15,9 @@
  *     is resolved via the optional `wordOwners` map (defaults to "the
  *     caller owns every word id it mentions", since most tests don't care).
  *
+ * Hidden words are what `hiddenWords` seeds, per tag id; "show anyway" and "hide again" move a row
+ * between its two lists. The hiding rule itself is covered by the backend's tests.
+ *
  * The bearer token is not verified — tests set `callerId` directly and the
  * fake treats every request as coming from that user.
  */
@@ -22,6 +25,7 @@ import { http, HttpResponse } from 'msw';
 import type {
     CloneTagBody,
     CreateTagBody,
+    HiddenWordsResponse,
     LinkTagsToWordsBody,
     TagAuthor,
     TagSourceRef,
@@ -134,8 +138,13 @@ export function makeTagHandlers(opts: {
     wordOwners?: Record<string, string>;
     /** Active account badges per user id, e.g. `{ 'user-9': ['official'] }`. Absent = none. */
     authorBadges?: Record<string, string[]>;
+    /** The answer of `GET /tags/:id/hidden-words`, per tag id. Absent: nothing is hidden. */
+    hiddenWords?: Record<string, HiddenWordsResponse>;
 }) {
     const { callerId, usernames = {}, seedTags = [], wordOwners = {}, authorBadges = {} } = opts;
+    const hiddenByTag = new Map(Object.entries(structuredClone(opts.hiddenWords ?? {})));
+    /** Raw tag ids of the `GET /tags/:id/hidden-words` calls, in call order. */
+    const hiddenRequests: string[] = [];
     const authorOf = (id: string): TagAuthor => ({ id, username: usernames[id] ?? id, badges: authorBadges[id] ?? [] });
     const ownerOfWord = (id: string) => wordOwners[id] ?? callerId;
 
@@ -252,6 +261,34 @@ export function makeTagHandlers(opts: {
         // POST /api/tags/links — MUST be registered before `*/api/tags/:id`
         // family below is irrelevant here (different segment count), but
         // kept ahead of `POST /api/tags` for readability.
+        http.get('*/api/tags/:id/hidden-words', ({ params }) => {
+            const id = String(params.id);
+            hiddenRequests.push(id);
+            return HttpResponse.json(hiddenByTag.get(id) ?? { hidden: [], shownAnyway: [] });
+        }),
+
+        http.post('*/api/words/:id/reveal', ({ params }) => {
+            requests.push({ method: 'POST', path: `/words/${String(params.id)}/reveal` });
+            for (const lists of hiddenByTag.values()) {
+                const found = lists.hidden.find((row) => row.word.id === params.id);
+                if (!found) continue;
+                lists.hidden = lists.hidden.filter((row) => row !== found);
+                lists.shownAnyway.push({ word: found.word, ownWord: found.ownWord });
+            }
+            return new HttpResponse(null, { status: 204 });
+        }),
+
+        http.delete('*/api/words/:id/reveal', ({ params }) => {
+            requests.push({ method: 'DELETE', path: `/words/${String(params.id)}/reveal` });
+            for (const lists of hiddenByTag.values()) {
+                const found = lists.shownAnyway.find((row) => row.word.id === params.id);
+                if (!found?.ownWord) continue;
+                lists.shownAnyway = lists.shownAnyway.filter((row) => row !== found);
+                lists.hidden.push({ word: found.word, ownWord: found.ownWord, reason: 'match', strength: 'strong' });
+            }
+            return new HttpResponse(null, { status: 204 });
+        }),
+
         http.post('*/api/tags/links', async ({ request }) => {
             const body = (await request.json()) as LinkTagsToWordsBody;
             requests.push({ method: 'POST', path: '/tags/links', body });
@@ -459,5 +496,5 @@ export function makeTagHandlers(opts: {
         }),
     ];
 
-    return { handlers, store, requests, listQueries };
+    return { handlers, store, requests, listQueries, hiddenRequests };
 }

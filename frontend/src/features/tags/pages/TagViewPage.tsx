@@ -12,6 +12,10 @@
  * is new here, wrapping `WordPicker` in the dialog chrome it deliberately
  * doesn't own itself.
  *
+ * A **followed** tag has two tabs: "Words" (the table, with every word of the tag) and "Hidden (N)"
+ * (`HiddenWordsPanel`: the words that the user's own lists leave out). The tab is in the URL (`view`);
+ * the Hidden tab has no filters, so it has no side menu.
+ *
  * The word list is in numbered pages (words-pagination.md, Slice 4). The search, the page, the page
  * size and the sort live in the URL (`validateTagSearch`), so a reload, the back button and a shared
  * link keep the view.
@@ -26,6 +30,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SidebarLayout, SidebarTrigger, type SidebarSection } from '@/components/layout/sidebar/SidebarLayout';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/lib/useMediaQuery';
@@ -46,7 +51,7 @@ import { nextLanguageSort, sortFilters } from '@/features/words/review/useLangua
 import { reviewSearchToSort } from '@/features/words/review/search';
 import { pageCountFor, readStoredPageSize, storePageSize, type PageSize } from '@/lib/pagination';
 import type { LangKey, WordListFilters } from '@/features/words/types';
-import { useDeleteTag, useFollowTag, useTag, useUnfollowTag, useUnlinkTagsFromWords } from '../hooks';
+import { useDeleteTag, useFollowTag, useTag, useUnfollowTag, useUnlinkTagsFromWords, useHiddenWords } from '../hooks';
 import { useIsDemo } from '@/features/demo/hooks';
 import { tagErrorKey } from '../errors';
 import { ClonedBadge, RelationBadge, VerifiedMark, VisibilityBadge, hasVerifiedBadge, tagRelation } from '../components/TagBadge';
@@ -54,6 +59,7 @@ import { TagFormDialog } from '../components/TagFormDialog';
 import { CloneTagDialog } from '../components/CloneTagDialog';
 import { AddWordsDialog } from '../components/AddWordsDialog';
 import { TagWordsTable } from '../components/TagWordsTable';
+import { HiddenWordsPanel } from '../components/HiddenWordsPanel';
 import type { TagSearch } from '../search';
 
 const route = getRouteApi('/_protected/tag/$tagId');
@@ -188,6 +194,10 @@ export function TagViewPage() {
         if (!canSelect) setRowSelection({});
     }, [canSelect, setRowSelection]);
 
+    const isFollowed = earlyRelation === 'followed';
+    const hiddenQuery = useHiddenWords(tagId, { enabled: isFollowed });
+    const view = isFollowed && search.view === 'hidden' ? 'hidden' : 'words';
+
     // The side menu offers only what the whole tag holds (not the page on screen, which a filter can empty):
     // Gender once it has a noun, and Part of speech with the parts of speech it has, even if there is one.
     const tagPartsOfSpeech = useMemo(
@@ -306,12 +316,80 @@ export function TagViewPage() {
         );
     }
 
+    const wordsTable = (
+        <TagWordsTable
+            rows={wordRows}
+            languages={languages}
+            userId={userId}
+            isPending={wordsQuery.isPending}
+            isFetching={wordsQuery.isFetching}
+            isError={wordsQuery.isError}
+            error={wordsQuery.error}
+            total={wordTotal}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            onRetry={() => void wordsQuery.refetch()}
+            query={query}
+            debouncedQuery={search.q ?? ''}
+            onQueryChange={setQuery}
+            canRemove={relation === 'owned'}
+            removeMode={removeMode}
+            onRemoveModeChange={setRemoveMode}
+            onRemove={handleRemoveWord}
+            onAddWords={() => setAddingWords(true)}
+            onOpenCell={(wordId, langKey) => setCellTarget({ wordId, langKey })}
+            onOpenWord={setOpenWordId}
+            selectable={canSelect}
+            rowSelection={selection.rowSelection}
+            onRowSelectionChange={selection.setRowSelection}
+            bar={
+                <BulkActionBar
+                    selectedCount={selection.selectedIds.length}
+                    selectedWordIds={selection.selectedIds}
+                    canEdit={false}
+                    practiceOnly
+                    onPractice={selection.practice}
+                    compact={isMobile}
+                    onClear={isMobile ? selection.clear : undefined}
+                    onSelectAll={isMobile && !selection.pageFullySelected ? selection.selectPage : undefined}
+                    allPages={selection.allPagesFor(wordTotal)}
+                />
+            }
+            showGender={showGender}
+            showProgress={showProgress}
+            showOwner={showOwner}
+            showPos={showPos}
+            userName={user?.name ?? ''}
+            hasFilters={activeFilterTotal > 0}
+            onClearFilters={() => {
+                setQuery('');
+                updateSearch({ q: undefined, pos: undefined, gender: undefined });
+            }}
+            leading={
+                isMobile ? (
+                    <SidebarTrigger
+                        label={t('review:filters.title')}
+                        className={cn(buttonVariants({ variant: 'outline', className: 'gap-2' }))}
+                    >
+                        <SlidersHorizontalIcon size={16} />
+                        {t('review:filters.title')}
+                        {activeFilterTotal > 0 && <span className="active-pill">{activeFilterTotal}</span>}
+                    </SidebarTrigger>
+                ) : undefined
+            }
+            sort={sort}
+            onSort={toggleSort}
+        />
+    );
+
     return (
         <SidebarLayout
             id="tag"
             label={t('review:filters.title')}
             labelIcon={<FunnelIcon size={18} />}
-            sections={relation === 'unavailable' ? [] : sections}
+            sections={relation === 'unavailable' || view === 'hidden' ? [] : sections}
             header={
                 <>
                     <div className="flex items-center gap-2">
@@ -438,71 +516,31 @@ export function TagViewPage() {
                 />
             ) : (
                 <div className="flex flex-col gap-3.5 min-[921px]:mt-3">
-                    <TagWordsTable
-                        rows={wordRows}
-                        languages={languages}
-                        userId={userId}
-                        isPending={wordsQuery.isPending}
-                        isFetching={wordsQuery.isFetching}
-                        isError={wordsQuery.isError}
-                        error={wordsQuery.error}
-                        total={wordTotal}
-                        page={page}
-                        pageSize={pageSize}
-                        onPageChange={handlePageChange}
-                        onPageSizeChange={handlePageSizeChange}
-                        onRetry={() => void wordsQuery.refetch()}
-                        query={query}
-                        debouncedQuery={search.q ?? ''}
-                        onQueryChange={setQuery}
-                        canRemove={relation === 'owned'}
-                        removeMode={removeMode}
-                        onRemoveModeChange={setRemoveMode}
-                        onRemove={handleRemoveWord}
-                        onAddWords={() => setAddingWords(true)}
-                        onOpenCell={(wordId, langKey) => setCellTarget({ wordId, langKey })}
-                        onOpenWord={setOpenWordId}
-                        selectable={canSelect}
-                        rowSelection={selection.rowSelection}
-                        onRowSelectionChange={selection.setRowSelection}
-                        bar={
-                            <BulkActionBar
-                                selectedCount={selection.selectedIds.length}
-                                selectedWordIds={selection.selectedIds}
-                                canEdit={false}
-                                practiceOnly
-                                onPractice={selection.practice}
-                                compact={isMobile}
-                                onClear={isMobile ? selection.clear : undefined}
-                                onSelectAll={isMobile && !selection.pageFullySelected ? selection.selectPage : undefined}
-                                allPages={selection.allPagesFor(wordTotal)}
-                            />
-                        }
-                        showGender={showGender}
-                        showProgress={showProgress}
-                        showOwner={showOwner}
-                        showPos={showPos}
-                        userName={user?.name ?? ''}
-                        hasFilters={activeFilterTotal > 0}
-                        onClearFilters={() => {
-                            setQuery('');
-                            updateSearch({ q: undefined, pos: undefined, gender: undefined });
-                        }}
-                        leading={
-                            isMobile ? (
-                                <SidebarTrigger
-                                    label={t('review:filters.title')}
-                                    className={cn(buttonVariants({ variant: 'outline', className: 'gap-2' }))}
-                                >
-                                    <SlidersHorizontalIcon size={16} />
-                                    {t('review:filters.title')}
-                                    {activeFilterTotal > 0 && <span className="active-pill">{activeFilterTotal}</span>}
-                                </SidebarTrigger>
-                            ) : undefined
-                        }
-                        sort={sort}
-                        onSort={toggleSort}
-                    />
+                    {relation === 'followed' ? (
+                        <Tabs
+                            value={view}
+                            onValueChange={(next) => updateSearch({ view: next === 'hidden' ? 'hidden' : undefined }, { keepPage: true })}
+                        >
+                            <TabsList>
+                                <TabsTrigger value="words">{t('tags:hidden.wordsTab')}</TabsTrigger>
+                                <TabsTrigger value="hidden">
+                                    {hiddenQuery.data
+                                        ? t('tags:hidden.hiddenTab', { total: hiddenQuery.data.hidden.length })
+                                        : t('tags:hidden.hiddenTabPending')}
+                                </TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="words">{wordsTable}</TabsContent>
+                            <TabsContent value="hidden">
+                                <HiddenWordsPanel
+                                    data={hiddenQuery.data}
+                                    isError={hiddenQuery.isError}
+                                    onRetry={() => void hiddenQuery.refetch()}
+                                />
+                            </TabsContent>
+                        </Tabs>
+                    ) : (
+                        wordsTable
+                    )}
                     {relation === 'owned' && removeMode && <p className="hint">{t('tags:view.removeHint')}</p>}
                 </div>
             )}

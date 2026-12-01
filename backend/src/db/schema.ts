@@ -528,6 +528,27 @@ export const userFollowingTags = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// FOLLOWED_WORD_REVEALS
+// "Show anyway": a followed word that matches an own word is hidden
+// (services/words/hiding.ts); a row here lets this user see it again. It affects only the match
+// rule, not the copy rule. Unfollow removes the user's rows for the words of the tag
+// (services/words/reveals.ts; .context/features/word-intake.md, FC-9 and FC-24).
+// ---------------------------------------------------------------------------
+export const followedWordReveals = pgTable(
+    'followed_word_reveals',
+    {
+        userId:    uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+        wordId:    uuid('word_id').notNull().references(() => words.id, { onDelete: 'cascade' }),
+        createdAt: timestamp('created_at').defaultNow().notNull(),
+    },
+    (table) => [
+        primaryKey({ columns: [table.userId, table.wordId] }),
+        // A word delete cascades into this table: the primary key starts with `user_id`.
+        index('followed_word_reveals_word_id_idx').on(table.wordId),
+    ],
+);
+
+// ---------------------------------------------------------------------------
 // TAG_SHARES
 // Redesigned (study §8.3): the tag-share lifecycle is an explicit table, not a
 // notification-as-carrier. `senderId` shares `tagId` with `recipientId`;

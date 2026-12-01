@@ -11,6 +11,8 @@ const { practiceConfigs, words }: typeof import('../src/db/schema') = require('.
 const { and, desc, eq, inArray, sql } = require('drizzle-orm');
 const { visibleWordCondition }: typeof import('./exerciseService') = require('./exerciseService');
 const { fetchWordsWithRelations, ownCopyIdsBySource }: typeof import('./wordService') = require('./wordService');
+const { hiddenFollowedWords }: typeof import('./words/hiding') = require('./words/hiding');
+const { getWordsIdFromFollowedTagsByUserId } = require('../controllers/tagController.ts');
 
 import type { ConfigRequest } from './exercises';
 import type { WordResponse } from './wordService';
@@ -31,26 +33,41 @@ export interface PracticeConfigDto {
 type ConfigRow = typeof practiceConfigs.$inferSelect;
 
 /**
- * The saved ids with each followed original that the user has a copy of swapped for the copy, in the
- * saved order (.context/features/words-list.md, Slice 7). If the copy is already in the list, the word
- * is kept once.
+ * For the saved ids that are followed originals: the own word that takes the place of each, as a map
+ * `followed id -> own id`. The user's copy, also of an original that the user no longer follows; with
+ * no copy, the own word that hides the original (services/words/hiding.ts). A revealed word keeps its
+ * place. Nothing is stored (.context/features/word-intake.md, FC-6).
  */
-function swapForCopies(ids: readonly string[], copyIdBySource: Map<string, string>): string[] {
-    const swapped = ids.map((id) => copyIdBySource.get(id) ?? id);
+async function replacementsBySource(userId: string, ids: string[]): Promise<Map<string, string>> {
+    const replacements = await ownCopyIdsBySource(userId, ids);
+    const saved = new Set(ids);
+    const followedIds: string[] = await getWordsIdFromFollowedTagsByUserId(userId);
+    // Only the followed words of these lists are matched.
+    const hidden = await hiddenFollowedWords(db, userId, {
+        followedIds: followedIds.filter((id) => saved.has(id) && !replacements.has(id)),
+    });
+    for (const { wordId, ownWordId } of hidden) replacements.set(wordId, ownWordId);
+    return replacements;
+}
+
+/** The saved ids with each replaced original swapped, in the saved order. A word is kept one time. */
+function swapForOwnWords(ids: readonly string[], replacements: Map<string, string>): string[] {
+    const swapped = ids.map((id) => replacements.get(id) ?? id);
     return [...new Set(swapped)];
 }
 
 /**
- * How many of each row's word ids are gone (deleted, or no longer reachable). A followed original the
- * user has a copy of counts as present: the copy takes its place when the list runs. One query for all rows.
+ * How many of each row's word ids are gone (deleted, or no longer reachable). A followed original that
+ * an own word replaces counts as present: that word takes its place when the list runs. All rows are
+ * checked together.
  */
 async function missingCounts(userId: string, rows: ConfigRow[]): Promise<Map<string, number>> {
     const allIds = [...new Set(rows.flatMap((row) => row.wordIds ?? []))];
     const counts = new Map<string, number>();
     if (allIds.length === 0) return counts;
 
-    const copyIdBySource = await ownCopyIdsBySource(userId, allIds);
-    const checkIds = [...new Set(allIds.map((id) => copyIdBySource.get(id) ?? id))];
+    const replacements = await replacementsBySource(userId, allIds);
+    const checkIds = [...new Set(allIds.map((id) => replacements.get(id) ?? id))];
     const visible = await db
         .select({ id: words.id })
         .from(words)
@@ -60,7 +77,7 @@ async function missingCounts(userId: string, rows: ConfigRow[]): Promise<Map<str
     for (const row of rows) {
         counts.set(
             row.id,
-            (row.wordIds ?? []).filter((id) => !visibleIds.has(copyIdBySource.get(id) ?? id)).length,
+            (row.wordIds ?? []).filter((id) => !visibleIds.has(replacements.get(id) ?? id)).length,
         );
     }
     return counts;
@@ -148,8 +165,8 @@ export async function deleteConfig(userId: string, id: string): Promise<boolean>
 
 /**
  * The saved words the user can still see, in the saved order — or `null` when the
- * configuration does not exist (or is not the user's). A followed original the user has a copy of is
- * replaced by the copy.
+ * configuration does not exist (or is not the user's). A followed original that the user already has is
+ * replaced by the own word (`replacementsBySource`).
  */
 export async function getConfigWords(userId: string, id: string): Promise<WordResponse[] | null> {
     const [row]: ConfigRow[] = await db
@@ -162,8 +179,7 @@ export async function getConfigWords(userId: string, id: string): Promise<WordRe
     const savedIds = row.wordIds ?? [];
     if (savedIds.length === 0) return [];
 
-    // A followed original the user has a copy of is swapped for the copy.
-    const ids = swapForCopies(savedIds, await ownCopyIdsBySource(userId, savedIds));
+    const ids = swapForOwnWords(savedIds, await replacementsBySource(userId, savedIds));
     const visible = await db
         .select({ id: words.id })
         .from(words)

@@ -79,6 +79,7 @@ const {
     encodeCursor,
     decodeCursor,
 }: typeof import('../services/wordService') = require('../services/wordService');
+const { matchHiddenIds, notHiddenByMatch }: typeof import('../services/words/hiding') = require('../services/words/hiding');
 import type { WordResponse, AssembledTranslation } from '../services/wordService';
 
 const { wordProblem }: typeof import('../lib/wordRules') = require('../lib/wordRules');
@@ -485,10 +486,15 @@ const getWordsSimplified = asyncHandler(async (req: any, res: any) => {
     conditions.push(inArray(words.id, tagWordIds));
   } else if (req.query.owner !== "others") {
     // No Tags filter and not the "Not mine" owner filter: a followed word is left out when the
-    // user has their own copy of it (.context/features/words-list.md, Slice 4). With a Tags filter
-    // (also `/tag/:id`) or `owner=others` it stays: the first shows the tag's real content, the
-    // second the real followed words. The total and the pages count the same rows.
+    // user has their own copy of it (.context/features/words-list.md, Slice 4) or an own word that
+    // matches it (.context/features/word-intake.md, FC-3). With a Tags filter (also
+    // `/tag/:id`) or `owner=others` it stays: the first shows the tag's real content, the second
+    // the real followed words. The total and the pages count the same rows.
     conditions.push(notHiddenByOwnCopy(req.user.id));
+    // `owner=me` lists no followed word, so there is nothing to match.
+    if (followedTagWordIds.length > 0 && req.query.owner !== "me") {
+      conditions.push(notHiddenByMatch(await matchHiddenIds(db, req.user.id, followedTagWordIds)));
+    }
   }
 
   // `?owner=me`: only the caller's own words (no followed or discoverable-tag

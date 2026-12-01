@@ -231,7 +231,14 @@ export async function mergeWords(userId: string, body: MergeBody): Promise<strin
             .set({ sourceWordId: survivor.id })
             .where(and(eq(words.sourceWordId, removed.id), ne(words.id, survivor.id)));
 
-        // 5. The word itself: clue, origin and meaning.
+        // 5. "Show anyway" choices of followers: the kept word takes the place of the other, one row for
+        // each user (.context/features/word-intake.md, FC-25). The delete of the removed word takes its old rows.
+        await tx.execute(sql`
+            INSERT INTO followed_word_reveals (user_id, word_id, created_at)
+            SELECT user_id, ${survivor.id}::uuid, created_at FROM followed_word_reveals WHERE word_id = ${removed.id}
+            ON CONFLICT DO NOTHING`);
+
+        // 6. The word itself: clue, origin and meaning.
         const meaning = await mergedMeaning(tx, survivor, removed, kept);
         await tx.delete(words).where(eq(words.id, removed.id));
         await tx

@@ -208,6 +208,19 @@
     "openCopy": "Open it",
     "openWords": "View words"
   },
+  "hidden": {
+    "wordsTab": "Words",
+    "hiddenTab": "Hidden ({{total}})",
+    "hiddenTabPending": "Hidden",
+    "empty": "No word of this tag is hidden.",
+    "copyReason": "You have a copy: {{word}}",
+    "matchReason": "You have a matching word: {{word}}",
+    "showAnyway": "Show anyway",
+    "hideAgain": "Hide again",
+    "shownTitle": "Shown anyway",
+    "loadFailed": "The hidden words could not be loaded.",
+    "retry": "Try again"
+  },
   "picker": {
     "addTitle_one": "Add tags to {{count}} word",
     "addTitle_other": "Add tags to {{count}} words",

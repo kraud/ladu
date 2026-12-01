@@ -9,7 +9,7 @@ import type { WordMatch } from '../services/words/matcher';
 const { db }: typeof import('../src/db') = require('../src/db');
 const { draftMeaning, isPickedMeaning, meaningOf }: typeof import('../services/dictionary/meaning') = require('../services/dictionary/meaning');
 const { findMatches }: typeof import('../services/words/matcher') = require('../services/words/matcher');
-const { BASE_FORM_CASES, baseFormsOf }: typeof import('../lib/baseForms') = require('../lib/baseForms');
+const { BASE_FORM_CASES, displayFormsOf }: typeof import('../lib/baseForms') = require('../lib/baseForms');
 const { LANGUAGE_NAMES }: typeof import('../lib/languages') = require('../lib/languages');
 const { isUuid }: typeof import('../services/exercises') = require('../services/exercises');
 const asyncHandler = require('express-async-handler');
@@ -30,10 +30,7 @@ const toResponse = ({ word, strength, matchedLanguages }: WordMatch) => ({
     word: {
         id: word.id,
         partOfSpeech: word.partOfSpeech,
-        forms: Object.fromEntries(word.translations.flatMap(({ language, cases }) => {
-            const [form] = baseFormsOf(word.partOfSpeech, language, cases);
-            return form ? [[language, form]] : [];
-        })),
+        forms: displayFormsOf(word.partOfSpeech, word.translations),
         meaning: word.meaning,
     },
     strength,

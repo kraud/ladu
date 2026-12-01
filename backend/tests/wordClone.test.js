@@ -54,6 +54,14 @@ const wordPayload = (overrides = {}) => ({
 const createWord = (token, overrides) =>
     request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send(wordPayload(overrides));
 
+/** Forms that match no other word: an own word with the forms of a followed word hides that word. */
+const otherForms = (english, spanish) => ({
+    translations: [
+        { language: 'English', cases: [{ word: english, caseName: 'singularEN' }] },
+        { language: 'Spanish', cases: [{ word: spanish, caseName: 'singularES' }, { word: 'el', caseName: 'genderES' }] },
+    ],
+});
+
 const get = (token, id) => request(app).get(`/api/words/${id}`).set('Authorization', `Bearer ${token}`);
 const clone = (token, id) => request(app).post(`/api/words/${id}/clone`).set('Authorization', `Bearer ${token}`);
 
@@ -268,8 +276,8 @@ describe('GET /api/words/simple — no duplicate of a followed word and its copy
 
     it('does the same in numbered-page mode, and the total and pages count the same rows', async () => {
         const { author, follower, tag, original } = await setUp();
-        const second = (await createWord(author.token, { tagIds: [tag.id] })).body;
-        const mine = (await createWord(follower.token)).body; // the follower's own word
+        const second = (await createWord(author.token, { tagIds: [tag.id], ...otherForms('tree', 'árbol') })).body;
+        const mine = (await createWord(follower.token, otherForms('dog', 'perro'))).body; // the follower's own word
         const copy = (await clone(follower.token, original.id)).body;
 
         const res = await list(follower.token, '?page=1&limit=2');

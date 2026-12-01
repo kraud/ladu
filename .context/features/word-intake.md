@@ -1,14 +1,18 @@
-# Feature: Word intake (duplicates and merge)
+# Feature: Word intake (duplicates, merge, follow)
 
 ## Summary
 
-Word intake is the group of features that help a user add many words fast. Today it holds the duplicate warning and the merge. While a user types on Add word, Ladu tells them that their dictionary already has the word; the warning never blocks the save. The user can join two of their own words into one, from that warning, the word list or the word page. One matcher on the server decides what a duplicate is, and the later intake steps use it.
+Word intake is the group of features that help a user add many words fast. Today it holds the duplicate warning, the merge and follow hiding. While a user types on Add word, Ladu tells them that their dictionary already has the word; the warning never blocks the save. The user can join two of their own words into one, from that warning, the word list or the word page. A followed word that the user already has is hidden from the user's lists, and the tag page can show it again. One matcher on the server decides what a duplicate is, and the later intake steps use it.
 
 Step 1 of `../plans/word-intake-roadmap.md`; it replaces the step plan (record: `../archive/2026-11-word-intake-1-duplicates-merge.md`). Built 2026-11-30: the matcher and the warning (PR 1a, PR #178, in production since that day) and the merge (PR 1b). e2e: `e2e/tests/duplicate-warning.spec.ts`, `e2e/tests/word-merge.spec.ts`.
+
+Follow hiding is PR 2a of step 2 (built 2026-12-01; e2e `e2e/tests/follow-hiding.spec.ts`). The clone review (PR 2b) is not built: `../plans/word-intake-2-follow-clone.md`.
 
 Code map:
 - Backend: `services/words/matcher.ts` (`classifyMatch`, `findCandidates`, `findMatches`), `controllers/wordMatchController.ts` (`POST /api/words/matches`), `services/dictionary/meaning.ts` (`draftMeaning`), `lib/baseForms.ts`, `lib/lexicon/searchKey.ts` (`searchKey`, `searchKeySql`), migration `0036_word_match_indexes.sql`.
 - Frontend (`frontend/src/features/words/`): `hooks.ts` (`useWordMatches`), `matchDraft.ts`, `components/DuplicateNote.tsx`, `form-engine/WordForm.tsx`, `layout/WordEditorLayout.tsx` (`notice`).
+- Follow hiding, backend: `services/words/hiding.ts` (`hiddenFollowedWords`, `matchHiddenIds`, `notHiddenByMatch`, `hidingOfTag`), `services/words/reveals.ts` (`addReveal`, `removeReveal`, `endFollow`), `services/words/matcher.ts` (`findOwnMatchesOf`, `loadBaseForms`), `controllers/followHidingController.ts`, migration `0037_followed_word_reveals.sql`, `scripts/bench-follow-hiding.ts`, `tests/followHiding.test.js`, `tests/followReveals.test.js`.
+- Follow hiding, frontend: `features/tags/components/HiddenWordsPanel.tsx`, `features/tags/pages/TagViewPage.tsx` (the two tabs), `features/tags/hooks.ts` (`useHiddenWords`, `useRevealWord`, `useHideWordAgain`), `features/tags/search.ts` (`view`).
 - Merge, backend: `services/words/merge.ts` (`pickSurvivor`, `loadMergePair`, `mergeWords`), `controllers/wordMergeController.ts`, `tests/wordMerge.test.js`.
 - Merge, frontend (`frontend/src/features/words/`): `pages/MergePage.tsx`, `merge/` (`mergeChoices.ts` holds the logic of the screen, `MergeRow.tsx`, `MergeTranslationCard.tsx`, `translationSummary.ts`), `components/MergeWithDialog.tsx`, `review/BulkActionBar.tsx` (`onMerge`), `hooks.ts` (`useMergePreview`, `useMergeWords`, `useMergedInto`, `useWordDuplicates`), `formsLabel.ts`.
 
@@ -44,6 +48,18 @@ Code map:
 | DM-18 | A translation is chosen with "Keep" on its card; a second press drops the language. A card that goes is gray and says "(will be discarded)". The clue and origin rows use radios. | Radios under each row. |
 | DM-19 | After "Save and merge", "Cancel" and Back show the page of the new word. | An empty Add word form (the user can type the saved word again). |
 | DM-20 | The page of a word that a merge removed is skipped in the history of the session. | "This word could not be found" on Back. |
+| WI-15, FC-3 | A followed word is hidden when the user has a copy of it, or an own word with a `meaning` or `strong` match. A weak or conflicting match never hides. Own words are never hidden. With a copy, the reason is the copy (the oldest). | Hide on a weak match. |
+| FC-1 | "SQL finds the pairs, TypeScript decides", on each request. Nothing is stored. | The whole rule in SQL (a second matcher that can drift). A stored table of hidden words (about 8 write paths; stale data). |
+| FC-2 | The pair finder is in `matcher.ts`. It loads only the base-form cases of the paired words. | Load whole words (every conjugation). |
+| FC-4 | The lists keep the copy rule in SQL and add the match ids as **one** array parameter. | One parameter for each id (the limit of 65,535). |
+| FC-5 | The words of a tag that turned Private leave the followed set: they are not shown and not hidden (D9). | — |
+| FC-6 | A saved practice list uses the copy, or else the matching own word. A word is listed one time. | Rewrite the saved ids. |
+| FC-7 | A speed check gated the rule: less than about 50 ms added at p95. | No measurement. |
+| WI-16, FC-8 | A "Hidden" tab on a followed tag, with "Show anyway" on match rows and "Hide again". A revealed word stays listed when it no longer matches. | "Show anyway" for copies too. |
+| FC-9 | `followed_word_reveals`, one row for each user and word, removed with the user or the word. It affects only the match rule. | — |
+| FC-10, FC-11 | The API of "Follow hiding". A reveal refreshes the hidden lists, the word list, saved practice lists and the dashboard. | — |
+| FC-24 | The end of a follow (unfollow, or a clone of the tag) removes the user's reveals of the tag's words, except a word that is on another followed tag. A tag delete by its owner removes none. | Keep the reveals. |
+| FC-25 | A merge moves each reveal of the merged word to the kept word, one row for each user. | The follower selects "Show anyway" again. |
 
 ## Matcher
 
@@ -135,13 +151,54 @@ Errors: those of the preview, 400 "Invalid merge choice", 400 "Please add 2 or m
 2. Copy the tag links to the kept word. A copied link keeps its date (the word list shows the newest link first).
 3. Replace the id in `practice_configs.word_ids` of every user. `updated_at` does not change.
 4. Point `source_word_id` of other users' clones to the kept word.
-5. Delete the merged word; write the clue, the origin and the meaning of the kept word.
+5. Give each "Show anyway" choice of the merged word to the kept word, one for each user (FC-25).
+6. Delete the merged word; write the clue, the origin and the meaning of the kept word.
 
 ### Screen and ways in
 
 - `/merge?a=&b=`. Rows in the account's language order. Default: the kept word wins each row that it has. The summary lists everything that goes (translations, a clue, an origin). A confirm dialog comes first when practice history of this user would be deleted. A preview that fails shows its message and a way to the word list.
 - After a merge: the kept word's page. The refresh skips the preview query (one of its words is gone).
 - "Save and merge" is disabled while "Save word" is. "Merge with…" asks the matcher at once and sends the meaning only when it is `chosen` (DM-2).
+
+## Follow and clone
+
+### Follow hiding
+
+A **followed word** belongs to another user and is on a tag that the user follows and can view. It is **hidden** when the user already has it:
+
+| Reason | Rule | Undo |
+|---|---|---|
+| `copy` | An own word has it as `source_word_id`. The oldest copy is named. | Delete the copy. |
+| `match` | The best own match (`byMatchOrder`) is `meaning` or `strong`. | "Show anyway". |
+
+`hiding.ts` computes this on each request, so a change of a word acts at once. Only reveals are stored. With no followed word it runs no query.
+
+**Pair finder** (`findOwnMatchesOf`). One query finds the candidate pairs (followed word, own word): the same trusted meaning key, or a base form with the same search key in the same language and part of speech. A second query loads the base-form cases of the paired words. `classifyMatch` decides each pair. The work grows with the pairs, not with the followed words. The own side of the query uses `translation_cases_search_key_idx`.
+
+**Where it applies**
+
+| Place | How |
+|---|---|
+| `GET /api/words/simple` | Not with a `tag` filter and not with `owner=others` (`words-list.md`). `total` and the pages count the same rows. |
+| `POST /api/exercises/generate` | Always, also for sent `wordIds`. |
+| Dashboard coverage | `dashboard.md` §3. |
+| Saved practice lists | The copy (also of an original that is no longer followed), else the matching own word (`saved-practice.md`). |
+| The tag page | Never: the word table shows every word of the tag. |
+
+**Speed** (2026-12-01; dev database of 3,254 words; a user with 2,000 own words who follows a 200-word tag, 40 words hidden). Added at p95: 14.9 to 15.4 ms on the word list, 13.8 to 21.8 ms on Practice start. The computation alone takes about 15 ms, 10 of them the pair query. Script: `backend/scripts/bench-follow-hiding.ts`. Production data is not measured.
+
+**API**
+
+| Route | Behaviour |
+|---|---|
+| `POST /api/words/:id/reveal`, `DELETE /api/words/:id/reveal` | No body, 204, idempotent. An own word: 400 "You already own this word". An unknown word, or one that is on no followed and viewable tag: 404 "Word not found". |
+| `GET /api/tags/:id/hidden-words` | `{ hidden: [{ word, reason, ownWord, strength? }], shownAnyway: [{ word, ownWord }] }`. `word` and `ownWord` are `{ id, partOfSpeech, forms }`; `ownWord` of a revealed word is null when nothing matches now. A revealed word with a copy is only in `hidden`. Oldest word first. 404 "Tag not found" as `GET /api/tags/:id`; 403 for a tag that the user does not follow; two empty lists for a followed tag that turned Private. |
+
+**Screen.** A followed tag has the tabs "Words" and "Hidden (N)"; the address keeps the tab (`view=hidden`). The Hidden tab has no filter menu. "Open my word" asks first, then opens a new tab. Other tags have no tabs and send no request.
+
+### Clone review
+
+Planned in PR 2b (`../plans/word-intake-2-follow-clone.md`).
 
 ## Known defects and traps
 
@@ -150,6 +207,11 @@ Errors: those of the preview, 400 "Invalid merge choice", 400 "Please add 2 or m
 - **Order in the merge:** the practice rows move before the merged word is deleted. Else the cascade deletes the history of every user.
 - Reads inside the merge transaction use `tx`. `fetchTranslationsMap` and `fetchWordsWithRelations` read with `db`.
 - The lock serializes merge against merge only. A merge and an edit can race, as two edits can. A first practice answer for a translation of the merged word, sent during the merge, can get a server error; a retry works when the translation stays.
+- The pair join is per **language**, not per case name: a Spanish adjective has two base cases. Empty forms are dropped, or all of them would pair.
+- `foreign_form` is `AS MATERIALIZED`. Without it Postgres does not use the search-key index on the own words.
+- `visibleWordCondition` does not hide: an answer for a word that is already in an exercise must save.
+- An own word with the forms of a followed word hides it. A test that needs both words visible must give them other forms.
+- `hiding.ts` loads `tagController.ts`, so that controller must not load `hiding.ts` (it loads `reveals.ts`).
 - The preview shows only this user's practice. A deleted translation can also have the history of followers (DM-4).
 - A tie is common (about 23% of a local backfill), for example "dog / Hund". Such words match by text only (DM-2).
 - The base-form limits of the meaning inference apply (`autocomplete.md` §6, traps): for example, an English verb is compared by its "I" form.
@@ -157,4 +219,6 @@ Errors: those of the preview, 400 "Invalid merge choice", 400 "Please add 2 or m
 ## Open items
 
 - The note texts and the merge screen texts in Spanish, German, Estonian and French are not reviewed by a native speaker.
+- The Hidden tab texts in Spanish, German, Estonian and French are not reviewed by a native speaker.
+- Whether a Private tag must keep its followers is deferred idea I-25.
 - The French duplicate note says "vous". The other French texts say "tu".

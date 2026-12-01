@@ -54,6 +54,17 @@ export function plainBaseFormOf(partOfSpeech: string, language: string, cases: {
     return BASE_FORM_CASES[partOfSpeech]?.[language]?.map((caseName) => valueOf(cases, caseName)).find((value) => value !== undefined);
 }
 
+/** The base forms of a word as text to show: language → the first spelling. A language with no base form is absent. */
+export function displayFormsOf(
+    partOfSpeech: string,
+    translations: { language: string; cases: { caseName: string; word: string }[] }[],
+): Record<string, string> {
+    return Object.fromEntries(translations.flatMap(({ language, cases }) => {
+        const [form] = baseFormsOf(partOfSpeech, language, cases);
+        return form ? [[language, form]] : [];
+    }));
+}
+
 /**
  * The base form of one translation, as the dictionary may write it: no entry when the word has no
  * base form, one for a normal word, and one per spelling for a paired conjunction.

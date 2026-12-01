@@ -52,6 +52,16 @@ export async function cloneWord(id: string): Promise<WordBE> {
     return data;
 }
 
+/** `POST /api/words/:id/reveal` — "show anyway": the user sees a hidden followed word again. Idempotent. */
+export async function revealWord(id: string): Promise<void> {
+    await apiClient.post(`/words/${encodeURIComponent(id)}/reveal`);
+}
+
+/** `DELETE /api/words/:id/reveal` — hides a revealed word again. Idempotent. */
+export async function hideWordAgain(id: string): Promise<void> {
+    await apiClient.delete(`/words/${encodeURIComponent(id)}/reveal`);
+}
+
 /** `PUT /api/words/:id` — 401 if not the author; diff-syncs translations + cases. */
 export async function updateWord(body: UpdateWordBody): Promise<WordBE> {
     const { data } = await apiClient.put<WordBE>(

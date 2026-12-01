@@ -55,7 +55,7 @@ Estimated split (each step plan confirms it):
 |---|---|---|---|
 | 0 | Store the meaning | — | Built 2026-11-29 ([record](../archive/2026-11-word-intake-0-meaning-key.md)) |
 | 1 | Duplicate warning and merge | 0 | Built 2026-11-30 ([record](../archive/2026-11-word-intake-1-duplicates-merge.md)) |
-| 2 | Duplicates in tags (follow and clone) | 1 | Not started |
+| 2 | Duplicates in tags (follow and clone) | 1 | Planned 2026-12-01 ([plan](word-intake-2-follow-clone.md)). PR 2a (follow hiding) built 2026-12-01 ([rules](../features/word-intake.md)); PR 2b not built |
 | 3 | Paste a word list (no LLM) | 1 | Not started |
 | 4 | Paste text (no LLM) | 3 | Not started |
 | 5 | LLM foundation and meaning choice | 4 | Not started |

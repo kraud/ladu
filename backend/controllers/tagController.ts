@@ -14,6 +14,7 @@ const {
 }: typeof import("../src/db/schema") = require("../src/db/schema");
 
 const asyncHandler = require("express-async-handler");
+const { endFollow }: typeof import("../services/words/reveals") = require("../services/words/reveals");
 
 // Account badges (verified-badges.md): read from the DB on each request, never
 // from the token, so a revoke takes effect at once.
@@ -570,14 +571,7 @@ const followTag = asyncHandler(async (req: any, res: any) => {
 // @route   DELETE /api/tags/:id/follow
 // @access  Private
 const unfollowTag = asyncHandler(async (req: any, res: any) => {
-  await db
-    .delete(userFollowingTags)
-    .where(
-      and(
-        eq(userFollowingTags.tagId, req.params.id),
-        eq(userFollowingTags.followerUserId, req.user.id),
-      ),
-    );
+  await db.transaction((tx) => endFollow(tx, req.user.id, req.params.id));
 
   const [tag] = await db.select().from(tags).where(eq(tags.id, req.params.id)).limit(1);
   if (!tag) {
@@ -669,9 +663,7 @@ const cloneTagForUser = async (
 
   // D11: cloning a tag you follow removes the follow, so the words don't
   // appear twice (the original, read-only, and now the independent clone).
-  await tx
-    .delete(userFollowingTags)
-    .where(and(eq(userFollowingTags.tagId, sourceTag.id), eq(userFollowingTags.followerUserId, recipientId)));
+  await endFollow(tx, recipientId, sourceTag.id);
 
   return { clonedTag, clonedWordCount: clonedWordRows.length };
 };
@@ -1099,4 +1091,5 @@ module.exports = {
   acceptTagShare,
   declineTagShare,
   getWordsIdFromFollowedTagsByUserId,
+  canViewTag,
 };

@@ -12,6 +12,8 @@
  *
  * `findMatches` compares drafts with the words of one user: one SQL query finds the words that can
  * match (`findCandidates`), then `classifyMatch` decides the strength of each.
+ * `findOwnMatchesOf` does the same for stored words of other users: one SQL query finds the candidate
+ * pairs, one loads their base forms (.context/features/word-intake.md, FC-1 and FC-2).
  *
  * A key is trusted when its status is `chosen` or `inferred`. `inferred_tie` counts as no key,
  * because a tie can store the wrong sense (.context/features/word-intake.md, DM-2).
@@ -20,7 +22,7 @@
 import type { SQL } from 'drizzle-orm';
 import type { MeaningExecutor, MeaningStatus, MeaningTranslation } from '../dictionary/meaning';
 
-const { eq, inArray, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
+const { and, eq, inArray, like, or, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { translationCases, translations: translationsTable, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { searchKeysOf, meaningOf }: typeof import('../dictionary/meaning') = require('../dictionary/meaning');
 const { BASE_FORM_CASES, plainBaseFormOf }: typeof import('../../lib/baseForms') = require('../../lib/baseForms');
@@ -196,7 +198,7 @@ async function loadCandidates(executor: MeaningExecutor, wordIds: string[]): Pro
 const STRENGTH_ORDER: Record<MatchStrength, number> = { meaning: 0, strong: 1, weak: 2, conflict: 3, none: 4 };
 
 /** Best first: strength, then more matched languages, then the older word. */
-const byMatchOrder = (a: WordMatch, b: WordMatch): number =>
+export const byMatchOrder = (a: WordMatch, b: WordMatch): number =>
     STRENGTH_ORDER[a.strength] - STRENGTH_ORDER[b.strength]
     || b.matchedLanguages.length - a.matchedLanguages.length
     || a.word.createdAt.getTime() - b.word.createdAt.getTime()
@@ -228,4 +230,146 @@ export async function findMatches(
             conflicts: compared.filter(({ strength }) => strength === 'conflict'),
         };
     });
+}
+
+/** A word of another user with the user's own words that match it (meaning, strong, weak), best first. */
+export interface ForeignMatches {
+    word: CandidateWord;
+    matches: WordMatch[];
+}
+
+/**
+ * The pairs (word of another user, own word) that can match: the same trusted meaning key, or a base
+ * form with the same search key in the same language. The join is per language, not per case name,
+ * because a language can have two base cases (Spanish adjectives). An empty form makes no pair. One query.
+ */
+async function findCandidatePairs(
+    executor: MeaningExecutor,
+    userId: string,
+    wordIds: string[],
+): Promise<{ foreignId: string; ownId: string }[]> {
+    const baseCases = Object.entries(BASE_FORM_CASES).flatMap(([partOfSpeech, languages]) =>
+        Object.entries(languages).flatMap(([language, caseNames]) =>
+            caseNames.map((caseName) => sql`(${partOfSpeech}::text, ${language}::text, ${caseName}::text)`)));
+    // One array parameter: a parameter per id could pass the Postgres limit of one query.
+    const ids = sql.param(wordIds);
+
+    // The own side must keep `otc.case_name` and `searchKeySql(otc.word)`: the expression index needs both.
+    // MATERIALIZED: else Postgres inlines `foreign_form`, starts from the own words and does not use
+    // that index on them (about 3.5 times slower on the dev database).
+    const { rows } = await executor.execute<{ foreignId: string; ownId: string }>(sql`
+        WITH base_case(part_of_speech, language, case_name) AS (VALUES ${sql.join(baseCases, sql`, `)}),
+        foreign_form AS MATERIALIZED (
+            SELECT w.id AS foreign_id, w.part_of_speech, t.language, ${searchKeySql(sql`tc.word`)} AS search_key
+              FROM ${words} w
+              JOIN ${translationsTable} t ON t.word_id = w.id
+              JOIN ${translationCases} tc ON tc.translation_id = t.id
+              JOIN base_case b ON b.part_of_speech = w.part_of_speech AND b.language = t.language AND b.case_name = tc.case_name
+             WHERE w.id = ANY(${ids}::uuid[]) AND w.user_id <> ${userId})
+        SELECT f.foreign_id AS "foreignId", own.id AS "ownId"
+          FROM foreign_form f
+          JOIN base_case ob ON ob.part_of_speech = f.part_of_speech AND ob.language = f.language
+          JOIN ${translationCases} otc ON otc.case_name = ob.case_name AND ${searchKeySql(sql`otc.word`)} = f.search_key
+          JOIN ${translationsTable} ot ON ot.id = otc.translation_id AND ot.language = f.language
+          JOIN ${words} own ON own.id = ot.word_id AND own.user_id = ${userId} AND own.part_of_speech = f.part_of_speech
+         WHERE f.search_key <> ''
+        UNION
+        SELECT fw.id, own.id
+          FROM ${words} fw
+          JOIN ${words} own ON own.user_id = ${userId} AND own.part_of_speech = fw.part_of_speech
+                           AND own.meaning_lemma = fw.meaning_lemma AND own.meaning_sense = fw.meaning_sense
+                           AND own.meaning_status IN ('chosen', 'inferred')
+         WHERE fw.id = ANY(${ids}::uuid[]) AND fw.user_id <> ${userId} AND fw.meaning_status IN ('chosen', 'inferred')`);
+    return rows;
+}
+
+/**
+ * The words with only the cases that the matcher reads: the base cases and the two cases of a paired
+ * conjunction. `loadCandidates` loads every case, so whole conjugation tables. One query.
+ */
+export async function loadBaseForms(executor: MeaningExecutor, wordIds: string[]): Promise<Map<string, CandidateWord>> {
+    const baseCaseNames = [...new Set(Object.values(BASE_FORM_CASES).flatMap((languages) => Object.values(languages).flat()))];
+    // The query builder, not raw SQL: it gives `createdAt` as a Date.
+    const rows = await executor
+        .select({
+            id: words.id,
+            partOfSpeech: words.partOfSpeech,
+            createdAt: words.createdAt,
+            meaningLemma: words.meaningLemma,
+            meaningSense: words.meaningSense,
+            meaningStatus: words.meaningStatus,
+            language: translationsTable.language,
+            caseName: translationCases.caseName,
+            word: translationCases.word,
+        })
+        .from(words)
+        .leftJoin(translationsTable, eq(translationsTable.wordId, words.id))
+        .leftJoin(translationCases, and(
+            eq(translationCases.translationId, translationsTable.id),
+            or(
+                inArray(translationCases.caseName, baseCaseNames),
+                like(translationCases.caseName, 'secondPart%'),
+                like(translationCases.caseName, 'correlative%'),
+            ),
+        ))
+        .where(sql`${words.id} = ANY(${sql.param(wordIds)}::uuid[])`);
+
+    const loaded = new Map<string, CandidateWord>();
+    for (const row of rows) {
+        let candidate = loaded.get(row.id);
+        if (!candidate) {
+            candidate = {
+                id: row.id,
+                partOfSpeech: row.partOfSpeech,
+                createdAt: row.createdAt,
+                meaning: meaningOf(row),
+                translations: [],
+            };
+            loaded.set(row.id, candidate);
+        }
+        const { language, caseName, word } = row;
+        if (language === null || caseName === null || word === null) continue;
+        let translation = candidate.translations.find((t) => t.language === language);
+        if (!translation) {
+            translation = { language, cases: [] };
+            candidate.translations.push(translation);
+        }
+        translation.cases.push({ caseName, word });
+    }
+    return loaded;
+}
+
+/**
+ * For stored words of other users: the user's own words that match each (meaning, strong, weak), best
+ * first. A word with no match, and an own word in `wordIds`, is not in the map. The caller decides who
+ * may read the words. Two queries, for any number of words.
+ */
+export async function findOwnMatchesOf(
+    executor: MeaningExecutor,
+    userId: string,
+    wordIds: string[],
+): Promise<Map<string, ForeignMatches>> {
+    const found = new Map<string, ForeignMatches>();
+    if (wordIds.length === 0) return found;
+    const pairs = await findCandidatePairs(executor, userId, wordIds);
+    if (pairs.length === 0) return found;
+
+    const loaded = await loadBaseForms(executor, [...new Set(pairs.flatMap(({ foreignId, ownId }) => [foreignId, ownId]))]);
+    // A word is in many pairs: its shape is built one time.
+    const shapes = new Map([...loaded].map(([id, word]) => [id, matchShape(word.partOfSpeech, word.translations, word.meaning)]));
+
+    for (const { foreignId, ownId } of pairs) {
+        const foreign = loaded.get(foreignId);
+        const own = loaded.get(ownId);
+        const foreignShape = shapes.get(foreignId);
+        const ownShape = shapes.get(ownId);
+        if (!foreign || !own || !foreignShape || !ownShape) continue;
+        const result = classifyMatch(foreignShape, ownShape);
+        if (result.strength === 'conflict' || result.strength === 'none') continue;
+        const entry = found.get(foreignId) ?? { word: foreign, matches: [] };
+        entry.matches.push({ word: own, ...result });
+        found.set(foreignId, entry);
+    }
+    for (const { matches } of found.values()) matches.sort(byMatchOrder);
+    return found;
 }

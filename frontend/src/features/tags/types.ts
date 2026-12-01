@@ -11,6 +11,7 @@
  * until Phase 6 ships real friendships, so nothing in this feature needs to
  * type for it.
  */
+import type { Lang, PartOfSpeech } from '@/ts/enums';
 export type TagVisibility = 'Public' | 'Private';
 
 /** `/tags`' scope chips (D2) — `all` is owned + followed, the page's default. */
@@ -149,4 +150,32 @@ export interface TagListFilters {
     sort?: TagSort;
     /** Keep only tags whose author has this active account badge (verified-badges.md). */
     badge?: AuthorBadgeType;
+}
+
+/** A word as the hidden-words list shows it: one display spelling of the base form per language. */
+export interface HiddenWordForms {
+    id: string;
+    partOfSpeech: PartOfSpeech;
+    forms: Partial<Record<Lang, string>>;
+}
+
+/** A followed word that Ladu hides, with the user's own word that is the reason. */
+export interface HiddenWordRow {
+    word: HiddenWordForms;
+    reason: 'copy' | 'match';
+    ownWord: HiddenWordForms;
+    /** Only for the reason `match`. */
+    strength?: 'meaning' | 'strong';
+}
+
+/** A followed word that the user chose to see again. `ownWord` is null when no own word matches it now. */
+export interface ShownAnywayRow {
+    word: HiddenWordForms;
+    ownWord: HiddenWordForms | null;
+}
+
+/** `GET /api/tags/:id/hidden-words`. */
+export interface HiddenWordsResponse {
+    hidden: HiddenWordRow[];
+    shownAnyway: ShownAnywayRow[];
 }

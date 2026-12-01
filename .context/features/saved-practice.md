@@ -40,7 +40,7 @@ Mounted at `/api/practice`. Always filtered by `req.user.id`. Another user's row
 | `GET /configs` | Newest first. Each row has `missingCount`, computed with the same `visibleWordCondition` as practice. |
 | `POST /configs` | `201`. 400 for bad settings, 409 `name_taken`. |
 | `PUT /configs/:id` | Name, description, settings and words. 409 `name_taken` (the row's own name is allowed). |
-| `GET /configs/:id/words` | The saved words the user can still see, in the saved order, as `WordSimpleBE`. A followed original is swapped for the user's copy (`words-list.md` W-12). |
+| `GET /configs/:id/words` | The saved words the user can still see, in the saved order, as `WordSimpleBE`. A followed original is swapped for the user's copy, or else the matching own word (`words-list.md` W-12; `word-intake.md`, "Follow hiding"). |
 | `DELETE /configs/:id` | `204`. |
 | `GET /sessions` | Summaries of non-expired sessions, newest first. |
 | `GET /sessions/:id` | The full snapshot. |

@@ -18,4 +18,8 @@ export const tagKeys = {
         filters === undefined ? (['tags', 'list'] as const) : (['tags', 'list', filters] as const),
     /** One tag by id. */
     detail: (id: Id) => ['tags', 'detail', id] as const,
+    /** The hidden words of every followed tag: a word can be on more than one. */
+    hiddenWordsAll: ['tags', 'hidden-words'] as const,
+    /** The hidden words of one followed tag. */
+    hiddenWords: (id: Id) => ['tags', 'hidden-words', id] as const,
 };

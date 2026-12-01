@@ -1,5 +1,5 @@
 /**
- * The tag page's search-param contract (`/tag/$tagId?q=&pos=&gender=&lang=&page=&size=&sort=&dir=`): the same numbered pages
+ * The tag page's search-param contract (`/tag/$tagId?q=&pos=&gender=&lang=&page=&size=&sort=&dir=&view=`): the same numbered pages
  * as `/words` (`.context/features/words-list.md`, Slice 4). The parsing helpers are the Review page's own,
  * so a value means the same on both pages.
  */
@@ -22,6 +22,8 @@ export interface TagSearch {
     lang?: LangKey[];
     sort?: LangKey;
     dir?: 'asc' | 'desc';
+    /** The "Hidden" tab of a followed tag. Omitted: the "Words" tab. */
+    view?: 'hidden';
 }
 
 export function validateTagSearch(search: Record<string, unknown>): TagSearch {
@@ -35,5 +37,6 @@ export function validateTagSearch(search: Record<string, unknown>): TagSearch {
         page: toPage(search.page),
         size: parsePageSize(search.size),
         ...toSortParams(search),
+        view: search.view === 'hidden' ? 'hidden' : undefined,
     };
 }

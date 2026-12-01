@@ -21,9 +21,9 @@ Code map: backend `backend/controllers/wordController.ts` (`getWordsSimplified`,
 | W-7 | A row click opens the word only after a confirm dialog ("Open this word?"). The View button is gone. | Direct navigation. |
 | W-8 | A word of someone else is view only on `/word/$wordId`: no Edit, no Delete. "Clone" replaces Edit. | Edit allowed. |
 | W-9 | A clone is one word, private, no tags, `source_word_id` set, `is_cloned = true`, `original_creator_id` kept. The practice history is copied (D7 of `.context/features/practice.md`). A confirm dialog says what happens. After the clone, the app opens the new word. | A clone with tags. |
-| W-10 | No duplicates: a followed word is hidden when the user has a clone of it. It is a query rule; nothing is stored, so deleting the clone brings the original back. | Storing a hidden flag. |
+| W-10 | No duplicates: a followed word is hidden when the user has a clone of it, or (since word intake step 2a) an own word that matches it (`word-intake.md`, "Follow hiding"). It is a query rule; nothing is stored, so deleting the clone brings the original back. | Storing a hidden flag. |
 | W-11 | The Practice word pool follows W-10 with no exception (user's choice). | Show both. |
-| W-12 | A saved practice list swaps a followed original for the user's copy, in the same place (once if both are listed). Nothing is stored: the saved ids stay. | Rewriting saved ids. |
+| W-12 | A saved practice list swaps a followed original for the user's copy, or else the matching own word, in the same place (once if both are listed). Nothing is stored: the saved ids stay. | Rewriting saved ids. |
 | W-13 | A word on a Public tag can be read and cloned by anyone, also without a follow. A Private or Friends-Only tag stays closed. If the tag turns Private, access ends. | Follow required. |
 | W-14 | The tag table has the same row-click rule, and a "Practice only" selection (owned or followed tags, not in remove mode). | Full bulk bar on the tag page. |
 
@@ -34,7 +34,7 @@ Code map: backend `backend/controllers/wordController.ts` (`getWordsSimplified`,
 - **Offset mode** (`page` present): `page` integer 1 or more; `limit` 1 to 200 or `all` (default 50). `page` with `cursor` gives 400. Any bad value gives 400. Answer `{items, total, page, pageSize}`; `pageSize` is `null` for `all`. A page after the last gives `items: []` with the true `total`. The order is the filter order, then `createdAt desc, id desc`, so pages are stable.
 - Filters: `q`, `pos`, `gender`, `tag`, `sort`, `owner=me` (own words) and `owner=others` (words of followed tags). A bad `owner` value is handled like a bad `pos`.
 - `all` hydrates ids in groups of 5,000, because Postgres allows 65,535 bind parameters in one query.
-- **No-duplicate rule (W-10):** without a `tag` filter and without `owner=others`, a followed word is left out when the caller has an own copy (`source_word_id`). `total` and the pages count the same rows. Own words are never hidden. The tag page always shows all words of its tag.
+- **No-duplicate rule (W-10):** without a `tag` filter and without `owner=others`, a followed word is left out when the caller has an own copy (`source_word_id`) or an own word with a meaning or strong match (`word-intake.md`, "Follow hiding"). `total` and the pages count the same rows. Own words are never hidden. The tag page always shows all words of its tag.
 
 `GET /api/words/:id`: a non-owner may read a word on a followed tag or on any Public tag (W-13). It returns `myCloneId` (the caller's copy, or null) for a word of someone else.
 

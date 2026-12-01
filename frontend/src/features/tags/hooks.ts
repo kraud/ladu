@@ -25,6 +25,8 @@
 import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import * as tagApi from './api';
+import * as wordApi from '@/features/words/api';
+import { practiceKeys } from '@/features/practice/keys';
 import { tagKeys } from './keys';
 import { wordKeys } from '@/features/words/keys';
 import { metricsKeys } from '@/features/metrics/keys';
@@ -96,6 +98,36 @@ export function useTagsByIds(ids: readonly string[]) {
     const isPending = results.some((r) => r.isPending);
     return { data, isPending };
 }
+
+/** The words of a followed tag that Ladu hides, and those that the user shows anyway. */
+export function useHiddenWords(tagId: string, { enabled }: { enabled: boolean }) {
+    return useQuery({
+        queryKey: tagKeys.hiddenWords(tagId),
+        queryFn: () => tagApi.getHiddenWords(tagId),
+        enabled: enabled && tagId !== '',
+    });
+}
+
+/**
+ * "Show anyway" and "Hide again" change which followed words the word list, saved practice lists and
+ * the dashboard show. The tag's own word table shows every word, so it does not change.
+ */
+function useRevealMutation(mutationFn: (wordId: string) => Promise<void>) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn,
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: tagKeys.hiddenWordsAll });
+            void queryClient.invalidateQueries({ queryKey: wordKeys.all });
+            void queryClient.invalidateQueries({ queryKey: practiceKeys.configs });
+            void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
+        },
+    });
+}
+
+export const useRevealWord = () => useRevealMutation(wordApi.revealWord);
+export const useHideWordAgain = () => useRevealMutation(wordApi.hideWordAgain);
 
 export function useCreateTag() {
     const queryClient = useQueryClient();

@@ -69,6 +69,40 @@ npx tsx scripts/seed-pagination-words.ts --reset   # first deletes ALL words of 
 
 The script uses a fixed random seed, so a `--reset` run makes the same set again.
 
+### The test account (local dev only)
+
+**Use this account for each manual or browser test on the local dev database. Do not make
+throw-away accounts.** Its email, username, password and languages are in `.dev-accounts.json`
+at the repository root. Git ignores that file: it exists only on this laptop.
+
+- Add a new test account to the same file only when a test needs a second user, and say why in
+  its `purpose` field. Reuse it later.
+- Do not change the data of a personal account (for example the developer's own) in a test.
+- A script that needs many generated rows (the pagination seed below,
+  `scripts/bench-follow-hiding.ts`) keeps its own account; the bench script deletes it with
+  `--cleanup`.
+- If the file is missing, or the dev database is rebuilt: make the file again (the shape is
+  `{ "accounts": { "tester": { name, username, email, password, languages, nativeLanguage,
+  uiLanguage, purpose } } }`), register the account on the local app, and take its verify link
+  from the `tokens` table (there is no local inbox). A username with "ladu" is reserved.
+
+The account `tester` owns the Public tag **"Follow test (15 words)"**, made to test follow hiding
+and the merge (`.context/features/word-intake.md`). Its words were chosen against the dictionary of
+the developer's own account (username `Kevo`, five languages) on 2026-12-01, so the results below
+hold while those words stay:
+
+| Tag words | Result for that account after a follow |
+|---|---|
+| telephone / Telefon, house / Haus | hidden (same meaning) |
+| dog / Hund, eat / essen, wine / Wein (two words), Bier / cerveza, time / Zeit | hidden (strong text match) |
+| Welt / monde, Geschmack / goût | shown (weak match) |
+| time / Mal | shown (conflict) |
+| knife / Messer, bridge / Brücke, spoon / Löffel, often / oft | shown (no match) |
+
+So 8 words are on the Hidden tab and 7 are in the word list. Test the copy rule with "Clone" on a
+shown word. Test the merge rule: select "Show anyway" on one "wine" word, then sign in as `tester`
+and merge the two "wine" words. The choice moves to the word that stays.
+
 ## 3. CI
 
 Every PR and every push to `main` spins up a **brand-new, empty** Postgres

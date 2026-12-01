@@ -208,6 +208,19 @@
     "openCopy": "Öffnen",
     "openWords": "Wörter ansehen"
   },
+  "hidden": {
+    "wordsTab": "Wörter",
+    "hiddenTab": "Ausgeblendet ({{total}})",
+    "hiddenTabPending": "Ausgeblendet",
+    "empty": "Kein Wort dieses Tags ist ausgeblendet.",
+    "copyReason": "Du hast eine Kopie: {{word}}",
+    "matchReason": "Du hast ein passendes Wort: {{word}}",
+    "showAnyway": "Trotzdem anzeigen",
+    "hideAgain": "Wieder ausblenden",
+    "shownTitle": "Trotzdem angezeigt",
+    "loadFailed": "Die ausgeblendeten Wörter konnten nicht geladen werden.",
+    "retry": "Erneut versuchen"
+  },
   "picker": {
     "addTitle_one": "Tags zu {{count}} Wort hinzufügen",
     "addTitle_other": "Tags zu {{count}} Wörtern hinzufügen",

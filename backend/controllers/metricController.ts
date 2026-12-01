@@ -14,6 +14,7 @@ const { and, count, eq, inArray, or, sql } = require("drizzle-orm");
 const { db }: typeof import("../src/db") = require("../src/db");
 const { exercisePerformanceCases, exercisePerformances, tags, translationCases, translations, words }: typeof import("../src/db/schema") = require("../src/db/schema");
 const { notHiddenByOwnCopy }: typeof import("../services/wordService") = require("../services/wordService");
+const { matchHiddenIds, notHiddenByMatch }: typeof import("../services/words/hiding") = require("../services/words/hiding");
 const { getWordsIdFromFollowedTagsByUserId } = require("./tagController");
 
 interface BasicUserMetrics {
@@ -44,7 +45,8 @@ interface BasicUserMetrics {
 /**
  * How much of the user's practice scope has been practiced. The scope is the one practice uses:
  * the user's own words plus the words of followed tags the user can still see, without a followed
- * word the user has an own copy of. A case is practiced when the user's `exercise_performance_cases`
+ * word the user has an own copy of, or an own word that matches it (services/words/hiding.ts). A case
+ * is practiced when the user's `exercise_performance_cases`
  * row for it has at least one answer. A translation (one language of a word) is practiced when one
  * of its stored cases (`translation_cases`) is practiced; a translation with no stored case cannot
  * be practiced and is not counted. A word is unpracticed when none of its translations is practiced.
@@ -56,6 +58,7 @@ const calculatePracticeCoverage = async (
   const inScope = and(
     followedIds.length > 0 ? or(eq(words.userId, userId), inArray(words.id, followedIds)) : eq(words.userId, userId),
     notHiddenByOwnCopy(userId),
+    notHiddenByMatch(await matchHiddenIds(db, userId, followedIds)),
   );
 
   const perWord = await db

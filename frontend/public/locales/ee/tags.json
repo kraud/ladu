@@ -208,6 +208,19 @@
     "openCopy": "Ava see",
     "openWords": "Vaata sõnu"
   },
+  "hidden": {
+    "wordsTab": "Sõnad",
+    "hiddenTab": "Peidetud ({{total}})",
+    "hiddenTabPending": "Peidetud",
+    "empty": "Ühtegi selle tagi sõna pole peidetud.",
+    "copyReason": "Sul on koopia: {{word}}",
+    "matchReason": "Sul on sobiv sõna: {{word}}",
+    "showAnyway": "Näita siiski",
+    "hideAgain": "Peida uuesti",
+    "shownTitle": "Siiski näidatud",
+    "loadFailed": "Peidetud sõnu ei õnnestunud laadida.",
+    "retry": "Proovi uuesti"
+  },
   "picker": {
     "addTitle_one": "Lisa tagid {{count}} sõnale",
     "addTitle_other": "Lisa tagid {{count}} sõnale",
