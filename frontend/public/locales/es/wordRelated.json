@@ -348,7 +348,6 @@
         },
         "formEE": {
           "algvorreFormRequired": "El grado positivo es obligatorio",
-          "keskvorreFormRequired": "El grado comparativo es obligatorio",
           "ulivorreFormRequired": "El grado superlativo es obligatorio"
         },
         "formFR": {
@@ -551,8 +550,6 @@
         },
         "formES": {
           "infinitiveNonFiniteRequired": "El infinitivo no finito es obligatorio",
-          "gerundNonFiniteRequired": "El gerundio no finito es obligatorio",
-          "participleNonFiniteRequired": "El participio no finito es obligatorio",
           "infinitiveNotMatching": "Por favor, introduzca la forma infinitiva (termina en '-ar', '-er', '-ir' o '-ír', más '-se' si es reflexivo).",
           "regularityRequired": "Esa no es una opción"
         },

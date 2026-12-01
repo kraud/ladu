@@ -807,6 +807,16 @@ describe('TranslationCard — Estonian adjective superlative (D20)', () => {
         expect(screen.queryByTestId('derived-ulivorre')).not.toBeInTheDocument();
     });
 
+    it('with the box on and no comparative, the superlative is empty and shows a hint (RW-7)', async () => {
+        const user = userEvent.setup();
+        renderWithProviders(<TranslationCard lang={Lang.EE} pos={PartOfSpeech.adjective} />);
+
+        await user.click(screen.getByRole('checkbox', { name: CHECKBOX }));
+
+        expect(screen.getByTestId('derived-ulivorre')).toHaveValue('');
+        expect(screen.getByTestId('derived-ulivorre')).toHaveAttribute('placeholder', 'Depends on the comparative');
+    });
+
     it('the read-only view shows the derived superlative of a saved "kõige …" adjective', () => {
         renderWithProviders(
             <TranslationCard

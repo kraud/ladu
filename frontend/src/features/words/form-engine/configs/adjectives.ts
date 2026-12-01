@@ -130,14 +130,15 @@ function buildEeConfig(): TranslationFormConfig {
         lang: Lang.EE,
         fields: [
             degreeField(AdjectiveCases.algvorreEE, 'algvorre', true, adjectiveErrorKey(suffix, 'algvorreFormRequired'), undefined, { row: 'degree', column: 'Positive' }),
-            // keskvorre: required (D4 fix — the old app had it both `.nullable()` AND `.required()`, a contradiction).
-            degreeField(AdjectiveCases.keskvorreEE, 'keskvorre', true, adjectiveErrorKey(suffix, 'keskvorreFormRequired'), undefined, { row: 'degree', column: 'Comparative' }),
+            // keskvorre: optional (relaxed-word-rules plan, RW-3): Ekilex has no comparative for some adjectives.
+            degreeField(AdjectiveCases.keskvorreEE, 'keskvorre', false, undefined, undefined, { row: 'degree', column: 'Comparative' }),
             // ulivorre: optional since D20. With `periphrasticSuperlative` checked it shows "kõige " + the comparative,
-            // read-only, and is not stored (the checkbox is).
+            // read-only, and is not stored (the checkbox is). While there is no comparative, it is empty with a hint (RW-7).
             degreeField(AdjectiveCases.ulivorreEE, 'ulivorre', false, undefined, undefined, { row: 'degree', column: 'Superlative' }, {
                 when: { field: 'periphrasticSuperlative', equals: true },
                 prefix: 'kõige ',
                 fromField: 'keskvorre',
+                emptyPlaceholderKey: 'wordRelated:wordForm.adjective.derivedFromComparative',
             }),
             {
                 kind: 'checkbox',

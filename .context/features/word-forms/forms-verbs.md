@@ -72,6 +72,8 @@ Note the asymmetry: only the Present tense carries a `.required()` field, and on
 
 ## Spanish Verb — VerbFormES.tsx
 
+> **v2 difference (2026-12-01):** only the infinitive is mandatory. The gerund and the participle are optional, because the dictionary has no gerund for most multi-word verbs ("querer decir"). A verb without one of them gives no exercise for that form.
+
 **Source schema:** `frontend/src/components/forms/verbs/VerbFormES.tsx:33-103`.
 
 ### Yup schema fields (verbatim names + rules)

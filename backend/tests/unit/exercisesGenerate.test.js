@@ -241,6 +241,11 @@ describe('single-language generation', () => {
         expect(out.map((e) => e.type)).toEqual(['Multiple-Choice', 'Text-Input', 'Text-Input']);
     });
 
+    it('gives no drill for a form that the verb does not have (a Spanish verb with the infinitive only)', () => {
+        const verb = word('v', 'Verb', { Spanish: { infinitiveNonFiniteSimpleES: 'querer decir' } });
+        expect(gen(verb, { multiLang: 'Single-Language', type: 'Random' })).toEqual([]);
+    });
+
     it('does not check the native language for multi-language exercises', () => {
         const out = gen(house(), { languages: ['English', 'Spanish'], nativeLanguage: 'Spanish' });
         expect(out).toHaveLength(2);

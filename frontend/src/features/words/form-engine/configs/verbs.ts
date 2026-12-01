@@ -193,6 +193,10 @@ function requiredTextField(
     };
 }
 
+function optionalTextField(caseName: VerbCases, name: string, layout?: FieldLayout): TextFieldConfig {
+    return { kind: 'text', name, caseName, labelKey: labelKey(caseName), required: false, lowercase: true, layout };
+}
+
 // ---- pronoun labels — native grammatical terms, never i18n (see file header) ----
 type PronounSlot = '1S' | '2S' | '3S' | '1P' | '2P' | '3P';
 
@@ -400,20 +404,9 @@ function buildEsConfig(): TranslationFormConfig {
             { regex: /^(?!.*\d).*(ar|er|ir|ír)(se)?$/, messageKey: verbErrorKey(suffix, 'infinitiveNotMatching') },
             { row: 'nonFinite', column: 'infinitive', stackOnMobile: true }
         ),
-        requiredTextField(
-            VerbCases.gerundNonFiniteSimpleES,
-            'gerundNonFiniteSimple',
-            verbErrorKey(suffix, 'gerundNonFiniteRequired'),
-            undefined,
-            { row: 'nonFinite', column: 'gerund', stackOnMobile: true }
-        ),
-        requiredTextField(
-            VerbCases.participleNonFiniteSimpleES,
-            'participleNonFiniteSimple',
-            verbErrorKey(suffix, 'participleNonFiniteRequired'),
-            undefined,
-            { row: 'nonFinite', column: 'participle', stackOnMobile: true }
-        ),
+        // Optional (relaxed-word-rules plan, RW-2): the dictionary has no gerund for most multi-word verbs.
+        optionalTextField(VerbCases.gerundNonFiniteSimpleES, 'gerundNonFiniteSimple', { row: 'nonFinite', column: 'gerund', stackOnMobile: true }),
+        optionalTextField(VerbCases.participleNonFiniteSimpleES, 'participleNonFiniteSimple', { row: 'nonFinite', column: 'participle', stackOnMobile: true }),
         regularityField(Lang.ES, radioPairLayout('radios', 'regularity')),
         reflexivityField(Lang.ES),
     ];

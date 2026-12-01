@@ -1,6 +1,6 @@
 # Plan: Relaxed word rules and the "Non-gradable" fill of autocomplete
 
-Status: **decided on 2026-12-01. Slices written and open points closed on 2026-12-01. Not built.**
+Status: **decided on 2026-12-01. Slices written and open points closed on 2026-12-01. Slice 1 built on 2026-12-01.**
 Branch: `relaxed-word-rules`.
 
 Goal: autocomplete does not leave a mandatory field empty because the dictionary has no data.
@@ -35,7 +35,7 @@ wrong for a gradable adverb ("rápidamente", "schnell", "vite"). The user accept
 
 ## Slices
 
-### Slice 1: optional fields (RW-2, RW-3, RW-7)
+### Slice 1: optional fields (RW-2, RW-3, RW-7). Built 2026-12-01
 
 - `frontend/.../form-engine/configs/verbs.ts`: the Spanish gerund and participle are optional text fields.
 - `configs/adjectives.ts`: `keskvorreEE` is optional; the `ulivorre` derivation gets `emptyPlaceholderKey`.

@@ -46,7 +46,7 @@ describe('getFormConfig(Adjective, lang) — old field-list parity', () => {
         expect(fromLookup?.(new Map())).toBeUndefined();
     });
 
-    it('Estonian: algvorre*, keskvorre*, an optional ulivorre with its "kõige" checkbox, 5 optional case fields (D20)', () => {
+    it('Estonian: algvorre*, an optional keskvorre, an optional ulivorre with its "kõige" checkbox, 5 optional case fields (D20)', () => {
         const config = getFormConfig(PartOfSpeech.adjective, Lang.EE)!;
         expect(config.fields.map((f) => f.name)).toEqual([
             'algvorre',
@@ -59,11 +59,8 @@ describe('getFormConfig(Adjective, lang) — old field-list parity', () => {
             'singularOsastav',
             'pluralOsastav',
         ]);
-        const required = ['algvorre', 'keskvorre'];
-        for (const name of required) {
-            expect(config.fields.find((f) => f.name === name)?.required).toBe(true);
-        }
-        expect(config.fields.filter((f) => !required.includes(f.name)).every((f) => !f.required)).toBe(true);
+        // Only the positive is mandatory (relaxed-word-rules plan, RW-3).
+        expect(config.fields.filter((f) => f.required).map((f) => f.name)).toEqual(['algvorre']);
     });
 
     it('Estonian superlative: derived from the comparative while the checkbox is checked; the checkbox is stored (D20)', () => {
@@ -73,6 +70,7 @@ describe('getFormConfig(Adjective, lang) — old field-list parity', () => {
             when: { field: 'periphrasticSuperlative', equals: true },
             prefix: 'kõige ',
             fromField: 'keskvorre',
+            emptyPlaceholderKey: 'wordRelated:wordForm.adjective.derivedFromComparative',
         });
         const flag = fields.find((f) => f.name === 'periphrasticSuperlative');
         expect(flag).toMatchObject({ kind: 'checkbox', caseName: AdjectiveCases.periphrasticSuperlativeEE });
