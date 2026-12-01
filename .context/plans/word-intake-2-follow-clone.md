@@ -1,6 +1,6 @@
 # Plan: Word intake step 2, duplicates in tags (follow and clone)
 
-Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-3 are built; the speed gate passed.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
+Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-4 are built; the speed gate passed.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
 
 Goal: a learner follows or clones a public tag. Ladu does not fill the learner's dictionary with words that the learner already has.
 
@@ -138,7 +138,7 @@ All decisions are in the **Decisions log** at the end (FC-1 to FC-23, and the ea
 
 ## Open points
 
-Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. All points are **open**.
+Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. O-5 and O-6 are **closed** (Review log 5 and 6); the other points, with the new O-7, are **open**.
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
@@ -148,6 +148,7 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | O-4 | Moderate | 2b-3 | A bulk merge can delete a word that a later pair needs. Example: the user clones tag A with "Clone and merge" (row copyA → X), then clones tag B, and copyB matches copyA (row copyB → copyA). "Merge all" merges copyA into X; the cascade deletes the row copyB → copyA; the next pair then gets 404, and the whole merge rolls back. | (a) **Recommended:** inside the transaction, read each row again just before its merge. Skip a row that is gone. `mergedCount` counts only the merged pairs. The page reads the queue again after the answer. (b) Refuse the whole request (409) and ask the user to merge one by one. |
 | O-5 | Minor | 2a-4 | A reveal row stays after the user unfollows the tag. On a new follow, the word shows at once. | (a) **Recommended:** keep the row (no change in the unfollow path; the "Shown anyway" list shows it again). (b) Delete the user's reveals of the tag's words on unfollow. |
 | O-6 | Minor | 2a-4 | `GET /api/tags/:id/hidden-words` for a tag that the user follows but cannot view now (D9, the tag turned Private). `GET /api/tags/:id` answers 200 in this case. | (a) **Recommended:** 200 with `{ hidden: [], shownAnyway: [] }`. The words left the followed set, so nothing is hidden (D9). The page does not show the tab for an unavailable tag. (b) 404. |
+| O-7 | Minor | 2a-6 | Found in slice 2a-4. A tag owner merges two words that a follower reaches. The cascade removes the follower's reveal of the merged word, so the kept word can be hidden again. | (a) **Recommended:** the merge moves each reveal to the kept word, one time for each user (as saved practice lists, WI-13). (b) No change: the follower selects "Show anyway" again. |
 
 ## PR 2a: follow hiding and the Hidden tab
 
@@ -350,13 +351,22 @@ Added scripts/bench-follow-hiding.ts and measured the follow hiding rule on the 
 - A revealed word that no longer matches (the own word is deleted) stays in `shownAnyway` with `ownWord: null`.
 - `hidden-words` shape: `reason`, `strength`, `forms`.
 - Errors: reveal of an own word → 400; of a word on no followed tag → 404; of an unknown id → 404; `hidden-words` of an own tag → 403; of a Discover tag → 403; of a Private tag of another user (no follow) → 404; D9 per O-6; 401 with no token.
-- Cascade: delete the user's own account? No: delete the followed word (by the author) → the reveal row is gone.
+- Cascade: the author deletes the followed word → the reveal row is gone.
+- Unfollow (FC-24): the reveals of the tag's words are removed.
 
 **Done check.** `npm run db:migrate:test -w backend`; `npx vitest run tests/followReveals.test.js`; `npm test`.
 
+**As built (2026-12-01).**
+- `services/words/reveals.ts` (new) holds the table access and `endFollow`. It loads no controller, so `tagController.ts` can use it without a circular require. Unfollow and the clone auto-unfollow (D11) both call `endFollow` (FC-24).
+- `hiding.ts`: the new `hidingOfTag` answers `hidden` and `shownAnyway` with one comparison. It replaces the `tagIds` option of `hiddenFollowedWords`, which had no other caller.
+- `loadBaseForms` of `matcher.ts` is exported for the forms of the answer. `displayFormsOf` is in `lib/baseForms.ts`.
+- Both lists are sorted by the age of the word, so a reload keeps the order.
+- Migration `0037_followed_word_reveals.sql`, applied to the dev and test databases.
+- Tests: `tests/followReveals.test.js`, 17 cases. Backend suite: 3181 passed in 89 files.
+
 **Suggested commit message.**
 ```
-Added "show anyway" for hidden followed words: the table followed_word_reveals (migration 0037; one row per user and word, removed with the user or the word), POST and DELETE /api/words/:id/reveal (idempotent; only a word on a followed tag), and GET /api/tags/:id/hidden-words (the tag's hidden words with the reason and the user's matching word, and the words shown anyway). A reveal affects only the match rule, not a copy. Word intake step 2a, slice 4.
+Added "show anyway" for hidden followed words: the table followed_word_reveals (migration 0037; one row per user and word, removed with the user or the word, and when the user ends the follow), POST and DELETE /api/words/:id/reveal (idempotent; only a word on a followed tag), and GET /api/tags/:id/hidden-words (the tag's hidden words with the reason and the user's matching word, and the words shown anyway). A reveal affects only the match rule, not a copy. Word intake step 2a, slice 4.
 ```
 
 ### Slice 2a-5: The Hidden tab (frontend)
@@ -612,6 +622,9 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 | 2 | Moderate | Slice 2a-1: `EXPLAIN` showed that Postgres inlined `foreign_form` and did not use `translation_cases_search_key_idx` on the own side. | Applied: `foreign_form AS MATERIALIZED`. |
 | 3 | Minor | Slice 2a-2: the plan expected the copy tests to stay green. Two in `metrics.test.js` and one in `wordClone.test.js` failed, because the follower's own word and the followed word had the same forms. The new result is correct. | Applied: the own words in these tests have other forms. The assertions did not change. |
 | 4 | Moderate | Slice 2a-3: the planned method compared a new `main` server with the long-running dev server. It gave 39 to 56 ms added at p95, a result at the gate limit that the query times (15 ms) did not explain. | Applied: measured again with both servers new and started in the same way: 14 to 22 ms added. The script header says to do so. Gate passed. |
+| 5 | Minor | O-5: what happens to the reveals on unfollow. | The user chose: delete them on unfollow (not the recommended option). Built as FC-24. |
+| 6 | Minor | O-6: `hidden-words` of a followed tag that turned Private. The user asked if a follower can still reach such a tag. | Yes, by D9: the follow stays and the tag shows as "unavailable", without its words. The user chose (a), empty lists, and a deferred idea to review D9 (I-25). |
+| 7 | Minor | Slice 2a-4: a reveal of a word that the user has a copy of is in neither the plan's "shown" nor "hidden" rule clearly. | Applied: such a word is listed only in `hidden` (reason `copy`), because it is not shown. |
 
 ## Decisions log
 
@@ -639,6 +652,7 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 | FC-20 | 2026-12-01 | API: `GET /api/words/merge-queue?sourceTag=` → `{ pairs: [{ id, word, otherWord, strength, historyLost: { tag, mine } }] }`; `POST /api/words/merge-queue/merge` `{ ids, prefer }` runs all pairs in one transaction with the step 1 merge (all or nothing), at most 200 pairs, answer `{ mergedCount }`; `DELETE /api/words/merge-queue/:id`. Only own rows; others 404. One own word in two pairs merges in turn. | — |
 | FC-21 | 2026-12-01 | Single-word clone (W-9): the confirm dialog asks `POST /api/words/matches` and shows `DuplicateNote` ("You already have: …", "Open my word"). It never blocks. No queue row; merge later with "Merge with…". | — |
 | FC-22 | 2026-12-01 | Out of scope: duplicates between two followed tags (no own word); a page of all duplicates in the dictionary; any LLM use. | — |
+| FC-24 | 2026-12-01 | The end of a follow (unfollow, or a clone of the tag, D11) removes the user's reveals of the words of that tag. A word that is also on another followed tag keeps its reveal, because the user still follows it. A tag delete by its owner removes no reveal. | Keeping the reveals (the recommended option of O-5). |
 | FC-23 | 2026-12-01 | Two PRs: 2a (slices 2a-1 to 2a-6, e2e `follow-hiding.spec.ts`) and 2b (slices 2b-1 to 2b-6, e2e `tag-clone-review.spec.ts`). 2b starts after 2a is merged and on staging. | One PR (a large review; WI-28). |
 | WI-15 | 2026-11-28 | Applies: same key hides; with no key only a strong text match hides; a weak match never hides; own words have priority. | — |
 | WI-16 | 2026-11-28 | Applies: a "Hidden" tab with "show anyway" stored per user. | — |

@@ -260,6 +260,13 @@
       "when": 1796051985890,
       "tag": "0036_word_match_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796125859636,
+      "tag": "0037_followed_word_reveals",
+      "breakpoints": true
     }
   ]
 }

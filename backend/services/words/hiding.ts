@@ -18,9 +18,10 @@
 import type { SQL } from 'drizzle-orm';
 import type { MeaningExecutor } from '../dictionary/meaning';
 
-const { and, asc, eq, inArray, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
+const { and, asc, eq, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { tags, tagWords, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { findOwnMatchesOf }: typeof import('./matcher') = require('./matcher');
+const { revealedIds }: typeof import('./reveals') = require('./reveals');
 const { canViewTag, getWordsIdFromFollowedTagsByUserId } = require('../../controllers/tagController.ts');
 
 export interface HiddenWord {
@@ -31,31 +32,26 @@ export interface HiddenWord {
     strength?: 'meaning' | 'strong';
 }
 
-export interface HiddenOptions {
-    /** Only the followed words that are on these tags. */
-    tagIds?: string[];
-    /** The words of the followed tags, when the caller has already read them. */
-    followedIds?: string[];
+/** A word that the user chose to see again, with the own word that would hide it, if there is one. */
+export interface ShownAnyway {
+    wordId: string;
+    ownWordId: string | null;
 }
 
-/** The followed words that are on one of the tags, for the tags that the user can view. */
-async function followedWordsOnTags(
+/** The followed words that are on the tag, when the user can view the tag. */
+async function followedWordsOnTag(
     executor: MeaningExecutor,
     userId: string,
-    tagIds: string[],
+    tagId: string,
     followedIds: string[],
 ): Promise<string[]> {
-    if (tagIds.length === 0) return [];
     // A followed word can be on two tags, so the words of a tag that turned Private must be left out here.
-    const viewable: string[] = [];
-    for (const tag of await executor.select().from(tags).where(inArray(tags.id, tagIds))) {
-        if (await canViewTag(tag, userId)) viewable.push(tag.id);
-    }
-    if (viewable.length === 0) return [];
+    const [tag] = await executor.select().from(tags).where(eq(tags.id, tagId)).limit(1);
+    if (!tag || !(await canViewTag(tag, userId))) return [];
 
-    const rows = await executor.select({ wordId: tagWords.wordId }).from(tagWords).where(inArray(tagWords.tagId, viewable));
-    const onTags = new Set(rows.map((row) => row.wordId));
-    return followedIds.filter((id) => onTags.has(id));
+    const rows = await executor.select({ wordId: tagWords.wordId }).from(tagWords).where(eq(tagWords.tagId, tagId));
+    const onTag = new Set(rows.map((row) => row.wordId));
+    return followedIds.filter((id) => onTag.has(id));
 }
 
 /** The oldest own copy of each of the words, as a map `source word id -> copy id`. */
@@ -72,34 +68,74 @@ async function copiesOf(executor: MeaningExecutor, userId: string, sourceIds: st
     return copies;
 }
 
-/** The words that the user chose to see again. Empty until reveals are stored (slice 2a-4 of the plan). */
-async function revealedIds(_executor: MeaningExecutor, _userId: string): Promise<Set<string>> {
-    return new Set();
+interface Comparison {
+    copies: Map<string, string>;
+    /** Only for the words with no copy. */
+    matches: Awaited<ReturnType<typeof findOwnMatchesOf>>;
 }
 
-/** The followed words that are hidden for the user, each with the reason and the user's own word. */
+async function compare(executor: MeaningExecutor, userId: string, followed: string[]): Promise<Comparison> {
+    const copies = await copiesOf(executor, userId, followed);
+    const matches = await findOwnMatchesOf(executor, userId, followed.filter((id) => !copies.has(id)));
+    return { copies, matches };
+}
+
+/** The own word that hides this word by the match rule: the best match, when it is `meaning` or `strong`. */
+function hidingMatch({ matches }: Comparison, wordId: string): { ownWordId: string; strength: 'meaning' | 'strong' } | null {
+    const best = matches.get(wordId)?.matches[0];
+    if (!best || (best.strength !== 'meaning' && best.strength !== 'strong')) return null;
+    return { ownWordId: best.word.id, strength: best.strength };
+}
+
+function hiddenAmong(followed: string[], found: Comparison, revealed: Set<string>): HiddenWord[] {
+    return followed.flatMap((wordId): HiddenWord[] => {
+        const copyId = found.copies.get(wordId);
+        if (copyId) return [{ wordId, reason: 'copy', ownWordId: copyId }];
+        const match = revealed.has(wordId) ? null : hidingMatch(found, wordId);
+        return match ? [{ wordId, reason: 'match', ...match }] : [];
+    });
+}
+
+/**
+ * The followed words that are hidden for the user, each with the reason and the user's own word.
+ * `followedIds`: the words of the followed tags, when the caller has already read them (or a part).
+ */
 export async function hiddenFollowedWords(
     executor: MeaningExecutor,
     userId: string,
-    options: HiddenOptions = {},
+    options: { followedIds?: string[] } = {},
 ): Promise<HiddenWord[]> {
-    let followed: string[] = options.followedIds ?? await getWordsIdFromFollowedTagsByUserId(userId);
-    if (options.tagIds && followed.length > 0) followed = await followedWordsOnTags(executor, userId, options.tagIds, followed);
+    const followed: string[] = options.followedIds ?? await getWordsIdFromFollowedTagsByUserId(userId);
     // Most users follow no tag: no query for them.
     if (followed.length === 0) return [];
 
-    const copies = await copiesOf(executor, userId, followed);
-    const matches = await findOwnMatchesOf(executor, userId, followed.filter((id) => !copies.has(id)));
-    const revealed = matches.size > 0 ? await revealedIds(executor, userId) : new Set<string>();
+    const found = await compare(executor, userId, followed);
+    const revealed = found.matches.size > 0 ? await revealedIds(executor, userId) : new Set<string>();
+    return hiddenAmong(followed, found, revealed);
+}
 
-    return followed.flatMap((wordId): HiddenWord[] => {
-        const copyId = copies.get(wordId);
-        if (copyId) return [{ wordId, reason: 'copy', ownWordId: copyId }];
-        const best = matches.get(wordId)?.matches[0];
-        if (!best || revealed.has(wordId)) return [];
-        if (best.strength !== 'meaning' && best.strength !== 'strong') return [];
-        return [{ wordId, reason: 'match', ownWordId: best.word.id, strength: best.strength }];
-    });
+/**
+ * For the followed words on one tag: those that are hidden, and those that the user chose to see again.
+ * A revealed word with a copy is hidden by the copy rule, so it is only in `hidden`. A tag that the user
+ * cannot view gives two empty lists. The caller checks that the user follows the tag.
+ */
+export async function hidingOfTag(
+    executor: MeaningExecutor,
+    userId: string,
+    tagId: string,
+): Promise<{ hidden: HiddenWord[]; shownAnyway: ShownAnyway[] }> {
+    const all: string[] = await getWordsIdFromFollowedTagsByUserId(userId);
+    const followed = all.length > 0 ? await followedWordsOnTag(executor, userId, tagId, all) : [];
+    if (followed.length === 0) return { hidden: [], shownAnyway: [] };
+
+    const found = await compare(executor, userId, followed);
+    const revealed = await revealedIds(executor, userId);
+    return {
+        hidden: hiddenAmong(followed, found, revealed),
+        shownAnyway: followed
+            .filter((wordId) => revealed.has(wordId) && !found.copies.has(wordId))
+            .map((wordId) => ({ wordId, ownWordId: hidingMatch(found, wordId)?.ownWordId ?? null })),
+    };
 }
 
 /** Only the ids hidden by the match rule: the copy rule stays in SQL (`notHiddenByOwnCopy`). */

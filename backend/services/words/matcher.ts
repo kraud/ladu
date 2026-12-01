@@ -287,7 +287,7 @@ async function findCandidatePairs(
  * The words with only the cases that the matcher reads: the base cases and the two cases of a paired
  * conjunction. `loadCandidates` loads every case, so whole conjugation tables. One query.
  */
-async function loadBaseForms(executor: MeaningExecutor, wordIds: string[]): Promise<Map<string, CandidateWord>> {
+export async function loadBaseForms(executor: MeaningExecutor, wordIds: string[]): Promise<Map<string, CandidateWord>> {
     const baseCaseNames = [...new Set(Object.values(BASE_FORM_CASES).flatMap((languages) => Object.values(languages).flat()))];
     // The query builder, not raw SQL: it gives `createdAt` as a Date.
     const rows = await executor

@@ -12,7 +12,7 @@ const { complete } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
 const { tags, words } = require('../src/db/schema');
 const { loadLexiconFile } = require('../scripts/lexicon/load');
-const { hiddenFollowedWords } = require('../services/words/hiding');
+const { hiddenFollowedWords, hidingOfTag } = require('../services/words/hiding');
 
 const TRANSLATIONS = path.join(__dirname, '../scripts/lexicon/fixtures/translations-en-fixture.jsonl');
 const ANIMAL = { meaningLemma: 'dog', meaningSense: 'animal', meaningStatus: 'chosen' };
@@ -63,7 +63,7 @@ const followTagWith = async (wordIds, label = 'animals') => {
     return tag.id;
 };
 
-const hidden = (options) => hiddenFollowedWords(db, follower.id, options);
+const hidden = () => hiddenFollowedWords(db, follower.id);
 
 describe('hiddenFollowedWords', () => {
     it('hides a followed word with the same meaning key as an own word', async () => {
@@ -153,7 +153,7 @@ describe('hiddenFollowedWords', () => {
         expect(await hidden()).toEqual([{ wordId: followed, reason: 'match', ownWordId: own, strength: 'strong' }]);
     });
 
-    it('answers only the words of the asked tags', async () => {
+    it('answers for one tag only with the words of that tag', async () => {
         const dog = await saveNoun(author, { English: 'dog', German: 'Hund' });
         const house = await saveNoun(author, { English: 'house', German: 'Haus' });
         await saveNoun(follower, { English: 'dog', German: 'Hund' });
@@ -161,17 +161,17 @@ describe('hiddenFollowedWords', () => {
         await followTagWith([dog]);
         const houses = await followTagWith([house], 'houses');
 
-        expect((await hidden({ tagIds: [houses] })).map(({ wordId }) => wordId)).toEqual([house]);
+        expect((await hidingOfTag(db, follower.id, houses)).hidden.map(({ wordId }) => wordId)).toEqual([house]);
     });
 
-    it('answers nothing for an asked tag that turned Private, though its word is on another followed tag', async () => {
+    it('answers nothing for a tag that turned Private, though its word is on another followed tag', async () => {
         const followed = await saveNoun(author, { English: 'dog', German: 'Hund' });
         await saveNoun(follower, { English: 'dog', German: 'Hund' });
         await followTagWith([followed]);
         const closed = await followTagWith([followed], 'closed');
         await db.update(tags).set({ visibility: 'Private' }).where(eq(tags.id, closed));
 
-        expect(await hidden({ tagIds: [closed] })).toEqual([]);
+        expect(await hidingOfTag(db, follower.id, closed)).toEqual({ hidden: [], shownAnyway: [] });
         expect(await hidden()).toHaveLength(1);
     });
 });

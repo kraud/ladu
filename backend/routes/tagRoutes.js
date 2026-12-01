@@ -7,6 +7,7 @@ const {
     linkTagsToWords, unlinkTagsFromWords,
     cloneTag, shareTag,
 } = require('../controllers/tagController.ts')
+const {getHiddenWords} = require('../controllers/followHidingController.ts')
 const {protect} = require('../middleware/authMiddleware.ts')
 
 // Literal-segment routes before the `/:id` family, so `/links` etc. can
@@ -19,6 +20,7 @@ router.post('/links/remove', protect, unlinkTagsFromWords)
 router.get('/:id', protect, getTagById)
 router.patch('/:id', protect, updateTag)
 router.delete('/:id', protect, deleteTag)
+router.get('/:id/hidden-words', protect, getHiddenWords)
 router.post('/:id/follow', protect, followTag)
 router.delete('/:id/follow', protect, unfollowTag)
 router.post('/:id/clone', protect, cloneTag)

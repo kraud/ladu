@@ -109,6 +109,7 @@ const clearDB = async () => {
             notifications,
             tag_words,
             user_following_tags,
+            followed_word_reveals,
             translation_cases,
             translations,
             tokens,
