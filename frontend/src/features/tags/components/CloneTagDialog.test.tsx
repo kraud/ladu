@@ -134,7 +134,7 @@ describe('CloneTagDialog', () => {
 
             await user.click(screen.getByRole('button', { name: 'Copy words' }));
 
-            await waitFor(() => expect(onCloned).toHaveBeenCalledWith({ tag: null, wordCount: 0 }));
+            await waitFor(() => expect(onCloned).toHaveBeenCalledWith({ tag: null, wordCount: 0, skippedCount: 0, linkedCount: 0, mergeCount: 0 }));
             // The request carries no visibility, and no tag was created.
             expect(fake.requests.at(-1)?.body).toEqual({ keepTag: false });
             expect([...fake.store.values()]).toHaveLength(1);

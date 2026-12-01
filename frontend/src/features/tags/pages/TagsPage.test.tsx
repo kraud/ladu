@@ -6,6 +6,7 @@ import { server } from '@/test/msw/server';
 import { makeTagHandlers, type SeedTag } from '@/test/msw/tagHandlers';
 import { makeWordHandlers } from '@/test/msw/wordHandlers';
 import { futureToken } from '@/test/tokens';
+import { Lang, PartOfSpeech } from '@/ts/enums';
 
 const ME = 'user-me';
 const OTHER = 'user-other';
@@ -189,7 +190,7 @@ describe('TagsPage — clone', () => {
         await screen.findByText('Travel');
 
         await user.click(screen.getByRole('button', { name: 'Clone' }));
-        expect(screen.getByText('Clone this tag')).toBeInTheDocument();
+        expect(await screen.findByText('Clone this tag')).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Create copy' }));
         expect(await screen.findByText('Copy of "Travel" created — it\'s all yours now')).toBeInTheDocument();
@@ -202,10 +203,35 @@ describe('TagsPage — clone', () => {
         await screen.findByText('Travel');
 
         await user.click(screen.getByRole('button', { name: 'Clone' }));
-        await user.click(screen.getByRole('checkbox', { name: 'Keep the tag' }));
+        await user.click(await screen.findByRole('checkbox', { name: 'Keep the tag' }));
         await user.click(screen.getByRole('button', { name: 'Copy words' }));
 
         expect(await screen.findByText('2 words copied to your account')).toBeInTheDocument();
+    });
+});
+
+describe('TagsPage — clone with words that the user has', () => {
+    it('Clone on a card opens the review page', async () => {
+        const word = { id: 'w1', partOfSpeech: PartOfSpeech.noun, forms: { [Lang.EN]: 'dog' } };
+        const tagFake = makeTagHandlers({
+            callerId: ME,
+            seedTags: [discoverTag('Travel')],
+            clonePreviews: {
+                [discoverTag('Travel').id!]: {
+                    wordCount: 1,
+                    matches: [{ word, ownWord: { ...word, id: 'own' }, reason: 'copy', strength: null }],
+                },
+            },
+        });
+        server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: ME }).handlers);
+        const user = userEvent.setup();
+        const { router } = await renderApp({ initialEntry: '/tags?scope=discover', session: SESSION });
+        await screen.findByText('Travel');
+
+        await user.click(screen.getByRole('button', { name: 'Clone' }));
+
+        expect(await screen.findByText('You have a copy')).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe(`/tag/${discoverTag('Travel').id}/clone`);
     });
 });
 

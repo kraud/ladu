@@ -88,6 +88,31 @@
     "keepTagHintOff": "Solo se copian las palabras, sin etiqueta. Solo tú las ves.",
     "confirmWords": "Copiar palabras"
   },
+  "cloneReview": {
+    "title": "Revisa las palabras antes de clonar",
+    "summary_one": "{{count}} palabra: {{new}} nuevas, {{matched}} que quizá ya tienes",
+    "summary_other": "{{count}} palabras: {{new}} nuevas, {{matched}} que quizá ya tienes",
+    "noMatches": "Ninguna palabra de esta etiqueta coincide con tus palabras.",
+    "ownWord": "Tu palabra: {{word}}",
+    "reason": {
+      "copy": "Tienes una copia",
+      "meaning": "Mismo significado",
+      "strong": "Mismas palabras en 2 idiomas o más",
+      "weak": "Misma palabra en 1 idioma"
+    },
+    "choice": {
+      "skip": "Omitir",
+      "clone": "Clonar igualmente",
+      "merge": "Clonar y fusionar"
+    },
+    "mergeHint": "\"Clonar y fusionar\" guarda las dos palabras en una lista para que puedas fusionarlas más tarde.",
+    "setAll": "Marcar todas como:",
+    "linkMatches_one": "Añadir mi {{count}} palabra coincidente a la nueva etiqueta",
+    "linkMatches_other": "Añadir mis {{count}} palabras coincidentes a la nueva etiqueta",
+    "submit_one": "Clonar {{count}} palabra",
+    "submit_other": "Clonar {{count}} palabras",
+    "backToTag": "Volver a la etiqueta"
+  },
   "wordPicker": {
     "label": "Añadir palabras ahora",
     "selectedCount": "{{count}} seleccionadas",

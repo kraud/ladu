@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import { ArrowLeftIcon, CopyIcon, FunnelIcon, LockIcon, PencilSimpleIcon, SlidersHorizontalIcon, TagIcon, TrashIcon, TranslateIcon, UserMinusIcon, UserPlusIcon, UsersIcon } from '@phosphor-icons/react';
 import { PageTitle } from '@/components/common/PageTitle';
 import { PageColumn } from '@/components/layout/PageColumn';
@@ -51,7 +52,7 @@ import { nextLanguageSort, sortFilters } from '@/features/words/review/useLangua
 import { reviewSearchToSort } from '@/features/words/review/search';
 import { pageCountFor, readStoredPageSize, storePageSize, type PageSize } from '@/lib/pagination';
 import type { LangKey, WordListFilters } from '@/features/words/types';
-import { useDeleteTag, useFollowTag, useTag, useUnfollowTag, useUnlinkTagsFromWords, useHiddenWords } from '../hooks';
+import { useDeleteTag, useFollowTag, useTag, useUnfollowTag, useUnlinkTagsFromWords, useHiddenWords, useStartClone } from '../hooks';
 import { useIsDemo } from '@/features/demo/hooks';
 import { tagErrorKey } from '../errors';
 import { ClonedBadge, RelationBadge, VerifiedMark, VisibilityBadge, hasVerifiedBadge, tagRelation } from '../components/TagBadge';
@@ -88,6 +89,7 @@ export function TagViewPage() {
     const isDemo = useIsDemo();
     const unfollowTag = useUnfollowTag();
     const unlinkTagsFromWords = useUnlinkTagsFromWords();
+    const startClone = useStartClone();
 
     // Any real change of search, sort or page size goes back to page 1, unless `keepPage` says it is
     // not about the list. A write that changes nothing keeps the page (see `ReviewPage.updateSearch`).
@@ -292,6 +294,17 @@ export function TagViewPage() {
         });
     }
 
+    // The dialog, or the review page when the tag has words that the user already has.
+    function handleClone() {
+        startClone.mutate(tag.id, {
+            onSuccess: (step) => {
+                if (step === 'dialog') setCloning(true);
+                else void navigate({ to: '/tag/$tagId/clone', params: { tagId: tag.id } });
+            },
+            onError: (error) => toast.error(t(tagErrorKey(error))),
+        });
+    }
+
     function handleDeleteConfirmed() {
         setConfirmingDelete(false);
         const toastId = startLoadingToast(t('common:status.saving'));
@@ -471,7 +484,7 @@ export function TagViewPage() {
                                         <UserMinusIcon size={14} aria-hidden="true" />
                                         {t('tags:card.unfollow')}
                                     </Button>
-                                    <Button size="sm" variant="secondary" onClick={() => setCloning(true)}>
+                                    <Button size="sm" variant="secondary" onClick={handleClone} disabled={startClone.isPending}>
                                         <CopyIcon size={14} aria-hidden="true" />
                                         {t('tags:card.clone')}
                                     </Button>
@@ -486,7 +499,7 @@ export function TagViewPage() {
                                             {t('tags:card.follow')}
                                         </Button>
                                     )}
-                                    <Button size="sm" variant="ghost" onClick={() => setCloning(true)}>
+                                    <Button size="sm" variant="ghost" onClick={handleClone} disabled={startClone.isPending}>
                                         <CopyIcon size={14} aria-hidden="true" />
                                         {t('tags:card.clone')}
                                     </Button>

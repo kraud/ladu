@@ -22,4 +22,6 @@ export const tagKeys = {
     hiddenWordsAll: ['tags', 'hidden-words'] as const,
     /** The hidden words of one followed tag. */
     hiddenWords: (id: Id) => ['tags', 'hidden-words', id] as const,
+    /** The words of a tag that the user already has, for the clone review. */
+    clonePreview: (id: Id) => ['tags', 'clone-preview', id] as const,
 };

@@ -88,6 +88,31 @@
     "keepTagHintOff": "Only the words are copied, with no tag. Only you can see them.",
     "confirmWords": "Copy words"
   },
+  "cloneReview": {
+    "title": "Review the words before you clone",
+    "summary_one": "{{count}} word: {{new}} new, {{matched}} you may already have",
+    "summary_other": "{{count}} words: {{new}} new, {{matched}} you may already have",
+    "noMatches": "No word of this tag matches your words.",
+    "ownWord": "Your word: {{word}}",
+    "reason": {
+      "copy": "You have a copy",
+      "meaning": "Same meaning",
+      "strong": "Same words in 2 or more languages",
+      "weak": "Same word in 1 language"
+    },
+    "choice": {
+      "skip": "Skip",
+      "clone": "Clone anyway",
+      "merge": "Clone and merge"
+    },
+    "mergeHint": "\"Clone and merge\" keeps the two words on a list, so you can merge them later.",
+    "setAll": "Set all to:",
+    "linkMatches_one": "Add my {{count}} matching word to the new tag",
+    "linkMatches_other": "Add my {{count}} matching words to the new tag",
+    "submit_one": "Clone {{count}} word",
+    "submit_other": "Clone {{count}} words",
+    "backToTag": "Return to the tag"
+  },
   "wordPicker": {
     "label": "Add words now",
     "selectedCount": "{{count}} selected",

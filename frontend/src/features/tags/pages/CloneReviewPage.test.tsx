@@ -1,0 +1,118 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { renderApp } from '@/test/render';
+import { server } from '@/test/msw/server';
+import { makeTagHandlers } from '@/test/msw/tagHandlers';
+import { makeWordHandlers } from '@/test/msw/wordHandlers';
+import { futureToken } from '@/test/tokens';
+import { Lang, PartOfSpeech } from '@/ts/enums';
+import type { ClonePreview } from '../types';
+
+const ME = 'user-me';
+const OTHER = 'user-other';
+
+const SESSION = {
+    id: ME,
+    name: 'Kai Rebane',
+    email: 'kai@example.com',
+    username: 'kai',
+    languages: ['English', 'German'],
+    uiLanguage: 'English',
+    nativeLanguage: null,
+    verified: true,
+    token: futureToken(),
+};
+
+const word = (id: string, english: string, german: string) => ({
+    id,
+    partOfSpeech: PartOfSpeech.noun,
+    forms: { [Lang.EN]: english, [Lang.DE]: german },
+});
+
+/** 4 words: 2 new, a strong match and a weak match. */
+const PREVIEW: ClonePreview = {
+    wordCount: 4,
+    matches: [
+        { word: word('w-dog', 'dog', 'Hund'), ownWord: word('own-dog', 'Dog', 'hund'), reason: 'match', strength: 'strong' },
+        { word: word('w-tree', 'tree', 'Baum'), ownWord: word('own-tree', 'oak', 'Baum'), reason: 'match', strength: 'weak' },
+    ],
+};
+
+async function open(preview: ClonePreview = PREVIEW) {
+    const tagFake = makeTagHandlers({
+        callerId: ME,
+        usernames: { [OTHER]: 'mari' },
+        seedTags: [{ id: 'source', authorId: OTHER, label: 'Travel', visibility: 'Public', wordIds: ['w-dog', 'w-tree'] }],
+        clonePreviews: { source: preview },
+    });
+    server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: ME }).handlers);
+    const app = await renderApp({ initialEntry: '/tag/source/clone', session: SESSION });
+    await screen.findByRole('heading', { name: 'Review the words before you clone' });
+    return { ...app, tagFake, user: userEvent.setup() };
+}
+
+const row = (label: string) => within(screen.getByRole('radiogroup', { name: label }));
+const sentBody = (tagFake: Awaited<ReturnType<typeof open>>['tagFake']) => tagFake.requests.at(-1)?.body;
+
+describe('CloneReviewPage', () => {
+    it('shows the summary and each word that the user has, with its reason and default choice', async () => {
+        await open();
+
+        expect(screen.getByText('4 words: 2 new, 2 you may already have')).toBeInTheDocument();
+        expect(screen.getByText('Same words in 2 or more languages')).toBeInTheDocument();
+        expect(screen.getByText('Your word: Dog / hund')).toBeInTheDocument();
+        expect(row('dog / Hund').getByRole('radio', { name: 'Skip' })).toBeChecked();
+        expect(row('tree / Baum').getByRole('radio', { name: 'Clone anyway' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Add my 1 matching word to the new tag' })).toBeChecked();
+        expect(screen.getByRole('button', { name: 'Clone 3 words' })).toBeEnabled();
+    });
+
+    it('sends the changed choices and the link, and opens the new tag', async () => {
+        const { user, tagFake, router } = await open();
+
+        await user.click(row('tree / Baum').getByRole('radio', { name: 'Clone and merge' }));
+        await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
+
+        await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/tag\/tag-\d+$/));
+        expect(sentBody(tagFake)).toEqual({ visibility: 'Private', choices: { 'w-tree': 'merge' }, linkMatches: true });
+        expect(await screen.findByText('Copy of "Travel" created — it\'s all yours now')).toBeInTheDocument();
+    });
+
+    it('without "Keep the tag", offers no link, sends none, and opens the word list', async () => {
+        const { user, tagFake, router } = await open();
+
+        await user.click(screen.getByRole('checkbox', { name: 'Keep the tag' }));
+        expect(screen.queryByRole('checkbox', { name: /matching word/ })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/words'));
+        expect(sentBody(tagFake)).toEqual({ keepTag: false, choices: {} });
+    });
+
+    it('"Set all to" changes every row; the button needs a word to copy', async () => {
+        const matched = { ...PREVIEW, wordCount: 2 };
+        const { user } = await open(matched);
+
+        await user.click(screen.getByRole('button', { name: 'Skip' }));
+        expect(row('tree / Baum').getByRole('radio', { name: 'Skip' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Add my 2 matching words to the new tag' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Clone 0 words' })).toBeDisabled();
+
+        await user.click(screen.getByRole('button', { name: 'Clone and merge' }));
+        expect(screen.queryByRole('checkbox', { name: /matching word/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Clone 2 words' })).toBeEnabled();
+    });
+
+    it('shows the error of a tag that cannot be cloned, with a way back', async () => {
+        server.use(
+            ...makeTagHandlers({ callerId: ME, seedTags: [{ id: 'mine', authorId: ME, label: 'Mine', visibility: 'Public' }] })
+                .handlers,
+            ...makeWordHandlers({ callerId: ME }).handlers,
+        );
+        await renderApp({ initialEntry: '/tag/mine/clone', session: SESSION });
+
+        expect(await screen.findByText('You already own this tag.')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Return to the tag' })).toHaveAttribute('href', '/tag/mine');
+    });
+});

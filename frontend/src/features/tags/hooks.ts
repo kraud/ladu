@@ -23,7 +23,7 @@
  * Slices 5–8.
  */
 import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { QueryClient } from '@tanstack/react-query';
+import type { Query, QueryClient } from '@tanstack/react-query';
 import * as tagApi from './api';
 import * as wordApi from '@/features/words/api';
 import { practiceKeys } from '@/features/practice/keys';
@@ -46,8 +46,15 @@ const LIST_PAGE_SIZE = 24;
  * and the user metrics: they count the user's tags (`totalTags`, the demo's "tags left") and words
  * (a tag copy adds words).
  */
-function invalidateTagsAndWords(queryClient: QueryClient): void {
-    void queryClient.invalidateQueries({ queryKey: tagKeys.all });
+function invalidateTagsAndWords(
+    queryClient: QueryClient,
+    { keepClonePreviews = false }: { keepClonePreviews?: boolean } = {},
+): void {
+    const [, previewKey] = tagKeys.clonePreview('');
+    void queryClient.invalidateQueries({
+        queryKey: tagKeys.all,
+        ...(keepClonePreviews && { predicate: (query: Query) => query.queryKey[1] !== previewKey }),
+    });
     void queryClient.invalidateQueries({ queryKey: wordKeys.all });
     void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
 }
@@ -188,6 +195,32 @@ export function useUnfollowTag() {
     });
 }
 
+const clonePreviewQuery = (tagId: string) => ({
+    queryKey: tagKeys.clonePreview(tagId),
+    queryFn: () => tagApi.getClonePreview(tagId),
+});
+
+/** The tag's words that the user already has (the clone review page). */
+export function useClonePreview(tagId: string) {
+    return useQuery(clonePreviewQuery(tagId));
+}
+
+/**
+ * The first step of "Clone": asks the server what the user already has. With no match the clone dialog
+ * is enough; else the user reviews the matches on `/tag/$tagId/clone`. The answer is always new, and it
+ * stays in the cache for that page.
+ */
+export function useStartClone() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (tagId: string): Promise<'dialog' | 'review'> => {
+            const preview = await queryClient.fetchQuery({ ...clonePreviewQuery(tagId), staleTime: 0 });
+            return preview.matches.length === 0 ? 'dialog' : 'review';
+        },
+    });
+}
+
 export function useCloneTag() {
     const queryClient = useQueryClient();
 
@@ -195,7 +228,8 @@ export function useCloneTag() {
         mutationFn: ({ id, body }: { id: string; body: CloneTagBody }) => tagApi.cloneTag(id, body),
         onSuccess: ({ tag }) => {
             if (tag) queryClient.setQueryData(tagKeys.detail(tag.id), tag);
-            invalidateTagsAndWords(queryClient);
+            // Not the preview: the review page can still be open, and it would show its own copies.
+            invalidateTagsAndWords(queryClient, { keepClonePreviews: true });
         },
     });
 }

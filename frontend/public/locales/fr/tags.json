@@ -88,6 +88,31 @@
     "keepTagHintOff": "Seuls les mots sont copiés, sans étiquette. Toi seul peux les voir.",
     "confirmWords": "Copier les mots"
   },
+  "cloneReview": {
+    "title": "Vérifie les mots avant de cloner",
+    "summary_one": "{{count}} mot : {{new}} nouveaux, {{matched}} que tu as peut-être déjà",
+    "summary_other": "{{count}} mots : {{new}} nouveaux, {{matched}} que tu as peut-être déjà",
+    "noMatches": "Aucun mot de cette étiquette ne correspond à tes mots.",
+    "ownWord": "Ton mot : {{word}}",
+    "reason": {
+      "copy": "Tu as une copie",
+      "meaning": "Même sens",
+      "strong": "Mêmes mots dans 2 langues ou plus",
+      "weak": "Même mot dans 1 langue"
+    },
+    "choice": {
+      "skip": "Ignorer",
+      "clone": "Cloner quand même",
+      "merge": "Cloner et fusionner"
+    },
+    "mergeHint": "« Cloner et fusionner » garde les deux mots dans une liste, pour que tu puisses les fusionner plus tard.",
+    "setAll": "Tout définir sur :",
+    "linkMatches_one": "Ajouter mon {{count}} mot correspondant à la nouvelle étiquette",
+    "linkMatches_other": "Ajouter mes {{count}} mots correspondants à la nouvelle étiquette",
+    "submit_one": "Cloner {{count}} mot",
+    "submit_other": "Cloner {{count}} mots",
+    "backToTag": "Retour à l’étiquette"
+  },
   "wordPicker": {
     "label": "Ajouter des mots maintenant",
     "selectedCount": "{{count}} sélectionnés",

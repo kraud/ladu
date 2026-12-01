@@ -88,6 +88,31 @@
     "keepTagHintOff": "Kopeeritakse ainult sõnad, ilma sildita. Ainult sina näed neid.",
     "confirmWords": "Kopeeri sõnad"
   },
+  "cloneReview": {
+    "title": "Vaata sõnad enne kloonimist üle",
+    "summary_one": "{{count}} sõna: {{new}} uut, {{matched}} võib sul juba olla",
+    "summary_other": "{{count}} sõna: {{new}} uut, {{matched}} võib sul juba olla",
+    "noMatches": "Ükski selle tagi sõna ei kattu sinu sõnadega.",
+    "ownWord": "Sinu sõna: {{word}}",
+    "reason": {
+      "copy": "Sul on koopia",
+      "meaning": "Sama tähendus",
+      "strong": "Samad sõnad 2 või enamas keeles",
+      "weak": "Sama sõna 1 keeles"
+    },
+    "choice": {
+      "skip": "Jäta vahele",
+      "clone": "Klooni ikkagi",
+      "merge": "Klooni ja liida"
+    },
+    "mergeHint": "\"Klooni ja liida\" jätab mõlemad sõnad nimekirja, et saaksid need hiljem liita.",
+    "setAll": "Määra kõigile:",
+    "linkMatches_one": "Lisa uuele tagile minu {{count}} kattuv sõna",
+    "linkMatches_other": "Lisa uuele tagile minu {{count}} kattuvat sõna",
+    "submit_one": "Klooni {{count}} sõna",
+    "submit_other": "Klooni {{count}} sõna",
+    "backToTag": "Tagasi tagi juurde"
+  },
   "wordPicker": {
     "label": "Lisa sõnu kohe",
     "selectedCount": "{{count}} valitud",

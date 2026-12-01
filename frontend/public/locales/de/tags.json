@@ -88,6 +88,31 @@
     "keepTagHintOff": "Nur die Wörter werden kopiert, ohne Tag. Nur du siehst sie.",
     "confirmWords": "Wörter kopieren"
   },
+  "cloneReview": {
+    "title": "Wörter vor dem Klonen prüfen",
+    "summary_one": "{{count}} Wort: {{new}} neu, {{matched}} hast du vielleicht schon",
+    "summary_other": "{{count}} Wörter: {{new}} neu, {{matched}} hast du vielleicht schon",
+    "noMatches": "Kein Wort dieses Tags passt zu deinen Wörtern.",
+    "ownWord": "Dein Wort: {{word}}",
+    "reason": {
+      "copy": "Du hast eine Kopie",
+      "meaning": "Gleiche Bedeutung",
+      "strong": "Gleiche Wörter in 2 oder mehr Sprachen",
+      "weak": "Gleiches Wort in 1 Sprache"
+    },
+    "choice": {
+      "skip": "Überspringen",
+      "clone": "Trotzdem klonen",
+      "merge": "Klonen und zusammenführen"
+    },
+    "mergeHint": "„Klonen und zusammenführen“ merkt die beiden Wörter in einer Liste vor, damit du sie später zusammenführen kannst.",
+    "setAll": "Alle setzen auf:",
+    "linkMatches_one": "Mein {{count}} passendes Wort zum neuen Tag hinzufügen",
+    "linkMatches_other": "Meine {{count}} passenden Wörter zum neuen Tag hinzufügen",
+    "submit_one": "{{count}} Wort klonen",
+    "submit_other": "{{count}} Wörter klonen",
+    "backToTag": "Zurück zum Tag"
+  },
   "wordPicker": {
     "label": "Jetzt Wörter hinzufügen",
     "selectedCount": "{{count}} ausgewählt",

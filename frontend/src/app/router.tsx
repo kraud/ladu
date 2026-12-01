@@ -52,6 +52,7 @@ import { usePracticeSessionStore } from '@/features/practice/sessionStore';
 import { ReviewPage } from '@/features/words/pages/ReviewPage';
 import { validateReviewSearch } from '@/features/words/review/search';
 import { TagsPage } from '@/features/tags/pages/TagsPage';
+import { CloneReviewPage } from '@/features/tags/pages/CloneReviewPage';
 import { TagViewPage } from '@/features/tags/pages/TagViewPage';
 import { validateTagSearch } from '@/features/tags/search';
 import { isAuthorBadgeType, type AuthorBadgeType, type TagScope } from '@/features/tags/types';
@@ -292,6 +293,13 @@ const tagRoute = createRoute({
     staticData: { sidebar: true },
 });
 
+// The review before a tag clone, when the tag has words that the user already has.
+const tagCloneRoute = createRoute({
+    getParentRoute: () => protectedLayoutRoute,
+    path: '/tag/$tagId/clone',
+    component: CloneReviewPage,
+});
+
 const routeTree = rootRoute.addChildren([
     publicLayoutRoute.addChildren([
         loginRoute,
@@ -315,6 +323,7 @@ const routeTree = rootRoute.addChildren([
         notificationsRoute,
         tagsRoute,
         tagRoute,
+        tagCloneRoute,
     ]),
     onboardingRoute,
 ]);
