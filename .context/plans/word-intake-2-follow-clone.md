@@ -1,6 +1,6 @@
 # Plan: Word intake step 2, duplicates in tags (follow and clone)
 
-Status: **planned on 2026-12-01. Nothing is built yet.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
+Status: **planned on 2026-12-01. PR 2a is in progress: slice 2a-1 is built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
 
 Goal: a learner follows or clones a public tag. Ladu does not fill the learner's dictionary with words that the learner already has.
 
@@ -14,7 +14,7 @@ Step 2 has two PRs (roadmap "Branches and PRs", line 46; WI-28).
 
 | PR | Branch | Slices | Useful alone because |
 |---|---|---|---|
-| 2a: follow hiding and the Hidden tab | `word-intake-2a-follow-hiding` | 2a-1 to 2a-6 | A followed tag no longer shows words that the user already has. |
+| 2a: follow hiding and the Hidden tab | `word-intake-2-duplicate-in-tags` | 2a-1 to 2a-6 | A followed tag no longer shows words that the user already has. |
 | 2b: clone review and merge queue | `word-intake-2b-clone-review` (the user makes it **after** PR 2a is merged to `main` and is on staging) | 2b-1 to 2b-6 | A tag clone no longer copies words that the user already has. |
 
 - Each slice is one commit. The user makes all branches and all commits.
@@ -151,7 +151,7 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 
 ## PR 2a: follow hiding and the Hidden tab
 
-The user makes the branch `word-intake-2a-follow-hiding` from `main`.
+The branch is `word-intake-2-duplicate-in-tags`, made by the user from `main`.
 
 ### Slice 2a-1: The pair finder and `hiding.ts` (backend only)
 
@@ -225,6 +225,13 @@ The user makes the branch `word-intake-2a-follow-hiding` from `main`.
 **Done check.** `npx vitest run tests/followHiding.test.js` in `backend/`; `npx tsc --noEmit`; then `npm test`. Run `EXPLAIN (ANALYZE)` of the pair query on the dev database for the seed tag and show the plan to the user: the own side must use `translation_cases_search_key_idx`.
 
 **Docs.** None yet (slice 2a-6). Write "As built" under this slice.
+
+**As built (2026-12-01).**
+- `foreign_form` is `AS MATERIALIZED` (Review log 2). The pair conjunction, `loadBaseForms` (one query, with the query builder) and `findOwnMatchesOf` are in `matcher.ts`.
+- `canViewTag` is now exported from `tagController.ts`; `hiding.ts` uses it for `tagIds` (Review log 1).
+- `EXPLAIN (ANALYZE, BUFFERS)` of the pair query, dev database (1,254 words, 31,160 cases), the 200 words of the seed tag, an account with 136 words: the own side uses `translation_cases_search_key_idx`; median of 15 runs: 6.7 ms execution and 1.3 ms planning (23 ms and 12 ms without `MATERIALIZED`); 39 candidate pairs, 33 followed words with a match. Slice 2a-3 measures the full requests.
+- No test is special to empty forms: an empty form changes no answer (`classifyMatch` ignores it), only the number of pairs.
+- Tests: `tests/followHiding.test.js`, 11 cases. Backend suite before the `MATERIALIZED` change: 3157 passed in 88 files.
 
 **Suggested commit message.**
 ```
@@ -581,7 +588,8 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 
 | # | Severity | Finding | Resolution |
 |---|---|---|---|
-| | | | |
+| 1 | Minor | Slice 2a-1: with `tagIds`, an intersection with the followed words is not enough for D9. A word of a tag that turned Private can also be on another followed tag, so the Private tag would still answer. | Applied: `hiding.ts` asks `canViewTag` for each requested tag. A test covers it. |
+| 2 | Moderate | Slice 2a-1: `EXPLAIN` showed that Postgres inlined `foreign_form` and did not use `translation_cases_search_key_idx` on the own side. | Applied: `foreign_form AS MATERIALIZED`. |
 
 ## Decisions log
 

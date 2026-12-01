@@ -1099,4 +1099,5 @@ module.exports = {
   acceptTagShare,
   declineTagShare,
   getWordsIdFromFollowedTagsByUserId,
+  canViewTag,
 };
