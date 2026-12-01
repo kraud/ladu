@@ -1,12 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
 import { makeTagHandlers, type SeedTag } from '@/test/msw/tagHandlers';
 import { makeWordHandlers, type SeedWord } from '@/test/msw/wordHandlers';
 import { futureToken } from '@/test/tokens';
+import { mockMobileViewport } from '@/test/viewport';
 import { PartOfSpeech, Lang } from '@/ts/enums';
+import type { HiddenWordForms, HiddenWordsResponse } from '../types';
 
 const ME = 'user-me';
 const OTHER = 'user-other';
@@ -232,6 +235,121 @@ describe('TagViewPage — followed tag', () => {
 
         expect(await screen.findByText('Unfollowed "Travel"')).toBeInTheDocument();
         await waitFor(() => expect(screen.getByText('Discover')).toBeInTheDocument());
+    });
+});
+
+const noun = (id: string, english: string): HiddenWordForms => ({ id, partOfSpeech: PartOfSpeech.noun, forms: { [Lang.EN]: english } });
+
+/** "dog" is a copy; "house" matches the own word "home". */
+const HIDDEN: HiddenWordsResponse = {
+    hidden: [
+        { word: noun('w-dog', 'dog'), reason: 'copy', ownWord: noun('own-dog', 'dog') },
+        { word: noun('w-house', 'house'), reason: 'match', strength: 'strong', ownWord: noun('own-home', 'home') },
+    ],
+    shownAnyway: [],
+};
+
+describe('TagViewPage — hidden words of a followed tag', () => {
+    function setUpHidden(hidden: HiddenWordsResponse = HIDDEN, tag: Partial<SeedTag> = {}) {
+        const tagFake = makeTagHandlers({
+            callerId: ME,
+            usernames: { [OTHER]: 'mari' },
+            seedTags: [{ id: 'tag-1', authorId: OTHER, label: 'Home', visibility: 'Public', followerIds: [ME], ...tag }],
+            hiddenWords: { 'tag-1': hidden },
+        });
+        server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: ME }).handlers);
+        return tagFake;
+    }
+    const rowsOf = (testId: string) => within(screen.getByTestId(testId)).getAllByRole('listitem');
+
+    it('counts them on the Hidden tab, and lists each with the reason; only a match has "Show anyway"', async () => {
+        setUpHidden();
+        const user = userEvent.setup();
+        const { router } = await renderApp({ initialEntry: '/tag/tag-1', session: SESSION });
+
+        await user.click(await screen.findByRole('tab', { name: 'Hidden (2)' }));
+
+        const [copy, match] = rowsOf('hidden-words');
+        expect(copy).toHaveTextContent('You have a copy: dog');
+        expect(within(copy!).queryByRole('button', { name: 'Show anyway' })).not.toBeInTheDocument();
+        expect(match).toHaveTextContent('You have a matching word: home');
+        expect(within(match!).getByRole('button', { name: 'Show anyway' })).toBeInTheDocument();
+        expect(router.state.location.search).toEqual({ view: 'hidden' });
+    });
+
+    it('moves a word to "Shown anyway" and back', async () => {
+        const tagFake = setUpHidden();
+        const user = userEvent.setup();
+        await renderApp({ initialEntry: '/tag/tag-1?view=hidden', session: SESSION });
+
+        await user.click(await screen.findByRole('button', { name: 'Show anyway' }));
+
+        expect(await screen.findByRole('tab', { name: 'Hidden (1)' })).toBeInTheDocument();
+        expect(rowsOf('shown-anyway')[0]).toHaveTextContent('house');
+        expect(tagFake.requests).toContainEqual({ method: 'POST', path: '/words/w-house/reveal' });
+
+        await user.click(screen.getByRole('button', { name: 'Hide again' }));
+
+        expect(await screen.findByRole('tab', { name: 'Hidden (2)' })).toBeInTheDocument();
+        expect(screen.queryByTestId('shown-anyway')).not.toBeInTheDocument();
+        expect(tagFake.requests).toContainEqual({ method: 'DELETE', path: '/words/w-house/reveal' });
+    });
+
+    it('opens the own word in a new tab, after a question', async () => {
+        setUpHidden();
+        const open = vi.spyOn(window, 'open').mockReturnValue(null);
+        const user = userEvent.setup();
+        await renderApp({ initialEntry: '/tag/tag-1?view=hidden', session: SESSION });
+
+        await user.click((await screen.findAllByRole('button', { name: 'Open my word' }))[1]!);
+        await user.click(await screen.findByRole('button', { name: 'Open' }));
+
+        expect(open).toHaveBeenCalledWith('/word/own-home', '_blank', 'noopener');
+        open.mockRestore();
+    });
+
+    it('keeps a revealed word with no matching word listed, with "Hide again" only', async () => {
+        setUpHidden({ hidden: [], shownAnyway: [{ word: noun('w-house', 'house'), ownWord: null }] });
+        await renderApp({ initialEntry: '/tag/tag-1?view=hidden', session: SESSION });
+
+        expect(await screen.findByText('No word of this tag is hidden.')).toBeInTheDocument();
+        const [row] = rowsOf('shown-anyway');
+        expect(within(row!).getByRole('button', { name: 'Hide again' })).toBeInTheDocument();
+        expect(within(row!).queryByRole('button', { name: 'Open my word' })).not.toBeInTheDocument();
+    });
+
+    it('offers a new try when the list cannot load', async () => {
+        setUpHidden();
+        server.use(http.get('*/api/tags/:id/hidden-words', () => new HttpResponse(null, { status: 500 }), { once: true }));
+        const user = userEvent.setup();
+        await renderApp({ initialEntry: '/tag/tag-1?view=hidden', session: SESSION });
+
+        await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+        expect(await screen.findByRole('tab', { name: 'Hidden (2)' })).toBeInTheDocument();
+    });
+
+    it.each([
+        ['an own tag', { authorId: ME, followerIds: [] }, 'Yours'],
+        ['a Discover tag', { followerIds: [] }, 'Discover'],
+    ])('shows no tabs and asks for no hidden words on %s', async (_name, tag, badge) => {
+        const tagFake = setUpHidden(HIDDEN, tag);
+        await renderApp({ initialEntry: '/tag/tag-1?view=hidden', session: SESSION });
+
+        expect(await screen.findByText(badge)).toBeInTheDocument();
+        expect(await screen.findByLabelText('Search words in tag')).toBeInTheDocument();
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+        expect(tagFake.hiddenRequests).toEqual([]);
+    });
+
+    it('on a phone, each row keeps its buttons', async () => {
+        mockMobileViewport();
+        setUpHidden();
+        await renderApp({ initialEntry: '/tag/tag-1?view=hidden', session: SESSION });
+
+        await screen.findByRole('tab', { name: 'Hidden (2)' });
+        expect(within(rowsOf('hidden-words')[1]!).getAllByRole('button').map((button) => button.textContent))
+            .toEqual(['Open my word', 'Show anyway']);
     });
 });
 

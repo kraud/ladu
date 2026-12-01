@@ -208,6 +208,19 @@
     "openCopy": "Abrirla",
     "openWords": "Ver palabras"
   },
+  "hidden": {
+    "wordsTab": "Palabras",
+    "hiddenTab": "Ocultas ({{total}})",
+    "hiddenTabPending": "Ocultas",
+    "empty": "Ninguna palabra de esta etiqueta está oculta.",
+    "copyReason": "Tienes una copia: {{word}}",
+    "matchReason": "Tienes una palabra que coincide: {{word}}",
+    "showAnyway": "Mostrar igualmente",
+    "hideAgain": "Volver a ocultar",
+    "shownTitle": "Mostradas igualmente",
+    "loadFailed": "No se pudieron cargar las palabras ocultas.",
+    "retry": "Intentar de nuevo"
+  },
   "picker": {
     "addTitle_one": "Añadir etiquetas a {{count}} palabra",
     "addTitle_other": "Añadir etiquetas a {{count}} palabras",

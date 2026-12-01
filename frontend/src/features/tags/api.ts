@@ -14,6 +14,7 @@ import type {
     CloneTagBody,
     CloneTagResult,
     CreateTagBody,
+    HiddenWordsResponse,
     LinkTagsToWordsBody,
     LinkTagsToWordsResponse,
     TagListFilters,
@@ -62,6 +63,12 @@ export async function listTags(
 /** `GET /api/tags/:id` — 404 "Tag not found" both when it doesn't exist and when the caller can't see it. */
 export async function getTagById(id: string): Promise<TagSummary> {
     const { data } = await apiClient.get<TagSummary>(`/tags/${encodeURIComponent(id)}`);
+    return data;
+}
+
+/** `GET /api/tags/:id/hidden-words` — 403 when the caller does not follow the tag, 404 as `getTagById`. */
+export async function getHiddenWords(id: string): Promise<HiddenWordsResponse> {
+    const { data } = await apiClient.get<HiddenWordsResponse>(`/tags/${encodeURIComponent(id)}/hidden-words`);
     return data;
 }
 

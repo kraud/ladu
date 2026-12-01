@@ -208,6 +208,19 @@
     "openCopy": "L’ouvrir",
     "openWords": "Voir les mots"
   },
+  "hidden": {
+    "wordsTab": "Mots",
+    "hiddenTab": "Masqués ({{total}})",
+    "hiddenTabPending": "Masqués",
+    "empty": "Aucun mot de cette étiquette n’est masqué.",
+    "copyReason": "Tu as une copie : {{word}}",
+    "matchReason": "Tu as un mot correspondant : {{word}}",
+    "showAnyway": "Afficher quand même",
+    "hideAgain": "Masquer à nouveau",
+    "shownTitle": "Affichés quand même",
+    "loadFailed": "Impossible de charger les mots masqués.",
+    "retry": "Réessayer"
+  },
   "picker": {
     "addTitle_one": "Ajouter des étiquettes à {{count}} mot",
     "addTitle_other": "Ajouter des étiquettes à {{count}} mots",
