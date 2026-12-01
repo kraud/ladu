@@ -1,6 +1,6 @@
 /**
  * Follow hiding: which followed words the user already has, so the lists do not show them
- * (.context/plans/word-intake-2-follow-clone.md, FC-3). A followed word is hidden for one of two reasons:
+ * (.context/features/word-intake.md, FC-3). A followed word is hidden for one of two reasons:
  *
  * - copy:  the user has a copy of it (`words.source_word_id`). The oldest copy is named.
  * - match: an own word matches it with `meaning` or `strong` (services/words/matcher.ts). The best

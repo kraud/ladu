@@ -1,6 +1,6 @@
 /**
  * The follower's side of follow hiding: "show anyway" and "hide again" for a followed word, and the
- * hidden words of a followed tag (.context/plans/word-intake-2-follow-clone.md, FC-8 to FC-10). The rule
+ * hidden words of a followed tag (.context/features/word-intake.md, FC-8 to FC-10). The rule
  * is in services/words/hiding.ts. Routes: ../routes/wordRoutes.js and ../routes/tagRoutes.js.
  */
 

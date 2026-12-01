@@ -36,7 +36,7 @@ type ConfigRow = typeof practiceConfigs.$inferSelect;
  * For the saved ids that are followed originals: the own word that takes the place of each, as a map
  * `followed id -> own id`. The user's copy, also of an original that the user no longer follows; with
  * no copy, the own word that hides the original (services/words/hiding.ts). A revealed word keeps its
- * place. Nothing is stored (.context/plans/word-intake-2-follow-clone.md, FC-6).
+ * place. Nothing is stored (.context/features/word-intake.md, FC-6).
  */
 async function replacementsBySource(userId: string, ids: string[]): Promise<Map<string, string>> {
     const replacements = await ownCopyIdsBySource(userId, ids);

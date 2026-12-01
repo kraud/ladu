@@ -1,6 +1,6 @@
 /**
  * "Show anyway": the followed words that a user chose to see although an own word matches them
- * (table `followed_word_reveals`; .context/plans/word-intake-2-follow-clone.md, FC-9 and FC-24).
+ * (table `followed_word_reveals`; .context/features/word-intake.md, FC-9 and FC-24).
  * A choice lasts until the user takes it back, or ends the follow. The hiding rule that reads it is in
  * `hiding.ts`. This file loads no controller, so `tagController.ts` can use it.
  */

@@ -13,7 +13,7 @@
  * `findMatches` compares drafts with the words of one user: one SQL query finds the words that can
  * match (`findCandidates`), then `classifyMatch` decides the strength of each.
  * `findOwnMatchesOf` does the same for stored words of other users: one SQL query finds the candidate
- * pairs, one loads their base forms (.context/plans/word-intake-2-follow-clone.md, FC-1 and FC-2).
+ * pairs, one loads their base forms (.context/features/word-intake.md, FC-1 and FC-2).
  *
  * A key is trusted when its status is `chosen` or `inferred`. `inferred_tie` counts as no key,
  * because a tie can store the wrong sense (.context/features/word-intake.md, DM-2).

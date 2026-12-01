@@ -1,5 +1,5 @@
 /**
- * The "Hidden" tab of a followed tag (.context/plans/word-intake-2-follow-clone.md, FC-8): the words
+ * The "Hidden" tab of a followed tag (.context/features/word-intake.md, FC-8): the words
  * that Ladu does not show in the user's lists, each with the reason and the user's own word. A match
  * has "Show anyway"; a copy has no such button. Below them, the words shown anyway have "Hide again".
  * "Open my word" asks first, then opens the word in a new tab, as the duplicate note does.

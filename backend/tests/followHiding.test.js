@@ -1,5 +1,5 @@
 // Which followed words are hidden from a user who already has them
-// (services/words/hiding.ts; .context/plans/word-intake-2-follow-clone.md, FC-3).
+// (services/words/hiding.ts; .context/features/word-intake.md, FC-3).
 const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 

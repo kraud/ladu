@@ -9,7 +9,7 @@ const app = require('../app');
 const testDb = require('./db');
 const { complete } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
-const { exercisePerformances, practiceConfigs, practiceSessions, tags, tagWords, translationCases, translations, words } = require('../src/db/schema');
+const { exercisePerformances, followedWordReveals, practiceConfigs, practiceSessions, tags, tagWords, translationCases, translations, words } = require('../src/db/schema');
 const { loadLexiconFile } = require('../scripts/lexicon/load');
 const { pickSurvivor } = require('../services/words/merge');
 
@@ -286,6 +286,21 @@ describe('POST /api/words/merge', () => {
         await setWord(clone, { isCloned: true, originalCreatorId: owner.id, sourceWordId: hound.id });
         await merge();
         expect((await rowOf(clone.id)).sourceWordId).toBe(dog.id);
+    });
+
+    it('moves the "show anyway" choices of followers to the kept word, one row for each user', async () => {
+        const third = await registerAndLogin('third');
+        await db.insert(followedWordReveals).values([
+            { userId: other.id, wordId: dog.id },
+            { userId: other.id, wordId: hound.id },
+            { userId: third.id, wordId: hound.id },
+        ]);
+
+        await merge().expect(200);
+
+        const rows = await db.select().from(followedWordReveals);
+        expect(rows.map((row) => [row.userId, row.wordId]).sort())
+            .toEqual([[other.id, dog.id], [third.id, dog.id]].sort());
     });
 
     describe('the clue', () => {

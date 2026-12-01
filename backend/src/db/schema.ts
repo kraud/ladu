@@ -532,7 +532,7 @@ export const userFollowingTags = pgTable(
 // "Show anyway": a followed word that matches an own word is hidden
 // (services/words/hiding.ts); a row here lets this user see it again. It affects only the match
 // rule, not the copy rule. Unfollow removes the user's rows for the words of the tag
-// (services/words/reveals.ts; .context/plans/word-intake-2-follow-clone.md, FC-9 and FC-24).
+// (services/words/reveals.ts; .context/features/word-intake.md, FC-9 and FC-24).
 // ---------------------------------------------------------------------------
 export const followedWordReveals = pgTable(
     'followed_word_reveals',

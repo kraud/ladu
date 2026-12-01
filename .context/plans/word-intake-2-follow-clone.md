@@ -1,6 +1,6 @@
 # Plan: Word intake step 2, duplicates in tags (follow and clone)
 
-Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-5 are built; the speed gate passed.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
+Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone".** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
 
 Goal: a learner follows or clones a public tag. Ladu does not fill the learner's dictionary with words that the learner already has.
 
@@ -138,7 +138,7 @@ All decisions are in the **Decisions log** at the end (FC-1 to FC-23, and the ea
 
 ## Open points
 
-Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. O-5 and O-6 are **closed** (Review log 5 and 6). O-7 is **decided** (Review log 8) and is built in slice 2a-6. O-1 is **closed for slice 2a-5** (Review log 9); show the English strings again at the start of each later UI slice. The other points are **open**.
+Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. O-5 and O-6 are **closed** (Review log 5 and 6). O-7 is **closed** (Review log 8). O-1 is **closed for slice 2a-5** (Review log 9); show the English strings again at the start of each later UI slice. The other points are **open**.
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
@@ -423,6 +423,11 @@ Added the Hidden tab on the page of a followed tag: it lists the tag's words tha
 5. New `e2e/tests/follow-hiding.spec.ts`. Journey: register an author and a follower (English and German). The author: `createNoun(…, 'Knife', 'Messer')`, a Public tag with it (API `POST /api/tags` and `POST /api/tags/links`). The follower: `createNoun(…, 'knife', 'Messer')` and follows the tag (API). Sign in as the follower; `/words` does not list the author's word (only one "Messer" row); open the tag page; tab "Hidden (1)"; the row says "You have a matching word"; "Show anyway"; `/words` now lists two "Messer" rows. `afterAll`: `deleteUsersByEmail(createdEmails)` and `closePool()`.
 
 **Done check.** `npm test`, `npm test -w frontend`, `npm run test:e2e` all green. Then the user opens PR 2a.
+
+**As built (2026-12-01).**
+- Merge step 5 moves the reveals (FC-25), with one test in `tests/wordMerge.test.js`.
+- The feature file is `features/word-intake.md`, "Follow and clone"; the code comments cite it.
+- Gate: backend 3182 passed (89 files), frontend 2210 passed (150 files), `npm run test:e2e` 153 passed. Backend and frontend type check and lint: no errors. The e2e type check reports one unused variable in `tests/language-french-forms.spec.ts:423`, a file that this PR does not change.
 
 **Suggested commit message.**
 ```

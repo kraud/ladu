@@ -1,5 +1,5 @@
 // "Show anyway" for a hidden followed word, and the hidden words of a followed tag
-// (.context/plans/word-intake-2-follow-clone.md, FC-8 to FC-10 and FC-24).
+// (.context/features/word-intake.md, FC-8 to FC-10 and FC-24).
 const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 

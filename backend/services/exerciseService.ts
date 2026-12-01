@@ -103,7 +103,7 @@ export async function rankCandidateWords(
     const conditions = [
         await visibleWordCondition(viewer.id),
         // A followed word is left out when the viewer has an own copy of it (.context/features/words-list.md,
-        // Slice 5) or an own word that matches it (.context/plans/word-intake-2-follow-clone.md, FC-3): the
+        // Slice 5) or an own word that matches it (.context/features/word-intake.md, FC-3): the
         // same rules as the word list, with no exception here. Not applied to `visibleWordCondition` itself:
         // saving an answer for a word that is already in an exercise must still work.
         notHiddenByOwnCopy(viewer.id),

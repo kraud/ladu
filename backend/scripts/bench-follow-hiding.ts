@@ -1,5 +1,5 @@
 /**
- * Speed check of the follow hiding rule (.context/plans/word-intake-2-follow-clone.md, slice 2a-3).
+ * Speed check of the follow hiding rule (.context/features/word-intake.md, "Speed").
  * Not a test. It makes an account with about 2,000 own words that follows the 200-word Public tag of
  * the pagination seed account, and times the word list and the Practice start over HTTP.
  *
