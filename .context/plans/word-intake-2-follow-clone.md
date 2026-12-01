@@ -1,6 +1,6 @@
 # Plan: Word intake step 2, duplicates in tags (follow and clone)
 
-Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone". PR 2a is merged and deployed. PR 2b is in progress: slices 2b-1 to 2b-5 are built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
+Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-6 are built (PR 2a is complete); the speed gate passed. The lasting rules of PR 2a are in `.context/features/word-intake.md`, "Follow and clone". PR 2a is merged and deployed. PR 2b is built: slices 2b-1 to 2b-6. The lasting rules are in `.context/features/word-intake.md`. Open: the fold (second commit of slice 2b-6), after the user's approval.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
 
 Goal: a learner follows or clones a public tag. Ladu does not fill the learner's dictionary with words that the learner already has.
 
@@ -645,6 +645,11 @@ Wrote the Clone review and merge queue part of features/word-intake.md, pointed 
 ```
 Folded word intake step 2 into features/word-intake.md, set step 2 to Built in the roadmap, wrote the archive record, pointed the code comments to the feature file and deleted the plan.
 ```
+
+**As built (2026-12-01), first commit.**
+- `features/word-intake.md` has "Clone review and merge queue", the decisions FC-12 to FC-29, merge step 6, the code map, two traps and the open item of the new texts. `tags.md`, `words-list.md` and `.context/README.md` point to it. `dashboard.md` is unchanged: its scope line already links to "Follow hiding", and a clone changes no dashboard rule.
+- New `e2e/tests/tag-clone-review.spec.ts`.
+- Gate: backend 3218 passed (91 files), frontend 2240 passed (153 files), `npm run test:e2e` 157 passed. Backend and frontend type check and lint: no errors. The e2e type check reports the same unused variable as in slice 2a-6 (`tests/language-french-forms.spec.ts:423`, a file that this PR does not change).
 
 ## Risks
 

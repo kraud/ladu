@@ -2,19 +2,21 @@
 
 ## Summary
 
-Word intake is the group of features that help a user add many words fast. Today it holds the duplicate warning, the merge and follow hiding. While a user types on Add word, Ladu tells them that their dictionary already has the word; the warning never blocks the save. The user can join two of their own words into one, from that warning, the word list or the word page. A followed word that the user already has is hidden from the user's lists, and the tag page can show it again. One matcher on the server decides what a duplicate is, and the later intake steps use it.
+Word intake is the group of features that help a user add many words fast. Today it holds the duplicate warning, the merge, follow hiding and the clone review. While a user types on Add word, Ladu tells them that their dictionary already has the word; the warning never blocks the save. The user can join two of their own words into one, from that warning, the word list or the word page. A followed word that the user already has is hidden from the user's lists, and the tag page can show it again. Before a tag clone, Ladu shows the words that the user already has, and the user can skip them, clone them, or queue them for a merge. One matcher on the server decides what a duplicate is, and the later intake steps use it.
 
 Step 1 of `../plans/word-intake-roadmap.md`; it replaces the step plan (record: `../archive/2026-11-word-intake-1-duplicates-merge.md`). Built 2026-11-30: the matcher and the warning (PR 1a, PR #178, in production since that day) and the merge (PR 1b). e2e: `e2e/tests/duplicate-warning.spec.ts`, `e2e/tests/word-merge.spec.ts`.
 
-Follow hiding is PR 2a of step 2 (built 2026-12-01; e2e `e2e/tests/follow-hiding.spec.ts`). The clone review (PR 2b) is not built: `../plans/word-intake-2-follow-clone.md`.
+Step 2 was built 2026-12-01 in two parts: follow hiding (PR 2a; e2e `e2e/tests/follow-hiding.spec.ts`) and the clone review with the merge queue (PR 2b; e2e `e2e/tests/tag-clone-review.spec.ts`). Plan: `../plans/word-intake-2-follow-clone.md`.
 
 Code map:
 - Backend: `services/words/matcher.ts` (`classifyMatch`, `findCandidates`, `findMatches`), `controllers/wordMatchController.ts` (`POST /api/words/matches`), `services/dictionary/meaning.ts` (`draftMeaning`), `lib/baseForms.ts`, `lib/lexicon/searchKey.ts` (`searchKey`, `searchKeySql`), migration `0036_word_match_indexes.sql`.
 - Frontend (`frontend/src/features/words/`): `hooks.ts` (`useWordMatches`), `matchDraft.ts`, `components/DuplicateNote.tsx`, `form-engine/WordForm.tsx`, `layout/WordEditorLayout.tsx` (`notice`).
 - Follow hiding, backend: `services/words/hiding.ts` (`hiddenFollowedWords`, `matchHiddenIds`, `notHiddenByMatch`, `hidingOfTag`), `services/words/reveals.ts` (`addReveal`, `removeReveal`, `endFollow`), `services/words/matcher.ts` (`findOwnMatchesOf`, `loadBaseForms`), `controllers/followHidingController.ts`, migration `0037_followed_word_reveals.sql`, `scripts/bench-follow-hiding.ts`, `tests/followHiding.test.js`, `tests/followReveals.test.js`.
 - Follow hiding, frontend: `features/tags/components/HiddenWordsPanel.tsx`, `features/tags/pages/TagViewPage.tsx` (the two tabs), `features/tags/hooks.ts` (`useHiddenWords`, `useRevealWord`, `useHideWordAgain`), `features/tags/search.ts` (`view`).
-- Merge, backend: `services/words/merge.ts` (`pickSurvivor`, `loadMergePair`, `mergeWords`), `controllers/wordMergeController.ts`, `tests/wordMerge.test.js`.
+- Merge, backend: `services/words/merge.ts` (`pickSurvivor`, `loadMergePair`, `mergeWords`, `mergeInTransaction`), `controllers/wordMergeController.ts`, `tests/wordMerge.test.js`.
 - Merge, frontend (`frontend/src/features/words/`): `pages/MergePage.tsx`, `merge/` (`mergeChoices.ts` holds the logic of the screen, `MergeRow.tsx`, `MergeTranslationCard.tsx`, `translationSummary.ts`), `components/MergeWithDialog.tsx`, `review/BulkActionBar.tsx` (`onMerge`), `hooks.ts` (`useMergePreview`, `useMergeWords`, `useMergedInto`, `useWordDuplicates`), `formsLabel.ts`.
+- Clone review, backend: `services/words/cloneReview.ts` (`cloneMatches`, `choiceFor`, `planClone`), `services/words/copies.ts`, `controllers/tagController.ts` (`getClonePreview`, `cloneTag`, `cloneTagForUser`), `services/words/mergeQueue.ts` (`queuePairs`, `mergeQueued`, `dismissPair`), `controllers/mergeQueueController.ts`, migration `0038_merge_queue.sql`, `tests/tagCloneReview.test.js`, `tests/mergeQueue.test.js`.
+- Clone review, frontend: `features/tags/` (`cloneReview.ts`, `pages/CloneReviewPage.tsx`, `hooks.ts`: `useStartClone`, `useClonePreview`), `features/words/` (`pages/MergeQueuePage.tsx`, `components/MergeQueueBanner.tsx`, `hooks.ts`: `useMergeQueue`, `useMergeQueued`), `pages/WordPage.tsx` (`CloneWordDialog`).
 
 ## Decisions
 
@@ -60,6 +62,20 @@ Code map:
 | FC-10, FC-11 | The API of "Follow hiding". A reveal refreshes the hidden lists, the word list, saved practice lists and the dashboard. | — |
 | FC-24 | The end of a follow (unfollow, or a clone of the tag) removes the user's reveals of the tag's words, except a word that is on another followed tag. A tag delete by its owner removes none. | Keep the reveals. |
 | FC-25 | A merge moves each reveal of the merged word to the kept word, one row for each user. | The follower selects "Show anyway" again. |
+| WI-17, FC-12 | "Clone" first asks for the preview. With no match, the clone dialog opens; with 1 or more, the review page `/tag/:id/clone`. | A dialog for the review (a list can have dozens of words). |
+| FC-13 | Each matched word has Skip, Clone anyway or Clone and merge. Default: Skip for a copy, `meaning` and `strong`; Clone anyway for `weak`. A "Set all to" row. A word with no match is not listed and is always cloned. | Weak matches not listed. |
+| FC-14 | With "Keep the tag", a checkbox (on) adds the own words of the skipped rows to the new tag. | Always link; never link. |
+| FC-15 | The server finds the matches again inside the clone transaction. A request with no `choices` clones every word. | Trust the client's list. |
+| FC-16, FC-17 | A "Clone and merge" choice writes a row into `merge_queue`; the app then opens the queue. | A queue computed live (it cannot tell "Clone and merge" from "Clone anyway"); URL or session state (lost on reload). |
+| FC-18 | The queue is `/merge-queue`. "Merge" opens the merge screen, and **after that merge the app returns to the queue**: an exception to "after a merge: the kept word's page". "Not a duplicate" removes the pair and stores nothing. | A memory of "not a duplicate" pairs (a table that every matcher caller must read). |
+| FC-19 | Bulk merge: in a language of both words the preferred side stays; a language of one word stays. Clue and origin: the preferred side, else the one that exists. | — |
+| FC-20 | One bulk request merges at most 200 pairs, all or nothing. | — |
+| FC-21 | The clone dialog of one followed word shows the duplicate note. It never blocks and writes no queue row. | — |
+| FC-22 | Not built: duplicates between two followed tags, and a page of all duplicates of the dictionary. | — |
+| FC-26 | `merge_queue.source_tag_id` is the **new** tag, null without "Keep the tag". The tag page counts its pairs; `/words` counts the pairs with no tag. | The original tag; `/words` counts all pairs. |
+| FC-27 | The clone button of the review is disabled when there is no word to copy. | A tag of only the user's own words. |
+| FC-28 | A merge points each queued pair of the merged word to the kept word. | Skip the pair; refuse the bulk merge. |
+| FC-29 | "Merge all" sends every listed pair in requests of 200. When a later request fails, the earlier ones stay. | Merge only the first 200; a higher server limit. |
 
 ## Matcher
 
@@ -152,12 +168,13 @@ Errors: those of the preview, 400 "Invalid merge choice", 400 "Please add 2 or m
 3. Replace the id in `practice_configs.word_ids` of every user. `updated_at` does not change.
 4. Point `source_word_id` of other users' clones to the kept word.
 5. Give each "Show anyway" choice of the merged word to the kept word, one for each user (FC-25).
-6. Delete the merged word; write the clue, the origin and the meaning of the kept word.
+6. Point each queued pair that waits for the merged word to the kept word (FC-28).
+7. Delete the merged word; write the clue, the origin and the meaning of the kept word. The delete removes the pair of these two words, and the pair whose new copy is the merged word.
 
 ### Screen and ways in
 
 - `/merge?a=&b=`. Rows in the account's language order. Default: the kept word wins each row that it has. The summary lists everything that goes (translations, a clue, an origin). A confirm dialog comes first when practice history of this user would be deleted. A preview that fails shows its message and a way to the word list.
-- After a merge: the kept word's page. The refresh skips the preview query (one of its words is gone).
+- After a merge: the kept word's page, or the merge queue when the merge started there (`from=queue`, FC-18). The refresh skips the preview query (one of its words is gone).
 - "Save and merge" is disabled while "Save word" is. "Merge with…" asks the matcher at once and sends the meaning only when it is `chosen` (DM-2).
 
 ## Follow and clone
@@ -196,9 +213,37 @@ A **followed word** belongs to another user and is on a tag that the user follow
 
 **Screen.** A followed tag has the tabs "Words" and "Hidden (N)"; the address keeps the tab (`view=hidden`). The Hidden tab has no filter menu. "Open my word" asks first, then opens a new tab. Other tags have no tabs and send no request.
 
-### Clone review
+### Clone review and merge queue
 
-Planned in PR 2b (`../plans/word-intake-2-follow-clone.md`).
+A tag word is **already there** for the user when the user has a copy of it (`copy`, the oldest copy is named), or an own word matches it with `meaning`, `strong` or `weak` (the best match is named). `conflict` and `none` do not count.
+
+**API: the clone**
+
+| Route | Behaviour |
+|---|---|
+| `GET /api/tags/:id/clone-preview` | Changes nothing. `{ wordCount, matches: [{ word, ownWord, reason: 'copy'\|'match', strength }] }`; `strength` is null for a copy. `word` and `ownWord` are `{ id, partOfSpeech, forms }`. Oldest tag word first. No follow is needed. Errors as the clone: 404 "Tag not found", 400 "You already own this tag", 403 for a tag that is not Public, 401. |
+| `POST /api/tags/:id/clone` | Optional `choices` (tag word id → `'skip'`, `'clone'` or `'merge'`) and `linkMatches` (boolean). A listed word with no choice gets the default of FC-13. A choice for a word with no match has no effect. Without `choices`, every word is copied and `linkMatches` has no effect. Both answer shapes add `skippedCount`, `linkedCount`, `mergeCount`. 400 "Invalid clone choices", "Invalid linkMatches value". |
+
+The clone is one transaction: find the matches, check the demo cap with the number of words that are **copied**, make the tag, copy the words, write the queue rows, link the own words, end the follow (D11).
+
+**API: the merge queue.** `merge_queue`: `user_id`, `word_id` (the new copy, unique), `other_word_id` (the own word), `source_tag_id`, `created_at`. The delete of the user or of either word removes the row; the delete of the tag sets `source_tag_id` to null.
+
+| Route | Behaviour |
+|---|---|
+| `GET /api/words/merge-queue?sourceTag=<id>\|none` | `{ pairs: [{ id, word, otherWord, strength, historyLost: { tag, mine } }] }`, own pairs only, oldest first. Without the parameter, every pair. `strength` is computed now, so it can be `conflict` or `none`. 400 "Invalid merge queue request". |
+| `POST /api/words/merge-queue/merge` | `{ ids, prefer: 'tag'\|'mine' }`, 1 to 200 ids. Answer `{ mergedCount }`. 400 "Invalid merge queue request", 404 "Merge pair not found" (also a pair of another user). The errors of the merge. After an error nothing has changed. |
+| `DELETE /api/words/merge-queue/:id` | "Not a duplicate": 204, both words stay. 404 "Merge pair not found". |
+
+**Bulk merge, in order.** One transaction: check that every id is a pair of the user, lock all words of all pairs in id order (no deadlock between two bulk merges), then for each pair, oldest first, read the row again and run the merge of "The transaction, in order". A pair that an earlier merge removed is not counted. `'tag'` means the copy, `'mine'` the own word.
+
+`historyLost` is the number of translations with this user's practice rows that each merge deletes. The server follows the merges in the same order, because one own word can be in several pairs. It is right for a bulk merge of exactly the listed pairs.
+
+**Screens.**
+- `/tag/:id/clone`: summary, "Keep the tag", visibility, "Set all to", one row for each matched word with "Open my word", the link checkbox, "Clone N words". It sends only the choices that differ from the default (the request body limit is 100 kB, about 2,000 choices). The refresh after the clone skips the preview query.
+- After the clone: the queue when `mergeCount` > 0 (`sourceTag` = the new tag, or `none`), else the new tag, or `/words`.
+- `/merge-queue`: "Merge", "Not a duplicate" and the two "Merge all" buttons. A confirm dialog first when `historyLost` of the choice is more than 0. Between two batches the page reads the queue again, so it sends no pair that is gone.
+- The banner "N words to merge" is on the page of an own tag (its pairs) and on `/words` (pairs with no tag).
+- The clone dialog of one followed word asks `POST /api/words/matches` while it is open. A failed check shows nothing.
 
 ## Known defects and traps
 
@@ -209,6 +254,9 @@ Planned in PR 2b (`../plans/word-intake-2-follow-clone.md`).
 - The lock serializes merge against merge only. A merge and an edit can race, as two edits can. A first practice answer for a translation of the merged word, sent during the merge, can get a server error; a retry works when the translation stays.
 - The pair join is per **language**, not per case name: a Spanish adjective has two base cases. Empty forms are dropped, or all of them would pair.
 - `foreign_form` is `AS MATERIALIZED`. Without it Postgres does not use the search-key index on the own words.
+- A bulk merge deletes translations with the practice history of **every** user (DM-4). The confirm counts only this user's.
+- `cloneReview.ts` and `copies.ts` must not load a controller: `tagController.ts` loads them.
+- A tag clone skips a word and ends the follow, so the user's practice history on that followed word is not shown. It returns with a new follow.
 - `visibleWordCondition` does not hide: an answer for a word that is already in an exercise must save.
 - An own word with the forms of a followed word hides it. A test that needs both words visible must give them other forms.
 - `hiding.ts` loads `tagController.ts`, so that controller must not load `hiding.ts` (it loads `reveals.ts`).
@@ -220,5 +268,6 @@ Planned in PR 2b (`../plans/word-intake-2-follow-clone.md`).
 
 - The note texts and the merge screen texts in Spanish, German, Estonian and French are not reviewed by a native speaker.
 - The Hidden tab texts in Spanish, German, Estonian and French are not reviewed by a native speaker.
+- The clone review and merge queue texts in Spanish, German, Estonian and French are not reviewed by a native speaker.
 - Whether a Private tag must keep its followers is deferred idea I-25.
 - The French duplicate note says "vous". The other French texts say "tu".
