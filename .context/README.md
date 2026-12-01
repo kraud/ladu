@@ -136,6 +136,7 @@ migrates its own database `keelapp_e2e`. Details: [`e2e/README.md`](../e2e/READM
 | `.context/plans/postgres-major-upgrade.md` | Postgres 15 → 17 on the VPS, local dev and CI, with dump and restore and a rollback. Written 2026-11-23 after the closed Dependabot PR #143; planned for the first half of 2027, not started. | **Planned** |
 | `.context/plans/word-intake-roadmap.md` | **Roadmap of the word-intake category** (add many words fast): 8 steps, from the stored meaning and the duplicate merge to a pasted word list, pasted text, the LLM base, photo and speech. Each step gets its own plan. Written 2026-11-28; step 0 built 2026-11-29, step 1 built 2026-11-30. | **In progress** |
 | `.context/plans/word-intake-2-follow-clone.md` | **Word intake step 2**: duplicates in tags. PR 2a hides a followed word that the user already has (Hidden tab, "Show anyway"); PR 2b adds the clone review, the merge queue and the bulk merge. Written 2026-12-01; PR 2a built that day, PR 2b not built. | **In progress** |
+| `.context/plans/relaxed-word-rules.md` | **Relaxed word rules**: Spanish verbs need only the infinitive, the Estonian adjective comparative becomes optional, and autocomplete fills "Non-gradable". Decided 2026-12-01, not built. | **Planned** |
 
 ### Research (`research/`)
 
