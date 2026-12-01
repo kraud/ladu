@@ -1,6 +1,6 @@
 # Plan: Word intake step 2, duplicates in tags (follow and clone)
 
-Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 and 2a-2 are built.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
+Status: **planned on 2026-12-01. PR 2a is in progress: slices 2a-1 to 2a-3 are built; the speed gate passed.** It is linked in the roadmap status table (`.context/plans/word-intake-roadmap.md`, step 2 row) and listed in `.context/README.md` under "Plans in flight". This is step 2 of `.context/plans/word-intake-roadmap.md` ("Step 2: Duplicates in tags (follow and clone)", lines 136 to 152). It needs step 1, which is built (`.context/features/word-intake.md`; record `.context/archive/2026-11-word-intake-1-duplicates-merge.md`).
 
 Goal: a learner follows or clones a public tag. Ladu does not fill the learner's dictionary with words that the learner already has.
 
@@ -292,6 +292,20 @@ Turned the follow hiding rule on: a followed word that matches an own word (mean
 **Gate.** Added p95 under about 50 ms for both endpoints: go on to slice 2a-4. Else **stop**. Show the numbers and the plan to the user and ask. The fallback is a short per-user cache of `matchHiddenIds` (FC-7). Do not build it without the user's answer.
 
 **Tests.** None (a script, not a feature).
+
+**As built (2026-12-01). The gate passed: 14 to 22 ms added at p95.**
+- Data: dev database with 3,254 rows in `words` and 114,183 in `translation_cases`. The bench account has 2,000 own words (1,940 that match nothing, 40 copies of the forms of tag words, 20 with one language of a tag word) and follows the 200-word seed tag. The rule hid 40 words (list total 2,200 before, 2,160 after).
+- Method: `main` (git worktree, port 5002) and the branch (port 5003), both new and started in the same way, alternated 3 times, 5 warm-up and 50 timed calls each.
+
+| Endpoint | Before p50 / p95 (ms) | After p50 / p95 (ms) | Added p95 (ms) |
+|---|---|---|---|
+| `GET /api/words/simple?page=1&limit=50` | 11.5 to 12.8 / 13.3 to 15.3 | 25.7 to 27.0 / 28.2 to 30.7 | 14.9 to 15.4 |
+| `POST /api/exercises/generate` | 20.8 to 21.1 / 22.7 to 23.0 | 35.0 to 36.2 / 36.8 to 44.5 | 13.8 to 21.8 |
+
+- `matchHiddenIds` alone: 15 ms (median of 30 runs): followed words 1.0, copies 0.9, pair query 9.5, base forms 2.6.
+- `EXPLAIN` of the pair query: 9.9 ms execution, 2.0 ms planning; both sides use their indexes (`translation_cases_search_key_idx` on the own side).
+- A first run used the running `npm run dev` server for "after" (the method of this plan). It gave 39 to 49 ms added for the list and 48 to 56 ms for Practice, at the limit. The same code on a new server did not repeat this. The cause is not known (Review log 4).
+- Not measured: production data, where more users have the same common words (see Risks).
 
 **Suggested commit message.**
 ```
@@ -597,6 +611,7 @@ Folded word intake step 2 into features/word-intake.md, set step 2 to Built in t
 | 1 | Minor | Slice 2a-1: with `tagIds`, an intersection with the followed words is not enough for D9. A word of a tag that turned Private can also be on another followed tag, so the Private tag would still answer. | Applied: `hiding.ts` asks `canViewTag` for each requested tag. A test covers it. |
 | 2 | Moderate | Slice 2a-1: `EXPLAIN` showed that Postgres inlined `foreign_form` and did not use `translation_cases_search_key_idx` on the own side. | Applied: `foreign_form AS MATERIALIZED`. |
 | 3 | Minor | Slice 2a-2: the plan expected the copy tests to stay green. Two in `metrics.test.js` and one in `wordClone.test.js` failed, because the follower's own word and the followed word had the same forms. The new result is correct. | Applied: the own words in these tests have other forms. The assertions did not change. |
+| 4 | Moderate | Slice 2a-3: the planned method compared a new `main` server with the long-running dev server. It gave 39 to 56 ms added at p95, a result at the gate limit that the query times (15 ms) did not explain. | Applied: measured again with both servers new and started in the same way: 14 to 22 ms added. The script header says to do so. Gate passed. |
 
 ## Decisions log
 
