@@ -147,12 +147,6 @@
       "required": [
         {
           "caseName": "infinitiveNonFiniteSimpleES"
-        },
-        {
-          "caseName": "gerundNonFiniteSimpleES"
-        },
-        {
-          "caseName": "participleNonFiniteSimpleES"
         }
       ]
     },
@@ -390,9 +384,6 @@
       "required": [
         {
           "caseName": "algvorreEE"
-        },
-        {
-          "caseName": "keskvorreEE"
         }
       ]
     },

@@ -73,7 +73,8 @@ Phase 3 (D1 to D7 taken 2026-09-12; the rest during the build). Only the decisio
 ## 3. Intentional deltas from the old forms
 
 - English verb past, future and conditional 1s are explicitly optional.
-- Estonian adjective `keskvorre` and `ulivorre` are **required** (they were both nullable and required; the error keys already exist).
+- Estonian adjective `keskvorre` and `ulivorre` are optional (`ulivorre` since D20, `keskvorre` since 2026-12-01). The old form had them both nullable and required.
+- Spanish verb gerund and participle are optional (since 2026-12-01); only the infinitive is mandatory.
 - Spanish adjective `femaleSingular` keeps the strict no-numbers regex.
 - The two regularity radios bound to `errors.auxiliaryVerb` are fixed: `FieldRenderer` binds errors by field name.
 - The Estonian adjective lookup gates on its own `algvorre` field.

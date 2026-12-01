@@ -51,6 +51,20 @@ describe('POST /api/words - validation', () => {
     });
 });
 
+describe('POST /api/words - optional forms (relaxed-word-rules plan)', () => {
+    it.each([
+        ['a Spanish verb with the infinitive only', 'Verb',
+            { language: 'English', cases: [{ caseName: 'simplePresent1sEN', word: 'mean' }] },
+            { language: 'Spanish', cases: [{ caseName: 'infinitiveNonFiniteSimpleES', word: 'querer decir' }] }],
+        ['an Estonian adjective with no comparative', 'Adjective',
+            { language: 'English', cases: [{ caseName: 'positiveEN', word: 'foreign' }] },
+            { language: 'Estonian', cases: [{ caseName: 'algvorreEE', word: 'välismaine' }] }],
+    ])('accepts %s', async (_name, partOfSpeech, first, second) => {
+        const res = await send('post', '/api/words', { partOfSpeech, translations: [first, second] });
+        expect(res.statusCode).toBe(200);
+    });
+});
+
 describe('PUT /api/words/:id - validation', () => {
     it('refuses an invalid edit and keeps the word', async () => {
         const created = await create([english, spanish]);

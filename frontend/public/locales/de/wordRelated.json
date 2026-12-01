@@ -348,7 +348,6 @@
         },
         "formEE": {
           "algvorreFormRequired": "Positivform ist erforderlich",
-          "keskvorreFormRequired": "Komparativform ist erforderlich",
           "ulivorreFormRequired": "Superlativform ist erforderlich"
         },
         "formFR": {
@@ -392,7 +391,8 @@
         "vowelFormFR": "Form vor Vokal",
         "positionFR": "Stellung"
       },
-      "derivedFromComparative": "Hängt vom Komparativ ab"
+      "derivedFromComparative": "Hängt vom Komparativ ab",
+      "plusComparative": "+ Komparativ"
     },
     "adverb": {
       "errors": {
@@ -551,8 +551,6 @@
         },
         "formES": {
           "infinitiveNonFiniteRequired": "Das nicht-finite Infinitiv ist erforderlich",
-          "gerundNonFiniteRequired": "Das nicht-finite Gerundium ist erforderlich",
-          "participleNonFiniteRequired": "Das nicht-finite Partizip ist erforderlich",
           "infinitiveNotMatching": "Bitte geben Sie die Infinitivform ein (endet auf '-ar', '-er', '-ir' oder '-ír', bei reflexiven Verben mit '-se').",
           "regularityRequired": "Das ist keine Option"
         },

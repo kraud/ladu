@@ -48,6 +48,8 @@ const WORDS: Record<string, [number, Paradigm]> = {
     kuigi: [109, { wordClass: 'muutumatu', paradigmForms: forms({ ID: 'kuigi' }) }],
     sest: [110, { wordClass: 'muutumatu', paradigmForms: forms({ ID: 'sest' }) }],
     pärast: [111, { wordClass: 'muutumatu', paradigmForms: forms({ ID: 'pärast' }) }],
+    // An adjective with no comparison relations (relaxed word rules). Forms written by hand for the test.
+    välismaine: [112, { wordClass: 'noomen', paradigmForms: forms({ SgN: 'välismaine', PlN: 'välismaised', SgG: 'välismaise', PlG: 'välismaiste', SgP: 'välismaist', PlP: 'välismaiseid' }) }],
     jooksma: [201, { wordClass: 'verb', paradigmForms: forms({ Sup: 'jooksma', Inf: 'joosta', IndPrSg1: 'jooksen', IndIpfSg1: 'jooksin', PtsPtPs: 'jooksnud' }) }],
 };
 type Details = { lexemes: { pos: { code: string }[]; governments?: { value: string }[] }[]; wordRelationDetails?: { level1WordRelationGroups: { groupTypeCode: string; members: { wordValue: string }[] }[] } };
@@ -66,6 +68,7 @@ const DETAILS: Record<number, Details> = {
     108: { lexemes: [{ pos: [{ code: 's' }] }] },
     109: { lexemes: [{ pos: [{ code: 'adv' }] }, { pos: [{ code: 'konj' }] }] },
     110: { lexemes: [{ pos: [{ code: 'konj' }] }] },
+    112: { lexemes: [{ pos: [{ code: 'adj' }] }] },
     // "pärast": a postposition with the genitive ("mille") and a preposition with the partitive ("keda/mida").
     111: { lexemes: [{ pos: [{ code: 'postp' }], governments: [{ value: 'mille' }] }, { pos: [{ code: 'prep' }], governments: [{ value: 'keda/mida' }] }, { pos: [{ code: 'adv' }] }] },
 };

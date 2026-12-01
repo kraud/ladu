@@ -126,7 +126,8 @@ export const ADJECTIVE_SELECTORS_ES: CaseSelector[] = [
 /**
  * Adverbs (gradable-radio plan, decisions Q6, Q8). "más pronto" is not typed: the form's "Uses más" box
  * derives it, so the selectors send the box and no comparative. "mejor" and "peor" stay as text. The
- * superlative is always sent as it is. "Gradable" only when a degree form exists (Q2).
+ * superlative is always sent as it is. "Gradable" only when a degree form exists; the lookup adds the
+ * "Non-gradable" default (`withNonGradableDefault`, services/dictionary/registry.ts).
  */
 const comparativeES = (entry: LexiconEntry) => selectForm(entry, { kind: 'form', caseName: '', tags: ['comparative'] });
 const superlativeES = (entry: LexiconEntry) => selectForm(entry, { kind: 'form', caseName: '', tags: ['superlative'] });

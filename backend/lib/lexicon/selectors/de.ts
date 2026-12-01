@@ -161,8 +161,8 @@ const COMPARATIVE_DE = { tags: ['comparative'] };
 const SUPERLATIVE_DE = { tags: ['superlative'], removeWords: ['am'] };
 
 /**
- * A German adverb with a comparative or a superlative is gradable ("oft → öfter"). One without ("hier") gets no value:
- * a missing comparative does not prove it, so the radio stays empty, like in EN, ES and EE.
+ * A German adverb with a comparative or a superlative is gradable ("oft → öfter"). One without ("hier") gets no value
+ * here: the lexicon holds data only. The lookup adds the "Non-gradable" default (`withNonGradableDefault`, registry).
  */
 function gradableDE(entry: LexiconEntry): string | undefined {
     const hasDegree = [COMPARATIVE_DE, SUPERLATIVE_DE].some((degree) => selectForm(entry, { kind: 'form', caseName: '', ...degree }));

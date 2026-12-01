@@ -354,7 +354,6 @@
         },
         "formEE": {
           "algvorreFormRequired": "Le degré positif est requis",
-          "keskvorreFormRequired": "Le degré comparatif est requis",
           "ulivorreFormRequired": "Le degré superlatif est requis"
         },
         "formFR": {
@@ -398,7 +397,8 @@
         "vowelFormFR": "Forme devant une voyelle",
         "positionFR": "Position"
       },
-      "derivedFromComparative": "Dépend du comparatif"
+      "derivedFromComparative": "Dépend du comparatif",
+      "plusComparative": "+ comparatif"
     },
     "adverb": {
       "errors": {
@@ -557,8 +557,6 @@
         },
         "formES": {
           "infinitiveNonFiniteRequired": "La forme non finie à l’infinitif est requise",
-          "gerundNonFiniteRequired": "La forme non finie au gérondif est requise",
-          "participleNonFiniteRequired": "La forme non finie au participe est requise",
           "infinitiveNotMatching": "Saisis la forme de l’infinitif (se termine par « -ar », « -er », « -ir » ou « -ír », plus « -se » pour un verbe pronominal).",
           "regularityRequired": "Ce n’est pas une option"
         },

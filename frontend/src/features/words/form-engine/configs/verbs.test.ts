@@ -150,11 +150,8 @@ describe('getFormConfig(Verb, lang) — old field-list parity', () => {
             'indicativeFuture2pl',
             'indicativeFuture3pl',
         ]);
-        const requiredNames = ['infinitiveNonFiniteSimple', 'gerundNonFiniteSimple', 'participleNonFiniteSimple'];
-        for (const name of requiredNames) {
-            expect(config.fields.find((f) => f.name === name)?.required).toBe(true);
-        }
-        expect(config.fields.filter((f) => !requiredNames.includes(f.name)).every((f) => !f.required)).toBe(true);
+        // Only the infinitive is mandatory (relaxed-word-rules plan, RW-2).
+        expect(config.fields.filter((f) => f.required).map((f) => f.name)).toEqual(['infinitiveNonFiniteSimple']);
     });
 
     it('German: infinitive, auxiliaryVerb, prefix, regularity, verbCases, reflexivity + reflexiveCase (H5), 4 tenses x 6 pronoun slots', () => {

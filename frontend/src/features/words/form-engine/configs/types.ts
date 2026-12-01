@@ -283,6 +283,12 @@ export interface RadioFieldConfig extends FieldConfigBase {
      * `undefined`: the result says nothing, the radio stays as it is.
      */
     fromLookup?: (cases: ReadonlyMap<CaseName, string>) => string | undefined;
+    /**
+     * An option that the lookup sends when its source has no data (the adverb "Non-gradable",
+     * relaxed-word-rules plan, RW-5). It never replaces the user's input: autocomplete selects it only
+     * while the radio is empty and no field that depends on the radio holds text or a ticked box.
+     */
+    lookupDefault?: string;
 }
 
 /**

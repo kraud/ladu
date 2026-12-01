@@ -443,6 +443,58 @@ describe('AutocompleteRow', () => {
             expect(screen.getByLabelText('secondPart-probe')).toHaveValue('als auch');
         });
 
+        describe('the adverb "Non-gradable" default (relaxed word rules, RW-5)', () => {
+            const enAdverbFields = getFormConfig(PartOfSpeech.adverb, Lang.EN)!.fields;
+            const NAMES = ['gradable', 'comparative', 'periphrastic'];
+            const BLANK = { gradable: '', adverb: 'now', comparative: '', superlative: '', periphrastic: false };
+
+            function renderCard(values: Record<string, unknown>) {
+                server.use(
+                    ...makeAutocompleteHandlers({
+                        englishAdverb: {
+                            status: 'found',
+                            cases: [{ caseName: 'gradableEN', word: 'Non-gradable' }, { caseName: 'adverbEN', word: 'now' }],
+                        },
+                    }).handlers
+                );
+                renderWithProviders(
+                    <Probe lang={Lang.EN} pos={PartOfSpeech.adverb} fields={enAdverbFields} defaultValues={{ ...BLANK, ...values }} names={NAMES} />
+                );
+            }
+
+            it('fills a card with no choice and no degree', async () => {
+                const user = userEvent.setup();
+                renderCard({});
+
+                await user.click(await screen.findByRole('button', { name: /use autocomplete values/i }, { timeout: 2000 }));
+
+                expect(screen.getByLabelText('gradable-probe')).toHaveValue('Non-gradable');
+                expect(screen.getByText('Autocomplete values applied')).toBeInTheDocument();
+            });
+
+            it.each([
+                ['the user chose "Gradable"', { gradable: 'Gradable' }],
+                ['a degree is typed', { comparative: 'nower' }],
+                ['the "more / most" box is on', { periphrastic: true }],
+            ])('is not offered when %s', async (_name, values) => {
+                renderCard(values);
+
+                // Everything else matches, so there is nothing left to fill.
+                expect(await screen.findByText('Autocomplete values applied', undefined, { timeout: 2000 })).toBeInTheDocument();
+                expect(screen.queryByRole('button', { name: /use autocomplete values/i })).not.toBeInTheDocument();
+            });
+
+            it('stays out when the button fills another field', async () => {
+                const user = userEvent.setup();
+                renderCard({ adverb: 'Now ', comparative: 'nower' });
+
+                await user.click(await screen.findByRole('button', { name: /use autocomplete values/i }, { timeout: 2000 }));
+
+                expect(screen.getByLabelText('gradable-probe')).toHaveValue('');
+                expect(screen.getByLabelText('comparative-probe')).toHaveValue('nower');
+            });
+        });
+
         it('German adverb: the lookup sets Gradable first, so comparative and superlative are filled even after Non-gradable was chosen', async () => {
             const user = userEvent.setup();
             const fake = makeAutocompleteHandlers({

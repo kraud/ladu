@@ -209,6 +209,8 @@ describe('Estonian (the Ekilex API, fetch replaced by a fake Ekilex)', () => {
         // Adverbs (Slice H4): "muutumatu", one form `ID`. "ja" is a conjunction (also "muutumatu").
         kiiresti: [31, { wordClass: 'muutumatu', paradigmForms: forms([['ID', 'kiiresti']]) }],
         ja: [32, { wordClass: 'muutumatu', paradigmForms: forms([['ID', 'ja']]) }],
+        // An adverb with no comparison relations.
+        täna: [34, { wordClass: 'muutumatu', paradigmForms: forms([['ID', 'täna']]) }],
         // Conjunctions and adpositions (conjunctions-prepositions plan, slice 3a): all "muutumatu", one form `ID`.
         kuigi: [33, { wordClass: 'muutumatu', paradigmForms: forms([['ID', 'kuigi']]) }],
         pärast: [41, { wordClass: 'muutumatu', paradigmForms: forms([['ID', 'pärast']]) }],
@@ -228,6 +230,7 @@ describe('Estonian (the Ekilex API, fetch replaced by a fake Ekilex)', () => {
         31: { lexemes: [{ pos: [{ code: 'adv' }] }], wordRelationDetails: { level1WordRelationGroups: [group('komp', ['kiiremini']), group('superl', ['kõige kiiremini', 'kiireimini'])] } },
         32: { lexemes: [{ pos: [{ code: 'konj' }] }] },
         33: { lexemes: [{ pos: [{ code: 'adv' }] }, { pos: [{ code: 'konj' }] }] },
+        34: { lexemes: [{ pos: [{ code: 'adv' }] }] },
         // Real Ekilex shape: a government is a question word ("mille" = genitive, "mida" = partitive, "kelle/mille" = either spelling).
         41: { lexemes: [{ pos: [{ code: 'postp' }], governments: [{ value: 'mille' }] }, { pos: [{ code: 'prep' }], governments: [{ value: 'keda/mida' }] }, { pos: [{ code: 'adv' }] }, { pos: [{ code: 'postp' }], governments: [{ value: 'kelle/mille' }] }] },
         42: { lexemes: [{ pos: [{ code: 'prep' }, { code: 'adv' }], governments: [{ value: 'keda/mida' }] }] },
@@ -310,6 +313,14 @@ describe('Estonian (the Ekilex API, fetch replaced by a fake Ekilex)', () => {
             'https://ekilex.test/api/paradigm/details/31',
             'https://ekilex.test/api/word/details/31',
         ]);
+    });
+
+    it('an adverb with no degree data gets the "Non-gradable" default (relaxed word rules, RW-1)', async () => {
+        fakeEkilex();
+        expect((await lookup(`Estonian/Adverb/${encodeURIComponent('täna')}`)).body).toEqual({
+            status: 'found',
+            cases: [{ caseName: 'gradableEE', word: 'Non-gradable' }, { caseName: 'adverbEE', word: 'täna' }],
+        });
     });
 
     it('a conjunction ("ja") typed into the adverb form is not-found (the part-of-speech check), and so is a noun', async () => {
@@ -491,10 +502,10 @@ describe('adjectives and adverbs (Slice H2: the lexicon alone, a miss is not-fou
         expect(casesOf((await lookup('Spanish/Adjective/feliz')).body)).toEqual({ neutralSingularES: 'feliz', neutralPluralES: 'felices' });
     });
 
-    it('Spanish: an adverb with no forms is found with its base word only (D24)', async () => {
+    it('Spanish: an adverb with no forms is found with its base word (D24) and the "Non-gradable" default', async () => {
         const res = await lookup('Spanish/Adverb/rápidamente');
         expect(res.body.status).toBe('found');
-        expect(casesOf(res.body)).toEqual({ adverbES: 'rápidamente' });
+        expect(casesOf(res.body)).toEqual({ gradableES: 'Non-gradable', adverbES: 'rápidamente' });
     });
 
     describe('conjunctions and prepositions (slice 3b)', () => {
@@ -540,9 +551,9 @@ describe('adjectives and adverbs (Slice H2: the lexicon alone, a miss is not-fou
         expect(casesOf((await lookup('German/Adjective/lila')).body)).toEqual({ positiveDE: 'lila' });
     });
 
-    it('German: an adverb is Gradable when it has a comparative, else the radio is left empty', async () => {
+    it('German: an adverb is Gradable when it has a comparative, else it gets the "Non-gradable" default', async () => {
         expect(casesOf((await lookup('German/Adverb/oft')).body)).toMatchObject({ gradableDE: 'Gradable', comparativeDE: 'öfter', superlativeDE: 'öftesten' });
-        expect(casesOf((await lookup('German/Adverb/hier')).body)).toEqual({ adverbDE: 'hier' });
+        expect(casesOf((await lookup('German/Adverb/hier')).body)).toEqual({ gradableDE: 'Non-gradable', adverbDE: 'hier' });
     });
 
     it('a word not in the lexicon is not-found: there is no library to guess with', async () => {
@@ -1210,9 +1221,9 @@ describe('French (slices 9a and 9b: the lexicon alone, a miss is not-found)', ()
         expect(bon).not.toHaveProperty('superlativeFR');
     });
 
-    it('an adverb is Gradable only when a degree row exists', async () => {
+    it('an adverb is Gradable when a degree row exists, else it gets the "Non-gradable" default', async () => {
         expect(casesOf((await lookup('French/Adverb/bien')).body)).toEqual({ gradableFR: 'Gradable', adverbFR: 'bien', comparativeFR: 'mieux' });
-        expect(casesOf((await lookup('French/Adverb/vite')).body)).toEqual({ adverbFR: 'vite' });
+        expect(casesOf((await lookup('French/Adverb/vite')).body)).toEqual({ gradableFR: 'Non-gradable', adverbFR: 'vite' });
     });
 
     it('a conjunction has a type only when Wiktionary states one; a preposition gets its position', async () => {

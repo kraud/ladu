@@ -348,7 +348,6 @@
         },
         "formEE": {
           "algvorreFormRequired": "Positive degree is required",
-          "keskvorreFormRequired": "Comparative degree is required",
           "ulivorreFormRequired": "Superlative degree is required"
         },
         "formFR": {
@@ -392,7 +391,8 @@
         "vowelFormFR": "Form before a vowel",
         "positionFR": "Position"
       },
-      "derivedFromComparative": "Depends on the comparative"
+      "derivedFromComparative": "Depends on the comparative",
+      "plusComparative": "+ comparative"
     },
     "adverb": {
       "errors": {
@@ -551,8 +551,6 @@
         },
         "formES": {
           "infinitiveNonFiniteRequired": "Infinitive non-finite is required",
-          "gerundNonFiniteRequired": "Gerund non-finite is required",
-          "participleNonFiniteRequired": "Participle non-finite is required",
           "infinitiveNotMatching": "Please input infinitive form (ends in '-ar', '-er', '-ir' or '-ír', plus '-se' for a reflexive verb).",
           "regularityRequired": "That is not an option"
         },

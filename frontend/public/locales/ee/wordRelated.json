@@ -348,7 +348,6 @@
         },
         "formEE": {
           "algvorreFormRequired": "Algvõrre on kohustuslik",
-          "keskvorreFormRequired": "Keskvõrre on kohustuslik",
           "ulivorreFormRequired": "Ülivõrre on kohustuslik"
         },
         "formFR": {
@@ -392,7 +391,8 @@
         "vowelFormFR": "Vokaali ees olev kuju",
         "positionFR": "Asukoht"
       },
-      "derivedFromComparative": "Sõltub keskvõrdest"
+      "derivedFromComparative": "Sõltub keskvõrdest",
+      "plusComparative": "+ keskvõrre"
     },
     "adverb": {
       "errors": {
@@ -551,8 +551,6 @@
         },
         "formES": {
           "infinitiveNonFiniteRequired": "Infinitiiv mittefiniitne on kohustuslik",
-          "gerundNonFiniteRequired": "Gerundiiv mittefiniitne on kohustuslik",
-          "participleNonFiniteRequired": "Partitsiip mittefiniitne on kohustuslik",
           "infinitiveNotMatching": "Palun sisestage infinitiivi vorm (lõpeb '-ar', '-er', '-ir' või '-ír', enesekohasel tegusõnal lisaks '-se').",
           "regularityRequired": "See pole valik"
         },

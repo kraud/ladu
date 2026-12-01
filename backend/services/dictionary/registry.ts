@@ -68,6 +68,21 @@ function withPronominalFallback(lookup: DictionaryAdapter): DictionaryAdapter {
     };
 }
 
+/**
+ * Adverbs (relaxed-word-rules plan, RW-1, RW-4, RW-6): the radio "Gradable / Non-gradable" is mandatory. The sources
+ * send "Gradable" only when they list a degree form, so a found adverb without the value gets "Non-gradable". It is a
+ * default, not dictionary data (it is often wrong where a source has few degree forms): the form selects it only when
+ * the user chose nothing and typed no degree. Added here, at lookup time, so the loaded lexicon does not change.
+ */
+function withNonGradableDefault(lookup: DictionaryAdapter, code: string): DictionaryAdapter {
+    return async (query, options) => {
+        const result = await lookup(query, options);
+        const caseName = `gradable${code}`;
+        if (result.status === 'not-found' || result.cases.some((entry) => entry.caseName === caseName)) return result;
+        return { ...result, cases: [...toCases([[caseName, 'Non-gradable']]), ...result.cases] };
+    };
+}
+
 const REGISTRY: Partial<Record<Language, Partial<Record<PartOfSpeech, DictionaryAdapter>>>> = {
     // Slice C2: verbs use the chain; nouns have no library, so the lexicon alone (a miss is not-found).
     English: {
@@ -75,7 +90,7 @@ const REGISTRY: Partial<Record<Language, Partial<Record<PartOfSpeech, Dictionary
         Noun: lexiconAdapter('English', 'Noun'),
         // Slice H2: no library exists for adjectives and adverbs, so the lexicon alone (a miss is not-found).
         Adjective: lexiconAdapter('English', 'Adjective'),
-        Adverb: lexiconAdapter('English', 'Adverb'),
+        Adverb: withNonGradableDefault(lexiconAdapter('English', 'Adverb'), 'EN'),
         // Slice 3b of the conjunctions-and-prepositions plan: the lexicon alone, like adjectives and adverbs.
         Conjunction: withPairSplit(lexiconAdapter('English', 'Conjunction'), 'EN'),
         Preposition: lexiconAdapter('English', 'Preposition'),
@@ -85,7 +100,7 @@ const REGISTRY: Partial<Record<Language, Partial<Record<PartOfSpeech, Dictionary
         Verb: lexiconFirst(lexiconAdapter('Spanish', 'Verb'), generators.spanishVerb),
         Noun: lexiconFirst(lexiconAdapter('Spanish', 'Noun'), generators.spanishNoun),
         Adjective: lexiconAdapter('Spanish', 'Adjective'),
-        Adverb: lexiconAdapter('Spanish', 'Adverb'),
+        Adverb: withNonGradableDefault(lexiconAdapter('Spanish', 'Adverb'), 'ES'),
         Conjunction: withPairSplit(lexiconAdapter('Spanish', 'Conjunction'), 'ES'),
         Preposition: lexiconAdapter('Spanish', 'Preposition'),
     },
@@ -94,7 +109,7 @@ const REGISTRY: Partial<Record<Language, Partial<Record<PartOfSpeech, Dictionary
         Verb: lexiconFirst(lexiconAdapter('German', 'Verb'), generators.germanVerb),
         Noun: lexiconFirst(lexiconAdapter('German', 'Noun'), generators.germanNoun),
         Adjective: lexiconAdapter('German', 'Adjective'),
-        Adverb: lexiconAdapter('German', 'Adverb'),
+        Adverb: withNonGradableDefault(lexiconAdapter('German', 'Adverb'), 'DE'),
         Conjunction: withPairSplit(lexiconAdapter('German', 'Conjunction'), 'DE'),
         Preposition: lexiconAdapter('German', 'Preposition'),
     },
@@ -104,7 +119,7 @@ const REGISTRY: Partial<Record<Language, Partial<Record<PartOfSpeech, Dictionary
         Verb: withPronominalFallback(lexiconAdapter('French', 'Verb')),
         Noun: lexiconAdapter('French', 'Noun'),
         Adjective: lexiconAdapter('French', 'Adjective'),
-        Adverb: lexiconAdapter('French', 'Adverb'),
+        Adverb: withNonGradableDefault(lexiconAdapter('French', 'Adverb'), 'FR'),
         Conjunction: withPairSplit(lexiconAdapter('French', 'Conjunction'), 'FR'),
         Preposition: lexiconAdapter('French', 'Preposition'),
     },
@@ -115,7 +130,7 @@ const REGISTRY: Partial<Record<Language, Partial<Record<PartOfSpeech, Dictionary
         Noun: lexiconFirst(lexiconAdapter('Estonian', 'Noun'), eki.estonianNoun, { fallbackIs: 'dictionary' }),
         Adjective: eki.estonianAdjective,
         // Slice H4: Ekilex only, like the adjective (Eesthetic has no adverbs).
-        Adverb: eki.estonianAdverb,
+        Adverb: withNonGradableDefault(eki.estonianAdverb, 'EE'),
         // Slice 3a of the conjunctions-and-prepositions plan: Ekilex only (Eesthetic has no function words).
         Conjunction: withPairSplit(eki.estonianConjunction, 'EE'),
         Preposition: eki.estonianPreposition,

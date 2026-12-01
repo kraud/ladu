@@ -14,7 +14,8 @@ Transcribed verbatim from the old React form components. Every form hydrates via
 > - A box stores `"true"`, **and** the derived text is stored too (`store: true` on the derivation), so search and practice see it.
 > - DE is unchanged: the fixed "am" adornment, and the superlative is stored without "am".
 > - Estonian adverbs exist (Slice H4); the "NO Estonian adverb form" notes below are about the old app.
-> - Autocomplete: "Gradable" only when a degree form exists. A missing form leaves the radio empty, in every language.
+> - Autocomplete (2026-12-01): "Gradable" when a degree form exists, else the default "Non-gradable", in every language. The default fills only a card with no choice and no degree (`../adverb-gradability.md`, section 2).
+> - EE adjective (2026-12-01): only `algvorre` is mandatory. `keskvorre` is optional, because Ekilex has no comparative for some adjectives. With the "kõige" box on and no comparative, the superlative is empty and shows the hint "+ comparative" (RW-7; the longer French hint was cut off in this narrow field. Rejected: disable the box; keep "kõige …"). The Estonian adverb still shows "kõige …".
 
 Routing (`frontend/src/components/forms/WordFormSelector.tsx`) is keyed on `PartOfSpeech` then `Lang`:
 
