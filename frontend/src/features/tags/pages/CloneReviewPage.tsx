@@ -1,7 +1,7 @@
 /**
  * `/tag/$tagId/clone` — the clone review (.context/plans/word-intake-2-follow-clone.md, FC-12 to
  * FC-14). "Clone" opens it when the tag has words that the user already has; else the clone dialog
- * (`CloneTagDialog`) is enough. One row for each such word, with Skip, Clone anyway or Clone and merge.
+ * (`CloneTagDialog`) is enough. One row for each such word, with Skip, Clone or Merge.
  * The other words are not listed: they are always cloned. A sticky footer holds "Set all to", Cancel and
  * the clone button.
  */

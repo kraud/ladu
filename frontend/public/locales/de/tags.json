@@ -102,10 +102,15 @@
     },
     "choice": {
       "skip": "Überspringen",
-      "clone": "Trotzdem klonen",
-      "merge": "Klonen und zusammenführen"
+      "clone": "Klonen",
+      "merge": "Zusammenführen"
     },
-    "mergeHint": "„Klonen und zusammenführen“ merkt die beiden Wörter in einer Liste vor, damit du sie später zusammenführen kannst.",
+    "mergeHint": "„Zusammenführen“ merkt die beiden Wörter in einer Liste vor, damit du sie später zusammenführen kannst.",
+    "choiceHint": {
+      "skip": "Das Wort aus dem Tag ignorieren (nur deins behalten)",
+      "clone": "Das Wort aus dem Tag klonen (du hast eventuell ein Duplikat)",
+      "merge": "Wählen, was du von jedem behalten willst (zusätzlicher Schritt)"
+    },
     "setAll": "Alle setzen auf:",
     "linkMatches_one": "Mein {{count}} passendes Wort zum neuen Tag hinzufügen",
     "linkMatches_other": "Meine {{count}} passenden Wörter zum neuen Tag hinzufügen",

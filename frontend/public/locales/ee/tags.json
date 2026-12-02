@@ -102,10 +102,15 @@
     },
     "choice": {
       "skip": "Jäta vahele",
-      "clone": "Klooni ikkagi",
-      "merge": "Klooni ja liida"
+      "clone": "Klooni",
+      "merge": "Liida"
     },
-    "mergeHint": "\"Klooni ja liida\" jätab mõlemad sõnad nimekirja, et saaksid need hiljem liita.",
+    "mergeHint": "\"Liida\" jätab mõlemad sõnad nimekirja, et saaksid need hiljem liita.",
+    "choiceHint": {
+      "skip": "Jäta sildi sõna vahele (jääb ainult sinu oma)",
+      "clone": "Klooni sildi sõna (sul võib tekkida duplikaat)",
+      "merge": "Vali, mida kummastki alles jätta (lisasamm)"
+    },
     "setAll": "Määra kõigile:",
     "linkMatches_one": "Lisa uuele tagile minu {{count}} kattuv sõna",
     "linkMatches_other": "Lisa uuele tagile minu {{count}} kattuvat sõna",

@@ -67,7 +67,7 @@ describe('CloneReviewPage', () => {
         expect(screen.getByText('Dog')).toBeInTheDocument();
         expect(screen.getByText('dog')).toBeInTheDocument();
         expect(row('dog / Hund').getByRole('radio', { name: 'Skip' })).toBeChecked();
-        expect(row('tree / Baum').getByRole('radio', { name: 'Clone anyway' })).toBeChecked();
+        expect(row('tree / Baum').getByRole('radio', { name: 'Clone' })).toBeChecked();
         expect(screen.getByRole('checkbox', { name: 'Add my 1 matching word to the new tag' })).toBeChecked();
         expect(screen.getByRole('button', { name: 'Clone 3 words' })).toBeEnabled();
     });
@@ -77,9 +77,14 @@ describe('CloneReviewPage', () => {
         const dog = row('dog / Hund');
 
         expect(dog.getAllByRole('radio')).toHaveLength(3);
-        await user.click(dog.getByRole('radio', { name: 'Clone and merge' }));
-        expect(dog.getByRole('radio', { name: 'Clone and merge' })).toBeChecked();
+        await user.click(dog.getByRole('radio', { name: 'Merge' }));
+        expect(dog.getByRole('radio', { name: 'Merge' })).toBeChecked();
         expect(dog.getByRole('radio', { name: 'Skip' })).not.toBeChecked();
+        // The hint under the buttons follows the chosen button.
+        expect(screen.getAllByText('Select what you want to keep from each (additional step)')).toHaveLength(1);
+        await user.click(dog.getByRole('radio', { name: 'Skip' }));
+        expect(screen.getAllByText('Ignore the word from the tag (keep only yours)')).toHaveLength(1);
+        expect(screen.getAllByText('Clone the word from the tag (you might have a duplicate)')).toHaveLength(1);
 
         const links = screen.getAllByRole('link', { name: /^Open / });
         expect(links.length).toBeGreaterThanOrEqual(4);
@@ -88,10 +93,35 @@ describe('CloneReviewPage', () => {
         expect(links.map((link) => link.getAttribute('href'))).toContain('/word/w-dog');
     });
 
+    it('the style of the words follows the choice: skip strikes the tag word, clone is bold, merge is italics', async () => {
+        const { user } = await open();
+        const dog = row('dog / Hund');
+        const card = within(screen.getAllByTestId('clone-matches')[0].querySelector('li')!);
+        const [own, tag] = card.getAllByRole('row').slice(1);
+        const cells = (tr: HTMLElement) => [...tr.querySelectorAll('td.cell-word')];
+
+        // Default of the strong match: skip.
+        expect(dog.getByRole('radio', { name: 'Skip' })).toBeChecked();
+        for (const cell of cells(tag)) expect(cell).toHaveClass('line-through');
+        for (const cell of cells(own)) expect(cell).toHaveClass('font-bold');
+
+        await user.click(dog.getByRole('radio', { name: 'Clone' }));
+        for (const cell of [...cells(own), ...cells(tag)]) {
+            expect(cell).toHaveClass('font-bold');
+            expect(cell).not.toHaveClass('line-through');
+        }
+
+        await user.click(dog.getByRole('radio', { name: 'Merge' }));
+        for (const cell of [...cells(own), ...cells(tag)]) {
+            expect(cell).toHaveClass('italic');
+            expect(cell).not.toHaveClass('font-bold');
+        }
+    });
+
     it('after a clone with a pair to merge, opens the merge queue of the new tag', async () => {
         const { user, router } = await open();
 
-        await user.click(row('tree / Baum').getByRole('radio', { name: 'Clone and merge' }));
+        await user.click(row('tree / Baum').getByRole('radio', { name: 'Merge' }));
         await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/merge-queue'));
@@ -101,7 +131,7 @@ describe('CloneReviewPage', () => {
     it('sends the changed choices and the link, and opens the new tag', async () => {
         const { user, tagFake, router } = await open();
 
-        await user.click(row('dog / Hund').getByRole('radio', { name: 'Clone anyway' }));
+        await user.click(row('dog / Hund').getByRole('radio', { name: 'Clone' }));
         await user.click(screen.getByRole('button', { name: 'Clone 4 words' }));
 
         await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/tag\/tag-\d+$/));
@@ -129,7 +159,7 @@ describe('CloneReviewPage', () => {
         expect(screen.getByRole('checkbox', { name: 'Add my 2 matching words to the new tag' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Clone 0 words' })).toBeDisabled();
 
-        await user.click(screen.getByRole('button', { name: 'Clone and merge' }));
+        await user.click(screen.getByRole('button', { name: 'Merge' }));
         expect(screen.queryByRole('checkbox', { name: /matching word/ })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Clone 2 words' })).toBeEnabled();
     });

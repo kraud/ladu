@@ -102,10 +102,15 @@
     },
     "choice": {
       "skip": "Skip",
-      "clone": "Clone anyway",
-      "merge": "Clone and merge"
+      "clone": "Clone",
+      "merge": "Merge"
     },
-    "mergeHint": "\"Clone and merge\" keeps the two words on a list, so you can merge them later.",
+    "mergeHint": "\"Merge\" keeps the two words on a list, so you can merge them later.",
+    "choiceHint": {
+      "skip": "Ignore the word from the tag (keep only yours)",
+      "clone": "Clone the word from the tag (you might have a duplicate)",
+      "merge": "Select what you want to keep from each (additional step)"
+    },
     "setAll": "Set all to:",
     "linkMatches_one": "Add my {{count}} matching word to the new tag",
     "linkMatches_other": "Add my {{count}} matching words to the new tag",

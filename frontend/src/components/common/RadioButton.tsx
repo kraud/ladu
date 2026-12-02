@@ -1,6 +1,6 @@
 /**
  * A radio that looks like a button: for a choice with few options, one of which is always selected
- * (the clone review: Skip / Clone anyway / Clone and merge; the visibility: Private / Public). It is a real
+ * (the clone review: Skip / Clone / Merge; the visibility: Private / Public). It is a real
  * radio (keyboard arrows, screen readers), so it goes inside a `RadioGroup`. The selected one has the dark
  * fill and a check mark instead of its icon, as the choice buttons of the merge queue.
  */

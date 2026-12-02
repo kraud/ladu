@@ -102,10 +102,15 @@
     },
     "choice": {
       "skip": "Ignorer",
-      "clone": "Cloner quand même",
-      "merge": "Cloner et fusionner"
+      "clone": "Cloner",
+      "merge": "Fusionner"
     },
-    "mergeHint": "« Cloner et fusionner » garde les deux mots dans une liste, pour que tu puisses les fusionner plus tard.",
+    "mergeHint": "« Fusionner » garde les deux mots dans une liste, pour que tu puisses les fusionner plus tard.",
+    "choiceHint": {
+      "skip": "Ignorer le mot du tag (garder seulement le tien)",
+      "clone": "Cloner le mot du tag (tu peux avoir un doublon)",
+      "merge": "Choisir ce que tu veux garder de chaque mot (étape supplémentaire)"
+    },
     "setAll": "Tout définir sur :",
     "linkMatches_one": "Ajouter mon {{count}} mot correspondant à la nouvelle étiquette",
     "linkMatches_other": "Ajouter mes {{count}} mots correspondants à la nouvelle étiquette",

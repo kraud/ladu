@@ -1,7 +1,8 @@
 /**
  * One word of a tag that the user already has, on the clone review page: the user's own word and the tag's word
  * as two rows, in the style of the merge queue card (`MergeQueuePairCard`), and one button for each choice
- * (Skip, Clone anyway, Clone and merge) in a cell as high as the two rows. The buttons are a radio group.
+ * (Skip, Clone, Merge) in a cell as high as the two rows. The buttons are a radio group. The style of the words
+ * follows the choice, as in the merge queue: struck through, bold or italics.
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,74 +39,61 @@ interface Props {
 export function CloneMatchCard({ match, languages, userName, authorName, label, choice, onChoose }: Props) {
     const { t } = useTranslation();
     const reason = t(`tags:cloneReview.reason.${match.strength ?? 'copy'}`);
+    // Skip: the tag's word is not copied (struck through, crosses in its empty cells) and your word stays (bold).
+    // Clone: both words stay (bold). Merge: the two words will become one (all in italics).
+    const all = new Set(languages);
     return (
-        <div className="relative overflow-hidden rounded-[calc(var(--radius-lg)-1px)]">
-            <div className="overflow-x-auto">
-                <table className="dtable flat">
-                    <thead>
-                        <tr>
-                            <th className="shrink-col" />
-                            <th className="shrink-col" />
-                            {languages.map((language) => (
-                                <th key={language} className="lang-col">
-                                    <span className="flex items-center gap-1.5">
-                                        <FlagIcon lang={languageByLabel(language)?.key ?? language} />
-                                        {languageByLabel(language)?.key}
-                                    </span>
-                                </th>
-                            ))}
-                            <th className="shrink-col" />
-                            <th className="shrink-col" />
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <WordRow
-                            word={match.ownWord}
-                            languages={languages}
-                            badgeName={userName}
-                            label={t('wordRelated:mergeQueue.rowYou')}
-                            fullLabel={t('wordRelated:mergeQueue.yourVersion')}
-                            own
-                            linked
-                            actionCell={
-                                // One cell for the two rows: the buttons fill its height.
-                                <td rowSpan={2} className="relative w-[272px] min-w-[272px] p-1.5">
-                                    <RadioGroup
-                                        aria-label={label}
-                                        className="absolute inset-1.5 flex-nowrap gap-2"
-                                        value={choice}
-                                        onValueChange={(next) => onChoose(next as CloneChoice)}
-                                    >
-                                        {CLONE_CHOICES.map((value) => (
-                                            <RadioButton
-                                                key={value}
-                                                value={value}
-                                                layout="square"
-                                                label={t(`tags:cloneReview.choice.${value}`)}
-                                                icon={choiceIcon(value)}
-                                                className="flex-1"
-                                            />
-                                        ))}
-                                    </RadioGroup>
-                                </td>
-                            }
-                        />
-                        <WordRow
-                            word={match.word}
-                            languages={languages}
-                            badgeName={authorName}
-                            label={t('wordRelated:mergeQueue.rowTag')}
-                            fullLabel={t('wordRelated:mergeQueue.tagVersion')}
-                            own={false}
-                            linked
-                            actionCell={null}
-                        />
-                    </tbody>
-                </table>
-            </div>
+        <div className="flex overflow-hidden rounded-[calc(var(--radius-lg)-1px)]">
+            <div className="flex min-w-0 flex-1 flex-col">
+                <div className="overflow-x-auto">
+                    <table className="dtable flat">
+                        <thead>
+                            <tr>
+                                <th className="shrink-col" />
+                                <th className="shrink-col" />
+                                {languages.map((language) => (
+                                    <th key={language} className="lang-col">
+                                        <span className="flex items-center gap-1.5">
+                                            <FlagIcon lang={languageByLabel(language)?.key ?? language} />
+                                            {languageByLabel(language)?.key}
+                                        </span>
+                                    </th>
+                                ))}
+                                <th className="shrink-col" />
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <WordRow
+                                word={match.ownWord}
+                                languages={languages}
+                                badgeName={userName}
+                                label={t('wordRelated:mergeQueue.rowYou')}
+                                fullLabel={t('wordRelated:mergeQueue.yourVersion')}
+                                own
+                                linked
+                                bold={choice === 'skip' || choice === 'clone'}
+                                used={choice === 'merge' ? all : undefined}
+                                actionCell={null}
+                            />
+                            <WordRow
+                                word={match.word}
+                                languages={languages}
+                                badgeName={authorName}
+                                label={t('wordRelated:mergeQueue.rowTag')}
+                                fullLabel={t('wordRelated:mergeQueue.tagVersion')}
+                                own={false}
+                                linked
+                                bold={choice === 'clone'}
+                                struck={choice === 'skip' ? all : undefined}
+                                crossed={choice === 'skip'}
+                                used={choice === 'merge' ? all : undefined}
+                                actionCell={null}
+                            />
+                        </tbody>
+                    </table>
+                </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-3">
-                <span className="flex items-center gap-1.5 text-[13px] text-(--muted)">
+                <div className="mt-auto flex items-center justify-center gap-1.5 border-t border-(--border) px-4 py-2.5 text-[13px] text-(--muted)">
                     {reason}
                     {match.strength && (
                         <Tooltip>
@@ -125,7 +113,29 @@ export function CloneMatchCard({ match, languages, userName, authorName, label, 
                             </TooltipContent>
                         </Tooltip>
                     )}
-                </span>
+                </div>
+            </div>
+
+            {/* The choice: a column of its own, with a line on its left. The hint follows the chosen button. */}
+            <div className="flex w-[272px] shrink-0 flex-col gap-2 border-l border-(--border) p-3">
+                <RadioGroup
+                    aria-label={label}
+                    className="min-h-[76px] flex-1 flex-nowrap gap-2"
+                    value={choice}
+                    onValueChange={(next) => onChoose(next as CloneChoice)}
+                >
+                    {CLONE_CHOICES.map((value) => (
+                        <RadioButton
+                            key={value}
+                            value={value}
+                            layout="square"
+                            label={t(`tags:cloneReview.choice.${value}`)}
+                            icon={choiceIcon(value)}
+                            className="flex-1"
+                        />
+                    ))}
+                </RadioGroup>
+                <p className="text-center text-xs text-(--muted)">{t(`tags:cloneReview.choiceHint.${choice}`)}</p>
             </div>
         </div>
     );

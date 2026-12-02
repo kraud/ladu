@@ -102,10 +102,15 @@
     },
     "choice": {
       "skip": "Omitir",
-      "clone": "Clonar igualmente",
-      "merge": "Clonar y fusionar"
+      "clone": "Clonar",
+      "merge": "Fusionar"
     },
-    "mergeHint": "\"Clonar y fusionar\" guarda las dos palabras en una lista para que puedas fusionarlas más tarde.",
+    "mergeHint": "\"Fusionar\" guarda las dos palabras en una lista para que puedas fusionarlas más tarde.",
+    "choiceHint": {
+      "skip": "Ignora la palabra de la etiqueta (conservas solo la tuya)",
+      "clone": "Clona la palabra de la etiqueta (puedes tener un duplicado)",
+      "merge": "Elige qué conservar de cada una (paso adicional)"
+    },
     "setAll": "Marcar todas como:",
     "linkMatches_one": "Añadir mi {{count}} palabra coincidente a la nueva etiqueta",
     "linkMatches_other": "Añadir mis {{count}} palabras coincidentes a la nueva etiqueta",
