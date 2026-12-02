@@ -13,8 +13,8 @@ import type {
     CreateWordBody,
     DeleteManyResponse,
     DeleteWordResponse,
-    MergePreference,
     MergeQueuePair,
+    QueueMergeItem,
     UpdateWordBody,
     WordBE,
     WordListFilters,
@@ -106,15 +106,10 @@ export async function getMergeQueue(sourceTag?: string, signal?: AbortSignal): P
     return data.pairs;
 }
 
-/** `POST /api/words/merge-queue/merge` — at most 200 pairs, all or nothing. 404 "Merge pair not found". */
-export async function mergeQueuedPairs(ids: string[], prefer: MergePreference): Promise<{ mergedCount: number }> {
-    const { data } = await apiClient.post<{ mergedCount: number }>('/words/merge-queue/merge', { ids, prefer });
+/** `POST /api/words/merge-queue/merge` — at most 200 pairs, each with its own preference, all or nothing. 404 "Merge pair not found". */
+export async function mergeQueuedPairs(items: QueueMergeItem[]): Promise<{ mergedCount: number }> {
+    const { data } = await apiClient.post<{ mergedCount: number }>('/words/merge-queue/merge', { items });
     return data;
-}
-
-/** `DELETE /api/words/merge-queue/:id` — "Not a duplicate": removes the pair, keeps both words. */
-export async function dismissQueuePair(id: string): Promise<void> {
-    await apiClient.delete(`/words/merge-queue/${encodeURIComponent(id)}`);
 }
 
 /** `DELETE /api/words/:id` — 401 if not the author; cascades translations/cases/tag links. */

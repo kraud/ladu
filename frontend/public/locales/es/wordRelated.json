@@ -188,11 +188,10 @@
       "conflict": "Palabras distintas en un idioma",
       "none": "Ya no coinciden"
     },
-    "merge": "Fusionar",
-    "dismiss": "No es un duplicado",
-    "mergeAll": {
-      "tag": "Fusionar todo y conservar la versión de la etiqueta",
-      "mine": "Fusionar todo y conservar mi versión"
+    "keepBoth": "Conservar las dos (sin fusionar)",
+    "setAll": {
+      "tag": "Aplicar a todas: versión de la etiqueta",
+      "mine": "Aplicar a todas: mi versión"
     },
     "confirm": {
       "title": "¿Fusionar todas las parejas?",
@@ -207,6 +206,33 @@
     "toWords": "Ir a Palabras",
     "banner_one": "{{count}} palabra por fusionar",
     "banner_other": "{{count}} palabras por fusionar",
+    "rowYou": "(Tú)",
+    "rowTag": "(Etiqueta)",
+    "finish": "Terminar la fusión",
+    "tabs": {
+      "all": "Todas ({{count}})",
+      "todo": "Pendientes ({{count}})",
+      "done": "Hechas ({{count}})"
+    },
+    "tabEmpty": {
+      "todo": "No hay pares en esta lista.",
+      "done": "Aún no hay ningún par hecho."
+    },
+    "outcome": {
+      "merged": "Fusionado"
+    },
+    "keepYours": "Conservar solo la tuya (sin fusionar)",
+    "badge": {
+      "keepMine": "Omitido",
+      "keepBoth": "Se guardan las dos"
+    },
+    "needChoice_one": "{{count}} par aún sin elección",
+    "needChoice_other": "{{count}} pares aún sin elección",
+    "rowResult": "(Resultado)",
+    "useMine": "Usar la mía",
+    "useTag": "Usar la de la etiqueta",
+    "manualMerge": "Fusión manual",
+    "manualMerged": "Fusionado a mano",
     "bannerAction": "Revisar",
     "yourVersion": "Tu versión",
     "tagVersion": "Versión de la etiqueta",
@@ -223,6 +249,7 @@
     }
   },
   "merge": {
+    "saveForQueue": "Guardar elecciones",
     "title": "Unir palabras",
     "subtitle": "Elige qué se queda. Las dos palabras pasan a ser una.",
     "kept": "Palabra que se queda",

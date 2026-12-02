@@ -59,7 +59,8 @@ const cloneToMerge = async (wordIds, body = {}) => {
 };
 
 const getQueue = async (query = '', user = learner) => (await as(user)('get', `/api/words/merge-queue${query}`).expect(200)).body.pairs;
-const bulk = (ids, prefer, user = learner) => as(user)('post', '/api/words/merge-queue/merge').send({ ids, prefer });
+const bulk = (ids, prefer, user = learner) =>
+    as(user)('post', '/api/words/merge-queue/merge').send({ items: Array.isArray(ids) ? ids.map((id) => ({ id, prefer })) : ids });
 const rows = () => db.select().from(mergeQueue);
 
 /** The stored word: its clue, source and the base form of each language. */
@@ -168,6 +169,83 @@ describe('POST /api/words/merge-queue/merge', () => {
         expect(await stored(copy)).toBeNull();
     });
 
+    it('merges each pair with its own preference in one request, and refuses one pair two times', async () => {
+        const ownDog = await saveNoun(learner, { English: 'dog', German: 'Hund' });
+        const ownCat = await saveNoun(learner, { English: 'cat', German: 'Katze' });
+        const dog = await saveNoun(author, { English: 'Dog', German: 'Hund', Spanish: 'perro' });
+        const cat = await saveNoun(author, { English: 'Cat', German: 'Katze', Spanish: 'gato' });
+        await cloneToMerge([dog, cat]);
+        const queue = await rows();
+        const idOf = (own) => queue.find((row) => row.otherWordId === own).id;
+
+        const twice = await as(learner)('post', '/api/words/merge-queue/merge')
+            .send({ items: [{ id: idOf(ownDog), prefer: 'mine' }, { id: idOf(ownDog), prefer: 'tag' }] });
+        expect(twice.statusCode).toBe(400);
+
+        const res = await as(learner)('post', '/api/words/merge-queue/merge')
+            .send({ items: [{ id: idOf(ownDog), prefer: 'mine' }, { id: idOf(ownCat), prefer: 'tag' }] });
+
+        expect(res.body).toEqual({ mergedCount: 2 });
+        expect((await stored(ownDog)).forms).toEqual({ English: 'dog', German: 'Hund', Spanish: 'perro' });
+        expect((await stored(ownCat)).forms).toEqual({ English: 'Cat', German: 'Katze', Spanish: 'gato' });
+        expect(await rows()).toEqual([]);
+    });
+
+    it('merges a pair with the choices of a manual merge, and takes the words from the pair, not from the request', async () => {
+        const { own, copy, row } = await dogPair();
+
+        const bad = await as(learner)('post', '/api/words/merge-queue/merge').send({ items: [{ id: row.id, merge: { languages: 'x' } }] });
+        expect(bad.statusCode).toBe(400);
+        const both = await as(learner)('post', '/api/words/merge-queue/merge')
+            .send({ items: [{ id: row.id, prefer: 'mine', merge: { languages: {} } }] });
+        expect(both.statusCode).toBe(400);
+
+        const res = await as(learner)('post', '/api/words/merge-queue/merge').send({
+            items: [{ id: row.id, merge: { a: crypto.randomUUID(), languages: { English: 'a', German: 'b', Spanish: 'drop' } } }],
+        });
+
+        expect(res.body).toEqual({ mergedCount: 1 });
+        expect((await stored(own)).forms).toEqual({ English: 'dog', German: 'Hund' });
+        expect(await stored(copy)).toBeNull();
+        expect(await rows()).toEqual([]);
+    });
+
+    it('"keep" removes the copy ("mine") or only the pair ("both"), with merges of other pairs in the same request', async () => {
+        const ownDog = await saveNoun(learner, { English: 'dog', German: 'Hund' });
+        const ownCat = await saveNoun(learner, { English: 'cat', German: 'Katze' });
+        const ownEgg = await saveNoun(learner, { English: 'egg', German: 'Ei' });
+        const dog = await saveNoun(author, { English: 'Dog', German: 'Hund', Spanish: 'perro' });
+        const cat = await saveNoun(author, { English: 'Cat', German: 'Katze', Spanish: 'gato' });
+        const egg = await saveNoun(author, { English: 'Egg', German: 'Ei', Spanish: 'huevo' });
+        await cloneToMerge([dog, cat, egg]);
+        const queue = await rows();
+        const pairOf = (own) => queue.find((row) => row.otherWordId === own);
+
+        const bad = await as(learner)('post', '/api/words/merge-queue/merge')
+            .send({ items: [{ id: pairOf(ownDog).id, keep: 'tag' }] });
+        expect(bad.statusCode).toBe(400);
+        const mixed = await as(learner)('post', '/api/words/merge-queue/merge')
+            .send({ items: [{ id: pairOf(ownDog).id, keep: 'both', prefer: 'mine' }] });
+        expect(mixed.statusCode).toBe(400);
+
+        const res = await as(learner)('post', '/api/words/merge-queue/merge').send({
+            items: [
+                { id: pairOf(ownDog).id, keep: 'mine' },
+                { id: pairOf(ownCat).id, keep: 'both' },
+                { id: pairOf(ownEgg).id, prefer: 'tag' },
+            ],
+        });
+
+        // Only the merge counts.
+        expect(res.body).toEqual({ mergedCount: 1 });
+        expect(await stored(pairOf(ownDog).wordId)).toBeNull();
+        expect((await stored(ownDog)).forms).toEqual({ English: 'dog', German: 'Hund' });
+        expect(await stored(pairOf(ownCat).wordId)).not.toBeNull();
+        expect((await stored(ownCat)).forms).toEqual({ English: 'cat', German: 'Katze' });
+        expect((await stored(ownEgg)).forms).toEqual({ English: 'Egg', German: 'Ei', Spanish: 'huevo' });
+        expect(await rows()).toEqual([]);
+    });
+
     it('keeps the own clue when the copy has none, and the origin of the preferred copy', async () => {
         const { own, row } = await dogPair({ ownClue: 'pet' });
         const other = await saveNoun(author, { English: 'x', German: 'y' });
@@ -239,7 +317,7 @@ describe('POST /api/words/merge-queue/merge', () => {
         ['no id', [], 'mine'],
         ['201 ids', Array.from({ length: 201 }, () => crypto.randomUUID()), 'mine'],
         ['an id that is not a UUID', ['abc'], 'mine'],
-        ['ids that are not a list', 'abc', 'mine'],
+        ['items that are not a list', 'abc', 'mine'],
         ['an unknown preference', [crypto.randomUUID()], 'theirs'],
     ])('refuses %s', async (_name, ids, prefer) => {
         const res = await bulk(ids, prefer);
@@ -253,7 +331,7 @@ describe('POST /api/words/merge-queue/merge', () => {
 
         expect((await bulk([row.id], 'mine', author)).statusCode).toBe(404);
         expect((await bulk([row.id, crypto.randomUUID()], 'mine')).statusCode).toBe(404);
-        await request(app).post('/api/words/merge-queue/merge').send({ ids: [row.id], prefer: 'mine' }).expect(401);
+        await request(app).post('/api/words/merge-queue/merge').send({ items: [{ id: row.id, prefer: 'mine' }] }).expect(401);
         expect(await stored(copy)).not.toBeNull();
         expect(await rows()).toHaveLength(1);
     });

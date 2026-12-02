@@ -188,11 +188,10 @@
       "conflict": "Ühes keeles erinevad sõnad",
       "none": "Enam ei kattu"
     },
-    "merge": "Liida",
-    "dismiss": "Pole duplikaat",
-    "mergeAll": {
-      "tag": "Liida kõik, jäta tagi versioon",
-      "mine": "Liida kõik, jäta minu versioon"
+    "keepBoth": "Jäta mõlemad (ilma liitmiseta)",
+    "setAll": {
+      "tag": "Määra kõik: sildi versioon",
+      "mine": "Määra kõik: minu versioon"
     },
     "confirm": {
       "title": "Kas liita kõik paarid?",
@@ -207,6 +206,33 @@
     "toWords": "Ava sõnad",
     "banner_one": "{{count}} sõna ootab liitmist",
     "banner_other": "{{count}} sõna ootavad liitmist",
+    "rowYou": "(Sina)",
+    "rowTag": "(Silt)",
+    "finish": "Lõpeta liitmine",
+    "tabs": {
+      "all": "Kõik ({{count}})",
+      "todo": "Tegemata ({{count}})",
+      "done": "Tehtud ({{count}})"
+    },
+    "tabEmpty": {
+      "todo": "Selles nimekirjas pole paare.",
+      "done": "Ühtegi paari pole veel tehtud."
+    },
+    "outcome": {
+      "merged": "Liidetud"
+    },
+    "keepYours": "Jäta ainult enda sõna (ilma liitmiseta)",
+    "badge": {
+      "keepMine": "Vahele jäetud",
+      "keepBoth": "Mõlemad jäävad"
+    },
+    "needChoice_one": "{{count}} paaril pole valikut",
+    "needChoice_other": "{{count}} paaril pole valikut",
+    "rowResult": "(Tulemus)",
+    "useMine": "Kasuta minu oma",
+    "useTag": "Kasuta sildi oma",
+    "manualMerge": "Käsitsi liitmine",
+    "manualMerged": "Käsitsi liidetud",
     "bannerAction": "Vaata üle",
     "yourVersion": "Sinu versioon",
     "tagVersion": "Sildi versioon",
@@ -223,6 +249,7 @@
     }
   },
   "merge": {
+    "saveForQueue": "Salvesta valikud",
     "title": "Liida sõnad",
     "subtitle": "Vali, mis jääb alles. Kahest sõnast saab üks.",
     "kept": "Alles jääv sõna",

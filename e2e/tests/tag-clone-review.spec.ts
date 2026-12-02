@@ -46,13 +46,13 @@ test('a tag clone skips one duplicate, queues the other, and merges it', async (
 
     const queue = page.getByTestId('merge-queue');
     await expect(queue.getByRole('listitem')).toHaveCount(1);
-    await expect(queue).toContainText('Your version');
+    await expect(queue).toContainText('(You)');
     await expect(queue).toContainText('Gabel');
     // No practice history would be deleted, so no question comes first.
-    await page.getByRole('button', { name: 'Merge all, keep my version' }).click();
-    await expect(page.getByText('No words to merge.')).toBeVisible();
-
-    await page.getByRole('link', { name: 'Return to the tag' }).click();
+    await page.getByRole('button', { name: 'Set all: my version' }).click();
+    await page.getByRole('button', { name: 'Finish merge' }).click();
+    // Finishing opens the tag at once, not an empty queue.
+    await expect(page).toHaveURL(/\/tag\//);
     const rows = page.getByRole('row').filter({ hasText: /Messer|Gabel|Loeffel/ });
     await expect(rows).toHaveCount(3);
     for (const word of ['knife', 'fork', 'Spoon']) {

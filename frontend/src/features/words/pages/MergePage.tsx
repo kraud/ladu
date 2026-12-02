@@ -3,7 +3,9 @@
  * conflict (.context/features/word-intake.md, "Merge"). The rows, the defaults and
  * the request are in `../merge/mergeChoices.ts`. Every deletion is listed before the merge; a
  * deletion of practice history asks again.
- * A merge that starts on the merge queue (`from=queue`) returns there.
+ * A merge that starts on the merge queue (`from=queue`) merges nothing: it saves the choices as the
+ * decision of that pair (`mergeQueueProgress.ts`) and returns there. "Finish merge" on the queue does
+ * the merge. Opened again, the screen starts with the saved decision.
  */
 import { useState } from 'react';
 import { getRouteApi, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
@@ -21,8 +23,10 @@ import { partOfSpeechLabelKey } from '@/lib/words';
 import { useAuthStore } from '@/stores/authStore';
 import { wordErrorKey } from '../errors';
 import { useMergePreview, useMergeWords } from '../hooks';
-import { planMerge, type Deletion, type LanguageChoice, type MergeChoices, type MergeSide } from '../merge/mergeChoices';
+import { choicesFromRequest, planMerge, type Deletion, type LanguageChoice, type MergeChoices, type MergeSide } from '../merge/mergeChoices';
 import { MergeRow } from '../merge/MergeRow';
+import { isMerge, sidesOfPreference } from '../merge/queueDecision';
+import { findPairId, read, storageKey, write } from '../mergeQueueProgress';
 import { MergeTranslationCard } from '../merge/MergeTranslationCard';
 import { shownForm } from '../merge/translationSummary';
 import type { MergePreview, MergeWordBE } from '../types';
@@ -70,8 +74,28 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
     const canGoBack = useCanGoBack();
     const isMobile = useIsMobile();
     const userLanguages = useAuthStore((s) => s.user?.languages);
+    const userId = useAuthStore((s) => s.user?.id) ?? '';
     const merge = useMergeWords();
-    const [choices, setChoices] = useState<MergeChoices>({ languages: {} });
+    // From the queue: the pair, and what the user saved for it before. A pair that the browser does not know merges at once.
+    const [queued] = useState(() => {
+        if (from !== 'queue') return null;
+        const progress = read(storageKey(userId, sourceTag));
+        const pairId = findPairId(progress, preview.words.a.id, preview.words.b.id);
+        return pairId ? { pairId, decision: progress.decisions[pairId] } : null;
+    });
+    const [choices, setChoices] = useState<MergeChoices>(() => {
+        const decision = queued?.decision;
+        if (!decision || !isMerge(decision)) return { languages: {} };
+        if (decision.kind === 'manual') return choicesFromRequest(preview, decision.merge);
+        const { a, b } = preview.words;
+        const languages = sidesOfPreference(
+            decision.kind,
+            a.translations.map((translation) => translation.language),
+            b.translations.map((translation) => translation.language),
+        );
+        const side = decision.kind === 'mine' ? 'a' : 'b';
+        return choicesFromRequest(preview, { languages, clue: side, origin: side });
+    });
     const [confirming, setConfirming] = useState(false);
 
     const plan = planMerge(preview, choices, userLanguages ?? []);
@@ -87,6 +111,26 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
     function cancel() {
         if (canGoBack) router.history.back();
         else void navigate({ to: '/words' });
+    }
+
+    /** From the queue: the choices become the decision of the pair. */
+    function saveForQueue() {
+        if (!queued) return;
+        const key = storageKey(userId, sourceTag);
+        const progress = read(key);
+        const { languages, clue, origin } = plan.body;
+        write(key, {
+            ...progress,
+            decisions: {
+                ...progress.decisions,
+                [queued.pairId]: {
+                    kind: 'manual',
+                    merge: { languages, clue, origin },
+                    historyLost: plan.deletions.filter((d) => d.kind === 'translation' && d.hasHistory).length,
+                },
+            },
+        });
+        void navigate({ to: '/merge-queue', search: { sourceTag }, replace: true });
     }
 
     function send() {
@@ -253,10 +297,10 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
                 <Button
                     type="button"
                     disabled={!plan.canMerge || merge.isPending || merge.isSuccess}
-                    onClick={() => (plan.losesHistory ? setConfirming(true) : send())}
+                    onClick={() => (queued ? saveForQueue() : plan.losesHistory ? setConfirming(true) : send())}
                 >
                     <ArrowsMergeIcon size={16} weight="bold" aria-hidden="true" />
-                    {t('wordRelated:merge.confirm')}
+                    {t(queued ? 'wordRelated:merge.saveForQueue' : 'wordRelated:merge.confirm')}
                 </Button>
             </div>
 

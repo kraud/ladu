@@ -188,11 +188,10 @@
       "conflict": "Verschiedene Wörter in einer Sprache",
       "none": "Kein Treffer mehr"
     },
-    "merge": "Zusammenführen",
-    "dismiss": "Kein Duplikat",
-    "mergeAll": {
-      "tag": "Alle zusammenführen, Version des Tags behalten",
-      "mine": "Alle zusammenführen, meine Version behalten"
+    "keepBoth": "Beide behalten (ohne Zusammenführung)",
+    "setAll": {
+      "tag": "Alle setzen: Version des Tags",
+      "mine": "Alle setzen: meine Version"
     },
     "confirm": {
       "title": "Alle Paare zusammenführen?",
@@ -207,6 +206,33 @@
     "toWords": "Zu den Wörtern",
     "banner_one": "{{count}} Wort zum Zusammenführen",
     "banner_other": "{{count}} Wörter zum Zusammenführen",
+    "rowYou": "(Du)",
+    "rowTag": "(Tag)",
+    "finish": "Zusammenführung beenden",
+    "tabs": {
+      "all": "Alle ({{count}})",
+      "todo": "Offen ({{count}})",
+      "done": "Erledigt ({{count}})"
+    },
+    "tabEmpty": {
+      "todo": "Keine Paare in dieser Liste.",
+      "done": "Noch kein Paar erledigt."
+    },
+    "outcome": {
+      "merged": "Zusammengeführt"
+    },
+    "keepYours": "Nur deins behalten (ohne Zusammenführung)",
+    "badge": {
+      "keepMine": "Übersprungen",
+      "keepBoth": "Beide behalten"
+    },
+    "needChoice_one": "{{count}} Paar ohne Auswahl",
+    "needChoice_other": "{{count}} Paare ohne Auswahl",
+    "rowResult": "(Ergebnis)",
+    "useMine": "Meine verwenden",
+    "useTag": "Die des Tags verwenden",
+    "manualMerge": "Manuell zusammenführen",
+    "manualMerged": "Manuell zusammengeführt",
     "bannerAction": "Ansehen",
     "yourVersion": "Deine Version",
     "tagVersion": "Version des Tags",
@@ -223,6 +249,7 @@
     }
   },
   "merge": {
+    "saveForQueue": "Auswahl speichern",
     "title": "Wörter zusammenführen",
     "subtitle": "Wähle, was bleibt. Aus zwei Wörtern wird eines.",
     "kept": "Bleibendes Wort",

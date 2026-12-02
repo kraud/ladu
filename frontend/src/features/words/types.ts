@@ -174,6 +174,17 @@ export interface MergePreview {
 /** Which side of every queued pair wins a bulk merge: the new copy ("the tag's version") or the own word. */
 export type MergePreference = 'tag' | 'mine';
 
+/** The choices of a manual merge, as `POST /api/words/merge` takes them. `a` is the own word of the pair. */
+export type ManualMergeChoices = Pick<MergeWordsBody, 'languages' | 'clue' | 'origin'>;
+
+/** One pair of a bulk merge: the queue pair, and the side that wins, the choices of a manual merge, or "keep". */
+export type QueueMergeItem = { id: Id } & (
+    | { prefer: MergePreference }
+    | { merge: ManualMergeChoices }
+    /** "mine": remove the copy and keep only the own word. "both": remove the pair and keep both words. */
+    | { keep: 'mine' | 'both' }
+);
+
 /** One pair of `GET /api/words/merge-queue`. */
 export interface MergeQueuePair {
     id: Id;

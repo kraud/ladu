@@ -188,11 +188,10 @@
       "conflict": "Different words in a language",
       "none": "No longer a match"
     },
-    "merge": "Merge",
-    "dismiss": "Not a duplicate",
-    "mergeAll": {
-      "tag": "Merge all, keep the tag's version",
-      "mine": "Merge all, keep my version"
+    "keepBoth": "Keep both (no merge)",
+    "setAll": {
+      "tag": "Set all: tag's version",
+      "mine": "Set all: my version"
     },
     "confirm": {
       "title": "Merge all the pairs?",
@@ -207,6 +206,33 @@
     "toWords": "Go to Words",
     "banner_one": "{{count}} word to merge",
     "banner_other": "{{count}} words to merge",
+    "rowYou": "(You)",
+    "rowTag": "(Tag)",
+    "finish": "Finish merge",
+    "tabs": {
+      "all": "All ({{count}})",
+      "todo": "To do ({{count}})",
+      "done": "Done ({{count}})"
+    },
+    "tabEmpty": {
+      "todo": "No pairs in this list.",
+      "done": "No pair is done yet."
+    },
+    "outcome": {
+      "merged": "Merged"
+    },
+    "keepYours": "Keep only yours (no merge)",
+    "badge": {
+      "keepMine": "Skipped",
+      "keepBoth": "Keep both"
+    },
+    "needChoice_one": "{{count}} pair has no choice yet",
+    "needChoice_other": "{{count}} pairs have no choice yet",
+    "rowResult": "(Result)",
+    "useMine": "Use mine",
+    "useTag": "Use tag's",
+    "manualMerge": "Manual merge",
+    "manualMerged": "Merged manually",
     "bannerAction": "Review",
     "yourVersion": "Your version",
     "tagVersion": "Tag's version",
@@ -223,6 +249,7 @@
     }
   },
   "merge": {
+    "saveForQueue": "Save choices",
     "title": "Merge words",
     "subtitle": "Choose what stays. The two words become one.",
     "kept": "Kept word",

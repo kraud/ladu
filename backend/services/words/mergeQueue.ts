@@ -2,7 +2,7 @@
  * The merge queue: the pairs (a new copy, an own word) that "Clone and merge" stored
  * (.context/plans/word-intake-2-follow-clone.md, FC-17 to FC-20), and the bulk merge of them.
  *
- * A bulk merge has one preference. "The tag's version" is the copy, "my version" is the other word. In
+ * Each pair of a bulk merge has its own preference, or the choices of a manual merge. "The tag's version" is the copy, "my version" is the other word. In
  * a language that both words have, the translation of the preferred side stays; a language of one word
  * stays. All pairs run in one transaction, oldest first. A merge can change a later pair: the pair
  * then names the kept word, or it is gone (`merge.ts`).
@@ -14,7 +14,7 @@ import type { MatchStrength, WordSummary } from './matcher';
 
 const { and, asc, eq, inArray, isNull }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../../src/db') = require('../../src/db');
-const { exercisePerformances, mergeQueue, translations, users, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
+const { exercisePerformances, mergeQueue, tagWords, translations, users, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { HttpError }: typeof import('../../lib/httpError') = require('../../lib/httpError');
 const { isUuid }: typeof import('../exercises') = require('../exercises');
 const { classifyMatch, loadBaseForms, matchShape }: typeof import('./matcher') = require('./matcher');
@@ -40,9 +40,23 @@ function languageSides(a: Iterable<string>, b: Iterable<string>, preferred: 'a' 
     );
 }
 
+/** The choices that the user made by hand on the merge screen: the same fields as the request of `POST /api/words/merge`. */
+export interface ManualChoices {
+    languages: Record<string, unknown>;
+    clue?: unknown;
+    origin?: unknown;
+}
+
+/** `keep: 'mine'` removes the copy (the user keeps only their own word); `keep: 'both'` removes the pair (not a duplicate). */
+export type QueueItem = { id: string } & ({ prefer: Preference } | { merge: ManualChoices } | { keep: 'mine' | 'both' });
+
 /** The request of one merge of a bulk merge: `a` is the own word, `b` the copy (FC-19). */
-function bulkBody(row: QueueRow, languagesOf: (wordId: string) => string[], prefer: Preference): MergeBody {
-    const side = prefer === 'mine' ? 'a' : 'b';
+function bulkBody(row: QueueRow, languagesOf: (wordId: string) => string[], item: Exclude<QueueItem, { keep: unknown }>): MergeBody {
+    // The words come from the row, never from the item.
+    if ('merge' in item) {
+        return { a: row.otherWordId, b: row.wordId, languages: item.merge.languages, clue: item.merge.clue, origin: item.merge.origin };
+    }
+    const side = item.prefer === 'mine' ? 'a' : 'b';
     return {
         a: row.otherWordId,
         b: row.wordId,
@@ -52,6 +66,10 @@ function bulkBody(row: QueueRow, languagesOf: (wordId: string) => string[], pref
         origin: side,
     };
 }
+
+const isManual = (merge: unknown): merge is ManualChoices =>
+    typeof merge === 'object' && merge !== null && typeof (merge as ManualChoices).languages === 'object'
+    && (merge as ManualChoices).languages !== null && !Array.isArray((merge as ManualChoices).languages);
 
 /** Per word, its languages, each with "this user has practice history of the translation". */
 type Histories = Map<string, Map<string, boolean>>;
@@ -168,17 +186,22 @@ export async function queuePairs(userId: string, sourceTag?: unknown): Promise<Q
 }
 
 /**
- * Merges the pairs, oldest first, all or nothing. Answers the number of merges: a pair that an earlier
- * merge made unnecessary is not counted. Throws an `HttpError`, and then nothing has changed.
+ * Applies one decision to each pair, oldest first, all or nothing: a merge (with a preference or manual choices), or "keep" (remove the copy, or remove the pair). Answers the number of merges: a pair that an earlier
+ * merge made unnecessary, and a "keep", is not counted. Throws an `HttpError`, and then nothing has changed.
  */
-export async function mergeQueued(userId: string, ids: unknown, prefer: unknown): Promise<number> {
-    if (
-        (prefer !== 'tag' && prefer !== 'mine')
-        || !Array.isArray(ids) || ids.length === 0 || ids.length > MAX_PAIRS || !ids.every(isUuid)
-    ) {
-        throw invalidRequest();
-    }
-    const wanted = [...new Set((ids as string[]).map((id) => id.toLowerCase()))];
+export async function mergeQueued(userId: string, items: unknown): Promise<number> {
+    // One kind of decision for each item: a preference, the choices of a manual merge, or "keep".
+    const valid = (item: any) =>
+        item && isUuid(item.id) && (
+            item.prefer === 'tag' || item.prefer === 'mine' ? item.merge === undefined && item.keep === undefined
+            : item.keep === 'mine' || item.keep === 'both' ? item.merge === undefined && item.prefer === undefined
+            : item.prefer === undefined && item.keep === undefined && isManual(item.merge)
+        );
+    if (!Array.isArray(items) || items.length === 0 || items.length > MAX_PAIRS || !items.every(valid)) throw invalidRequest();
+    // Each pair has its own choice. One pair two times is a bad request.
+    const itemOf = new Map<string, QueueItem>((items as QueueItem[]).map((item) => [item.id.toLowerCase(), item]));
+    if (itemOf.size !== items.length) throw invalidRequest();
+    const wanted = [...itemOf.keys()];
 
     return db.transaction(async (tx) => {
         const rows = await tx
@@ -200,7 +223,18 @@ export async function mergeQueued(userId: string, ids: unknown, prefer: unknown)
                 .from(translations)
                 .where(inArray(translations.wordId, [row.wordId, row.otherWordId]));
             const languagesOf = (wordId: string) => stored.filter((t) => t.wordId === wordId).map((t) => t.language);
-            await mergeInTransaction(tx, userId, bulkBody(row, languagesOf, prefer));
+            const item = itemOf.get(id)!;
+            if ('keep' in item) {
+                // The user keeps only their own word: the copy goes, and its pair with it. Else the pair goes and both words stay.
+                if (item.keep === 'mine') {
+                    await tx.delete(tagWords).where(eq(tagWords.wordId, row.wordId));
+                    await tx.delete(words).where(and(eq(words.id, row.wordId), eq(words.userId, userId)));
+                } else {
+                    await tx.delete(mergeQueue).where(eq(mergeQueue.id, id));
+                }
+                continue;
+            }
+            await mergeInTransaction(tx, userId, bulkBody(row, languagesOf, item));
             merged += 1;
         }
         return merged;

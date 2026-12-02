@@ -32,7 +32,7 @@ import { useDebouncedCallback } from '@/lib/useDebouncedCallback';
 import { comparableDraft, matchesBody } from './matchDraft';
 import type {
     CreateWordBody,
-    MergePreference,
+    QueueMergeItem,
     MergeWordsBody,
     SetWordMeaningBody,
     UpdateWordBody,
@@ -205,17 +205,17 @@ export class BulkMergeError extends Error {
  * Merge pairs of the queue, in the order of the list, in requests of 200 pairs. Each request is all or
  * nothing. Answers the number of merged pairs; fails with a `BulkMergeError`.
  */
-async function mergeInBatches(sourceTag: string | undefined, ids: string[], prefer: MergePreference): Promise<number> {
-    let waiting = ids;
+async function mergeInBatches(sourceTag: string | undefined, items: QueueMergeItem[]): Promise<number> {
+    let waiting = items;
     let merged = 0;
     try {
         while (waiting.length > 0) {
-            merged += (await wordApi.mergeQueuedPairs(waiting.slice(0, MERGE_BATCH_SIZE), prefer)).mergedCount;
+            merged += (await wordApi.mergeQueuedPairs(waiting.slice(0, MERGE_BATCH_SIZE))).mergedCount;
             waiting = waiting.slice(MERGE_BATCH_SIZE);
             if (waiting.length > 0) {
                 // A merge can remove a later pair, and the server refuses an id that is gone.
                 const left = new Set((await wordApi.getMergeQueue(sourceTag)).map((pair) => pair.id));
-                waiting = waiting.filter((id) => left.has(id));
+                waiting = waiting.filter((item) => left.has(item.id));
             }
         }
     } catch (error) {
@@ -229,8 +229,7 @@ export function useMergeQueued(sourceTag: string | undefined) {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: ({ ids, prefer }: { ids: string[]; prefer: MergePreference }) =>
-            mergeInBatches(sourceTag, ids, prefer),
+        mutationFn: (items: QueueMergeItem[]) => mergeInBatches(sourceTag, items),
         // Also after an error: earlier batches can have merged words.
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: wordKeys.all });
@@ -238,17 +237,6 @@ export function useMergeQueued(sourceTag: string | undefined) {
             void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
             void queryClient.invalidateQueries({ queryKey: practiceKeys.configs });
         },
-    });
-}
-
-/** "Not a duplicate". */
-export function useDismissQueuePair() {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: (id: string) => wordApi.dismissQueuePair(id),
-        // Also after an error: the pair can be gone already.
-        onSettled: () => queryClient.invalidateQueries({ queryKey: wordKeys.mergeQueueAll }),
     });
 }
 

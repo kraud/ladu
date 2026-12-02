@@ -14,12 +14,12 @@ const getMergeQueue = asyncHandler(async (req: any, res: any) => {
     res.status(200).json({ pairs: await queuePairs(req.user.id, req.query.sourceTag).catch(withStatus(res)) });
 });
 
-// @desc    Merge pairs, all or nothing, keeping the tag's version or the user's version
+// @desc    Merge pairs, all or nothing, each keeping the tag's version or the user's version
+//          Body: { items: [{ id, prefer: 'tag' | 'mine' } | { id, merge: { languages, clue?, origin? } }] }
 // @route   POST /api/words/merge-queue/merge
 // @access  Private
 const mergeQueuedPairs = asyncHandler(async (req: any, res: any) => {
-    const { ids, prefer } = req.body ?? {};
-    res.status(200).json({ mergedCount: await mergeQueued(req.user.id, ids, prefer).catch(withStatus(res)) });
+    res.status(200).json({ mergedCount: await mergeQueued(req.user.id, req.body?.items).catch(withStatus(res)) });
 });
 
 // @desc    "Not a duplicate": remove a pair and keep both words

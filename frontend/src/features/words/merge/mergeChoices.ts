@@ -52,6 +52,24 @@ export interface MergePlan {
     body: MergeWordsBody;
 }
 
+/**
+ * The choices of the screen for choices that came as a request: `a` and `b` are the sides of the request.
+ * Used when a merge from the queue is opened again with what the user saved.
+ */
+export function choicesFromRequest(
+    preview: MergePreview,
+    saved: { languages: Partial<Record<Lang, 'a' | 'b' | 'drop'>>; clue?: 'a' | 'b' | 'none'; origin?: 'a' | 'b' },
+): MergeChoices {
+    const side = (value: 'a' | 'b'): MergeSide => ((value === 'a') === (preview.words.a.id === preview.keptId) ? 'kept' : 'merged');
+    return {
+        languages: Object.fromEntries(
+            Object.entries(saved.languages).map(([language, value]) => [language, value === 'drop' ? 'drop' : side(value!)]),
+        ),
+        ...(saved.clue && { clue: saved.clue === 'none' ? 'none' : side(saved.clue) }),
+        ...(saved.origin && { origin: side(saved.origin) }),
+    };
+}
+
 const SIDES: readonly MergeSide[] = ['kept', 'merged'];
 const MIN_LANGUAGES = 2;
 
