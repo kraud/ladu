@@ -35,6 +35,11 @@ FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
+# Alpine package fixes reach node:alpine later than they reach the Alpine mirror, so the
+# scan would fail on a fixed OS package (busybox and openssl, 2026-12-02). Upgrade them here.
+# The web, landing and admin images do the same.
+RUN apk upgrade --no-cache
+
 RUN addgroup -S ladu && adduser -S ladu -G ladu
 
 # The base image bundles npm's own CLI (with its own vendored, independently
