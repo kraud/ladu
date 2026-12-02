@@ -91,9 +91,9 @@
     "confirmWords": "Copier les mots"
   },
   "cloneReview": {
-    "title": "Vérifie les mots avant de cloner",
-    "summary_one": "{{count}} mot : {{new}} nouveaux, {{matched}} que tu as peut-être déjà",
-    "summary_other": "{{count}} mots : {{new}} nouveaux, {{matched}} que tu as peut-être déjà",
+    "title": "Vérifier les mots peut-être en double",
+    "summary_one": "Tu as peut-être déjà {{count}} mot de ce tag. Décide quoi faire de la correspondance.",
+    "summary_other": "Tu as peut-être déjà {{count}} mots de ce tag. Décide quoi faire des correspondances.",
     "noMatches": "Aucun mot de cette étiquette ne correspond à tes mots.",
     "ownWord": "Ton mot : {{word}}",
     "reason": {
@@ -107,15 +107,15 @@
       "clone": "Cloner",
       "merge": "Fusionner"
     },
-    "mergeHint": "« Fusionner » garde les deux mots dans une liste, pour que tu puisses les fusionner plus tard.",
+    "mergeHint": "« Fusionner » te permet de choisir des parties de chaque mot. Étape supplémentaire après celle-ci.",
     "choiceHint": {
-      "skip": "Ignorer le mot du tag (garder seulement le tien)",
-      "clone": "Cloner le mot du tag (tu peux avoir un doublon)",
-      "merge": "Choisir ce que tu veux garder de chaque mot (étape supplémentaire)"
+      "skip": "Ignorer le mot du tag\n(garder seulement le tien)",
+      "clone": "Cloner le mot du tag\n(tu peux avoir un doublon)",
+      "merge": "Choisir ce que tu gardes de chaque mot\n(étape supplémentaire)"
     },
     "setAll": "Tout définir sur :",
-    "linkMatches_one": "Ajouter mon {{count}} mot correspondant à la nouvelle étiquette",
-    "linkMatches_other": "Ajouter mes {{count}} mots correspondants à la nouvelle étiquette",
+    "linkMatches_one": "Ajouter le tag au {{count}} mot déjà existant.",
+    "linkMatches_other": "Ajouter le tag aux {{count}} mots déjà existants.",
     "submit_one": "Cloner {{count}} mot",
     "submit_other": "Cloner {{count}} mots",
     "backToTag": "Retour à l’étiquette"

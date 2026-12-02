@@ -117,11 +117,15 @@ describe('CloneTagDialog', () => {
             return { fake, onCloned };
         }
 
-        it('is checked by default, with the visibility choice shown', () => {
+        it('is checked by default, with the visibility choice shown, a blue tag icon and a hint for the choice', async () => {
             open();
             expect(screen.getByRole('checkbox', { name: 'Keep the tag' })).toBeChecked();
-            expect(screen.getByText('Visibility of your copy')).toBeInTheDocument();
+            expect(screen.getByRole('radiogroup', { name: 'Visibility of your copy' })).toBeInTheDocument();
             expect(screen.getByRole('button', { name: 'Create copy' })).toBeInTheDocument();
+            expect(screen.getByTestId('keep-tag-icon')).toHaveClass('text-primary');
+            expect(screen.getByText('Only you can see this tag and its words.')).toBeInTheDocument();
+            await userEvent.setup().click(screen.getByRole('radio', { name: 'Public' }));
+            expect(screen.getByText('Other users can find this tag, follow it and clone its words.')).toBeInTheDocument();
         });
 
         it('hides the visibility choice when unchecked, and copies only the words', async () => {
@@ -129,8 +133,9 @@ describe('CloneTagDialog', () => {
             const user = userEvent.setup();
 
             await user.click(screen.getByRole('checkbox', { name: 'Keep the tag' }));
-            expect(screen.queryByText('Visibility of your copy')).not.toBeInTheDocument();
+            expect(screen.queryByRole('radiogroup', { name: 'Visibility of your copy' })).not.toBeInTheDocument();
             expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+            expect(screen.getByTestId('keep-tag-icon')).not.toHaveClass('text-primary');
 
             await user.click(screen.getByRole('button', { name: 'Copy words' }));
 
@@ -145,7 +150,7 @@ describe('CloneTagDialog', () => {
             const user = userEvent.setup();
             await user.click(screen.getByRole('checkbox', { name: 'Keep the tag' }));
             await user.click(screen.getByRole('checkbox', { name: 'Keep the tag' }));
-            expect(screen.getByText('Visibility of your copy')).toBeInTheDocument();
+            expect(screen.getByRole('radiogroup', { name: 'Visibility of your copy' })).toBeInTheDocument();
         });
     });
 

@@ -91,9 +91,9 @@
     "confirmWords": "Kopeeri sõnad"
   },
   "cloneReview": {
-    "title": "Vaata sõnad enne kloonimist üle",
-    "summary_one": "{{count}} sõna: {{new}} uut, {{matched}} võib sul juba olla",
-    "summary_other": "{{count}} sõna: {{new}} uut, {{matched}} võib sul juba olla",
+    "title": "Vaata üle võimalikud korduvad sõnad",
+    "summary_one": "Sul võib juba olla {{count}} sõna sellelt sildilt. Otsusta, mida selle vastega teha.",
+    "summary_other": "Sul võib juba olla {{count}} sõna sellelt sildilt. Otsusta, mida vastetega teha.",
     "noMatches": "Ükski selle tagi sõna ei kattu sinu sõnadega.",
     "ownWord": "Sinu sõna: {{word}}",
     "reason": {
@@ -107,15 +107,15 @@
       "clone": "Klooni",
       "merge": "Liida"
     },
-    "mergeHint": "\"Liida\" jätab mõlemad sõnad nimekirja, et saaksid need hiljem liita.",
+    "mergeHint": "\"Liida\" laseb sul valida osi kummastki sõnast. Lisasamm pärast seda.",
     "choiceHint": {
-      "skip": "Jäta sildi sõna vahele (jääb ainult sinu oma)",
-      "clone": "Klooni sildi sõna (sul võib tekkida duplikaat)",
-      "merge": "Vali, mida kummastki alles jätta (lisasamm)"
+      "skip": "Jäta sildi sõna vahele\n(jääb ainult sinu oma)",
+      "clone": "Klooni sildi sõna\n(sul võib tekkida duplikaat)",
+      "merge": "Vali, mida kummastki alles jätta\n(lisasamm)"
     },
     "setAll": "Määra kõigile:",
-    "linkMatches_one": "Lisa uuele tagile minu {{count}} kattuv sõna",
-    "linkMatches_other": "Lisa uuele tagile minu {{count}} kattuvat sõna",
+    "linkMatches_one": "Lisa silt {{count}} varem olemasolevale sõnale.",
+    "linkMatches_other": "Lisa silt {{count}} varem olemasolevale sõnale.",
     "submit_one": "Klooni {{count}} sõna",
     "submit_other": "Klooni {{count}} sõna",
     "backToTag": "Tagasi tagi juurde"

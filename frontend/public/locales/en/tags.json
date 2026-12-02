@@ -91,9 +91,9 @@
     "confirmWords": "Copy words"
   },
   "cloneReview": {
-    "title": "Review the words before you clone",
-    "summary_one": "{{count}} word: {{new}} new, {{matched}} you may already have",
-    "summary_other": "{{count}} words: {{new}} new, {{matched}} you may already have",
+    "title": "Review possibly repeated words",
+    "summary_one": "You might already have {{count}} word from this tag. Decide what to do with the match.",
+    "summary_other": "You might already have {{count}} words from this tag. Decide what to do with the matches.",
     "noMatches": "No word of this tag matches your words.",
     "ownWord": "Your word: {{word}}",
     "reason": {
@@ -107,15 +107,15 @@
       "clone": "Clone",
       "merge": "Merge"
     },
-    "mergeHint": "\"Merge\" keeps the two words on a list, so you can merge them later.",
+    "mergeHint": "\"Merge\" allows you to selectively choose parts from each word. Additional step after this.",
     "choiceHint": {
-      "skip": "Ignore the word from the tag (keep only yours)",
-      "clone": "Clone the word from the tag (you might have a duplicate)",
-      "merge": "Select what you want to keep from each (additional step)"
+      "skip": "Ignore the word from the tag\n(keep only yours)",
+      "clone": "Clone the word from the tag\n(you might have a duplicate)",
+      "merge": "Select what you want to keep from each\n(additional step)"
     },
     "setAll": "Set all to:",
-    "linkMatches_one": "Add my {{count}} matching word to the new tag",
-    "linkMatches_other": "Add my {{count}} matching words to the new tag",
+    "linkMatches_one": "Add the Tag to the {{count}} previously existing Word.",
+    "linkMatches_other": "Add the Tag to the {{count}} previously existing Words.",
     "submit_one": "Clone {{count}} word",
     "submit_other": "Clone {{count}} words",
     "backToTag": "Return to the tag"

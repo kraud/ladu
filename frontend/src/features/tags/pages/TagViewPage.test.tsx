@@ -395,7 +395,7 @@ describe('TagViewPage — discover tag', () => {
 
         await user.click(screen.getByRole('button', { name: 'Clone' }));
 
-        expect(await screen.findByRole('heading', { name: 'Review the words before you clone' })).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { name: 'Review possibly repeated words' })).toBeInTheDocument();
         expect(router.state.location.pathname).toBe('/tag/tag-1/clone');
         expect(screen.queryByText('Clone this tag')).not.toBeInTheDocument();
     });

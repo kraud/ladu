@@ -91,9 +91,9 @@
     "confirmWords": "Wörter kopieren"
   },
   "cloneReview": {
-    "title": "Wörter vor dem Klonen prüfen",
-    "summary_one": "{{count}} Wort: {{new}} neu, {{matched}} hast du vielleicht schon",
-    "summary_other": "{{count}} Wörter: {{new}} neu, {{matched}} hast du vielleicht schon",
+    "title": "Möglicherweise doppelte Wörter prüfen",
+    "summary_one": "Du hast vielleicht schon {{count}} Wort aus diesem Tag. Entscheide, was mit dem Treffer passiert.",
+    "summary_other": "Du hast vielleicht schon {{count}} Wörter aus diesem Tag. Entscheide, was mit den Treffern passiert.",
     "noMatches": "Kein Wort dieses Tags passt zu deinen Wörtern.",
     "ownWord": "Dein Wort: {{word}}",
     "reason": {
@@ -107,15 +107,15 @@
       "clone": "Klonen",
       "merge": "Zusammenführen"
     },
-    "mergeHint": "„Zusammenführen“ merkt die beiden Wörter in einer Liste vor, damit du sie später zusammenführen kannst.",
+    "mergeHint": "„Zusammenführen“ lässt dich Teile von jedem Wort auswählen. Zusätzlicher Schritt danach.",
     "choiceHint": {
-      "skip": "Das Wort aus dem Tag ignorieren (nur deins behalten)",
-      "clone": "Das Wort aus dem Tag klonen (du hast eventuell ein Duplikat)",
-      "merge": "Wählen, was du von jedem behalten willst (zusätzlicher Schritt)"
+      "skip": "Das Wort aus dem Tag ignorieren\n(nur deins behalten)",
+      "clone": "Das Wort aus dem Tag klonen\n(eventuell ein Duplikat)",
+      "merge": "Wählen, was du von jedem behältst\n(zusätzlicher Schritt)"
     },
     "setAll": "Alle setzen auf:",
-    "linkMatches_one": "Mein {{count}} passendes Wort zum neuen Tag hinzufügen",
-    "linkMatches_other": "Meine {{count}} passenden Wörter zum neuen Tag hinzufügen",
+    "linkMatches_one": "Den Tag zu dem {{count}} bereits vorhandenen Wort hinzufügen.",
+    "linkMatches_other": "Den Tag zu den {{count}} bereits vorhandenen Wörtern hinzufügen.",
     "submit_one": "{{count}} Wort klonen",
     "submit_other": "{{count}} Wörter klonen",
     "backToTag": "Zurück zum Tag"

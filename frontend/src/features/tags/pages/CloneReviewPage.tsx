@@ -8,13 +8,11 @@
 import { useState } from 'react';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftIcon, CopyIcon, GlobeIcon, LockIcon, TagIcon, WarningIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, CopyIcon, WarningIcon } from '@phosphor-icons/react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { RadioButton } from '@/components/common/RadioButton';
 import { Checkbox } from '@/components/ui/checkbox';
-import { RadioGroup } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useIsDemo } from '@/features/demo/hooks';
 import { formsLabel } from '@/features/words/formsLabel';
@@ -25,6 +23,7 @@ import { UI_LANGUAGES } from '@/lib/language';
 import { useAuthStore } from '@/stores/authStore';
 import { CLONE_CHOICES, choiceOf, cloneBody, cloneCounts, setAll, type CloneChoices } from '../cloneReview';
 import { CloneMatchCard, choiceIcon } from '../components/CloneMatchCard';
+import { KeepTagSection } from '../components/KeepTagSection';
 import { tagRelation } from '../components/TagBadge';
 import { tagErrorKey } from '../errors';
 import { useClonePreview, useCloneTag, useTag } from '../hooks';
@@ -82,7 +81,7 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
     const [linkMatches, setLinkMatches] = useState(true);
     const [choices, setChoices] = useState<CloneChoices>({});
 
-    const { matches, wordCount } = preview;
+    const { matches } = preview;
     const { copyCount, linkCount } = cloneCounts(preview, choices);
     const relation = tagRelation(tag);
     const endsFollow = relation === 'followed' || relation === 'unavailable';
@@ -138,74 +137,26 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                     {t('tags:cloneReview.title')}
                 </h1>
                 <p className="meta">
-                    {t('tags:cloneReview.summary', {
-                        count: wordCount,
-                        new: wordCount - matches.length,
-                        matched: matches.length,
-                    })}
+                    {t('tags:cloneReview.summary', { count: matches.length })}
                 </p>
             </header>
 
-            {/* Two columns, as the cards below: "Keep the tag" at the left; at the right,
-                in a column of half the width, the visibility of the new tag (half of the card). */}
-            <section className="card overflow-hidden">
-                <div className="flex flex-col sm:flex-row">
-                    <div className="flex min-w-0 flex-1 items-center gap-4 p-4">
-                        {/* The tag icon: grey while the new tag is not kept, blue when it is. */}
-                        <TagIcon
-                            size={56}
-                            weight="duotone"
-                            aria-hidden="true"
-                            data-testid="keep-tag-icon"
-                            className={`shrink-0 transition-colors ${keepTag ? 'text-primary' : 'text-(--muted)'}`}
-                        />
-                        <div className="flex min-w-0 flex-col gap-1">
-                            <label className="flex cursor-pointer items-center gap-2 text-sm">
-                                <Checkbox
-                                    checked={keepTag}
-                                    onCheckedChange={(checked) => setKeepTag(Boolean(checked))}
-                                />
-                                {t('tags:clone.keepTag')}
-                            </label>
-                            <span className="text-xs text-(--muted)">
-                                {t(keepTag ? 'tags:clone.keepTagHintOn' : 'tags:clone.keepTagHintOff')}
-                            </span>
+            <KeepTagSection
+                keepTag={keepTag}
+                onKeepTagChange={setKeepTag}
+                visibility={visibility}
+                onVisibilityChange={setVisibility}
+                canChooseVisibility={!isDemo}
+                layout="columns"
+                note={
+                    endsFollow && (
+                        <div className="flex items-start gap-2 border-t border-(--border) bg-(--warning-soft) px-4 py-2.5 text-sm text-(--warning)">
+                            <WarningIcon size={14} weight="bold" className="mt-0.5 shrink-0" />
+                            {t('tags:clone.endsFollowNote')}
                         </div>
-                    </div>
-                    {keepTag && !isDemo && (
-                        <div className="flex shrink-0 flex-col gap-2 border-t border-(--border) p-3 sm:w-1/2 sm:border-t-0 sm:border-l">
-                            <RadioGroup
-                                aria-label={t('tags:clone.visibilityLabel')}
-                                className="flex-nowrap gap-2"
-                                value={visibility}
-                                onValueChange={(next) => setVisibility(next as TagVisibility)}
-                            >
-                                <RadioButton
-                                    value="Private"
-                                    label={t('tags:form.visibilityPrivate')}
-                                    icon={<LockIcon size={16} aria-hidden="true" />}
-                                    className="flex-1"
-                                />
-                                <RadioButton
-                                    value="Public"
-                                    label={t('tags:form.visibilityPublic')}
-                                    icon={<GlobeIcon size={16} aria-hidden="true" />}
-                                    className="flex-1"
-                                />
-                            </RadioGroup>
-                            <p className="text-center text-xs text-(--muted)">
-                                {t(`tags:clone.visibilityHint${visibility}`)}
-                            </p>
-                        </div>
-                    )}
-                </div>
-                {endsFollow && (
-                    <div className="flex items-start gap-2 border-t border-(--border) bg-(--warning-soft) px-4 py-2.5 text-sm text-(--warning)">
-                        <WarningIcon size={14} weight="bold" className="mt-0.5 shrink-0" />
-                        {t('tags:clone.endsFollowNote')}
-                    </div>
-                )}
-            </section>
+                    )
+                }
+            />
 
             {matches.length === 0 ? (
                 <EmptyState title={t('tags:cloneReview.noMatches')} />

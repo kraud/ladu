@@ -48,7 +48,7 @@ async function open(preview: ClonePreview = PREVIEW) {
     });
     server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: ME }).handlers);
     const app = await renderApp({ initialEntry: '/tag/source/clone', session: SESSION });
-    await screen.findByRole('heading', { name: 'Review the words before you clone' });
+    await screen.findByRole('heading', { name: 'Review possibly repeated words' });
     return { ...app, tagFake, user: userEvent.setup() };
 }
 
@@ -59,7 +59,7 @@ describe('CloneReviewPage', () => {
     it('shows the summary and each word that the user has, with its reason and default choice', async () => {
         await open();
 
-        expect(screen.getByText('4 words: 2 new, 2 you may already have')).toBeInTheDocument();
+        expect(screen.getByText('You might already have 2 words from this tag. Decide what to do with the matches.')).toBeInTheDocument();
         expect(screen.getByText('Same words in 2 or more languages')).toBeInTheDocument();
         // Each word is a card with the own word and the tag's word as two rows.
         expect(screen.getAllByText('(You)')).toHaveLength(2);
@@ -68,7 +68,7 @@ describe('CloneReviewPage', () => {
         expect(screen.getByText('dog')).toBeInTheDocument();
         expect(row('dog / Hund').getByRole('radio', { name: 'Skip' })).toBeChecked();
         expect(row('tree / Baum').getByRole('radio', { name: 'Clone' })).toBeChecked();
-        expect(screen.getByRole('checkbox', { name: 'Add my 1 matching word to the new tag' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Add the Tag to the 1 previously existing Word.' })).toBeChecked();
         expect(screen.getByRole('button', { name: 'Clone 3 words' })).toBeEnabled();
     });
 
@@ -166,7 +166,7 @@ describe('CloneReviewPage', () => {
         const { user, tagFake, router } = await open();
 
         await user.click(screen.getByRole('checkbox', { name: 'Keep the tag' }));
-        expect(screen.queryByRole('checkbox', { name: /matching word/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: /previously existing Word/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('radiogroup', { name: 'Visibility of your copy' })).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
 
@@ -180,11 +180,11 @@ describe('CloneReviewPage', () => {
 
         await user.click(screen.getByRole('button', { name: 'Skip' }));
         expect(row('tree / Baum').getByRole('radio', { name: 'Skip' })).toBeChecked();
-        expect(screen.getByRole('checkbox', { name: 'Add my 2 matching words to the new tag' })).toBeInTheDocument();
+        expect(screen.getByRole('checkbox', { name: 'Add the Tag to the 2 previously existing Words.' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Clone 0 words' })).toBeDisabled();
 
         await user.click(screen.getByRole('button', { name: 'Merge' }));
-        expect(screen.queryByRole('checkbox', { name: /matching word/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: /previously existing Word/ })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Clone 2 words' })).toBeEnabled();
     });
 

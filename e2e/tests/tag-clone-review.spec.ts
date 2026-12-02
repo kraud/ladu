@@ -39,9 +39,9 @@ test('a tag clone skips one duplicate, queues the other, and merges it', async (
     await page.getByRole('button', { name: 'Clone', exact: true }).click();
     const matches = page.getByTestId('clone-matches');
     await expect(matches.getByRole('listitem')).toHaveCount(2);
-    await expect(page.getByText('3 words: 1 new, 2 you may already have')).toBeVisible();
+    await expect(page.getByText('You might already have 2 words from this tag. Decide what to do with the matches.')).toBeVisible();
     await matches.getByRole('radiogroup', { name: 'Fork / Gabel' }).getByRole('radio', { name: 'Merge' }).click();
-    await expect(page.getByRole('checkbox', { name: 'Add my 1 matching word to the new tag' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Add the Tag to the 1 previously existing Word.' })).toBeChecked();
     await page.getByRole('button', { name: 'Clone 2 words' }).click();
 
     const queue = page.getByTestId('merge-queue');

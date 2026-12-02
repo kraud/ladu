@@ -135,7 +135,10 @@ export function CloneMatchCard({ match, languages, userName, authorName, label, 
                         />
                     ))}
                 </RadioGroup>
-                <p className="text-center text-xs text-(--muted)">{t(`tags:cloneReview.choiceHint.${choice}`)}</p>
+                {/* Always two lines: the text, then the part in parentheses (the string has the line break). */}
+                <p className="whitespace-pre-line text-center text-xs text-(--muted)">
+                    {t(`tags:cloneReview.choiceHint.${choice}`)}
+                </p>
             </div>
         </div>
     );
