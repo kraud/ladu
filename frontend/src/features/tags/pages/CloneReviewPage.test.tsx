@@ -139,11 +139,35 @@ describe('CloneReviewPage', () => {
         expect(await screen.findByText('Copy of "Travel" created — it\'s all yours now')).toBeInTheDocument();
     });
 
+    it('the visibility is a radio group of two buttons beside "Keep the tag", and Public is sent', async () => {
+        const { user, tagFake } = await open();
+        const visibility = within(screen.getByRole('radiogroup', { name: 'Visibility of your copy' }));
+
+        expect(visibility.getByRole('radio', { name: 'Private' })).toBeChecked();
+        expect(screen.getByText('Only you can see this tag and its words.')).toBeInTheDocument();
+        await user.click(visibility.getByRole('radio', { name: 'Public' }));
+        expect(screen.getByText('Other users can find this tag, follow it and clone its words.')).toBeInTheDocument();
+        expect(screen.queryByText('Only you can see this tag and its words.')).not.toBeInTheDocument();
+        expect(visibility.getByRole('radio', { name: 'Private' })).not.toBeChecked();
+        await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
+
+        await waitFor(() => expect(sentBody(tagFake)).toEqual({ visibility: 'Public', choices: {}, linkMatches: true }));
+    });
+
+    it('the tag icon is blue while "Keep the tag" is on, and grey when it is off', async () => {
+        const { user } = await open();
+
+        expect(screen.getByTestId('keep-tag-icon')).toHaveClass('text-primary');
+        await user.click(screen.getByRole('checkbox', { name: 'Keep the tag' }));
+        expect(screen.getByTestId('keep-tag-icon')).not.toHaveClass('text-primary');
+    });
+
     it('without "Keep the tag", offers no link, sends none, and opens the word list', async () => {
         const { user, tagFake, router } = await open();
 
         await user.click(screen.getByRole('checkbox', { name: 'Keep the tag' }));
         expect(screen.queryByRole('checkbox', { name: /matching word/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('radiogroup', { name: 'Visibility of your copy' })).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/words'));

@@ -80,12 +80,14 @@
     "wordAndFollowerCount": "{{words}} sõna · {{followers}} jälgijat",
     "visibilityLabel": "Sinu koopia nähtavus",
     "visibilityHint": "Teise kasutaja tagi koopia algab privaatsena.",
+    "visibilityHintPrivate": "Ainult sina näed seda silti ja selle sõnu.",
+    "visibilityHintPublic": "Teised kasutajad saavad selle sildi leida, seda jälgida ja selle sõnu kloonida.",
     "independentNote": "Koopia on täiesti iseseisev — selle sõnad (koos kõigi tõlgetega) muutuvad sinu omaks. Hilisemad muudatused originaalis seda ei mõjuta.",
     "endsFollowNote": "Kuna omad nüüd koopiat, lõpeb originaali jälgimine.",
     "confirm": "Loo koopia",
     "keepTag": "Säilita silt",
     "keepTagHintOn": "Koopia on silt koos kõigi selle sõnadega.",
-    "keepTagHintOff": "Kopeeritakse ainult sõnad, ilma sildita. Ainult sina näed neid.",
+    "keepTagHintOff": "Kopeeritakse ainult sõnad, ilma sildita.",
     "confirmWords": "Kopeeri sõnad"
   },
   "cloneReview": {

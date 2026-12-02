@@ -8,12 +8,13 @@
 import { useState } from 'react';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftIcon, CopyIcon, WarningIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, CopyIcon, GlobeIcon, LockIcon, TagIcon, WarningIcon } from '@phosphor-icons/react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { RadioButton } from '@/components/common/RadioButton';
 import { Checkbox } from '@/components/ui/checkbox';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { RadioGroup } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useIsDemo } from '@/features/demo/hooks';
 import { formsLabel } from '@/features/words/formsLabel';
@@ -145,38 +146,61 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                 </p>
             </header>
 
-            <section className="card flex flex-col gap-3 p-4">
-                <div className="flex flex-col gap-1">
-                    <label className="flex cursor-pointer items-center gap-2 text-sm">
-                        <Checkbox checked={keepTag} onCheckedChange={(checked) => setKeepTag(Boolean(checked))} />
-                        {t('tags:clone.keepTag')}
-                    </label>
-                    <span className="text-xs text-(--muted)">
-                        {t(keepTag ? 'tags:clone.keepTagHintOn' : 'tags:clone.keepTagHintOff')}
-                    </span>
-                </div>
-                {keepTag && !isDemo && (
-                    <div className="flex flex-col gap-1.5">
-                        <span className="label">{t('tags:clone.visibilityLabel')}</span>
-                        <RadioGroup
-                            aria-label={t('tags:clone.visibilityLabel')}
-                            value={visibility}
-                            onValueChange={(next) => setVisibility(next as TagVisibility)}
-                        >
-                            <label className="flex cursor-pointer items-center gap-1.5 text-sm">
-                                <RadioGroupItem value="Private" />
-                                {t('tags:form.visibilityPrivate')}
+            {/* Two columns, as the cards below: "Keep the tag" at the left; at the right,
+                in a column of half the width, the visibility of the new tag (half of the card). */}
+            <section className="card overflow-hidden">
+                <div className="flex flex-col sm:flex-row">
+                    <div className="flex min-w-0 flex-1 items-center gap-4 p-4">
+                        {/* The tag icon: grey while the new tag is not kept, blue when it is. */}
+                        <TagIcon
+                            size={56}
+                            weight="duotone"
+                            aria-hidden="true"
+                            data-testid="keep-tag-icon"
+                            className={`shrink-0 transition-colors ${keepTag ? 'text-primary' : 'text-(--muted)'}`}
+                        />
+                        <div className="flex min-w-0 flex-col gap-1">
+                            <label className="flex cursor-pointer items-center gap-2 text-sm">
+                                <Checkbox
+                                    checked={keepTag}
+                                    onCheckedChange={(checked) => setKeepTag(Boolean(checked))}
+                                />
+                                {t('tags:clone.keepTag')}
                             </label>
-                            <label className="flex cursor-pointer items-center gap-1.5 text-sm">
-                                <RadioGroupItem value="Public" />
-                                {t('tags:form.visibilityPublic')}
-                            </label>
-                        </RadioGroup>
-                        <span className="text-xs text-(--muted)">{t('tags:clone.visibilityHint')}</span>
+                            <span className="text-xs text-(--muted)">
+                                {t(keepTag ? 'tags:clone.keepTagHintOn' : 'tags:clone.keepTagHintOff')}
+                            </span>
+                        </div>
                     </div>
-                )}
+                    {keepTag && !isDemo && (
+                        <div className="flex shrink-0 flex-col gap-2 border-t border-(--border) p-3 sm:w-1/2 sm:border-t-0 sm:border-l">
+                            <RadioGroup
+                                aria-label={t('tags:clone.visibilityLabel')}
+                                className="flex-nowrap gap-2"
+                                value={visibility}
+                                onValueChange={(next) => setVisibility(next as TagVisibility)}
+                            >
+                                <RadioButton
+                                    value="Private"
+                                    label={t('tags:form.visibilityPrivate')}
+                                    icon={<LockIcon size={16} aria-hidden="true" />}
+                                    className="flex-1"
+                                />
+                                <RadioButton
+                                    value="Public"
+                                    label={t('tags:form.visibilityPublic')}
+                                    icon={<GlobeIcon size={16} aria-hidden="true" />}
+                                    className="flex-1"
+                                />
+                            </RadioGroup>
+                            <p className="text-center text-xs text-(--muted)">
+                                {t(`tags:clone.visibilityHint${visibility}`)}
+                            </p>
+                        </div>
+                    )}
+                </div>
                 {endsFollow && (
-                    <div className="flex items-start gap-2 rounded-md bg-(--warning-soft) px-3 py-2 text-sm text-(--warning)">
+                    <div className="flex items-start gap-2 border-t border-(--border) bg-(--warning-soft) px-4 py-2.5 text-sm text-(--warning)">
                         <WarningIcon size={14} weight="bold" className="mt-0.5 shrink-0" />
                         {t('tags:clone.endsFollowNote')}
                     </div>
@@ -187,9 +211,9 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                 <EmptyState title={t('tags:cloneReview.noMatches')} />
             ) : (
                 <>
-                    <div className="flex flex-col gap-2">
-                        <span className="text-xs text-(--muted)">{t('tags:cloneReview.mergeHint')}</span>
-                        {keepTag && linkCount > 0 && (
+                    {/* One row: the link checkbox at the left (when it applies), the merge hint at the right end. */}
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                        {keepTag && linkCount > 0 ? (
                             <label className="flex cursor-pointer items-center gap-2 text-sm">
                                 <Checkbox
                                     checked={linkMatches}
@@ -197,7 +221,10 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                                 />
                                 {t('tags:cloneReview.linkMatches', { count: linkCount })}
                             </label>
+                        ) : (
+                            <span />
                         )}
+                        <span className="ml-auto text-xs text-(--muted)">{t('tags:cloneReview.mergeHint')}</span>
                     </div>
 
                     <ul className="flex flex-col gap-3" data-testid="clone-matches">

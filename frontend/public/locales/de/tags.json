@@ -80,12 +80,14 @@
     "wordAndFollowerCount": "{{words}} Wörter · {{followers}} Follower",
     "visibilityLabel": "Sichtbarkeit deiner Kopie",
     "visibilityHint": "Eine Kopie des Tags einer anderen Person beginnt als Privat.",
+    "visibilityHintPrivate": "Nur du kannst diesen Tag und seine Wörter sehen.",
+    "visibilityHintPublic": "Andere Nutzer können diesen Tag finden, ihm folgen und seine Wörter klonen.",
     "independentNote": "Die Kopie ist vollständig unabhängig — ihre Wörter (mit allen Übersetzungen) gehören dann dir. Spätere Änderungen am Original wirken sich nicht darauf aus.",
     "endsFollowNote": "Da du eine eigene Kopie besitzt, endet dein Folgen des Originals.",
     "confirm": "Kopie erstellen",
     "keepTag": "Tag behalten",
     "keepTagHintOn": "Die Kopie ist ein Tag mit allen seinen Wörtern.",
-    "keepTagHintOff": "Nur die Wörter werden kopiert, ohne Tag. Nur du siehst sie.",
+    "keepTagHintOff": "Nur die Wörter werden kopiert, ohne Tag.",
     "confirmWords": "Wörter kopieren"
   },
   "cloneReview": {

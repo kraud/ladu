@@ -80,12 +80,14 @@
     "wordAndFollowerCount": "{{words}} mots · {{followers}} abonnés",
     "visibilityLabel": "Visibilité de ta copie",
     "visibilityHint": "La copie de l’étiquette de quelqu’un d’autre commence en privé.",
+    "visibilityHintPrivate": "Toi seul peux voir ce tag et ses mots.",
+    "visibilityHintPublic": "Les autres utilisateurs peuvent trouver ce tag, le suivre et cloner ses mots.",
     "independentNote": "La copie est entièrement indépendante — ses mots (avec toutes leurs traductions) deviennent les tiens. Les modifications ultérieures de l’original ne l’affecteront pas.",
     "endsFollowNote": "Comme tu auras une copie, ton suivi de l’original prend fin.",
     "confirm": "Créer la copie",
     "keepTag": "Garder l’étiquette",
     "keepTagHintOn": "La copie est une étiquette avec tous ses mots.",
-    "keepTagHintOff": "Seuls les mots sont copiés, sans étiquette. Toi seul peux les voir.",
+    "keepTagHintOff": "Seuls les mots sont copiés, sans étiquette.",
     "confirmWords": "Copier les mots"
   },
   "cloneReview": {

@@ -80,12 +80,14 @@
     "wordAndFollowerCount": "{{words}} palabras · {{followers}} seguidores",
     "visibilityLabel": "Visibilidad de tu copia",
     "visibilityHint": "Una copia de la etiqueta de otra persona empieza como Privada.",
+    "visibilityHintPrivate": "Solo tú puedes ver esta etiqueta y sus palabras.",
+    "visibilityHintPublic": "Otros usuarios pueden encontrar esta etiqueta, seguirla y clonar sus palabras.",
     "independentNote": "La copia es totalmente independiente — sus palabras (con todas sus traducciones) pasan a ser tuyas. Los cambios posteriores en la original no la afectarán.",
     "endsFollowNote": "Como serás dueño de una copia, dejas de seguir la original.",
     "confirm": "Crear copia",
     "keepTag": "Conservar la etiqueta",
     "keepTagHintOn": "La copia es una etiqueta con todas sus palabras.",
-    "keepTagHintOff": "Solo se copian las palabras, sin etiqueta. Solo tú las ves.",
+    "keepTagHintOff": "Solo se copian las palabras, sin etiqueta.",
     "confirmWords": "Copiar palabras"
   },
   "cloneReview": {

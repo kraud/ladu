@@ -80,12 +80,14 @@
     "wordAndFollowerCount": "{{words}} words · {{followers}} followers",
     "visibilityLabel": "Visibility of your copy",
     "visibilityHint": "A copy of someone else's tag starts Private.",
+    "visibilityHintPrivate": "Only you can see this tag and its words.",
+    "visibilityHintPublic": "Other users can find this tag, follow it and clone its words.",
     "independentNote": "The copy is fully independent — its words (with all translations) become yours. Later changes to the original won't affect it.",
     "endsFollowNote": "Because you'll own a copy, your follow of the original ends.",
     "confirm": "Create copy",
     "keepTag": "Keep the tag",
     "keepTagHintOn": "The copy is a tag with all its words.",
-    "keepTagHintOff": "Only the words are copied, with no tag. Only you can see them.",
+    "keepTagHintOff": "Only the words are copied, with no tag.",
     "confirmWords": "Copy words"
   },
   "cloneReview": {
