@@ -71,6 +71,8 @@ interface RowProps {
     used?: ReadonlySet<Lang>;
     /** The word stays as it is (a "keep" decision): the whole row is in bold. */
     bold?: boolean;
+    /** Replaces the whole last cell (a card with one cell for two rows); `null` for no cell. */
+    actionCell?: ReactNode;
     /** The row has the darker green: the word is kept. */
     highlighted?: boolean;
     /** The row is not used (a "keep" decision): the cells with no word show a cross. */
@@ -104,7 +106,7 @@ function MergeArrow({ up }: { up: boolean }) {
 }
 
 /** The cell of a language that the word does not have. In a row that a "keep" decision has not chosen it is a cross: a dash cannot be struck through. */
-function Empty({ cross }: { cross: boolean }) {
+export function Empty({ cross }: { cross: boolean }) {
     return cross ? (
         <XIcon size={12} weight="bold" aria-hidden="true" className="text-(--muted)" data-testid="merge-queue-cross" />
     ) : (
@@ -143,7 +145,7 @@ function ChoiceToggle({
 }
 
 /** A row of the card: badge and version label, type, one cell per language, and the button that opens the word. */
-function WordRow({
+export function WordRow({
     word,
     languages,
     badgeName,
@@ -157,6 +159,7 @@ function WordRow({
     bold,
     highlighted,
     crossed,
+    actionCell,
 }: RowProps) {
     const { t } = useTranslation();
     return (
@@ -205,7 +208,7 @@ function WordRow({
                     </Tooltip>
                 )}
             </td>
-            <td className="shrink-col">{action}</td>
+            {actionCell !== undefined ? actionCell : <td className="shrink-col">{action}</td>}
         </tr>
     );
 }

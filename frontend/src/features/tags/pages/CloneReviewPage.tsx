@@ -6,9 +6,9 @@
  * the clone button.
  */
 import { useState } from 'react';
-import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftIcon, ArrowSquareOutIcon, CopyIcon, WarningIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, CopyIcon, WarningIcon } from '@phosphor-icons/react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -17,15 +17,18 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useIsDemo } from '@/features/demo/hooks';
 import { formsLabel } from '@/features/words/formsLabel';
-import { OpenWordDialog } from '@/features/words/review/OpenWordDialog';
+import { initialOrder } from '@/features/words/review/languageOrder';
+import { accountLanguageOrder } from '@/features/words/review/search';
 import { resolveLoadingToastSuccess, startLoadingToast } from '@/lib/toast';
-import { partOfSpeechLabelKey } from '@/lib/words';
+import { UI_LANGUAGES } from '@/lib/language';
 import { useAuthStore } from '@/stores/authStore';
 import { CLONE_CHOICES, choiceOf, cloneBody, cloneCounts, setAll, type CloneChoices } from '../cloneReview';
+import { CloneMatchCard, choiceIcon } from '../components/CloneMatchCard';
 import { tagRelation } from '../components/TagBadge';
 import { tagErrorKey } from '../errors';
 import { useClonePreview, useCloneTag, useTag } from '../hooks';
-import type { ClonePreview, ClonePreviewMatch, HiddenWordForms, TagSummary, TagVisibility } from '../types';
+import type { Lang } from '@/ts/enums';
+import type { ClonePreview, HiddenWordForms, TagSummary, TagVisibility } from '../types';
 
 const route = getRouteApi('/_protected/tag/$tagId/clone');
 
@@ -67,8 +70,8 @@ export function CloneReviewPage() {
 function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePreview }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const router = useRouter();
-    const userLanguages = useAuthStore((s) => s.user?.languages);
+    const user = useAuthStore((s) => s.user);
+    const userLanguages = user?.languages;
     // A demo's copy is always Private (demo-access.md D10 b): the choice is hidden, the default is sent.
     const isDemo = useIsDemo();
     const cloneTag = useCloneTag();
@@ -77,18 +80,12 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
     const [visibility, setVisibility] = useState<TagVisibility>('Private');
     const [linkMatches, setLinkMatches] = useState(true);
     const [choices, setChoices] = useState<CloneChoices>({});
-    const [openWord, setOpenWord] = useState<HiddenWordForms | null>(null);
 
     const { matches, wordCount } = preview;
     const { copyCount, linkCount } = cloneCounts(preview, choices);
     const relation = tagRelation(tag);
     const endsFollow = relation === 'followed' || relation === 'unavailable';
     const labelOf = (word: HiddenWordForms) => formsLabel(word.forms, userLanguages ?? []);
-
-    function openInNewTab(wordId: string) {
-        const { href } = router.buildLocation({ to: '/word/$wordId', params: { wordId } });
-        window.open(href, '_blank', 'noopener');
-    }
 
     function send() {
         cloneTag.mutate(
@@ -111,7 +108,11 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
         );
     }
 
-    const reasonOf = ({ strength }: ClonePreviewMatch) => t(`tags:cloneReview.reason.${strength ?? 'copy'}`);
+    // One column for each language that a word of the list has, in the order of the account.
+    const used = new Set(matches.flatMap(({ word, ownWord }) => [...Object.keys(word.forms), ...Object.keys(ownWord.forms)]));
+    const languages = initialOrder(accountLanguageOrder(userLanguages ?? []), UI_LANGUAGES.map((language) => language.key))
+        .map((key) => UI_LANGUAGES.find((language) => language.key === key)!.label as Lang)
+        .filter((language) => used.has(language));
 
     return (
         <div className="flex flex-col gap-3.5">
@@ -199,40 +200,18 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                         )}
                     </div>
 
-                    <ul className="card divide-y divide-(--border)" data-testid="clone-matches">
+                    <ul className="flex flex-col gap-3" data-testid="clone-matches">
                         {matches.map((match) => (
-                            <li key={match.word.id} className="flex flex-col gap-2 px-4 py-3">
-                                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                                    <div className="min-w-0 break-words">
-                                        <div className="flex flex-wrap items-baseline gap-x-2">
-                                            <span className="font-medium">{labelOf(match.word)}</span>
-                                            <span className="hint">{t(partOfSpeechLabelKey(match.word.partOfSpeech))}</span>
-                                        </div>
-                                        <div className="text-[13px] text-(--muted)">{reasonOf(match)}</div>
-                                        <div className="text-[13px] text-(--muted)">
-                                            {t('tags:cloneReview.ownWord', { word: labelOf(match.ownWord) })}
-                                        </div>
-                                    </div>
-                                    <Button type="button" size="sm" variant="outline" onClick={() => setOpenWord(match.ownWord)}>
-                                        <ArrowSquareOutIcon size={14} weight="bold" aria-hidden="true" />
-                                        {t('wordRelated:duplicateNote.open')}
-                                    </Button>
-                                </div>
-                                <RadioGroup
-                                    aria-label={labelOf(match.word)}
-                                    className="gap-x-4 gap-y-2"
-                                    value={choiceOf(match, choices)}
-                                    onValueChange={(next) =>
-                                        setChoices((current) => ({ ...current, [match.word.id]: next as CloneChoices[string] }))
-                                    }
-                                >
-                                    {CLONE_CHOICES.map((choice) => (
-                                        <label key={choice} className="flex cursor-pointer items-center gap-1.5 text-sm">
-                                            <RadioGroupItem value={choice} />
-                                            {t(`tags:cloneReview.choice.${choice}`)}
-                                        </label>
-                                    ))}
-                                </RadioGroup>
+                            <li key={match.word.id} className="card">
+                                <CloneMatchCard
+                                    match={match}
+                                    languages={languages}
+                                    userName={user?.name ?? ''}
+                                    authorName={tag.author.username}
+                                    label={labelOf(match.word)}
+                                    choice={choiceOf(match, choices)}
+                                    onChoose={(next) => setChoices((current) => ({ ...current, [match.word.id]: next }))}
+                                />
                             </li>
                         ))}
                     </ul>
@@ -253,6 +232,7 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                                 variant="outline"
                                 onClick={() => setChoices(setAll(matches, choice))}
                             >
+                                {choiceIcon(choice, 14)}
                                 {t(`tags:cloneReview.choice.${choice}`)}
                             </Button>
                         ))}
@@ -272,13 +252,6 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                     </Button>
                 </div>
             </StickyFooter>
-
-            <OpenWordDialog
-                wordId={openWord?.id ?? null}
-                label={openWord ? labelOf(openWord) : undefined}
-                onClose={() => setOpenWord(null)}
-                onOpen={openInNewTab}
-            />
         </div>
     );
 }

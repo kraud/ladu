@@ -61,11 +61,31 @@ describe('CloneReviewPage', () => {
 
         expect(screen.getByText('4 words: 2 new, 2 you may already have')).toBeInTheDocument();
         expect(screen.getByText('Same words in 2 or more languages')).toBeInTheDocument();
-        expect(screen.getByText('Your word: Dog / hund')).toBeInTheDocument();
+        // Each word is a card with the own word and the tag's word as two rows.
+        expect(screen.getAllByText('(You)')).toHaveLength(2);
+        expect(screen.getAllByText('(Tag)')).toHaveLength(2);
+        expect(screen.getByText('Dog')).toBeInTheDocument();
+        expect(screen.getByText('dog')).toBeInTheDocument();
         expect(row('dog / Hund').getByRole('radio', { name: 'Skip' })).toBeChecked();
         expect(row('tree / Baum').getByRole('radio', { name: 'Clone anyway' })).toBeChecked();
         expect(screen.getByRole('checkbox', { name: 'Add my 1 matching word to the new tag' })).toBeChecked();
         expect(screen.getByRole('button', { name: 'Clone 3 words' })).toBeEnabled();
+    });
+
+    it('the choice buttons are a radio group: one is selected, and another replaces it; each word opens in a new tab', async () => {
+        const { user } = await open();
+        const dog = row('dog / Hund');
+
+        expect(dog.getAllByRole('radio')).toHaveLength(3);
+        await user.click(dog.getByRole('radio', { name: 'Clone and merge' }));
+        expect(dog.getByRole('radio', { name: 'Clone and merge' })).toBeChecked();
+        expect(dog.getByRole('radio', { name: 'Skip' })).not.toBeChecked();
+
+        const links = screen.getAllByRole('link', { name: /^Open / });
+        expect(links.length).toBeGreaterThanOrEqual(4);
+        for (const link of links) expect(link).toHaveAttribute('target', '_blank');
+        expect(links.map((link) => link.getAttribute('href'))).toContain('/word/own-dog');
+        expect(links.map((link) => link.getAttribute('href'))).toContain('/word/w-dog');
     });
 
     it('after a clone with a pair to merge, opens the merge queue of the new tag', async () => {
