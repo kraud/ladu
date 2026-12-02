@@ -1,7 +1,7 @@
 /**
  * One pair of the merge queue: the user's word, the result and the tag's word as three rows, in the style of
  * the rows of `/words`. A 3-dot menu holds the two "keep" decisions (no merge).
- * Plan: .context/plans/word-intake-2-follow-clone.md.
+ * Plan: .context/features/word-intake.md.
  */
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';

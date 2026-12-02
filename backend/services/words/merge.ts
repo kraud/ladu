@@ -244,7 +244,7 @@ export async function mergeInTransaction(tx: Transaction, userId: string, body: 
         ON CONFLICT DO NOTHING`);
 
     // 6. Pairs that wait for a merge with the removed word now wait for the kept word
-    // (.context/plans/word-intake-2-follow-clone.md, FC-28). A pair of these two words, and the
+    // (.context/features/word-intake.md, FC-28). A pair of these two words, and the
     // pair of the removed word as a new copy, go with the delete of that word.
     await tx
         .update(mergeQueue)

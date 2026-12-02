@@ -1,6 +1,6 @@
 /**
  * The merge queue: the pairs (a new copy, an own word) that "Clone and merge" stored
- * (.context/plans/word-intake-2-follow-clone.md, FC-17 to FC-20), and the bulk merge of them.
+ * (.context/features/word-intake.md, FC-17 to FC-20), and the bulk merge of them.
  *
  * Each pair of a bulk merge has its own preference, or the choices of a manual merge. "The tag's version" is the copy, "my version" is the other word. In
  * a language that both words have, the translation of the preferred side stays; a language of one word

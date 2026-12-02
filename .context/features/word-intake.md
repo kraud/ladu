@@ -6,7 +6,7 @@ Word intake is the group of features that help a user add many words fast. Today
 
 Step 1 of `../plans/word-intake-roadmap.md`; it replaces the step plan (record: `../archive/2026-11-word-intake-1-duplicates-merge.md`). Built 2026-11-30: the matcher and the warning (PR 1a, PR #178, in production since that day) and the merge (PR 1b). e2e: `e2e/tests/duplicate-warning.spec.ts`, `e2e/tests/word-merge.spec.ts`.
 
-Step 2 was built 2026-12-01 in two parts: follow hiding (PR 2a; e2e `e2e/tests/follow-hiding.spec.ts`) and the clone review with the merge queue (PR 2b; e2e `e2e/tests/tag-clone-review.spec.ts`). Plan: `../plans/word-intake-2-follow-clone.md`.
+Step 2 was built 2026-12-01 to 2026-12-02 in two parts: follow hiding (PR 2a; e2e `e2e/tests/follow-hiding.spec.ts`) and the clone review with the merge queue (PR 2b; e2e `e2e/tests/tag-clone-review.spec.ts`). Record: `../archive/2026-12-word-intake-2-follow-clone.md`.
 
 Code map:
 - Backend: `services/words/matcher.ts` (`classifyMatch`, `findCandidates`, `findMatches`), `controllers/wordMatchController.ts` (`POST /api/words/matches`), `services/dictionary/meaning.ts` (`draftMeaning`), `lib/baseForms.ts`, `lib/lexicon/searchKey.ts` (`searchKey`, `searchKeySql`), migration `0036_word_match_indexes.sql`.

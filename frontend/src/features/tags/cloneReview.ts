@@ -1,6 +1,6 @@
 /**
  * The choices of the clone review page (`pages/CloneReviewPage.tsx`; .context/plans/
- * word-intake-2-follow-clone.md, FC-13 and FC-14). Pure. The page keeps only the choices that the user
+ * features/word-intake.md, FC-13 and FC-14). Pure. The page keeps only the choices that the user
  * made: a row with no choice has the default, and the request carries no default (the server has the
  * same one).
  */

@@ -1,5 +1,5 @@
 // The clone review of a tag: the preview, the choice for each word that the user already has, the
-// links and the merge queue rows (.context/plans/word-intake-2-follow-clone.md, FC-13 to FC-17).
+// links and the merge queue rows (.context/features/word-intake.md, FC-13 to FC-17).
 const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 

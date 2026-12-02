@@ -1,6 +1,6 @@
 /**
  * `/merge-queue?sourceTag=` — the pairs that "Clone and merge" queued: a new copy and the user's own
- * word (.context/plans/word-intake-2-follow-clone.md, FC-18 to FC-20). Each pair has a decision (use
+ * word (.context/features/word-intake.md, FC-18 to FC-20). Each pair has a decision (use
  * mine, use the tag's, a manual merge saved on the merge screen, or, from the menu, "Keep only yours" and
  * "Keep both"). Nothing is done before "Finish merge": it is in a footer and waits until every pair has a
  * decision, and until then each decision can change. Two buttons set the decision of all pairs. A pair that has a decision, or that left the

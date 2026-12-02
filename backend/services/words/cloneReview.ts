@@ -1,6 +1,6 @@
 /**
  * The clone review: which words of a tag the user already has, and what a clone does with each
- * (.context/plans/word-intake-2-follow-clone.md, FC-13 to FC-15). A tag word is "already there" for one
+ * (.context/features/word-intake.md, FC-13 to FC-15). A tag word is "already there" for one
  * of two reasons:
  *
  * - copy:  the user has a copy of it. The oldest copy is named.

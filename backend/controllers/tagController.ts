@@ -615,7 +615,7 @@ const resolveUniqueLabel = async (label: string, authorId: string): Promise<stri
  * `RETURNING` preserves the input array's order, the same guarantee
  * `setWord` already relies on for its own translation batch insert.
  *
- * With a `review` (.context/plans/word-intake-2-follow-clone.md, FC-15), only
+ * With a `review` (.context/features/word-intake.md, FC-15), only
  * the words of its plan are copied, the pairs to merge go into `merge_queue`,
  * and the own words of the skipped rows can join the new tag. Without one,
  * every word is copied.

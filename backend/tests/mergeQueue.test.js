@@ -1,5 +1,5 @@
 // The merge queue of a tag clone: the list, the bulk merge (all or nothing) and "Not a duplicate"
-// (.context/plans/word-intake-2-follow-clone.md, FC-18 to FC-20 and FC-28).
+// (.context/features/word-intake.md, FC-18 to FC-20 and FC-28).
 const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 

@@ -553,7 +553,7 @@ export const followedWordReveals = pgTable(
 // "Clone and merge": the pairs (a new copy, the user's matching word) that the user wants to merge
 // later. A tag clone writes the rows (services/words/cloneReview.ts). The delete of either word, also
 // by a merge, removes the row. Stored, because a live computation cannot tell "Clone and merge" from
-// "Clone anyway" (.context/plans/word-intake-2-follow-clone.md, FC-17).
+// "Clone anyway" (.context/features/word-intake.md, FC-17).
 // ---------------------------------------------------------------------------
 export const mergeQueue = pgTable(
     'merge_queue',

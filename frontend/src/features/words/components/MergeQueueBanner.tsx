@@ -1,5 +1,5 @@
 /**
- * "N words to merge", with a link to the merge queue (.context/plans/word-intake-2-follow-clone.md,
+ * "N words to merge", with a link to the merge queue (.context/features/word-intake.md,
  * FC-18 and FC-26): on the page of a new tag for its pairs, and on the word list for the pairs with no
  * tag. Nothing with no pair, or when the request fails.
  */

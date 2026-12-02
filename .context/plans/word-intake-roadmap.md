@@ -55,7 +55,7 @@ Estimated split (each step plan confirms it):
 |---|---|---|---|
 | 0 | Store the meaning | — | Built 2026-11-29 ([record](../archive/2026-11-word-intake-0-meaning-key.md)) |
 | 1 | Duplicate warning and merge | 0 | Built 2026-11-30 ([record](../archive/2026-11-word-intake-1-duplicates-merge.md)) |
-| 2 | Duplicates in tags (follow and clone) | 1 | Planned 2026-12-01 ([plan](word-intake-2-follow-clone.md)). PR 2a (follow hiding) built 2026-12-01 ([rules](../features/word-intake.md)); PR 2b not built |
+| 2 | Duplicates in tags (follow and clone) | 1 | Built 2026-12-02 ([record](../archive/2026-12-word-intake-2-follow-clone.md)). PR 2a (follow hiding) and PR 2b (clone review and merge queue) |
 | 3 | Paste a word list (no LLM) | 1 | Not started |
 | 4 | Paste text (no LLM) | 3 | Not started |
 | 5 | LLM foundation and meaning choice | 4 | Not started |
@@ -135,21 +135,7 @@ These rules apply to every step.
 
 ## Step 2: Duplicates in tags (follow and clone)
 
-**Value on its own:** a followed or cloned tag does not fill the dictionary with words the user already has.
-
-Scope:
-- **Follow:** hide a followed word when the user owns a matching word. Use the safe rule:
-  - Same meaning key: hide.
-  - If either word has no key: hide only on a strong text match (2 or more languages, no conflict).
-  - A weak match or a match with a conflict never hides.
-  - Own words always have priority.
-- **"Hidden" tab** on `/tag/:id` of a followed tag. It lists the words hidden by this rule. Each word has a "show anyway" choice, stored per user (new table).
-- **Clone:** before the clone runs, a review screen lists the matches. For each word: skip (default), clone anyway, or merge (the step 1 screen).
-- If the user keeps the tag, a skipped word's matching own word gets the new tag link. The step plan considers this and confirms it with the user.
-
-Notes for the step plan:
-- The match runs inside the SQL of the word list and of the Practice pool. It needs an index on the text forms and a speed check. The user asked for a detailed explanation of this issue in the step plan.
-- Explain how the new rule works together with `notHiddenByOwnCopy`, with the Tags-filter and `owner=others` exceptions (`features/words-list.md` W-10, W-11), with saved practice lists (W-12), with the dashboard scope (`features/dashboard.md`), and with tags D9 (a tag that turns Private).
+**Built 2026-12-02.** A followed word that the user already has is hidden from the user's lists, and the Hidden tab of the tag shows it again ("Show anyway"). Before a tag clone, a review page lists the words that the user already has: skip, clone, or merge each one. A merge queue with a bulk merge joins many pairs at once. The rules, the API contracts and the decisions: `../features/word-intake.md`, "Follow and clone". Record: `../archive/2026-12-word-intake-2-follow-clone.md`.
 
 ## Step 3: Paste a word list (no LLM)
 
