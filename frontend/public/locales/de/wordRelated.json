@@ -56,7 +56,8 @@
     "alreadyCloned": "Du hast schon eine Kopie dieses Wortes.",
     "invalidMerge": "Diese zwei Wörter können nicht zusammengeführt werden.",
     "differentPartsOfSpeech": "Du kannst nur Wörter derselben Wortart zusammenführen.",
-    "invalidMergeChoice": "Die Wörter haben sich geändert. Prüfe deine Auswahl und versuche es noch einmal."
+    "invalidMergeChoice": "Die Wörter haben sich geändert. Prüfe deine Auswahl und versuche es noch einmal.",
+    "mergePairNotFound": "Dieses Paar ist nicht mehr in der Liste."
   },
   "displayWord": {
     "back": "Zurück",
@@ -175,7 +176,80 @@
     "more_one": "+{{count}} weitere",
     "more_other": "+{{count}} weitere"
   },
+  "mergeQueue": {
+    "title": "Wörter zum Zusammenführen",
+    "subtitle": "Jedes Paar besteht aus einer neuen Kopie und deinem Wort.",
+    "tagWord": "Version des Tags: {{word}}",
+    "myWord": "Dein Wort: {{word}}",
+    "strength": {
+      "meaning": "Gleiche Bedeutung",
+      "strong": "Gleiche Wörter in 2 oder mehr Sprachen",
+      "weak": "Gleiches Wort in 1 Sprache",
+      "conflict": "Verschiedene Wörter in einer Sprache",
+      "none": "Kein Treffer mehr"
+    },
+    "keepBoth": "Beide behalten (ohne Zusammenführung)",
+    "setAll": {
+      "tag": "Alle setzen: Version des Tags",
+      "mine": "Alle setzen: meine Version"
+    },
+    "confirm": {
+      "title": "Alle Paare zusammenführen?",
+      "history_one": "Dein Übungsverlauf von {{count}} Übersetzung wird gelöscht.",
+      "history_other": "Dein Übungsverlauf von {{count}} Übersetzungen wird gelöscht.",
+      "action": "Alle zusammenführen"
+    },
+    "toastMerged_one": "{{count}} Paar zusammengeführt",
+    "toastMerged_other": "{{count}} Paare zusammengeführt",
+    "empty": "Keine Wörter zum Zusammenführen.",
+    "backToTag": "Zurück zum Tag",
+    "toWords": "Zu den Wörtern",
+    "banner_one": "{{count}} Wort zum Zusammenführen",
+    "banner_other": "{{count}} Wörter zum Zusammenführen",
+    "rowYou": "(Du)",
+    "rowTag": "(Tag)",
+    "finish": "Zusammenführung beenden",
+    "tabs": {
+      "all": "Alle ({{count}})",
+      "todo": "Offen ({{count}})",
+      "done": "Erledigt ({{count}})"
+    },
+    "tabEmpty": {
+      "todo": "Keine Paare in dieser Liste.",
+      "done": "Noch kein Paar erledigt."
+    },
+    "outcome": {
+      "merged": "Zusammengeführt"
+    },
+    "keepYours": "Nur deins behalten (ohne Zusammenführung)",
+    "badge": {
+      "keepMine": "Übersprungen",
+      "keepBoth": "Beide behalten"
+    },
+    "needChoice_one": "{{count}} Paar ohne Auswahl",
+    "needChoice_other": "{{count}} Paare ohne Auswahl",
+    "rowResult": "(Ergebnis)",
+    "useMine": "Meine verwenden",
+    "useTag": "Die des Tags verwenden",
+    "manualMerge": "Manuell zusammenführen",
+    "manualMerged": "Manuell zusammengeführt",
+    "bannerAction": "Ansehen",
+    "yourVersion": "Deine Version",
+    "tagVersion": "Version des Tags",
+    "openWord": "{{version}} in einem neuen Tab öffnen",
+    "openWordTab": "In einem neuen Tab öffnen",
+    "moreActions": "Weitere Aktionen",
+    "strengthHelpLabel": "Was bedeutet das?",
+    "strengthHelp": {
+      "meaning": "Beide Wörter haben dieselbe Bedeutung. Ladu ist sicher, dass es dasselbe Konzept ist.",
+      "strong": "Die zwei Wörter sind in 2 oder mehr Sprachen gleich geschrieben. Es ist sehr wahrscheinlich dasselbe Wort.",
+      "weak": "Die zwei Wörter sind nur in 1 Sprache gleich geschrieben. Es können zwei verschiedene Wörter sein. Prüfe sie vor dem Zusammenführen.",
+      "conflict": "Die zwei Wörter haben eine gemeinsame Sprache, aber dort ist die Schreibweise verschieden. Es können zwei verschiedene Wörter sein. Prüfe sie vor dem Zusammenführen.",
+      "none": "Die zwei Wörter wurden nach dem Klonen bearbeitet. Sie passen jetzt nicht mehr zusammen. Es können zwei verschiedene Wörter sein."
+    }
+  },
   "merge": {
+    "saveForQueue": "Auswahl speichern",
     "title": "Wörter zusammenführen",
     "subtitle": "Wähle, was bleibt. Aus zwei Wörtern wird eines.",
     "kept": "Bleibendes Wort",

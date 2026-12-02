@@ -56,7 +56,8 @@
     "alreadyCloned": "Tu as déjà une copie de ce mot.",
     "invalidMerge": "Ces deux mots ne peuvent pas être fusionnés.",
     "differentPartsOfSpeech": "Tu ne peux fusionner que des mots de même type.",
-    "invalidMergeChoice": "Les mots ont changé. Vérifie tes choix et réessaie."
+    "invalidMergeChoice": "Les mots ont changé. Vérifie tes choix et réessaie.",
+    "mergePairNotFound": "Cette paire n’est plus dans la liste."
   },
   "displayWord": {
     "back": "Retour",
@@ -181,7 +182,80 @@
     "more_one": "+{{count}} autre",
     "more_other": "+{{count}} autres"
   },
+  "mergeQueue": {
+    "title": "Mots à fusionner",
+    "subtitle": "Chaque paire réunit une nouvelle copie et ton mot.",
+    "tagWord": "Version de l’étiquette : {{word}}",
+    "myWord": "Ton mot : {{word}}",
+    "strength": {
+      "meaning": "Même sens",
+      "strong": "Mêmes mots dans 2 langues ou plus",
+      "weak": "Même mot dans 1 langue",
+      "conflict": "Des mots différents dans une langue",
+      "none": "Ne correspond plus"
+    },
+    "keepBoth": "Garder les deux (sans fusion)",
+    "setAll": {
+      "tag": "Tout définir : version du tag",
+      "mine": "Tout définir : ma version"
+    },
+    "confirm": {
+      "title": "Fusionner toutes les paires ?",
+      "history_one": "Ton historique de pratique de {{count}} traduction sera supprimé.",
+      "history_other": "Ton historique de pratique de {{count}} traductions sera supprimé.",
+      "action": "Tout fusionner"
+    },
+    "toastMerged_one": "{{count}} paire fusionnée",
+    "toastMerged_other": "{{count}} paires fusionnées",
+    "empty": "Aucun mot à fusionner.",
+    "backToTag": "Retour à l’étiquette",
+    "toWords": "Aller aux mots",
+    "banner_one": "{{count}} mot à fusionner",
+    "banner_other": "{{count}} mots à fusionner",
+    "rowYou": "(Toi)",
+    "rowTag": "(Tag)",
+    "finish": "Terminer la fusion",
+    "tabs": {
+      "all": "Tous ({{count}})",
+      "todo": "À faire ({{count}})",
+      "done": "Faits ({{count}})"
+    },
+    "tabEmpty": {
+      "todo": "Aucune paire dans cette liste.",
+      "done": "Aucune paire n'est encore faite."
+    },
+    "outcome": {
+      "merged": "Fusionné"
+    },
+    "keepYours": "Garder seulement le tien (sans fusion)",
+    "badge": {
+      "keepMine": "Ignoré",
+      "keepBoth": "Les deux gardés"
+    },
+    "needChoice_one": "{{count}} paire sans choix",
+    "needChoice_other": "{{count}} paires sans choix",
+    "rowResult": "(Résultat)",
+    "useMine": "Utiliser la mienne",
+    "useTag": "Utiliser celle du tag",
+    "manualMerge": "Fusion manuelle",
+    "manualMerged": "Fusionné manuellement",
+    "bannerAction": "Voir",
+    "yourVersion": "Ta version",
+    "tagVersion": "Version du tag",
+    "openWord": "Ouvrir {{version}} dans un nouvel onglet",
+    "openWordTab": "Ouvrir dans un nouvel onglet",
+    "moreActions": "Plus d'actions",
+    "strengthHelpLabel": "Que veut dire ceci ?",
+    "strengthHelp": {
+      "meaning": "Les deux mots ont le même sens. Ladu est sûr que c'est le même concept.",
+      "strong": "Les deux mots s'écrivent pareil dans 2 langues ou plus. C'est très probablement le même mot.",
+      "weak": "Les deux mots s'écrivent pareil dans 1 langue seulement. Ce peuvent être deux mots différents. Vérifie-les avant de fusionner.",
+      "conflict": "Les deux mots ont une langue en commun, mais l'écriture y est différente. Ce peuvent être deux mots différents. Vérifie-les avant de fusionner.",
+      "none": "Les deux mots ont été modifiés après le clonage. Ils ne correspondent plus. Ce peuvent être deux mots différents."
+    }
+  },
   "merge": {
+    "saveForQueue": "Enregistrer les choix",
     "title": "Fusionner les mots",
     "subtitle": "Choisis ce qui reste. Les deux mots n’en font qu’un.",
     "kept": "Mot conservé",

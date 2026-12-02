@@ -80,13 +80,45 @@
     "wordAndFollowerCount": "{{words}} sõna · {{followers}} jälgijat",
     "visibilityLabel": "Sinu koopia nähtavus",
     "visibilityHint": "Teise kasutaja tagi koopia algab privaatsena.",
+    "visibilityHintPrivate": "Ainult sina näed seda silti ja selle sõnu.",
+    "visibilityHintPublic": "Teised kasutajad saavad selle sildi leida, seda jälgida ja selle sõnu kloonida.",
     "independentNote": "Koopia on täiesti iseseisev — selle sõnad (koos kõigi tõlgetega) muutuvad sinu omaks. Hilisemad muudatused originaalis seda ei mõjuta.",
     "endsFollowNote": "Kuna omad nüüd koopiat, lõpeb originaali jälgimine.",
     "confirm": "Loo koopia",
     "keepTag": "Säilita silt",
     "keepTagHintOn": "Koopia on silt koos kõigi selle sõnadega.",
-    "keepTagHintOff": "Kopeeritakse ainult sõnad, ilma sildita. Ainult sina näed neid.",
+    "keepTagHintOff": "Kopeeritakse ainult sõnad, ilma sildita.",
     "confirmWords": "Kopeeri sõnad"
+  },
+  "cloneReview": {
+    "title": "Vaata üle võimalikud korduvad sõnad",
+    "summary_one": "Sul võib juba olla {{count}} sõna sellelt sildilt. Otsusta, mida selle vastega teha.",
+    "summary_other": "Sul võib juba olla {{count}} sõna sellelt sildilt. Otsusta, mida vastetega teha.",
+    "noMatches": "Ükski selle tagi sõna ei kattu sinu sõnadega.",
+    "ownWord": "Sinu sõna: {{word}}",
+    "reason": {
+      "copy": "Sul on koopia",
+      "meaning": "Sama tähendus",
+      "strong": "Samad sõnad 2 või enamas keeles",
+      "weak": "Sama sõna 1 keeles"
+    },
+    "choice": {
+      "skip": "Jäta vahele",
+      "clone": "Klooni",
+      "merge": "Liida"
+    },
+    "mergeHint": "\"Liida\" laseb sul valida osi kummastki sõnast. Lisasamm pärast seda.",
+    "choiceHint": {
+      "skip": "Jäta sildi sõna vahele\n(jääb ainult sinu oma)",
+      "clone": "Klooni sildi sõna\n(sul võib tekkida duplikaat)",
+      "merge": "Vali, mida kummastki alles jätta\n(lisasamm)"
+    },
+    "setAll": "Määra kõigile:",
+    "linkMatches_one": "Lisa silt {{count}} varem olemasolevale sõnale.",
+    "linkMatches_other": "Lisa silt {{count}} varem olemasolevale sõnale.",
+    "submit_one": "Klooni {{count}} sõna",
+    "submit_other": "Klooni {{count}} sõna",
+    "backToTag": "Tagasi tagi juurde"
   },
   "wordPicker": {
     "label": "Lisa sõnu kohe",

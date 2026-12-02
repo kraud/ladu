@@ -373,10 +373,60 @@ describe('TagViewPage — discover tag', () => {
         await screen.findByText('Discover');
 
         await user.click(screen.getByRole('button', { name: 'Clone' }));
-        expect(screen.getByText('Clone this tag')).toBeInTheDocument();
+        expect(await screen.findByText('Clone this tag')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Create copy' }));
 
         expect(await screen.findByText('Copy of "Travel" created — it\'s all yours now')).toBeInTheDocument();
+    });
+
+    it('cloning a tag with words that the user has opens the review page, not the dialog', async () => {
+        const word = { id: 'w9', partOfSpeech: PartOfSpeech.verb, forms: { [Lang.EN]: 'wander' } };
+        const tagFake = makeTagHandlers({
+            callerId: ME,
+            seedTags: [{ id: 'tag-1', authorId: OTHER, label: 'Travel', visibility: 'Public', wordIds: ['w9'] }],
+            clonePreviews: {
+                'tag-1': { wordCount: 1, matches: [{ word, ownWord: { ...word, id: 'own' }, reason: 'match', strength: 'strong' }] },
+            },
+        });
+        server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: ME }).handlers);
+        const user = userEvent.setup();
+        const { router } = await renderApp({ initialEntry: '/tag/tag-1', session: SESSION });
+        await screen.findByText('Discover');
+
+        await user.click(screen.getByRole('button', { name: 'Clone' }));
+
+        expect(await screen.findByRole('heading', { name: 'Review possibly repeated words' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/tag/tag-1/clone');
+        expect(screen.queryByText('Clone this tag')).not.toBeInTheDocument();
+    });
+});
+
+describe('TagViewPage — the merge queue', () => {
+    const word = { id: 'w', partOfSpeech: PartOfSpeech.verb, forms: { [Lang.EN]: 'simmer' } };
+    const pair = { id: 'p1', word, otherWord: { ...word, id: 'own' }, creatorName: null, strength: 'strong' as const, historyLost: { tag: 0, mine: 0 } };
+
+    function openOwnedTag(mergeQueue: (typeof pair)[]) {
+        const tagFake = makeTagHandlers({ callerId: ME, seedTags: [{ id: 'tag-1', authorId: ME, label: 'Kitchen', visibility: 'Private' }] });
+        const wordFake = makeWordHandlers({ callerId: ME, mergeQueue });
+        server.use(...tagFake.handlers, ...wordFake.handlers);
+        return { wordFake, app: renderApp({ initialEntry: '/tag/tag-1', session: SESSION }) };
+    }
+
+    it('shows how many words of an owned tag wait for a merge', async () => {
+        const { wordFake, app } = openOwnedTag([pair]);
+        await app;
+
+        expect(await screen.findByText('1 word to merge')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/merge-queue?sourceTag=tag-1');
+        expect(wordFake.queueQueries[0]).toBe('?sourceTag=tag-1');
+    });
+
+    it('shows no banner with no pair', async () => {
+        const { wordFake, app } = openOwnedTag([]);
+        await app;
+
+        await waitFor(() => expect(wordFake.queueQueries).toHaveLength(1));
+        expect(screen.queryByTestId('merge-queue-banner')).not.toBeInTheDocument();
     });
 });
 

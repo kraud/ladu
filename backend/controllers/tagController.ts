@@ -3,6 +3,7 @@ const { and, asc, count, desc, eq, gt, ilike, inArray, lt, ne, not, or, sql }: t
 const { db }: typeof import("../src/db") = require("../src/db");
 const {
   friendships,
+  mergeQueue,
   notifications,
   tagShares,
   tags,
@@ -15,6 +16,9 @@ const {
 
 const asyncHandler = require("express-async-handler");
 const { endFollow }: typeof import("../services/words/reveals") = require("../services/words/reveals");
+const { cloneMatches, isCloneChoices, planClone }: typeof import("../services/words/cloneReview") =
+  require("../services/words/cloneReview");
+const { loadWordSummaries }: typeof import("../services/words/matcher") = require("../services/words/matcher");
 
 // Account badges (verified-badges.md): read from the DB on each request, never
 // from the token, so a revoke takes effect at once.
@@ -37,6 +41,7 @@ const {
   decodeCursor,
 }: typeof import("../services/wordService") = require("../services/wordService");
 import type { WordResponse } from "../services/wordService";
+import type { ClonePlan, CloneReview } from "../services/words/cloneReview";
 
 type TagRow = typeof tags.$inferSelect;
 
@@ -610,6 +615,11 @@ const resolveUniqueLabel = async (label: string, authorId: string): Promise<stri
  * `RETURNING` preserves the input array's order, the same guarantee
  * `setWord` already relies on for its own translation batch insert.
  *
+ * With a `review` (.context/features/word-intake.md, FC-15), only
+ * the words of its plan are copied, the pairs to merge go into `merge_queue`,
+ * and the own words of the skipped rows can join the new tag. Without one,
+ * every word is copied.
+ *
  * Sets `sourceTagId`/`sourceWordId` (D11) for display/auditing, resolves a
  * unique label for the recipient, and — if the recipient already follows
  * the source tag — removes that follow (D11: otherwise the same words would
@@ -622,12 +632,9 @@ const cloneTagForUser = async (
   visibility: string,
   // `false`: copy only the words, with no tag (they are the recipient's own and private to them).
   keepTag = true,
-): Promise<{ clonedTag: TagRow | null; clonedWordCount: number }> => {
-  const wordIdRows = await tx
-    .select({ wordId: tagWords.wordId })
-    .from(tagWords)
-    .where(eq(tagWords.tagId, sourceTag.id));
-  const wordIds = wordIdRows.map((row: { wordId: string }) => row.wordId);
+  review?: { plan: ClonePlan; linkMatches: boolean },
+): Promise<{ clonedTag: TagRow | null; clonedWordCount: number; linkedCount: number; mergeCount: number }> => {
+  const wordIds = review ? review.plan.copyIds : await wordIdsOfTag(tx, sourceTag.id);
 
   // Only `.translations`/`.cases` off each source word are read below — the
   // viewer id just has to be someone who can see the source tag's own tags
@@ -661,34 +668,95 @@ const cloneTagForUser = async (
       .values(clonedWordRows.map((clonedWord: { id: string }) => ({ tagId: cloneId, wordId: clonedWord.id })));
   }
 
+  // `cloneWordsForUser` answers the copies in the order of the source words.
+  const copyIds = new Map<string, string>(
+    clonedWordRows.map((row: { id: string }, i: number) => [sourceWords[i].id, row.id]),
+  );
+  const queued = (review?.plan.merges ?? []).flatMap(({ wordId, ownWordId }) => {
+    const copyId = copyIds.get(wordId);
+    return copyId
+      ? [{ userId: recipientId, wordId: copyId, otherWordId: ownWordId, sourceTagId: clonedTag?.id ?? null }]
+      : [];
+  });
+  if (queued.length > 0) await tx.insert(mergeQueue).values(queued);
+
+  // The linked words are the recipient's own, so D10 holds.
+  const linked: string[] = clonedTag && review?.linkMatches ? review.plan.skippedOwnIds : [];
+  if (clonedTag && linked.length > 0) {
+    const cloneId = clonedTag.id;
+    await tx
+      .insert(tagWords)
+      .values(linked.map((wordId) => ({ tagId: cloneId, wordId })))
+      .onConflictDoNothing();
+  }
+
   // D11: cloning a tag you follow removes the follow, so the words don't
   // appear twice (the original, read-only, and now the independent clone).
   await endFollow(tx, recipientId, sourceTag.id);
 
-  return { clonedTag, clonedWordCount: clonedWordRows.length };
+  return { clonedTag, clonedWordCount: clonedWordRows.length, linkedCount: linked.length, mergeCount: queued.length };
 };
+
+/** The ids of the words on a tag, read with the given executor. */
+const wordIdsOfTag = async (executor: any, tagId: string): Promise<string[]> => {
+  const rows = await executor.select({ wordId: tagWords.wordId }).from(tagWords).where(eq(tagWords.tagId, tagId));
+  return rows.map((row: { wordId: string }) => row.wordId);
+};
+
+/**
+ * The tag of `:id`, when the caller may clone it. Direct (self-service,
+ * Discover) cloning is only allowed for Public tags — a Friends-Only tag
+ * reaches a non-friend only via an explicit share (shareTag/acceptTagShare).
+ */
+const assertCloneableTag = async (req: any, res: any): Promise<TagRow> => {
+  const { id } = req.params;
+  const [tag] = isUuid(id) ? await db.select().from(tags).where(eq(tags.id, id)).limit(1) : [];
+  if (!tag) {
+    res.status(404);
+    throw new Error("Tag not found");
+  }
+  if (tag.authorId === req.user.id) {
+    res.status(400);
+    throw new Error("You already own this tag");
+  }
+  if (tag.visibility !== "Public") {
+    res.status(403);
+    throw new Error("User not authorized to clone this tag");
+  }
+  return tag;
+};
+
+// @desc    The words of a Public tag that the current user already has, each with
+//          the matching own word. Changes nothing.
+// @route   GET /api/tags/:id/clone-preview
+// @access  Private
+const getClonePreview = asyncHandler(async (req: any, res: any) => {
+  const sourceTag = await assertCloneableTag(req, res);
+  const wordIds = await wordIdsOfTag(db, sourceTag.id);
+  const matches = [...(await cloneMatches(db, req.user.id, wordIds)).values()];
+  const loaded = await loadWordSummaries(db, matches.flatMap(({ wordId, ownWordId }) => [wordId, ownWordId]));
+
+  // The older tag word first, so a reload keeps the order.
+  const age = (wordId: string) => loaded.get(wordId)?.createdAt.getTime() ?? 0;
+  matches.sort((a, b) => age(a.wordId) - age(b.wordId) || a.wordId.localeCompare(b.wordId));
+
+  res.status(200).json({
+    wordCount: wordIds.length,
+    matches: matches.map(({ wordId, ownWordId, reason, strength }) => ({
+      word: loaded.get(wordId)?.summary,
+      ownWord: loaded.get(ownWordId)?.summary,
+      reason,
+      strength,
+    })),
+  });
+});
 
 // @desc    Clone a Public tag (and its words) for the current user, with a
 //          visibility the caller chooses (.context/features/tags.md D11).
 // @route   POST /api/tags/:id/clone
 // @access  Private
 const cloneTag = asyncHandler(async (req: any, res: any) => {
-  const [sourceTag] = await db.select().from(tags).where(eq(tags.id, req.params.id)).limit(1);
-  if (!sourceTag) {
-    res.status(404);
-    throw new Error("Tag not found");
-  }
-  if (sourceTag.authorId === req.user.id) {
-    res.status(400);
-    throw new Error("You already own this tag");
-  }
-  // Direct (self-service, Discover) cloning is only allowed for Public
-  // tags — a Friends-Only tag reaches a non-friend only via an explicit
-  // share (shareTag/acceptTagShare), never this endpoint.
-  if (sourceTag.visibility !== "Public") {
-    res.status(403);
-    throw new Error("User not authorized to clone this tag");
-  }
+  const sourceTag = await assertCloneableTag(req, res);
   // `keepTag: false` copies only the words, with no tag: the visibility of a copy then does not apply.
   if (req.body.keepTag !== undefined && typeof req.body.keepTag !== "boolean") {
     res.status(400);
@@ -701,20 +769,42 @@ const cloneTag = asyncHandler(async (req: any, res: any) => {
   }
   if (keepTag) assertDemoVisibility(req.user, req.body.visibility, res);
 
-  const { clonedTag, clonedWordCount } = await db.transaction(async (tx: any) => {
+  // The clone review is optional: without `choices` every word is copied, and `linkMatches` has no effect.
+  const { choices, linkMatches } = req.body;
+  if (choices !== undefined && !isCloneChoices(choices)) {
+    res.status(400);
+    throw new Error("Invalid clone choices");
+  }
+  if (linkMatches !== undefined && typeof linkMatches !== "boolean") {
+    res.status(400);
+    throw new Error("Invalid linkMatches value");
+  }
+  const review: CloneReview | undefined =
+    choices === undefined ? undefined : { choices, linkMatches: linkMatches === true };
+
+  const result = await db.transaction(async (tx: any) => {
+    const tagWordIds = await wordIdsOfTag(tx, sourceTag.id);
+    // The matches are found again here: the words can differ from those of the client's preview.
+    const plan = review && planClone(tagWordIds, await cloneMatches(tx, req.user.id, tagWordIds), review.choices);
     // The whole clone is refused when it would pass a demo cap, never applied in part (D11).
     if (req.user.isDemo) {
-      const [{ value }] = await tx.select({ value: count() }).from(tagWords).where(eq(tagWords.tagId, sourceTag.id));
-      await assertDemoRoom(tx, req.user, { words: Number(value), tags: keepTag ? 1 : 0 }, res);
+      const copied = plan ? plan.copyIds.length : tagWordIds.length;
+      await assertDemoRoom(tx, req.user, { words: copied, tags: keepTag ? 1 : 0 }, res);
     }
-    return cloneTagForUser(tx, sourceTag, req.user.id, req.body.visibility, keepTag);
+    const cloned = await cloneTagForUser(
+      tx, sourceTag, req.user.id, req.body.visibility, keepTag,
+      plan && { plan, linkMatches: review.linkMatches },
+    );
+    return { ...cloned, skippedCount: plan?.skippedCount ?? 0 };
   }).catch(withStatus(res));
+  const { clonedTag, clonedWordCount, skippedCount, linkedCount, mergeCount } = result;
+  const counts = { skippedCount, linkedCount, mergeCount };
   // With a tag: the new tag's summary. Without: only the number of words copied.
   if (!clonedTag) {
-    res.status(200).json({ tag: null, clonedWordCount });
+    res.status(200).json({ tag: null, clonedWordCount, ...counts });
     return;
   }
-  res.status(200).json(await buildTagSummary(clonedTag, req.user.id));
+  res.status(200).json({ ...(await buildTagSummary(clonedTag, req.user.id)), ...counts });
 });
 
 // @desc    Share a tag with another user (creates the notification in-transaction)
@@ -1086,6 +1176,7 @@ module.exports = {
   unfollowTag,
   linkTagsToWords,
   unlinkTagsFromWords,
+  getClonePreview,
   cloneTag,
   shareTag,
   acceptTagShare,

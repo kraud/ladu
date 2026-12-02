@@ -23,6 +23,7 @@
  */
 import { http, HttpResponse } from 'msw';
 import type {
+    ClonePreview,
     CloneTagBody,
     CreateTagBody,
     HiddenWordsResponse,
@@ -134,6 +135,8 @@ export function makeTagHandlers(opts: {
     /** Known usernames, so `author.username` on someone else's tag isn't just their id. Defaults to the id itself. */
     usernames?: Record<string, string>;
     seedTags?: SeedTag[];
+    /** The preview of a tag's clone, by tag id. Without one, no word matches. */
+    clonePreviews?: Record<string, ClonePreview>;
     /** Word id -> owner id, for `createTag`/`linkTagsToWords`/`unlinkTagsFromWords` ownership checks. A word id absent from this map is treated as the caller's own. */
     wordOwners?: Record<string, string>;
     /** Active account badges per user id, e.g. `{ 'user-9': ['official'] }`. Absent = none. */
@@ -443,6 +446,20 @@ export function makeTagHandlers(opts: {
             return HttpResponse.json(toSummary(tag, callerId, authorOf));
         }),
 
+        // GET /api/tags/:id/clone-preview
+        http.get('*/api/tags/:id/clone-preview', ({ params }) => {
+            const source = store.get(params.id as string);
+            if (!source) return HttpResponse.json({ message: 'Tag not found' }, { status: 404 });
+            if (source.authorId === callerId) {
+                return HttpResponse.json({ message: 'You already own this tag' }, { status: 400 });
+            }
+            if (source.visibility !== 'Public') {
+                return HttpResponse.json({ message: 'User not authorized to clone this tag' }, { status: 403 });
+            }
+            const seeded = opts.clonePreviews?.[source.id];
+            return HttpResponse.json(seeded ?? { wordCount: source.wordIds.size, matches: [] });
+        }),
+
         // POST /api/tags/:id/clone
         http.post('*/api/tags/:id/clone', async ({ params, request }) => {
             const source = store.get(params.id as string);
@@ -467,8 +484,11 @@ export function makeTagHandlers(opts: {
             // D11: cloning a tag you follow removes the follow.
             source.followerIds.delete(callerId);
 
+            // The fake applies no choice: only the numbers of the answer follow the request.
+            const mergeCount = Object.values(body.choices ?? {}).filter((choice) => choice === 'merge').length;
+            const counts = { skippedCount: 0, linkedCount: 0, mergeCount };
             // Words only: the fake keeps no word copies; it answers like the server does.
-            if (!keepTag) return HttpResponse.json({ tag: null, clonedWordCount: source.wordIds.size });
+            if (!keepTag) return HttpResponse.json({ tag: null, clonedWordCount: source.wordIds.size, ...counts });
 
             const clone = hydrate({
                 authorId: callerId,
@@ -478,7 +498,7 @@ export function makeTagHandlers(opts: {
                 wordIds: [...source.wordIds],
                 sourceTag: { id: source.id, label: source.label },
             });
-            return HttpResponse.json(toSummary(clone, callerId, authorOf));
+            return HttpResponse.json({ ...toSummary(clone, callerId, authorOf), ...counts });
         }),
 
         // DELETE /api/tags/:id

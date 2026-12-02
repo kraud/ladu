@@ -13,6 +13,7 @@ import type { CursorPage } from '@/api/types';
 import type {
     CloneTagBody,
     CloneTagResult,
+    ClonePreview,
     CreateTagBody,
     HiddenWordsResponse,
     LinkTagsToWordsBody,
@@ -102,17 +103,27 @@ export async function unfollowTag(id: string): Promise<TagSummary> {
     return data;
 }
 
+type CloneCounts = Pick<CloneTagResult, 'skippedCount' | 'linkedCount' | 'mergeCount'>;
+
 /**
  * `POST /api/tags/:id/clone` — 400 own tag, 403 source not Public, 400 invalid visibility.
  * The server answers with the new tag's summary, or `{ tag: null, clonedWordCount }` when `keepTag` is false.
  */
 export async function cloneTag(id: string, body: CloneTagBody): Promise<CloneTagResult> {
-    const { data } = await apiClient.post<TagSummary | { tag: null; clonedWordCount: number }>(
+    const { data } = await apiClient.post<(TagSummary | { tag: null; clonedWordCount: number }) & CloneCounts>(
         `/tags/${encodeURIComponent(id)}/clone`,
         body,
     );
-    if ('id' in data) return { tag: data, wordCount: data.wordCount };
-    return { tag: null, wordCount: data.clonedWordCount };
+    const { skippedCount, linkedCount, mergeCount } = data;
+    const counts = { skippedCount, linkedCount, mergeCount };
+    if ('id' in data) return { tag: data, wordCount: data.wordCount, ...counts };
+    return { tag: null, wordCount: data.clonedWordCount, ...counts };
+}
+
+/** `GET /api/tags/:id/clone-preview` — the tag's words that the caller already has. Errors as the clone. */
+export async function getClonePreview(id: string): Promise<ClonePreview> {
+    const { data } = await apiClient.get<ClonePreview>(`/tags/${encodeURIComponent(id)}/clone-preview`);
+    return data;
 }
 
 /** `POST /api/tags/links` — 403 for the whole call if any tag or word isn't the caller's own. */

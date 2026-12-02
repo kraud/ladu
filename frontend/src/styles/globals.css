@@ -210,6 +210,10 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
   }
+  /* A merge queue card with a decision: the tint is a layer of the card itself, so it follows the rounded border. */
+  .card.card-decided {
+    background-image: linear-gradient(var(--success-soft), var(--success-soft));
+  }
   .card-pad {
     padding: 20px;
   }
@@ -1077,6 +1081,13 @@
   }
   .dtable tbody tr.row-link {
     cursor: pointer;
+  }
+  /* A table of a card whose own background must show (the merge queue): no row hover, and a header with no fill. */
+  .dtable.flat th {
+    background: transparent;
+  }
+  .dtable.flat tbody tr:hover {
+    background: transparent;
   }
   .dtable tbody tr.selected {
     background: var(--accent-soft);

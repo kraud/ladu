@@ -9,8 +9,9 @@
  * (neither survives a reload there either).
  */
 import { useMemo, useState } from 'react';
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import { MagnifyingGlassIcon, PlusIcon, SealCheckIcon, TagIcon, UsersIcon, LightbulbIcon } from '@phosphor-icons/react';
 import { PageTitle } from '@/components/common/PageTitle';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -22,7 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDebouncedCallback } from '@/lib/useDebouncedCallback';
 import { startLoadingToast, resolveLoadingToastSuccess, resolveLoadingToastError } from '@/lib/toast';
-import { useFollowTag, useTags, useUnfollowTag } from '../hooks';
+import { useFollowTag, useStartClone, useTags, useUnfollowTag } from '../hooks';
 import { tagErrorKey } from '../errors';
 import { TagCard } from '../components/TagCard';
 import { TagFormDialog } from '../components/TagFormDialog';
@@ -43,6 +44,7 @@ export function TagsPage() {
     const { t } = useTranslation();
     const search = route.useSearch();
     const navigate = route.useNavigate();
+    const rootNavigate = useNavigate();
     const scope = search.scope ?? 'all';
     const badge = search.badge;
 
@@ -60,6 +62,7 @@ export function TagsPage() {
 
     const followTag = useFollowTag();
     const unfollowTag = useUnfollowTag();
+    const startClone = useStartClone();
 
     function setScope(next: TagScope) {
         void navigate({ search: (prev) => ({ ...prev, scope: next === 'all' ? undefined : next }) });
@@ -85,6 +88,18 @@ export function TagsPage() {
         unfollowTag.mutate(tag.id, {
             onSuccess: () => resolveLoadingToastSuccess(toastId, t('tags:page.toastUnfollowed', { label: tag.label })),
             onError: (error) => resolveLoadingToastError(toastId, t(tagErrorKey(error))),
+        });
+    }
+
+    // The dialog, or the review page when the tag has words that the user already has.
+    function handleClone(tag: TagSummary) {
+        if (startClone.isPending) return;
+        startClone.mutate(tag.id, {
+            onSuccess: (step) => {
+                if (step === 'dialog') setCloneTarget(tag);
+                else void rootNavigate({ to: '/tag/$tagId/clone', params: { tagId: tag.id } });
+            },
+            onError: (error) => toast.error(t(tagErrorKey(error))),
         });
     }
 
@@ -253,7 +268,7 @@ export function TagsPage() {
                                 showActions={scope !== 'all' && scope !== 'owned'}
                                 onFollow={handleFollow}
                                 onUnfollow={setUnfollowTarget}
-                                onClone={setCloneTarget}
+                                onClone={handleClone}
                             />
                         ))}
                     </section>

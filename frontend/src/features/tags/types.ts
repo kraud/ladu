@@ -116,12 +116,39 @@ export interface CloneTagBody {
     visibility?: TagVisibility;
     /** Defaults to `true` on the server. */
     keepTag?: boolean;
+    /** By tag word id. A listed word with no choice gets the default. Without this field every word is copied. */
+    choices?: Record<string, CloneChoice>;
+    /** Add the user's matching words of the skipped rows to the new tag. */
+    linkMatches?: boolean;
+}
+
+/** What a clone does with a tag word that the user already has. */
+export type CloneChoice = 'skip' | 'clone' | 'merge';
+
+/** A tag word that the user already has, with the user's own word. */
+export interface ClonePreviewMatch {
+    word: HiddenWordForms;
+    ownWord: HiddenWordForms;
+    reason: 'copy' | 'match';
+    /** Null for the reason `copy`. */
+    strength: 'meaning' | 'strong' | 'weak' | null;
+}
+
+/** `GET /api/tags/:id/clone-preview`. */
+export interface ClonePreview {
+    wordCount: number;
+    matches: ClonePreviewMatch[];
 }
 
 /** What a clone gave the caller: the new tag (`null` when only the words were copied) and how many words. */
 export interface CloneTagResult {
     tag: TagSummary | null;
     wordCount: number;
+    skippedCount: number;
+    /** Own words that joined the new tag. */
+    linkedCount: number;
+    /** Pairs that wait for a merge. */
+    mergeCount: number;
 }
 
 /**

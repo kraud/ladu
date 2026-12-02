@@ -110,6 +110,7 @@ const clearDB = async () => {
             tag_words,
             user_following_tags,
             followed_word_reveals,
+            merge_queue,
             translation_cases,
             translations,
             tokens,

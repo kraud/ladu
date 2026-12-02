@@ -9,6 +9,7 @@
  * `ts/interfaces.ts` and is consumed by the form engine from Slice 3 on. This
  * file is only the shapes that cross the network.
  */
+import type { HiddenWordForms } from '@/features/tags/types';
 import type { Id } from '@/api/types';
 import type { LangKey } from '@/lib/language';
 import type { Modifier } from '@/features/practice/types';
@@ -168,6 +169,35 @@ export interface MergePreview {
     words: { a: MergeWordBE; b: MergeWordBE };
     /** The tags of both words, each one time. */
     tags: WordTagRef[];
+}
+
+/** Which side of every queued pair wins a bulk merge: the new copy ("the tag's version") or the own word. */
+export type MergePreference = 'tag' | 'mine';
+
+/** The choices of a manual merge, as `POST /api/words/merge` takes them. `a` is the own word of the pair. */
+export type ManualMergeChoices = Pick<MergeWordsBody, 'languages' | 'clue' | 'origin'>;
+
+/** One pair of a bulk merge: the queue pair, and the side that wins, the choices of a manual merge, or "keep". */
+export type QueueMergeItem = { id: Id } & (
+    | { prefer: MergePreference }
+    | { merge: ManualMergeChoices }
+    /** "mine": remove the copy and keep only the own word. "both": remove the pair and keep both words. */
+    | { keep: 'mine' | 'both' }
+);
+
+/** One pair of `GET /api/words/merge-queue`. */
+export interface MergeQueuePair {
+    id: Id;
+    /** The new copy. */
+    word: HiddenWordForms;
+    /** The user's word that the copy matched. */
+    otherWord: HiddenWordForms;
+    /** The name of the user who made the copied word first; null when that user is gone. */
+    creatorName: string | null;
+    /** The match of the two words now. */
+    strength: 'meaning' | 'strong' | 'weak' | 'conflict' | 'none';
+    /** Per preference, the translations with practice history that a bulk merge of the listed pairs deletes. */
+    historyLost: Record<MergePreference, number>;
 }
 
 /** `POST /api/words/merge` body. `'a'` means "from the word that the request sends as `a`". */

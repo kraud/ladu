@@ -171,6 +171,27 @@ describe('tag clone', () => {
         expect(await countTags(demo.id)).toBe(tagsBefore);
     });
 
+    it('counts only the words that a reviewed clone copies', async () => {
+        const owner = await realUser();
+        const source = await publicTagWithWords(owner, 3);
+        const demo = await startDemo({ maxWords: 3 });
+        // The demo's own word has the forms of the first tag word, so the review skips that one.
+        const [first] = (await db.select().from(words).where(eq(words.userId, owner.id)).orderBy(words.createdAt));
+        const [english, spanish] = await Promise.all(['singularEN', 'singularES'].map(async (caseName) => {
+            const stored = (await as(owner)('get', `/api/words/${first.id}`)).body;
+            return stored.translations.flatMap((t) => t.cases).find((c) => c.caseName === caseName).word;
+        }));
+        expect((await as(demo)('post', '/api/words').send(nounBody(english, spanish))).status).toBe(200);
+        const before = await countWords(demo.id);
+
+        // Room for 2 words: the whole tag does not fit, the 2 words that the review copies do.
+        expectCode(await as(demo)('post', `/api/tags/${source.id}/clone`).send({ visibility: 'Private' }), 403, 'demo_word_limit');
+        const res = await as(demo)('post', `/api/tags/${source.id}/clone`).send({ visibility: 'Private', choices: {} });
+        expect(res.status).toBe(200);
+        expect(res.body.skippedCount).toBe(1);
+        expect(await countWords(demo.id)).toBe(before + 2);
+    });
+
     it('refuses a clone that would pass the tag cap, but a words-only clone needs word room only', async () => {
         const owner = await realUser();
         const source = await publicTagWithWords(owner, 1);

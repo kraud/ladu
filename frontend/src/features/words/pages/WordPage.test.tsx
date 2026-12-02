@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
 import { makeWordHandlers } from '@/test/msw/wordHandlers';
@@ -279,6 +279,61 @@ describe('WordPage — a word of someone else (a followed tag)', () => {
         await user.click(open);
         await waitFor(() => expect(router.state.location.pathname).toBe(copyPath));
         expect(fake.cloneRequests).toHaveLength(1);
+    });
+
+    it('the clone dialog shows the own word that matches; "Open my word" asks first, and Clone still works', async () => {
+        const user = userEvent.setup();
+        const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+        const fake = makeWordHandlers({
+            callerId: SESSION.id,
+            seed: [FOLLOWED],
+            followedWordIds: [FOLLOWED.id],
+            matches: () => [
+                {
+                    word: { id: 'own-house', partOfSpeech: PartOfSpeech.noun, forms: { [Lang.EN]: 'home' }, meaning: null },
+                    strength: 'strong',
+                    matchedLanguages: [Lang.EN],
+                },
+            ],
+        });
+        server.use(...fake.handlers);
+        await renderApp({ initialEntry: `/word/${FOLLOWED.id}`, session: SESSION });
+        await user.click(await within(await screen.findByTestId('word-editor-bar')).findByRole('button', { name: 'Clone' }));
+        const dialog = await screen.findByRole('alertdialog');
+
+        expect(await within(dialog).findByText('You already have this word: home')).toBeInTheDocument();
+        expect(within(dialog).queryByRole('button', { name: 'Save and merge' })).not.toBeInTheDocument();
+        expect(fake.matchRequests.at(-1)?.excludeWordId).toBe(FOLLOWED.id);
+
+        await user.click(within(dialog).getByRole('button', { name: 'Open my word' }));
+        await user.click(await screen.findByRole('button', { name: 'Open' }));
+        expect(opened).toHaveBeenCalledWith('/word/own-house', '_blank', 'noopener');
+
+        await user.click(await screen.findByRole('button', { name: 'Clone' }));
+        await waitFor(() => expect(fake.cloneRequests).toEqual([FOLLOWED.id]));
+        opened.mockRestore();
+    });
+
+    it('a failed duplicate check shows no note, and Clone still works', async () => {
+        const user = userEvent.setup();
+        const fake = makeWordHandlers({ callerId: SESSION.id, seed: [FOLLOWED], followedWordIds: [FOLLOWED.id] });
+        let checks = 0;
+        server.use(
+            http.post('*/api/words/matches', () => {
+                checks += 1;
+                return HttpResponse.json({ message: 'boom' }, { status: 500 });
+            }),
+            ...fake.handlers,
+        );
+        await renderApp({ initialEntry: `/word/${FOLLOWED.id}`, session: SESSION });
+        await user.click(await within(await screen.findByTestId('word-editor-bar')).findByRole('button', { name: 'Clone' }));
+        await waitFor(() => expect(checks).toBe(1));
+        const dialog = screen.getByRole('alertdialog');
+        expect(within(dialog).queryByTestId('duplicate-note')).not.toBeInTheDocument();
+
+        await user.click(within(dialog).getByRole('button', { name: 'Clone' }));
+
+        await waitFor(() => expect(fake.cloneRequests).toEqual([FOLLOWED.id]));
     });
 
     it('shows an error toast and stays when the clone fails', async () => {

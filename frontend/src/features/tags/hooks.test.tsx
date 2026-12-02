@@ -239,7 +239,7 @@ describe('useCloneTag', () => {
         expect(result.current.data?.tag?.visibility).toBe('Private');
         expect(result.current.data?.wordCount).toBe(1);
         expect(result.current.data?.tag?.sourceTag).toEqual({ id: 'tag-public', label: 'Public one' });
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: tagKeys.all });
+        expect(invalidateSpy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: tagKeys.all }));
         expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: wordKeys.all });
     });
 
@@ -252,7 +252,7 @@ describe('useCloneTag', () => {
         result.current.mutate({ id: 'tag-public', body: { keepTag: false } });
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-        expect(result.current.data).toEqual({ tag: null, wordCount: 2 });
+        expect(result.current.data).toEqual({ tag: null, wordCount: 2, skippedCount: 0, linkedCount: 0, mergeCount: 0 });
         expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: wordKeys.all });
     });
 });

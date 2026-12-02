@@ -22,6 +22,9 @@ export const wordKeys = {
     detail: (id: Id) => ['words', 'detail', id] as const,
     /** Both words of a merge, with what the user needs to choose. */
     mergePreview: (a: Id, b: Id) => ['words', 'merge-preview', a, b] as const,
+    /** The pairs that wait for a merge: all of them, those of one tag, or those with no tag (`'none'`). */
+    mergeQueueAll: ['words', 'merge-queue'] as const,
+    mergeQueue: (sourceTag?: string) => ['words', 'merge-queue', sourceTag ?? 'all'] as const,
     /** Where a merged word went. Not under `all`: nothing refetches it. */
     mergedInto: (id: Id) => ['merged-word', id] as const,
     /** The duplicates of a draft. Under `all`, so a word create, edit or delete refreshes it. */

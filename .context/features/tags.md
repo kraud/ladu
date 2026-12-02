@@ -23,7 +23,7 @@ Code map: backend `backend/controllers/tagController.ts`, `routes/tagRoutes.js`,
 | D8 | One dialog and one mutation state per operation (create, edit, delete are separate). |
 | D9 | When a tag turns Private, followers lose access but stay following. The tag shows as "unavailable". Their words leave Review and Practice. If the tag turns Public again, access returns (the follow row was never deleted). |
 | D10 | A user's own tag can be attached only to words that user owns. To organise another user's words, clone the tag first. So a tag's word list is "all mine" or "all cloned and mine". |
-| D11 | Clone: `tags.source_tag_id` and `words.source_word_id` (both `ON DELETE SET NULL`) record the origin ("Cloned from X by Y"). The dialog asks for the new tag's visibility (default Private). A "Keep the tag" checkbox (default on) can copy only the words (`{keepTag: false}`, answer `{tag: null, clonedWordCount}`). Cloning a tag the user follows ends the follow, or the same words would show twice. The end of a follow also removes "Show anyway" choices (`word-intake.md`, FC-24). |
+| D11 | Clone: `tags.source_tag_id` and `words.source_word_id` (both `ON DELETE SET NULL`) record the origin ("Cloned from X by Y"). The dialog asks for the new tag's visibility (default Private). A "Keep the tag" checkbox (default on) can copy only the words (`{keepTag: false}`, answer `{tag: null, clonedWordCount}`). Cloning a tag the user follows ends the follow, or the same words would show twice. The end of a follow also removes "Show anyway" choices (`word-intake.md`, FC-24). When the tag has words that the user already has, a review page comes first, and the user can skip, clone or queue each (`word-intake.md`, "Clone review and merge queue"). |
 | D12 | Deleting a tag deletes only the tag (links and follows cascade). To delete the words too, filter Review by the tag and bulk-delete. |
 | D13 | Tag labels are unique per author, case-insensitively: unique index `(author_id, lower(label))`, a 409 on create or rename. A clone whose label collides gets a suffix: "Label (2)". |
 | D15 | The tags filter is a searchable combobox, not a chip list (a user may have hundreds of tags). Matches are **additive (OR)**: more tags give more words. The query `inArray(tagWords.tagId, tagIds)` already is OR. Do not change it to AND. The search is server-side (`GET /api/tags?scope=owned,followed&q=`). |
@@ -45,7 +45,8 @@ Calls made by the agent (reversible): tag endpoints use 404 for "not found" and 
 | `PATCH /api/tags/:id` | `{label?, description?, visibility?}`. Author only. |
 | `DELETE /api/tags/:id` | Author only. |
 | `POST /api/tags/:id/follow`, `DELETE /api/tags/:id/follow` | No body. Follow of an own tag: 400. Both are idempotent. |
-| `POST /api/tags/:id/clone` | `{visibility}` or `{keepTag: false}`. Public source, not an own tag. One transaction, batch inserts, provenance set, label suffix, auto-unfollow. |
+| `GET /api/tags/:id/clone-preview` | The tag words that the caller already has (`word-intake.md`, "Clone review and merge queue"). |
+| `POST /api/tags/:id/clone` | `{visibility}` or `{keepTag: false}`, with optional `choices` and `linkMatches` (`word-intake.md`). Public source, not an own tag. One transaction, batch inserts, provenance set, label suffix, auto-unfollow. The answer adds `skippedCount`, `linkedCount`, `mergeCount`. |
 | `GET /api/tags/:id/hidden-words` | A follower only: the tag's words that the user's lists leave out (`word-intake.md`, "Follow hiding"). |
 | `POST /api/tags/links`, `POST /api/tags/links/remove` | `{tagIds, wordIds}`. The caller must own every tag and every word, or the **whole** call is 403 (no partial apply). Adding an existing link or removing a missing one is a no-op. |
 

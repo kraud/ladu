@@ -80,13 +80,45 @@
     "wordAndFollowerCount": "{{words}} words · {{followers}} followers",
     "visibilityLabel": "Visibility of your copy",
     "visibilityHint": "A copy of someone else's tag starts Private.",
+    "visibilityHintPrivate": "Only you can see this tag and its words.",
+    "visibilityHintPublic": "Other users can find this tag, follow it and clone its words.",
     "independentNote": "The copy is fully independent — its words (with all translations) become yours. Later changes to the original won't affect it.",
     "endsFollowNote": "Because you'll own a copy, your follow of the original ends.",
     "confirm": "Create copy",
     "keepTag": "Keep the tag",
     "keepTagHintOn": "The copy is a tag with all its words.",
-    "keepTagHintOff": "Only the words are copied, with no tag. Only you can see them.",
+    "keepTagHintOff": "Only the words are copied, with no tag.",
     "confirmWords": "Copy words"
+  },
+  "cloneReview": {
+    "title": "Review possibly repeated words",
+    "summary_one": "You might already have {{count}} word from this tag. Decide what to do with the match.",
+    "summary_other": "You might already have {{count}} words from this tag. Decide what to do with the matches.",
+    "noMatches": "No word of this tag matches your words.",
+    "ownWord": "Your word: {{word}}",
+    "reason": {
+      "copy": "You have a copy",
+      "meaning": "Same meaning",
+      "strong": "Same words in 2 or more languages",
+      "weak": "Same word in 1 language"
+    },
+    "choice": {
+      "skip": "Skip",
+      "clone": "Clone",
+      "merge": "Merge"
+    },
+    "mergeHint": "\"Merge\" allows you to selectively choose parts from each word. Additional step after this.",
+    "choiceHint": {
+      "skip": "Ignore the word from the tag\n(keep only yours)",
+      "clone": "Clone the word from the tag\n(you might have a duplicate)",
+      "merge": "Select what you want to keep from each\n(additional step)"
+    },
+    "setAll": "Set all to:",
+    "linkMatches_one": "Add the Tag to the {{count}} previously existing Word.",
+    "linkMatches_other": "Add the Tag to the {{count}} previously existing Words.",
+    "submit_one": "Clone {{count}} word",
+    "submit_other": "Clone {{count}} words",
+    "backToTag": "Return to the tag"
   },
   "wordPicker": {
     "label": "Add words now",

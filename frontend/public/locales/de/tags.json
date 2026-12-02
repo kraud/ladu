@@ -80,13 +80,45 @@
     "wordAndFollowerCount": "{{words}} Wörter · {{followers}} Follower",
     "visibilityLabel": "Sichtbarkeit deiner Kopie",
     "visibilityHint": "Eine Kopie des Tags einer anderen Person beginnt als Privat.",
+    "visibilityHintPrivate": "Nur du kannst diesen Tag und seine Wörter sehen.",
+    "visibilityHintPublic": "Andere Nutzer können diesen Tag finden, ihm folgen und seine Wörter klonen.",
     "independentNote": "Die Kopie ist vollständig unabhängig — ihre Wörter (mit allen Übersetzungen) gehören dann dir. Spätere Änderungen am Original wirken sich nicht darauf aus.",
     "endsFollowNote": "Da du eine eigene Kopie besitzt, endet dein Folgen des Originals.",
     "confirm": "Kopie erstellen",
     "keepTag": "Tag behalten",
     "keepTagHintOn": "Die Kopie ist ein Tag mit allen seinen Wörtern.",
-    "keepTagHintOff": "Nur die Wörter werden kopiert, ohne Tag. Nur du siehst sie.",
+    "keepTagHintOff": "Nur die Wörter werden kopiert, ohne Tag.",
     "confirmWords": "Wörter kopieren"
+  },
+  "cloneReview": {
+    "title": "Möglicherweise doppelte Wörter prüfen",
+    "summary_one": "Du hast vielleicht schon {{count}} Wort aus diesem Tag. Entscheide, was mit dem Treffer passiert.",
+    "summary_other": "Du hast vielleicht schon {{count}} Wörter aus diesem Tag. Entscheide, was mit den Treffern passiert.",
+    "noMatches": "Kein Wort dieses Tags passt zu deinen Wörtern.",
+    "ownWord": "Dein Wort: {{word}}",
+    "reason": {
+      "copy": "Du hast eine Kopie",
+      "meaning": "Gleiche Bedeutung",
+      "strong": "Gleiche Wörter in 2 oder mehr Sprachen",
+      "weak": "Gleiches Wort in 1 Sprache"
+    },
+    "choice": {
+      "skip": "Überspringen",
+      "clone": "Klonen",
+      "merge": "Zusammenführen"
+    },
+    "mergeHint": "„Zusammenführen“ lässt dich Teile von jedem Wort auswählen. Zusätzlicher Schritt danach.",
+    "choiceHint": {
+      "skip": "Das Wort aus dem Tag ignorieren\n(nur deins behalten)",
+      "clone": "Das Wort aus dem Tag klonen\n(eventuell ein Duplikat)",
+      "merge": "Wählen, was du von jedem behältst\n(zusätzlicher Schritt)"
+    },
+    "setAll": "Alle setzen auf:",
+    "linkMatches_one": "Den Tag zu dem {{count}} bereits vorhandenen Wort hinzufügen.",
+    "linkMatches_other": "Den Tag zu den {{count}} bereits vorhandenen Wörtern hinzufügen.",
+    "submit_one": "{{count}} Wort klonen",
+    "submit_other": "{{count}} Wörter klonen",
+    "backToTag": "Zurück zum Tag"
   },
   "wordPicker": {
     "label": "Jetzt Wörter hinzufügen",

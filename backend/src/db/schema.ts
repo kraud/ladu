@@ -549,6 +549,33 @@ export const followedWordReveals = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// MERGE_QUEUE
+// "Clone and merge": the pairs (a new copy, the user's matching word) that the user wants to merge
+// later. A tag clone writes the rows (services/words/cloneReview.ts). The delete of either word, also
+// by a merge, removes the row. Stored, because a live computation cannot tell "Clone and merge" from
+// "Clone anyway" (.context/features/word-intake.md, FC-17).
+// ---------------------------------------------------------------------------
+export const mergeQueue = pgTable(
+    'merge_queue',
+    {
+        id:          uuid('id').primaryKey().defaultRandom(),
+        userId:      uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+        wordId:      uuid('word_id').notNull().references(() => words.id, { onDelete: 'cascade' }),
+        otherWordId: uuid('other_word_id').notNull().references(() => words.id, { onDelete: 'cascade' }),
+        // The new tag of the clone; null when the clone kept no tag, or when that tag is deleted.
+        sourceTagId: uuid('source_tag_id').references(() => tags.id, { onDelete: 'set null' }),
+        createdAt:   timestamp('created_at').defaultNow().notNull(),
+    },
+    (table) => [
+        // A new copy is in one pair only.
+        uniqueIndex('merge_queue_word_id_idx').on(table.wordId),
+        // A word delete cascades into this table.
+        index('merge_queue_other_word_id_idx').on(table.otherWordId),
+        index('merge_queue_user_id_source_tag_id_idx').on(table.userId, table.sourceTagId),
+    ],
+);
+
+// ---------------------------------------------------------------------------
 // TAG_SHARES
 // Redesigned (study §8.3): the tag-share lifecycle is an explicit table, not a
 // notification-as-carrier. `senderId` shares `tagId` with `recipientId`;

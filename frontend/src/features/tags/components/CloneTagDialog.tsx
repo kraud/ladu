@@ -14,11 +14,10 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCloneTag } from '../hooks';
 import { tagErrorKey } from '../errors';
 import { useIsDemo } from '@/features/demo/hooks';
+import { KeepTagSection } from './KeepTagSection';
 import { tagRelation } from './TagBadge';
 import type { CloneTagResult, TagSummary, TagVisibility } from '../types';
 
@@ -89,36 +88,14 @@ export function CloneTagDialog({ open, onOpenChange, tag, onCloned }: CloneTagDi
                         </span>
                     </div>
 
-                    <div className="flex flex-col gap-1">
-                        <label className="flex cursor-pointer items-center gap-2 text-sm">
-                            <Checkbox checked={keepTag} onCheckedChange={(checked) => setKeepTag(Boolean(checked))} />
-                            {t('tags:clone.keepTag')}
-                        </label>
-                        <span className="text-xs text-(--muted)">
-                            {t(keepTag ? 'tags:clone.keepTagHintOn' : 'tags:clone.keepTagHintOff')}
-                        </span>
-                    </div>
-
-                    {keepTag && !isDemo && (
-                    <div className="flex flex-col gap-1.5">
-                        <span className="label">{t('tags:clone.visibilityLabel')}</span>
-                        <RadioGroup
-                            className="flex-row gap-4"
-                            value={visibility}
-                            onValueChange={(next) => setVisibility(next as TagVisibility)}
-                        >
-                            <label className="flex cursor-pointer items-center gap-1.5">
-                                <RadioGroupItem value="Private" />
-                                {t('tags:form.visibilityPrivate')}
-                            </label>
-                            <label className="flex cursor-pointer items-center gap-1.5">
-                                <RadioGroupItem value="Public" />
-                                {t('tags:form.visibilityPublic')}
-                            </label>
-                        </RadioGroup>
-                        <span className="text-xs text-(--muted)">{t('tags:clone.visibilityHint')}</span>
-                    </div>
-                    )}
+                    <KeepTagSection
+                        keepTag={keepTag}
+                        onKeepTagChange={setKeepTag}
+                        visibility={visibility}
+                        onVisibilityChange={setVisibility}
+                        canChooseVisibility={!isDemo}
+                        layout="stacked"
+                    />
 
                     <div className="flex items-start gap-2 rounded-md bg-(--success-soft) px-3 py-2 text-sm text-(--success)">
                         <CheckIcon size={14} weight="bold" className="mt-0.5 shrink-0" />
