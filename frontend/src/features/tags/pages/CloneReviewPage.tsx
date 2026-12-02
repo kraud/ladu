@@ -2,13 +2,15 @@
  * `/tag/$tagId/clone` — the clone review (.context/plans/word-intake-2-follow-clone.md, FC-12 to
  * FC-14). "Clone" opens it when the tag has words that the user already has; else the clone dialog
  * (`CloneTagDialog`) is enough. One row for each such word, with Skip, Clone anyway or Clone and merge.
- * The other words are not listed: they are always cloned.
+ * The other words are not listed: they are always cloned. A sticky footer holds "Set all to", Cancel and
+ * the clone button.
  */
 import { useState } from 'react';
 import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftIcon, ArrowSquareOutIcon, CopyIcon, WarningIcon } from '@phosphor-icons/react';
 import { EmptyState } from '@/components/common/EmptyState';
+import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -184,22 +186,17 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                 <EmptyState title={t('tags:cloneReview.noMatches')} />
             ) : (
                 <>
-                    <div className="flex flex-col gap-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="label-n">{t('tags:cloneReview.setAll')}</span>
-                            {CLONE_CHOICES.map((choice) => (
-                                <Button
-                                    key={choice}
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setChoices(setAll(matches, choice))}
-                                >
-                                    {t(`tags:cloneReview.choice.${choice}`)}
-                                </Button>
-                            ))}
-                        </div>
+                    <div className="flex flex-col gap-2">
                         <span className="text-xs text-(--muted)">{t('tags:cloneReview.mergeHint')}</span>
+                        {keepTag && linkCount > 0 && (
+                            <label className="flex cursor-pointer items-center gap-2 text-sm">
+                                <Checkbox
+                                    checked={linkMatches}
+                                    onCheckedChange={(checked) => setLinkMatches(Boolean(checked))}
+                                />
+                                {t('tags:cloneReview.linkMatches', { count: linkCount })}
+                            </label>
+                        )}
                     </div>
 
                     <ul className="card divide-y divide-(--border)" data-testid="clone-matches">
@@ -242,28 +239,39 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                 </>
             )}
 
-            {keepTag && linkCount > 0 && (
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                    <Checkbox checked={linkMatches} onCheckedChange={(checked) => setLinkMatches(Boolean(checked))} />
-                    {t('tags:cloneReview.linkMatches', { count: linkCount })}
-                </label>
-            )}
-
             {cloneTag.isError && <p className="text-sm text-(--danger)">{t(tagErrorKey(cloneTag.error))}</p>}
 
-            <div className="flex flex-wrap justify-end gap-2">
-                <Link to="/tag/$tagId" params={{ tagId: tag.id }} className={buttonVariants({ variant: 'ghost' })}>
-                    {t('common:buttons.cancel')}
-                </Link>
-                {/* `isSuccess`: the page is still on screen while the next one loads. */}
-                <Button
-                    type="button"
-                    onClick={send}
-                    disabled={copyCount === 0 || cloneTag.isPending || cloneTag.isSuccess}
-                >
-                    {t('tags:cloneReview.submit', { count: copyCount })}
-                </Button>
-            </div>
+            <StickyFooter>
+                {matches.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="label-n">{t('tags:cloneReview.setAll')}</span>
+                        {CLONE_CHOICES.map((choice) => (
+                            <Button
+                                key={choice}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setChoices(setAll(matches, choice))}
+                            >
+                                {t(`tags:cloneReview.choice.${choice}`)}
+                            </Button>
+                        ))}
+                    </div>
+                )}
+                <div className="ml-auto flex items-center gap-2">
+                    <Link to="/tag/$tagId" params={{ tagId: tag.id }} className={buttonVariants({ variant: 'ghost' })}>
+                        {t('common:buttons.cancel')}
+                    </Link>
+                    {/* `isSuccess`: the page is still on screen while the next one loads. */}
+                    <Button
+                        type="button"
+                        onClick={send}
+                        disabled={copyCount === 0 || cloneTag.isPending || cloneTag.isSuccess}
+                    >
+                        {t('tags:cloneReview.submit', { count: copyCount })}
+                    </Button>
+                </div>
+            </StickyFooter>
 
             <OpenWordDialog
                 wordId={openWord?.id ?? null}
