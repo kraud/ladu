@@ -178,7 +178,8 @@ describe('MergeQueuePage', () => {
         // Every pair has a decision, so none is to do. The 200 merged pairs left the queue.
         expect(await screen.findByRole('tab', { name: 'To do (0)' })).toBeInTheDocument();
         expect(screen.getByRole('tab', { name: 'Done (201)' })).toBeInTheDocument();
-    });
+        // 201 cards render here, so a slow CI runner needs more than the default 5 s.
+    }, 20_000);
 
     it('"Keep both (no merge)" is a decision that the user can change, and it is sent at "Finish merge"', async () => {
         const { user, fake, router } = await open();
