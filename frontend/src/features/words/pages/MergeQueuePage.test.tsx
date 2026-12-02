@@ -33,6 +33,7 @@ const pair = (id: string, english: string, historyLost = { tag: 0, mine: 0 }): M
     id,
     word: word(`copy-${id}`, english, 'Neu'),
     otherWord: word(`own-${id}`, english, 'Alt'),
+    creatorName: 'Mari Tamm',
     strength: 'weak',
     historyLost,
 });
@@ -55,15 +56,35 @@ afterEach(() => {
 });
 
 describe('MergeQueuePage', () => {
-    it('lists the pairs of the tag in the address, with both words and their match', async () => {
-        const { fake } = await open();
+    it('lists the pairs of the tag in the address, as two rows each, with the match explained on hover', async () => {
+        const { fake, user } = await open();
 
         await screen.findByTestId('merge-queue');
         expect(rows()).toHaveLength(2);
-        expect(within(rows()[0]).getByText("Tag's version: dog / Neu")).toBeInTheDocument();
-        expect(within(rows()[0]).getByText('Your word: dog / Alt')).toBeInTheDocument();
+        const [mine, tag] = within(rows()[0]).getAllByRole('row').slice(1);
+        expect(within(mine).getByText('Your version')).toBeInTheDocument();
+        expect(within(mine).getByText('KR')).toBeInTheDocument();
+        expect(within(mine).getByText('Noun')).toBeInTheDocument();
+        expect(within(mine).getByText('Alt')).toBeInTheDocument();
+        expect(within(tag).getByText("Tag's version")).toBeInTheDocument();
+        expect(within(tag).getByText('MT')).toBeInTheDocument();
+        expect(within(tag).getByText('Neu')).toBeInTheDocument();
         expect(within(rows()[0]).getByText('Same word in 1 language')).toBeInTheDocument();
         expect(fake.queueQueries[0]).toBe('?sourceTag=tag-9');
+
+        await user.hover(within(rows()[0]).getByRole('button', { name: 'What does this mean?' }));
+        expect(await screen.findByText(/same spelling in 1 language only/)).toBeInTheDocument();
+    });
+
+    it('each row has a button that opens its word in a new tab', async () => {
+        await open();
+        await screen.findByTestId('merge-queue');
+
+        const own = within(rows()[0]).getByRole('link', { name: 'Open Your version in a new tab' });
+        const copy = within(rows()[0]).getByRole('link', { name: "Open Tag's version in a new tab" });
+        expect(own).toHaveAttribute('href', '/word/own-p1');
+        expect(own).toHaveAttribute('target', '_blank');
+        expect(copy).toHaveAttribute('href', '/word/copy-p1');
     });
 
     it('"Merge all" asks first when practice history would be deleted, then sends every pair', async () => {
@@ -117,7 +138,8 @@ describe('MergeQueuePage', () => {
         const { user, fake } = await open();
         await screen.findByTestId('merge-queue');
 
-        await user.click(within(rows()[0]).getByRole('button', { name: 'Not a duplicate' }));
+        await user.click(within(rows()[0]).getByRole('button', { name: 'More actions' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Not a duplicate' }));
 
         await waitFor(() => expect(rows()).toHaveLength(1));
         expect(fake.dismissedPairs).toEqual(['p1']);

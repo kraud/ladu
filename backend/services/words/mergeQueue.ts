@@ -14,7 +14,7 @@ import type { MatchStrength, WordSummary } from './matcher';
 
 const { and, asc, eq, inArray, isNull }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../../src/db') = require('../../src/db');
-const { exercisePerformances, mergeQueue, translations }: typeof import('../../src/db/schema') = require('../../src/db/schema');
+const { exercisePerformances, mergeQueue, translations, users, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { HttpError }: typeof import('../../lib/httpError') = require('../../lib/httpError');
 const { isUuid }: typeof import('../exercises') = require('../exercises');
 const { classifyMatch, loadBaseForms, matchShape }: typeof import('./matcher') = require('./matcher');
@@ -100,6 +100,8 @@ export interface QueuePair {
     word: WordSummary;
     /** The user's word that the copy matched. */
     otherWord: WordSummary;
+    /** The name of the user who made the copied word first; null when that user is gone. */
+    creatorName: string | null;
     /** The match of the two words now: an edit can have changed them. */
     strength: MatchStrength;
     historyLost: Record<Preference, number>;
@@ -136,6 +138,13 @@ export async function queuePairs(userId: string, sourceTag?: unknown): Promise<Q
     const histories: Histories = new Map(wordIds.map((id) => [id, new Map()]));
     for (const { wordId, language, historyId } of stored) histories.get(wordId)?.set(language, historyId !== null);
 
+    const creators = await db
+        .select({ id: words.id, name: users.name })
+        .from(words)
+        .leftJoin(users, eq(users.id, words.originalCreatorId))
+        .where(inArray(words.id, rows.map((row) => row.wordId)));
+    const creatorOf = new Map(creators.map(({ id, name }) => [id, name]));
+
     const lostWithTag = historyLostBy(rows, loaded, histories, 'tag');
     const lostWithMine = historyLostBy(rows, loaded, histories, 'mine');
 
@@ -151,6 +160,7 @@ export async function queuePairs(userId: string, sourceTag?: unknown): Promise<Q
             id: row.id,
             word: summary,
             otherWord: otherSummary,
+            creatorName: creatorOf.get(row.wordId) ?? null,
             strength: classifyMatch(shape, otherShape).strength,
             historyLost: { tag: lostWithTag[i], mine: lostWithMine[i] },
         }];

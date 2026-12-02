@@ -207,7 +207,20 @@
     "toWords": "Ir a Palabras",
     "banner_one": "{{count}} palabra por fusionar",
     "banner_other": "{{count}} palabras por fusionar",
-    "bannerAction": "Revisar"
+    "bannerAction": "Revisar",
+    "yourVersion": "Tu versión",
+    "tagVersion": "Versión de la etiqueta",
+    "openWord": "Abrir {{version}} en una pestaña nueva",
+    "openWordTab": "Abrir en una pestaña nueva",
+    "moreActions": "Más acciones",
+    "strengthHelpLabel": "¿Qué significa esto?",
+    "strengthHelp": {
+      "meaning": "Las dos palabras tienen el mismo significado. Ladu está seguro de que son el mismo concepto.",
+      "strong": "Las dos palabras se escriben igual en 2 o más idiomas. Casi seguro son la misma palabra.",
+      "weak": "Las dos palabras se escriben igual en 1 idioma solamente. Pueden ser dos palabras distintas. Compruébalas antes de fusionar.",
+      "conflict": "Las dos palabras comparten un idioma, pero se escriben distinto en él. Pueden ser dos palabras distintas. Compruébalas antes de fusionar.",
+      "none": "Las dos palabras se editaron después de la clonación. Ya no coinciden. Pueden ser dos palabras distintas."
+    }
   },
   "merge": {
     "title": "Unir palabras",

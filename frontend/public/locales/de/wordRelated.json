@@ -207,7 +207,20 @@
     "toWords": "Zu den Wörtern",
     "banner_one": "{{count}} Wort zum Zusammenführen",
     "banner_other": "{{count}} Wörter zum Zusammenführen",
-    "bannerAction": "Ansehen"
+    "bannerAction": "Ansehen",
+    "yourVersion": "Deine Version",
+    "tagVersion": "Version des Tags",
+    "openWord": "{{version}} in einem neuen Tab öffnen",
+    "openWordTab": "In einem neuen Tab öffnen",
+    "moreActions": "Weitere Aktionen",
+    "strengthHelpLabel": "Was bedeutet das?",
+    "strengthHelp": {
+      "meaning": "Beide Wörter haben dieselbe Bedeutung. Ladu ist sicher, dass es dasselbe Konzept ist.",
+      "strong": "Die zwei Wörter sind in 2 oder mehr Sprachen gleich geschrieben. Es ist sehr wahrscheinlich dasselbe Wort.",
+      "weak": "Die zwei Wörter sind nur in 1 Sprache gleich geschrieben. Es können zwei verschiedene Wörter sein. Prüfe sie vor dem Zusammenführen.",
+      "conflict": "Die zwei Wörter haben eine gemeinsame Sprache, aber dort ist die Schreibweise verschieden. Es können zwei verschiedene Wörter sein. Prüfe sie vor dem Zusammenführen.",
+      "none": "Die zwei Wörter wurden nach dem Klonen bearbeitet. Sie passen jetzt nicht mehr zusammen. Es können zwei verschiedene Wörter sein."
+    }
   },
   "merge": {
     "title": "Wörter zusammenführen",

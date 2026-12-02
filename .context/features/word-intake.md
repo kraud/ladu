@@ -230,7 +230,7 @@ The clone is one transaction: find the matches, check the demo cap with the numb
 
 | Route | Behaviour |
 |---|---|
-| `GET /api/words/merge-queue?sourceTag=<id>\|none` | `{ pairs: [{ id, word, otherWord, strength, historyLost: { tag, mine } }] }`, own pairs only, oldest first. Without the parameter, every pair. `strength` is computed now, so it can be `conflict` or `none`. 400 "Invalid merge queue request". |
+| `GET /api/words/merge-queue?sourceTag=<id>\|none` | `{ pairs: [{ id, word, otherWord, creatorName, strength, historyLost: { tag, mine } }] }`, own pairs only, oldest first. Without the parameter, every pair. `strength` is computed now, so it can be `conflict` or `none`. 400 "Invalid merge queue request". |
 | `POST /api/words/merge-queue/merge` | `{ ids, prefer: 'tag'\|'mine' }`, 1 to 200 ids. Answer `{ mergedCount }`. 400 "Invalid merge queue request", 404 "Merge pair not found" (also a pair of another user). The errors of the merge. After an error nothing has changed. |
 | `DELETE /api/words/merge-queue/:id` | "Not a duplicate": 204, both words stay. 404 "Merge pair not found". |
 
@@ -241,7 +241,7 @@ The clone is one transaction: find the matches, check the demo cap with the numb
 **Screens.**
 - `/tag/:id/clone`: summary, "Keep the tag", visibility, "Set all to", one row for each matched word with "Open my word", the link checkbox, "Clone N words". It sends only the choices that differ from the default (the request body limit is 100 kB, about 2,000 choices). The refresh after the clone skips the preview query.
 - After the clone: the queue when `mergeCount` > 0 (`sourceTag` = the new tag, or `none`), else the new tag, or `/words`.
-- `/merge-queue`: "Merge", "Not a duplicate" and the two "Merge all" buttons. A confirm dialog first when `historyLost` of the choice is more than 0. Between two batches the page reads the queue again, so it sends no pair that is gone.
+- `/merge-queue`: each pair is a card with two rows like `/words` (the user's word with the user's badge and "Your version"; the copy with the badge of `creatorName` and "Tag's version"; the full part of speech; a button that opens the word in a new tab). A 3-dot menu holds "Not a duplicate". An info icon explains the match. The page also has "Merge" and the two "Merge all" buttons. A confirm dialog first when `historyLost` of the choice is more than 0. Between two batches the page reads the queue again, so it sends no pair that is gone.
 - The banner "N words to merge" is on the page of an own tag (its pairs) and on `/words` (pairs with no tag).
 - The clone dialog of one followed word asks `POST /api/words/matches` while it is open. A failed check shows nothing.
 

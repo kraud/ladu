@@ -403,7 +403,7 @@ describe('TagViewPage — discover tag', () => {
 
 describe('TagViewPage — the merge queue', () => {
     const word = { id: 'w', partOfSpeech: PartOfSpeech.verb, forms: { [Lang.EN]: 'simmer' } };
-    const pair = { id: 'p1', word, otherWord: { ...word, id: 'own' }, strength: 'strong' as const, historyLost: { tag: 0, mine: 0 } };
+    const pair = { id: 'p1', word, otherWord: { ...word, id: 'own' }, creatorName: null, strength: 'strong' as const, historyLost: { tag: 0, mine: 0 } };
 
     function openOwnedTag(mergeQueue: (typeof pair)[]) {
         const tagFake = makeTagHandlers({ callerId: ME, seedTags: [{ id: 'tag-1', authorId: ME, label: 'Kitchen', visibility: 'Private' }] });

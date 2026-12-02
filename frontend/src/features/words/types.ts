@@ -181,6 +181,8 @@ export interface MergeQueuePair {
     word: HiddenWordForms;
     /** The user's word that the copy matched. */
     otherWord: HiddenWordForms;
+    /** The name of the user who made the copied word first; null when that user is gone. */
+    creatorName: string | null;
     /** The match of the two words now. */
     strength: 'meaning' | 'strong' | 'weak' | 'conflict' | 'none';
     /** Per preference, the translations with practice history that a bulk merge of the listed pairs deletes. */

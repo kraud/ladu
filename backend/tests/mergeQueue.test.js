@@ -108,6 +108,7 @@ describe('GET /api/words/merge-queue', () => {
             id: row.id,
             word: { id: copy, partOfSpeech: 'Noun', forms: { Spanish: 'perro', English: 'Dog', German: 'Hund' } },
             otherWord: { id: own, partOfSpeech: 'Noun', forms: { English: 'dog', German: 'Hund' } },
+            creatorName: 'author',
             strength: 'strong',
             // The tag's version replaces the two shared translations of the own word; "my version" only the copy's German.
             historyLost: { tag: 2, mine: 1 },

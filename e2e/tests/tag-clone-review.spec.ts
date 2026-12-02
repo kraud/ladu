@@ -46,7 +46,8 @@ test('a tag clone skips one duplicate, queues the other, and merges it', async (
 
     const queue = page.getByTestId('merge-queue');
     await expect(queue.getByRole('listitem')).toHaveCount(1);
-    await expect(queue).toContainText('Your word: fork / Gabel');
+    await expect(queue).toContainText('Your version');
+    await expect(queue).toContainText('Gabel');
     // No practice history would be deleted, so no question comes first.
     await page.getByRole('button', { name: 'Merge all, keep my version' }).click();
     await expect(page.getByText('No words to merge.')).toBeVisible();

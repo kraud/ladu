@@ -207,7 +207,20 @@
     "toWords": "Ava sõnad",
     "banner_one": "{{count}} sõna ootab liitmist",
     "banner_other": "{{count}} sõna ootavad liitmist",
-    "bannerAction": "Vaata üle"
+    "bannerAction": "Vaata üle",
+    "yourVersion": "Sinu versioon",
+    "tagVersion": "Sildi versioon",
+    "openWord": "Ava {{version}} uuel vahekaardil",
+    "openWordTab": "Ava uuel vahekaardil",
+    "moreActions": "Rohkem toiminguid",
+    "strengthHelpLabel": "Mida see tähendab?",
+    "strengthHelp": {
+      "meaning": "Mõlemal sõnal on sama tähendus. Ladu on kindel, et see on sama mõiste.",
+      "strong": "Need kaks sõna on 2 või enamas keeles samamoodi kirjutatud. Need on väga tõenäoliselt sama sõna.",
+      "weak": "Need kaks sõna on samamoodi kirjutatud ainult 1 keeles. Need võivad olla kaks erinevat sõna. Kontrolli neid enne liitmist.",
+      "conflict": "Need kaks sõna jagavad üht keelt, kuid seal on kirjapilt erinev. Need võivad olla kaks erinevat sõna. Kontrolli neid enne liitmist.",
+      "none": "Neid kahte sõna muudeti pärast kloonimist. Nad ei kattu enam. Need võivad olla kaks erinevat sõna."
+    }
   },
   "merge": {
     "title": "Liida sõnad",

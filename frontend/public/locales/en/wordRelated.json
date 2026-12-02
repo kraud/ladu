@@ -207,7 +207,20 @@
     "toWords": "Go to Words",
     "banner_one": "{{count}} word to merge",
     "banner_other": "{{count}} words to merge",
-    "bannerAction": "Review"
+    "bannerAction": "Review",
+    "yourVersion": "Your version",
+    "tagVersion": "Tag's version",
+    "openWord": "Open {{version}} in a new tab",
+    "openWordTab": "Open in a new tab",
+    "moreActions": "More actions",
+    "strengthHelpLabel": "What does this mean?",
+    "strengthHelp": {
+      "meaning": "Both words have the same meaning. Ladu is sure that they are the same concept.",
+      "strong": "The two words have the same spelling in 2 or more languages. They are very likely the same word.",
+      "weak": "The two words have the same spelling in 1 language only. They can be two different words. Check them before you merge.",
+      "conflict": "The two words share a language, but the spelling is different there. They can be two different words. Check them before you merge.",
+      "none": "The two words were edited after the clone. They do not match now. They can be two different words."
+    }
   },
   "merge": {
     "title": "Merge words",
