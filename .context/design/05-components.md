@@ -27,6 +27,9 @@ Paths are under `frontend/src/`.
 | Tick one option in a form | `components/ui/checkbox.tsx` | — |
 | A setting that applies at once | `components/ui/switch.tsx` | — |
 | Switch between two views of one thing | `components/ui/segmented-toggle.tsx`, `components/ui/tabs.tsx` | — |
+| Choose between 2 or 3 actions for one item (Skip / Add) | `components/common/RadioButton.tsx` in a `RadioGroup` (clone review, list summary) | Two plain buttons |
+| Visibility of a new tag | `features/tags/components/TagVisibilityRadios.tsx` | — |
+| Big counts | `features/metrics/components/StatCard.tsx` (move it to `components/common/` at its next change) | — |
 | Pick or filter tags | `features/tags/components/TagCombobox.tsx` | A new combobox |
 | Show a tag, or the user's relation to a tag | `components/common/TagChip.tsx`, `features/tags/components/TagBadge.tsx` | — |
 | Confirm an action | `components/common/ConfirmDialog.tsx` | A new dialog |

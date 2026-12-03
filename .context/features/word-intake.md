@@ -1,14 +1,18 @@
-# Feature: Word intake (duplicates, merge, follow)
+# Feature: Word intake (duplicates, merge, follow, lists)
 
 ## Summary
 
-Word intake is the group of features that help a user add many words fast. Today it holds the duplicate warning, the merge, follow hiding and the clone review. While a user types on Add word, Ladu tells them that their dictionary already has the word; the warning never blocks the save. The user can join two of their own words into one, from that warning, the word list or the word page. A followed word that the user already has is hidden from the user's lists, and the tag page can show it again. Before a tag clone, Ladu shows the words that the user already has, and the user can skip them, clone them, or queue them for a merge. One matcher on the server decides what a duplicate is, and the later intake steps use it.
+Word intake is the group of features that help a user add many words fast. Today it holds the duplicate warning, the merge, follow hiding and the clone review. While a user types on Add word, Ladu tells them that their dictionary already has the word; the warning never blocks the save. The user can join two of their own words into one, from that warning, the word list or the word page. A followed word that the user already has is hidden from the user's lists, and the tag page can show it again. Before a tag clone, Ladu shows the words that the user already has, and the user can skip them, clone them, or queue them for a merge. A user can also paste a list of words in one language and save them with one tag in one action. One matcher on the server decides what a duplicate is, and the later intake steps use it.
 
 Step 1 of `../plans/word-intake-roadmap.md`; it replaces the step plan (record: `../archive/2026-11-word-intake-1-duplicates-merge.md`). Built 2026-11-30: the matcher and the warning (PR 1a, PR #178, in production since that day) and the merge (PR 1b). e2e: `e2e/tests/duplicate-warning.spec.ts`, `e2e/tests/word-merge.spec.ts`.
 
 Step 2 was built 2026-12-01 to 2026-12-02 in two parts: follow hiding (PR 2a; e2e `e2e/tests/follow-hiding.spec.ts`) and the clone review with the merge queue (PR 2b; e2e `e2e/tests/tag-clone-review.spec.ts`). Record: `../archive/2026-12-word-intake-2-follow-clone.md`.
 
+Step 3, first part (PR 3a: paste, review, save), was built 2026-12-03 (e2e `e2e/tests/paste-word-list.spec.ts`). The second part (PR 3b: to-do list and merge) is open: `../plans/word-intake-3-paste-list.md`.
+
 Code map:
+- Paste a list, backend: `services/intake/` (`types.ts` the item contract and the input checks, `resolve.ts`, `drafts.ts`), `controllers/intakeController.ts`, `services/words/create.ts` (`createWordInTx`, also used by `POST /api/words`), `lib/mapLimit.ts`, `services/dictionary/translate.ts` (`senseSortKey`), `tests/intakeResolve.test.js`, `tests/intakeDrafts.test.js`, `tests/wordBatch.test.js`.
+- Paste a list, frontend (`frontend/src/features/intake/`): `pages/AddWordsPage.tsx`, `stages/` (one file for each stage), `intakeState.ts` (the reducer and the stored state), `summary.ts`, `saveBody.ts`, `components/` (`IntakeStepper`, `MeaningPicker`, `TargetWords`, `IntakeTagPicker`).
 - Backend: `services/words/matcher.ts` (`classifyMatch`, `findCandidates`, `findMatches`, `toMatchResponse` with `MAX_MATCHES`), `controllers/wordMatchController.ts` (`POST /api/words/matches`), `services/dictionary/meaning.ts` (`draftMeaning`), `lib/baseForms.ts`, `lib/lexicon/searchKey.ts` (`searchKey`, `searchKeySql`), migration `0036_word_match_indexes.sql`.
 - Frontend (`frontend/src/features/words/`): `hooks.ts` (`useWordMatches`), `matchDraft.ts`, `components/DuplicateNote.tsx`, `form-engine/WordForm.tsx`, `layout/WordEditorLayout.tsx` (`notice`).
 - Follow hiding, backend: `services/words/hiding.ts` (`hiddenFollowedWords`, `matchHiddenIds`, `notHiddenByMatch`, `hidingOfTag`), `services/words/reveals.ts` (`addReveal`, `removeReveal`, `endFollow`), `services/words/matcher.ts` (`findOwnMatchesOf`, `loadBaseForms`), `controllers/followHidingController.ts`, migration `0037_followed_word_reveals.sql`, `scripts/bench-follow-hiding.ts`, `tests/followHiding.test.js`, `tests/followReveals.test.js`.
@@ -245,6 +249,56 @@ The clone is one transaction: find the matches, check the demo cap with the numb
 - The banner "N words to merge" is on the page of an own tag (its pairs) and on `/words` (pairs with no tag).
 - The clone dialog of one followed word asks `POST /api/words/matches` while it is open. A failed check shows nothing.
 
+## Paste a list
+
+The page `/add-words` ("Start from a list of words" on Add word). A learner pastes words in **one** language; Ladu finds the part of speech and the most likely meaning of each, and the learner corrects a row only where it is necessary.
+
+### Decisions
+
+| ID | Decision | Rejected |
+|---|---|---|
+| PL-1 | Ladu preselects the best sense group of every row. Senses with the same first word in each target language are one group. Only a real choice is marked "Check". | Never ask; ask for every word with more than one sense (only 17% to 18% of frequent DE, ES and FR words have one). |
+| PL-2 | "Auto-select" or one part of speech for the whole list. With "Auto-select", a part-of-speech stage comes first. | One part of speech always. |
+| PL-5 | The endpoints take **intake items** `{ text, partOfSpeech?, meaning?: { lemma, sense }, context? }`, the shared base of the later intake steps and of the LLM. A hint is used only when the dictionary has it (as M-7), so nothing outside can store a meaning that does not exist. `context` is not used yet. | A JSON paste box; plain words only. |
+| PL-6 | At most 50 words. Target languages: the account languages minus the list language; the user can leave one out. | — |
+| PL-7 | No Ekilex call in `resolve`; only for the chosen meaning, in `drafts`. | One call per word and part of speech. |
+| PL-9 | The server keeps no list. The state of the wizard is in the browser: `localStorage`, `ladu.intake.<user id>`, 7 days. No database table. | A server-side batch table; one call that builds everything before the user confirms. |
+| PL-11 | The target languages are fixed on the first stage. "Find words" again keeps the choice of a row whose chosen group still exists. | A change on a later stage. |
+| PL-12 | A row with the same meaning as an earlier row is marked, and skipped by default. Client only. | — |
+| PL-13 | A found word is saved with the dictionary spelling ("Haus" for "haus"). | The pasted text. |
+| PL-14 | "Save N words" is disabled when N = 0. | — |
+| PL-15 | The "Check" rule: 2 or more groups list the pasted word first, **and** the English rank of the second one is less than 2 times the first one's. Marks 21% to 35% of rows (an English list about 70%). | Any 2 groups (53% to 86%); only one of the two tests. |
+| PL-16 | A meaning with no word in a target language is saved without that language when 2 or more stay. | The row is incomplete. |
+| PL-17 | The tag also goes on the user's own matching words of the skipped rows: a checkbox, on (as FC-14). | Never. |
+| PL-18 | The save sends the cases that Add word would save from the same lookup: the two form functions run on an empty form; cases with no field (a Spanish conditional) stay. | The raw lookup (54 of 1040 tested words differ); the form rules written again on the server. |
+| PL-19 | The sense order weights the English frequency rank by the position of the sense. Evidence: `../research/word-intake-sense-order.md`. | The raw rank ("Bank" gave "bed"). |
+
+### API
+
+All three need a signed-in user. 1 to 50 items.
+
+| Route | Behaviour |
+|---|---|
+| `POST /api/dictionary/intake/resolve` | Reads only. `{ language, targetLanguages, items: [IntakeItem] }` (`text` 1 to 100 characters, `context` up to 500). Answers per item, in order: `{ text, status: 'found'\|'not-found', partsOfSpeech, partOfSpeech, groups, chosen, confidence, confidenceByPartOfSpeech }`. A group: `{ id: 'Noun\|house\|human abode', partOfSpeech, lemma, sense, senseCount, source: { word, gender? }, words: { <language>: [{ word, gender? }] }, ekilexNeeded? }`. `groups` holds every part of speech, so a change needs no new call. 400 "Invalid intake request" (also for a target language that is not an account language). |
+| `POST /api/dictionary/intake/drafts` | Reads only. `{ items: [{ partOfSpeech, meaning?, picks: [{ language, word, gender? }], ekilexFor?: 'Estonian' }] }`. Per item: `{ translations, problems: { <language \| _word>: [string] }, complete, matches }` (`matches` as `POST /api/words/matches`, at most 5). At most 4 items are looked up at the same time. A failed lookup makes only its row incomplete. |
+| `POST /api/words/batch` | One transaction; body up to 1 MB. `{ tag?: { id } \| { label, visibility }, linkMatches?, items: [{ partOfSpeech, translations, meaning?, decision: 'add'\|'skip' }] }` → `{ saved: [{ index, wordId }], skipped, linkedCount, tag }`. Order: the demo cap with the totals; the tag (own, or new with the rules of `POST /api/tags`); the matcher for the `skip` items and the tag on the best own match (before the inserts, so a word of the batch is never found); the new words. 400 "Invalid batch request", "Invalid meaning" or "Item <index>: <problem>" (nothing written); 403 another user's tag or a demo limit; 409 the label is used. |
+
+### Stages
+
+1. **Input**: the list language, "Auto-select" or a part of speech, the target languages (`LanguagePicker`), the words (commas or new lines; one copy of each; an entry over 100 characters is named and blocks).
+2. **Part of speech** (only "Auto-select"): not-found words on top; change or drop. No call.
+3. **Meaning**: the chosen group per row; open a row for the others; "Check only (N)". "Build words" calls `drafts` only for the rows that changed since their last draft (each change of a row raises its `version`); an answer does not go to a row that changed after the request.
+4. **Summary**: New, Already have, Incomplete, Not found. Already have: Skip or Add (defaults: `meaning` and `strong` Skip, `weak` Add, as FC-13). Incomplete and not-found words are **not saved** (PR 3b adds the to-do list). Tag: new, existing or none. After the save: the tag page, or `/words`; the stored state is removed.
+
+"Start over" clears the list after a confirm.
+
+### Traps
+
+- An English noun has no rule-based fallback: a pick that is not in the lexicon makes the row incomplete. Other languages can give a `partial` guess, which counts as complete, as in Add word.
+- With a fixed part of speech, `resolve` still answers its best guess when the word has no such part of speech; the page marks the row not found.
+- A case value is at most 500 characters in the database; a longer one answers 500 (also `POST /api/words`).
+- The e2e spec seeds its own invented words, with an English dictionary entry for each, because a local e2e database and CI have different dictionaries.
+
 ## Known defects and traps
 
 - A stored form with a rare Unicode space (not one of O-1) is not found as a candidate. This can miss a duplicate; it never makes a wrong match.
@@ -271,3 +325,4 @@ The clone is one transaction: find the matches, check the demo cap with the numb
 - The clone review and merge queue texts in Spanish, German, Estonian and French are not reviewed by a native speaker.
 - Whether a Private tag must keep its followers is deferred idea I-25.
 - The French duplicate note says "vous". The other French texts say "tu".
+- The "Paste a list" texts (`wordRelated.json`, `addWordsPage.*`) in Spanish, German, Estonian and French are not reviewed by a native speaker.

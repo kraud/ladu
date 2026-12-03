@@ -36,6 +36,7 @@ export type IntakeAction =
     | { type: 'drop'; rowId: string }
     | { type: 'choose'; rowId: string; groupId: string }
     | { type: 'drafted'; sent: SentRow[]; answers: DraftedItem[] }
+    | { type: 'decide'; rowId: string; decision: 'add' | 'skip' }
     | { type: 'goTo'; stage: Stage }
     | { type: 'reset'; state: IntakeState };
 
@@ -162,9 +163,12 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
                 // The summary only when every answer fits, and the user still waits for it.
                 stage: state.stage === 'meaning' && current.size === action.sent.length ? 'summary' : state.stage,
                 rows: state.rows.map((row) =>
-                    current.has(row.id) ? { ...row, drafted: current.get(row.id), draftedVersion: row.version } : row),
+                    // A new draft can have other matches: the choice about them starts again.
+                    current.has(row.id) ? { ...row, drafted: current.get(row.id), draftedVersion: row.version, decision: undefined } : row),
             };
         }
+        case 'decide':
+            return changeRow(state, action.rowId, (row) => ({ ...row, decision: action.decision }));
         case 'goTo':
             return { ...state, stage: action.stage };
         case 'reset':

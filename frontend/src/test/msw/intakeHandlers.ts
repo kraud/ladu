@@ -1,10 +1,11 @@
 /**
  * An in-memory fake of word intake: `POST /api/dictionary/intake/resolve` and `/drafts`. Each word of
  * `resolve` answers the item that the test gives for it (none: "not found"); each row of `drafts`
- * answers a complete draft of its picks. The fake logs the request bodies.
+ * answers a complete draft of its picks, or what the test gives for its first word. `POST /api/words/batch`
+ * answers the saved rows. The fake logs the request bodies.
  */
 import { delay, http, HttpResponse } from 'msw';
-import type { DraftRequestItem, ResolveBody, ResolvedItem } from '@/features/intake/types';
+import type { BatchBody, DraftedItem, DraftRequestItem, ResolveBody, ResolvedItem } from '@/features/intake/types';
 
 export interface IntakeFakeOptions {
     /** The answer for each word, by the word in lower case. */
@@ -15,6 +16,10 @@ export interface IntakeFakeOptions {
     wait?: number;
     draftFailures?: number;
     draftWait?: number;
+    /** What `drafts` answers for the first pick of a row (the list word), over the complete default. */
+    drafted?: Record<string, Partial<DraftedItem>>;
+    /** The batch save fails with this status and message, this one time. */
+    saveFailure?: { status: number; message: string };
 }
 
 export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
@@ -22,6 +27,8 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
     let failures = options.resolveFailures ?? 0;
     const draftRequests: DraftRequestItem[][] = [];
     let draftFailures = options.draftFailures ?? 0;
+    const batchRequests: BatchBody[] = [];
+    let saveFailure = options.saveFailure;
 
     const handlers = [
         http.post('*/dictionary/intake/resolve', async ({ request }) => {
@@ -60,12 +67,25 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
                     problems: {},
                     complete: true,
                     matches: [],
+                    ...options.drafted?.[picks[0]?.word ?? ''],
                 })),
             });
         }),
+        http.post('*/words/batch', async ({ request }) => {
+            const body = (await request.json()) as BatchBody;
+            batchRequests.push(body);
+            if (saveFailure) {
+                const { status, message } = saveFailure;
+                saveFailure = undefined;
+                return HttpResponse.json({ message }, { status });
+            }
+            const saved = body.items.flatMap((item, index) => (item.decision === 'add' ? [{ index, wordId: `word-${index}` }] : []));
+            const tag = body.tag ? { id: 'tag-new', label: 'label' in body.tag ? body.tag.label : 'Mine' } : null;
+            return HttpResponse.json({ saved, skipped: body.items.length - saved.length, linkedCount: 0, tag });
+        }),
     ];
 
-    return { handlers, resolveRequests, draftRequests };
+    return { handlers, resolveRequests, draftRequests, batchRequests };
 }
 
 /** A found word: one group for each given part of speech, best first. */

@@ -601,3 +601,50 @@ export async function getOnboardingState(email: string): Promise<OnboardingState
     );
     return { status, words: words.rows[0].n, tags: tags.rows.map((r) => r.label), taggedWords: tagged.rows[0].n };
 }
+
+// ---------------------------------------------------------------------------
+// Dictionary rows (word intake): a spec seeds invented words, because a local
+// e2e database keeps the full lexicon and CI has the small fixtures, so the
+// senses of a real word differ between the two.
+// ---------------------------------------------------------------------------
+
+export interface SeedSense {
+    english: string;
+    sense: string;
+    senseOrder?: number;
+    /** Language → the word of the sense. */
+    words: Record<string, { word: string; gender?: string }>;
+}
+
+/** The same key as `backend/lib/lexicon/searchKey.ts`. */
+const searchKey = (word: string) => word.normalize('NFC').trim().toLowerCase();
+
+/**
+ * Noun senses, plus the English dictionary entry of each English word (an English noun has no
+ * fallback: without an entry its translation cannot be filled).
+ */
+export async function seedDictionaryNouns(senses: SeedSense[]): Promise<void> {
+    for (const { english, sense, senseOrder = 0, words } of senses) {
+        for (const [language, { word, gender }] of Object.entries(words)) {
+            await getPool().query(
+                `INSERT INTO lexeme_translations (english_lemma, english_search_key, part_of_speech, entry_order, sense, sense_order,
+                                                  language, word, word_order, search_key, gender, source, licence, source_version)
+                 VALUES ($1, $2, 'Noun', 0, $3, $4, $5, $6, 0, $7, $8, 'e2e', 'test', 'e2e')`,
+                [english, searchKey(english), sense, senseOrder, language, word, searchKey(word), gender ?? null],
+            );
+        }
+    }
+    for (const english of new Set(senses.map((s) => s.english))) {
+        await getPool().query(
+            `INSERT INTO lexemes (language, part_of_speech, lemma, search_key, forms, source, licence, source_version)
+             VALUES ('English', 'Noun', $1, $2, $3, 'e2e', 'test', 'e2e')`,
+            [english, searchKey(english), JSON.stringify({ singularEN: english })],
+        );
+    }
+}
+
+/** Removes the rows of `seedDictionaryNouns` whose English word starts with `prefix`. */
+export async function deleteDictionaryNouns(prefix: string): Promise<void> {
+    await getPool().query(`DELETE FROM lexeme_translations WHERE source = 'e2e' AND english_search_key LIKE $1`, [`${prefix}%`]);
+    await getPool().query(`DELETE FROM lexemes WHERE source = 'e2e' AND search_key LIKE $1`, [`${prefix}%`]);
+}

@@ -1,6 +1,6 @@
 /** Thin transport layer for word intake; the hooks are in `hooks.ts`. */
 import { apiClient } from '@/api/client';
-import type { DraftedItem, DraftRequestItem, ResolveBody, ResolvedItem } from './types';
+import type { BatchBody, BatchResult, DraftedItem, DraftRequestItem, ResolveBody, ResolvedItem } from './types';
 
 /** For each word: its parts of speech, sense groups and best guess. Reads only; a POST because of the body. */
 export async function resolveIntake(body: ResolveBody): Promise<ResolvedItem[]> {
@@ -12,4 +12,10 @@ export async function resolveIntake(body: ResolveBody): Promise<ResolvedItem[]> 
 export async function buildDrafts(items: DraftRequestItem[]): Promise<DraftedItem[]> {
     const { data } = await apiClient.post<{ items: DraftedItem[] }>('/dictionary/intake/drafts', { items });
     return data.items;
+}
+
+/** Saves the words with one tag, in one transaction: all of the request or nothing. */
+export async function saveBatch(body: BatchBody): Promise<BatchResult> {
+    const { data } = await apiClient.post<BatchResult>('/words/batch', body);
+    return data;
 }

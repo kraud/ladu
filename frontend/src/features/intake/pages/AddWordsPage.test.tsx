@@ -2,9 +2,13 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { foundWord, makeIntakeHandlers, type IntakeFakeOptions } from '@/test/msw/intakeHandlers';
+import { makeTagHandlers } from '@/test/msw/tagHandlers';
+import { makeWordHandlers } from '@/test/msw/wordHandlers';
 import { server } from '@/test/msw/server';
 import { renderApp } from '@/test/render';
 import { futureToken } from '@/test/tokens';
+import { Lang, PartOfSpeech } from '@/ts/enums';
+import type { BatchBody } from '../types';
 
 const SESSION = {
     id: 'user-me', name: 'Kai Rebane', email: 'kai@example.com', username: 'kai',
@@ -263,5 +267,135 @@ describe('AddWordsPage — the meaning stage', () => {
         await user.click(screen.getByRole('button', { name: 'Retry' }));
 
         await waitFor(() => expect(currentStep()).toHaveTextContent('Summary'));
+    });
+});
+
+describe('AddWordsPage — the summary and the save', () => {
+    const noun = (word: string, id = word) => ({
+        status: 'found' as const, partsOfSpeech: ['Noun'], partOfSpeech: 'Noun', chosen: `Noun|${id}|x`,
+        confidence: 'sure' as const, confidenceByPartOfSpeech: { Noun: 'sure' as const },
+        groups: [{
+            id: `Noun|${id}|x`, partOfSpeech: 'Noun', lemma: id, sense: 'x', senseCount: 1, source: { word, gender: 'das' },
+            words: { English: [{ word: `${id}-en` }], Spanish: [{ word: `${id}-es`, gender: 'la' }] },
+        }],
+    });
+    // "heim" has the same meaning as "haus"; the user has "hund" (strong) and "baum" (weak).
+    const WORDS: IntakeFakeOptions['resolved'] = {
+        haus: noun('Haus', 'house'), heim: noun('Heim', 'house'), hund: noun('Hund', 'dog'), baum: noun('Baum', 'tree'),
+        katze: noun('Katze', 'cat'),
+    };
+    const owned = (id: string, english: string, strength: 'strong' | 'weak') => ({
+        word: { id, partOfSpeech: PartOfSpeech.noun, forms: { [Lang.EN]: english, [Lang.DE]: 'mein' }, meaning: null },
+        strength, matchedLanguages: [Lang.EN],
+    });
+    const DRAFTED: IntakeFakeOptions['drafted'] = {
+        Hund: { matches: [owned('own-dog', 'Dog', 'strong')] },
+        Baum: { matches: [owned('own-tree', 'oak', 'weak')] },
+        Katze: { complete: false, problems: { Spanish: ['Spanish: the field "genderES" is required'] } },
+    };
+
+    async function openSummary(options: IntakeFakeOptions = {}) {
+        const opened = await open({ resolved: WORDS, drafted: DRAFTED, ...options });
+        const tagFake = makeTagHandlers({
+            callerId: SESSION.id,
+            seedTags: [{ id: 'tag-mine', authorId: SESSION.id, label: 'Mine', visibility: 'Private', wordIds: [] }],
+        });
+        server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: SESSION.id }).handlers);
+        await opened.user.type(textBox(), 'haus, heim, hund, baum, katze, zorplate');
+        await opened.user.click(findButton());
+        await opened.user.click(await screen.findByRole('button', { name: 'Next' }));
+        await opened.user.click(await screen.findByRole('button', { name: 'Build words' }));
+        await screen.findByRole('heading', { name: 'Summary' });
+        return opened;
+    }
+
+    const stat = (label: string) => screen.getAllByText(label)[0]!.closest('.stat-card') as HTMLElement;
+    const saveButton = (count: number) => screen.getByRole('button', { name: `Save ${count} word${count === 1 ? '' : 's'}` });
+    const choice = (word: string) => within(screen.getByRole('radiogroup', { name: `What to do with ${word}` }));
+    const englishOf = (items: BatchBody['items']) => items.map((item) => [item.meaning.lemma, item.decision]);
+
+    it('counts each group, says why a word is not saved, and skips the sure duplicates by default', async () => {
+        const { user } = await openSummary();
+
+        expect(stat('New words')).toHaveTextContent('2');
+        expect(stat('Words you already have')).toHaveTextContent('2');
+        expect(stat('Incomplete')).toHaveTextContent('1');
+        expect(stat('Not found')).toHaveTextContent('1');
+        expect(screen.getByText('Same meaning as "Haus"')).toBeInTheDocument();
+        expect(choice('Heim').getByRole('radio', { name: 'Skip' })).toBeChecked();
+        expect(choice('Hund').getByRole('radio', { name: 'Skip' })).toBeChecked();
+        expect(choice('Baum').getByRole('radio', { name: 'Add' })).toBeChecked();
+        expect(screen.getByText('You have: mein / Dog')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: /^Incomplete/ }));
+        expect(screen.getByText('Spanish: required fields are missing')).toBeInTheDocument();
+        expect(saveButton(2)).toBeEnabled();
+    });
+
+    it('saves the words to add, sends the skipped ones that the user has for the tag, and opens the new tag', async () => {
+        const { user, fake, router } = await openSummary();
+        await user.click(screen.getByRole('radio', { name: 'New tag' }));
+        expect(saveButton(2)).toBeDisabled(); // no name yet
+        await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
+        await user.click(saveButton(2));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/tag/tag-new'));
+        const [body] = fake.batchRequests;
+        expect(body!.tag).toEqual({ label: 'Pasted', visibility: 'Private' });
+        expect(body!.linkMatches).toBe(true);
+        // Haus and Baum are added, Hund is sent for the tag; Heim, Katze and zorplate are not sent.
+        expect(englishOf(body!.items)).toEqual([['house', 'add'], ['dog', 'skip'], ['tree', 'add']]);
+        expect(localStorage.getItem('ladu.intake.user-me')).toBeNull();
+    });
+
+    it('takes the choice of the user, saves with no tag, and opens the word list', async () => {
+        const { user, fake, router } = await openSummary();
+        await user.click(choice('Hund').getByRole('radio', { name: 'Add' }));
+        await user.click(choice('Baum').getByRole('radio', { name: 'Skip' }));
+        await user.click(saveButton(2));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/words'));
+        expect(fake.batchRequests[0]).not.toHaveProperty('tag');
+        expect(fake.batchRequests[0]).not.toHaveProperty('linkMatches');
+        expect(englishOf(fake.batchRequests[0]!.items)).toEqual([['house', 'add'], ['dog', 'add'], ['tree', 'skip']]);
+    });
+
+    it('puts an existing tag on the words, with no "create" row in its search', async () => {
+        const { user, fake } = await openSummary();
+        await user.click(screen.getByRole('radio', { name: 'Existing tag' }));
+        const search = screen.getByRole('combobox', { name: 'Search tags to add…' });
+        await user.type(search, 'Min');
+        expect(screen.queryByRole('button', { name: /Create new tag/ })).not.toBeInTheDocument();
+        await user.click(await screen.findByRole('option', { name: /Mine/ }));
+        await user.click(screen.getByRole('checkbox', { name: 'Add the tag to the words you already have' }));
+        await user.click(saveButton(2));
+
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        expect(fake.batchRequests[0]).toMatchObject({ tag: { id: 'tag-mine' }, linkMatches: false });
+    });
+
+    it('keeps the summary when the save fails, and shows a used tag name under its field', async () => {
+        const { user, router } = await openSummary({
+            saveFailure: { status: 409, message: 'You already have a tag with this label.' },
+        });
+        await user.click(screen.getByRole('radio', { name: 'New tag' }));
+        await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Mine');
+        await user.click(saveButton(2));
+
+        // Under the field (and in the error toast).
+        await waitFor(() => expect(screen.getByRole('textbox', { name: 'Tag name' })).toHaveAttribute('aria-invalid', 'true'));
+        expect(screen.getAllByText("You already have a tag with this label.").length).toBeGreaterThan(0);
+        expect(router.state.location.pathname).toBe('/add-words');
+        expect(saveButton(2)).toBeEnabled();
+        expect(localStorage.getItem('ladu.intake.user-me')).not.toBeNull();
+    });
+
+    it('cannot save when no word is left to add', async () => {
+        const { user } = await open({ resolved: WORDS, drafted: DRAFTED });
+        await user.type(textBox(), 'hund');
+        await user.click(findButton());
+        await user.click(await screen.findByRole('button', { name: 'Next' }));
+        await user.click(await screen.findByRole('button', { name: 'Build words' }));
+
+        expect(await screen.findByRole('button', { name: 'Save 0 words' })).toBeDisabled();
     });
 });

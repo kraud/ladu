@@ -3,7 +3,7 @@
  * state of the `/add-words` wizard.
  */
 import type { DraftPick, DraftTranslation } from '@/features/autocomplete/types';
-import type { WordMatch } from '@/features/words/types';
+import type { TranslationInput, WordMatch } from '@/features/words/types';
 
 /** One word that comes into Ladu from outside. A part of speech or meaning is a hint, checked by the server. */
 export interface IntakeItem {
@@ -66,6 +66,28 @@ export interface DraftedItem {
     complete: boolean;
     /** The user's own words that the row duplicates (the shape of `POST /api/words/matches`). */
     matches: WordMatch[];
+}
+
+export interface BatchItem {
+    partOfSpeech: string;
+    translations: TranslationInput[];
+    meaning: { lemma: string; sense: string };
+    /** `skip`: the user has the word; it is sent only so that the tag can go on the user's own word. */
+    decision: 'add' | 'skip';
+}
+
+/** `POST /api/words/batch`. */
+export interface BatchBody {
+    tag?: { id: string } | { label: string; visibility: string };
+    linkMatches?: boolean;
+    items: BatchItem[];
+}
+
+export interface BatchResult {
+    saved: { index: number; wordId: string }[];
+    skipped: number;
+    linkedCount: number;
+    tag: { id: string; label: string } | null;
 }
 
 export type Stage = 'paste' | 'partOfSpeech' | 'meaning' | 'summary' | 'todo';

@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **in progress: slices 3a-1 to 3a-5 built 2026-12-03** (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b not started (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -537,7 +537,16 @@ Added the meaning stage of /add-words: each row shows the chosen meaning ("house
 Added the summary and the save of /add-words: counts of new words (in total and per part of speech), words you already have (Skip or Add, defaults as the clone review), incomplete and not-found words (not saved yet), and rows with the same meaning as an earlier row. The save puts the complete words into a new or existing tag, or none, in one request. Added the e2e spec paste-word-list.spec.ts, which seeds its own dictionary rows, and the section "Paste a list" in features/word-intake.md. Strings in all five UI languages. Word intake step 3a, slice 6.
 ```
 
-**As built.** (Write after the slice.)
+**As built (2026-12-03).** As planned, with these differences:
+- Strings and components were approved before the build (Review log 27). A row with the same meaning names the other **word**, not "row N": the rows have no numbers.
+- The check of the slice failed: an invented English noun has no fallback, so it would be incomplete. The words did not change; the e2e helper `seedDictionaryNouns` also adds the English entry of each (Review log 28).
+- The e2e tag page lists the word that the user already had too, because the checkbox is on by default (OP-2, decided after the journey was written).
+- The tag choice and the checkbox are in the page's own state, not in the stored state: a reload starts them again ("No tag").
+- The checkbox shows only with a tag and when a skipped row has a match.
+- New: `summary.ts`, `saveBody.ts`, `components/IntakeTagPicker.tsx`, `features/tags/components/TagVisibilityRadios.tsx` (moved out of `KeepTagSection`); `TagCombobox` takes `allowCreate`.
+- The e2e helpers are `seedDictionaryNouns` and `deleteDictionaryNouns`.
+- The docs are in `features/word-intake.md`, "Paste a list" (the decisions there include PL-15 to PL-19, from the Review log).
+- Tests: backend 3289, frontend 2290, e2e 158 passed.
 
 ### PR 3b: to-do and merge
 
@@ -653,7 +662,7 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | 11 | Moderate | OP-1, measured on 200 frequent words per list language (ranks 100 to 3000, four targets). Rows marked, German / Spanish / Estonian / French / English: (a) 64 / 66 / 45 / 73 / 70%; (b) 86 / 82 / 53 / 85 / 70%; (c) 41 / 32 / 28 / 42 / 70%. Two targets change (a) by 1 to 4 points. No option marks only a few rows. | **User decision 2026-12-03: rule (d)**, (a) and (c) together: 2 or more groups list the pasted word first, and the English rank of the second one is less than 2 times the first one's. Marks 30 / 25 / 21 / 35 / 70%. For an English list the groups are one English word, so (d) marks every ranked word with 2 or more groups. |
 | 12 | Minor | A sense with no word in any target language would be a group with nothing to choose. | Left out, unless the word has no other sense (applied). |
 | 13 | Minor | With a fixed part of speech, `resolve` answers its best guess when the word has no such part of speech (the hint rule). | Slice 3a-4: the page marks the row not found when `partsOfSpeech` does not have the fixed one. |
-| 14 | Moderate | The best guess is sometimes odd (Spanish "real" gets the former currency first). It is the order of `translate()`, so "Start from a word" has it too. | No change in step 3. The learner can pick another group. |
+| 14 | Moderate | The best guess is sometimes odd (Spanish "real" gets the former currency first). It is the order of `translate()`. ("Start from a word" does **not** use that order: it has its own.) | No change then; the learner can pick another group. See Review log 26. |
 | 15 | Moderate | OP-3, measured on 200 frequent words per list language: the best guess has no word in a non-Estonian target language for 16% to 18% of words (43% to 52% lack some language before Ekilex). None had fewer than 2 languages. | **User decision 2026-12-03: (a)**, save the word without that language when 2 or more stay; the row says which language is missing. The client sends no pick for it. |
 | 16 | Moderate | Found in the check of 3a-2, on 1040 real lookups: the Add word form saves 54 of them differently from the raw lookup. Spanish verbs (all 40): 11 conditional and imperative cases have no field. Others: some words in lower case; derived degree forms added ("le meilleur", "more okay"). The form adds no required field. | **User decision 2026-12-03:** slice 3a-6 runs each draft through the form functions before the save (`applyLookup`, then `fieldsToCases`), and keeps the cases that have no field (`casesWithoutField`). No rule is written again, and the backend does not change. |
 | 17 | Minor | OP-2: the tag on the user's own matching words of the skipped rows. | **User decision 2026-12-03: (a)**, a checkbox, on by default (as FC-14). The API field is `linkMatches`. |
@@ -665,7 +674,9 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | 23 | Minor | User review of slice 3a-4: the target languages were checkboxes; the rest of the app uses chips (`LanguagePicker`). | **User decision 2026-12-03:** the page uses `LanguagePicker` (new `options` prop), and a rule "one job, one part" is in `CLAUDE.md` and the design documents: a different control needs the user's approval. |
 | 24 | Minor | The components of slice 3a-5, the step indicator of 3a-4 (a new part that was not approved) and the second set of language chips in the practice settings, under the new rule of Review log 23. | **User decision 2026-12-03:** a caret with radio buttons for the meanings (not "Change"), a chip for "Check only", the existing badge for the marks. Keep `IntakeStepper`. The practice settings use `LanguagePicker` (done). |
 | 25 | Minor | Found in 3a-5: if a row changes while "Build words" runs, the summary would open with a row that has no draft. | The stage stays in that case (applied). |
-| 26 | Moderate | Found in the browser check of 3a-5: the best guess for German "Bank" is "bed: area where a large number of shellfish is found", before "bank: institution". The order of `translate()` puts the more frequent English word first ("bed" before "bank"), also in "Start from a word". PL-1 expected "institution". | **Open.** Ask the user. |
+| 26 | Moderate | Found in the browser check of 3a-5: the best guess for German "Bank" was "bed: area where a large number of shellfish is found", before "bank: institution". The order put the more frequent English word first. Three other rules were measured. | **User decision 2026-12-03: rule D** (the English rank multiplied by the position of the sense), built in `senseSortKey`. The reasoning, the other rules, the samples and the script: `research/word-intake-sense-order.md`. |
+| 27 | Minor | Components and strings of slice 3a-6. | **User decision 2026-12-03:** approved: `StatCard` for the counts, a caret group, `RadioButton` for Skip/Add and the tag choice, the visibility radios as their own part, `TagCombobox` without its "create" row; "Same meaning as "Haus"". |
+| 28 | Minor | The check of 3a-6: an English noun that is not in the lexicon gets no `singularEN` (no English noun fallback). | The e2e spec seeds the English entry of each invented word (applied; the words did not change). |
 
 ## Decisions log
 
