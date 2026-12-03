@@ -10,6 +10,8 @@
 
 import type { LookupCase } from './types';
 const { findAdapter }: typeof import('./registry') = require('./registry');
+const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../lib/languages');
+const { TRANSLATE_PARTS_OF_SPEECH }: typeof import('./translate') = require('./translate');
 
 export interface DraftPick {
     language: string;
@@ -26,6 +28,29 @@ export interface DraftTranslation {
     status: 'found' | 'partial' | 'not-found' | 'error';
     cases: LookupCase[];
 }
+
+/** One pick per language: a word can have a translation in each language Ladu supports. */
+export const MAX_PICKS = LANGUAGE_NAMES.length;
+const MAX_WORD_LENGTH = 100;
+
+/** True when a request has a known part of speech and 1 to MAX_PICKS picks, one per language, each with a word. */
+export function isValidPicks(partOfSpeech: unknown, picks: unknown): picks is DraftPick[] {
+    return (
+        (TRANSLATE_PARTS_OF_SPEECH as readonly unknown[]).includes(partOfSpeech) &&
+        Array.isArray(picks) && picks.length >= 1 && picks.length <= MAX_PICKS &&
+        new Set(picks.map((pick) => pick?.language)).size === picks.length &&
+        picks.every(
+            (pick) =>
+                (LANGUAGE_NAMES as unknown[]).includes(pick?.language) &&
+                typeof pick.word === 'string' && pick.word.trim() !== '' && pick.word.length <= MAX_WORD_LENGTH &&
+                (pick.gender === undefined || (typeof pick.gender === 'string' && pick.gender.length <= 8)),
+        )
+    );
+}
+
+/** The picks as `draft` takes them: the word trimmed, an empty gender left out, no other keys. */
+export const cleanPicks = (picks: DraftPick[]): DraftPick[] =>
+    picks.map(({ language, word, gender }) => ({ language, word: word.trim(), gender: gender || undefined }));
 
 export async function draft(partOfSpeech: string, picks: DraftPick[]): Promise<DraftTranslation[]> {
     return Promise.all(

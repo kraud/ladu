@@ -212,30 +212,44 @@ export function isPickedMeaning(value: unknown): value is MeaningKey {
     return typeof key?.lemma === 'string' && key.lemma !== '' && typeof key.sense === 'string';
 }
 
+export interface UnsavedWord {
+    partOfSpeech: string;
+    translations: { language: string; cases?: MeaningTranslation['cases'] }[];
+    picked?: MeaningKey;
+}
+
 /**
- * The meaning of a word that is not saved yet (.context/features/autocomplete.md §6, M-7). The word save
- * and the word matcher both call it, so a duplicate note never promises a key that the save will not store.
+ * The meanings of words that are not saved yet (.context/features/autocomplete.md §6, M-7), in the order of
+ * `drafts`: one inference for all of them. The word save, the word matcher and word intake call it, so a
+ * duplicate note never promises a key that the save will not store.
  *
  * A sense that the client picked is kept as `chosen` only when the dictionary has it and it fits the
  * translations: the pick can be stale (a lexicon reload) or the user can have changed the words after
  * it. Else the inference decides.
  */
+export async function draftMeanings(executor: MeaningExecutor, drafts: UnsavedWord[]) {
+    const inferred = await inferMeanings(executor, drafts.map(({ partOfSpeech, translations }) => ({
+        partOfSpeech,
+        translations: translations.map((t) => ({ language: t.language, cases: t.cases ?? [] })),
+    })));
+    const meanings: ReturnType<typeof meaningColumns>[] = [];
+    // One at a time: the executor can be a transaction, which has one connection.
+    for (const [index, { partOfSpeech, picked }] of drafts.entries()) {
+        const sense = picked && fitsMeaning(inferred[index], picked) ? await findSense(executor, partOfSpeech, picked) : null;
+        meanings.push(meaningColumns(sense ? { ...sense, status: 'chosen' } : inferred[index]));
+    }
+    return meanings;
+}
+
+/** `draftMeanings` for one word. */
 export async function draftMeaning(
     executor: MeaningExecutor,
     partOfSpeech: string,
-    translations: { language: string; cases?: MeaningTranslation['cases'] }[],
+    translations: UnsavedWord['translations'],
     picked?: MeaningKey,
 ) {
-    const inferred = await inferMeaning(
-        executor,
-        partOfSpeech,
-        translations.map((t) => ({ language: t.language, cases: t.cases ?? [] })),
-    );
-    if (picked && fitsMeaning(inferred, picked)) {
-        const sense = await findSense(executor, partOfSpeech, picked);
-        if (sense) return meaningColumns({ ...sense, status: 'chosen' });
-    }
-    return meaningColumns(inferred);
+    const [meaning] = await draftMeanings(executor, [{ partOfSpeech, translations, picked }]);
+    return meaning;
 }
 
 /** The `words` columns of a meaning; all null for no meaning. `meaningLocked` is not touched. */

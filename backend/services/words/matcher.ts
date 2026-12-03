@@ -204,6 +204,22 @@ export const byMatchOrder = (a: WordMatch, b: WordMatch): number =>
     || a.word.createdAt.getTime() - b.word.createdAt.getTime()
     || a.word.id.localeCompare(b.word.id);
 
+/** The most duplicates one answer lists. */
+export const MAX_MATCHES = 5;
+
+/** A match as the API sends it. `forms` is text to show: the first spelling of each base form. */
+export const toMatchResponse = ({ word, strength, matchedLanguages }: WordMatch) => ({
+    word: {
+        id: word.id,
+        partOfSpeech: word.partOfSpeech,
+        forms: displayFormsOf(word.partOfSpeech, word.translations),
+        meaning: word.meaning,
+    },
+    strength,
+    matchedLanguages,
+});
+export type MatchResponse = ReturnType<typeof toMatchResponse>;
+
 /**
  * Per draft, the user's own words that are duplicates of it (`matches`: meaning, strong and weak) and
  * the words that share a translation but are another concept (`conflicts`). Both best first. The

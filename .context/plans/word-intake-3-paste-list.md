@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **in progress: slice 3a-1 built 2026-12-03** (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **in progress: slices 3a-1 and 3a-2 built 2026-12-03** (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -332,7 +332,14 @@ Added POST /api/dictionary/intake/resolve (services/intake/resolve.ts): for up t
 Added POST /api/dictionary/intake/drafts (services/intake/drafts.ts): for the chosen meaning of each row it looks up the forms in each language with the lookup chain of "Start from a word", at most 4 rows at the same time (lib/mapLimit.ts), asks Ekilex for the Estonian word when the sense has none, checks the required fields (wordRules) and runs the matcher once for the batch. One failed lookup makes only its row incomplete. The matcher answer shape and a batch form of draftMeaning are now shared. Word intake step 3a, slice 2.
 ```
 
-**As built.** (Write after the slice.)
+**As built (2026-12-03).** As planned, with these differences:
+- The check of the slice: the form adds no required field. But the form saves some values differently from the raw lookup (Review log 16; the work is in slice 3a-6).
+- `types.ts` has `parseDraftItems`. `ekilexFor` is also refused when a pick already is Estonian.
+- `draft.ts` also exports `cleanPicks` and `MAX_PICKS`; `wordRules.ts` exports `MIN_TRANSLATIONS`.
+- The `mapLimit` test is `tests/unit/mapLimit.test.js` (the other unit tests are `.js`; a `.ts` test fails the type check).
+- A lookup with status `partial` (a rule-based guess, for example a Spanish noun with no entry) counts as complete when its required fields are there, as in Add word.
+- Measured on 50 words per list language (English, German, Spanish, French; no Estonian): 86% to 96% of rows complete, 74 to 126 ms, answer 82 to 110 kB. Most incomplete rows have a target word with no dictionary entry, often a phrase ("de bonne heure", "ojalá (que/y)").
+- Tests: `intakeDrafts.test.js` 17, `mapLimit.test.js` 2; backend suite 3265 passed.
 
 #### Slice 3a-3: Batch save (backend)
 
@@ -473,6 +480,8 @@ Added the meaning stage of /add-words: each row shows the chosen meaning ("house
 
 #### Slice 3a-6: Summary and save (frontend), e2e 3a, docs
 
+**Added by Review log 16:** the save sends the cases that Add word would save, not the raw lookup cases: for each translation, `applyLookup` on an empty form, then `fieldsToCases`, plus `casesWithoutField` of the lookup cases. Test it with a Spanish verb (the conditional stays) and one derived degree form.
+
 **Overview for the user (say this first).** This slice adds the summary and the save. The summary counts the new words (in total and per part of speech), the words the user already has, the incomplete words and the not-found words; each group opens. An "already have" row shows the user's word with Skip (default for `meaning` and `strong`) or Add (default for `weak`). Two rows with the same chosen meaning show "Same meaning as row N". At the bottom: the tag (new, existing, none), "Add the tag to the words you already have", and "Save N words". Explain why the e2e spec seeds its own dictionary rows (Review log 4). Then the docs section "Paste a list".
 
 **Files.**
@@ -595,13 +604,13 @@ Folded word intake step 3 into features/word-intake.md, set step 3 to Built in t
 
 ## Open points
 
-Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. OP-1 is **closed** (Review log 11); the others are **open**.
+Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. OP-1 and OP-3 are **closed** (Review log 11 and 15); the others are **open**.
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
 | OP-1 | Moderate | 3a-1 (closed) | The `check` rule. "2 or more groups" can still mark many rows ("Haus" has house and floor). | (a) **Recommended:** count only the groups whose first sense lists the pasted word first (`word_order = 0`); `check` when 2 or more such groups. (For an English list every sense counts, so it is the same as (b).) (b) `check` for 2 or more groups. (c) A frequency gap: `check` when 2 or more groups and the second group's English lemma rank is less than 2 times the first one's. Decide on the measured share of `check` rows. |
 | OP-2 | Minor | 3a-3 | Add the tag to the user's own matching words of the skipped rows. | (a) **Recommended:** a checkbox, on by default (as FC-14). (b) Never. |
-| OP-3 | Moderate | 3a-2 | A sense has no word in a target language. | (a) **Recommended:** save the word without that language when 2 or more languages stay; the row says "No German word". (b) The row is incomplete. |
+| OP-3 | Moderate | 3a-2 (closed) | A sense has no word in a target language. | (a) **Recommended:** save the word without that language when 2 or more languages stay; the row says "No German word". (b) The row is incomplete. |
 | OP-4 | Minor | 3b-3 | After a save with both Merge rows and to-do rows, what opens first. | (a) **Recommended:** the to-do stage first; its "Finish" opens the merge queue. The queue is stored on the server, the to-do list only in the browser. (b) The merge queue first; the to-do rows stay in the stored state, and `/add-words` opens on them later. |
 
 ## Review log
@@ -622,6 +631,8 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | 12 | Minor | A sense with no word in any target language would be a group with nothing to choose. | Left out, unless the word has no other sense (applied). |
 | 13 | Minor | With a fixed part of speech, `resolve` answers its best guess when the word has no such part of speech (the hint rule). | Slice 3a-4: the page marks the row not found when `partsOfSpeech` does not have the fixed one. |
 | 14 | Moderate | The best guess is sometimes odd (Spanish "real" gets the former currency first). It is the order of `translate()`, so "Start from a word" has it too. | No change in step 3. The learner can pick another group. |
+| 15 | Moderate | OP-3, measured on 200 frequent words per list language: the best guess has no word in a non-Estonian target language for 16% to 18% of words (43% to 52% lack some language before Ekilex). None had fewer than 2 languages. | **User decision 2026-12-03: (a)**, save the word without that language when 2 or more stay; the row says which language is missing. The client sends no pick for it. |
+| 16 | Moderate | Found in the check of 3a-2, on 1040 real lookups: the Add word form saves 54 of them differently from the raw lookup. Spanish verbs (all 40): 11 conditional and imperative cases have no field. Others: some words in lower case; derived degree forms added ("le meilleur", "more okay"). The form adds no required field. | **User decision 2026-12-03:** slice 3a-6 runs each draft through the form functions before the save (`applyLookup`, then `fieldsToCases`), and keeps the cases that have no field (`casesWithoutField`). No rule is written again, and the backend does not change. |
 
 ## Decisions log
 

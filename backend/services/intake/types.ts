@@ -12,9 +12,11 @@
 import type { MeaningKey } from '../dictionary/meaning';
 import type { TranslationWord } from '../dictionary/translate';
 import type { LanguageName } from '../../lib/languages';
+import type { DraftRequestItem } from './drafts';
 
 const { isPickedMeaning }: typeof import('../dictionary/meaning') = require('../dictionary/meaning');
 const { TRANSLATE_PARTS_OF_SPEECH }: typeof import('../dictionary/translate') = require('../dictionary/translate');
+const { isValidPicks, cleanPicks }: typeof import('../dictionary/draft') = require('../dictionary/draft');
 const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../lib/languages');
 
 export const MAX_INTAKE_ITEMS = 50;
@@ -86,6 +88,28 @@ export function parseIntakeItems(value: unknown): IntakeItem[] | null {
     if (!Array.isArray(value) || value.length === 0 || value.length > MAX_INTAKE_ITEMS) return null;
     const items = value.map(parseItem);
     return items.every((item): item is IntakeItem => item !== null) ? items : null;
+}
+
+function parseDraftItem(value: unknown): DraftRequestItem | null {
+    if (typeof value !== 'object' || value === null) return null;
+    const { partOfSpeech, meaning, picks, ekilexFor } = value as Record<string, unknown>;
+    if (!isValidPicks(partOfSpeech, picks)) return null;
+    if (meaning !== undefined && !isPickedMeaning(meaning)) return null;
+    // Ekilex is asked for the Estonian word of a meaning, only when no pick gives one.
+    if (ekilexFor !== undefined && (ekilexFor !== 'Estonian' || !meaning || picks.some((pick) => pick.language === ekilexFor))) return null;
+    return {
+        partOfSpeech: partOfSpeech as string,
+        picks: cleanPicks(picks),
+        ...(meaning === undefined ? {} : { meaning: { lemma: meaning.lemma, sense: meaning.sense } }),
+        ...(ekilexFor === undefined ? {} : { ekilexFor }),
+    };
+}
+
+/** The rows of `intake/drafts`, as parseIntakeItems: null for any problem. */
+export function parseDraftItems(value: unknown): DraftRequestItem[] | null {
+    if (!Array.isArray(value) || value.length === 0 || value.length > MAX_INTAKE_ITEMS) return null;
+    const items = value.map(parseDraftItem);
+    return items.every((item): item is DraftRequestItem => item !== null) ? items : null;
 }
 
 /**

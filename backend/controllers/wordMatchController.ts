@@ -4,18 +4,14 @@
  */
 
 import type { MeaningTranslation } from '../services/dictionary/meaning';
-import type { WordMatch } from '../services/words/matcher';
 
 const { db }: typeof import('../src/db') = require('../src/db');
 const { draftMeaning, isPickedMeaning, meaningOf }: typeof import('../services/dictionary/meaning') = require('../services/dictionary/meaning');
-const { findMatches }: typeof import('../services/words/matcher') = require('../services/words/matcher');
-const { BASE_FORM_CASES, displayFormsOf }: typeof import('../lib/baseForms') = require('../lib/baseForms');
+const { findMatches, toMatchResponse, MAX_MATCHES }: typeof import('../services/words/matcher') = require('../services/words/matcher');
+const { BASE_FORM_CASES }: typeof import('../lib/baseForms') = require('../lib/baseForms');
 const { LANGUAGE_NAMES }: typeof import('../lib/languages') = require('../lib/languages');
 const { isUuid }: typeof import('../services/exercises') = require('../services/exercises');
 const asyncHandler = require('express-async-handler');
-
-/** The most duplicates one answer lists. */
-const MAX_MATCHES = 5;
 
 const isCase = (value: any): boolean => typeof value?.caseName === 'string' && typeof value.word === 'string';
 
@@ -24,18 +20,6 @@ const isTranslation = (value: any): value is MeaningTranslation =>
 
 const isDraftTranslations = (value: unknown): value is MeaningTranslation[] =>
     Array.isArray(value) && value.length <= LANGUAGE_NAMES.length && value.every(isTranslation);
-
-/** A match as the API sends it. `forms` is text to show: the first spelling of each base form. */
-const toResponse = ({ word, strength, matchedLanguages }: WordMatch) => ({
-    word: {
-        id: word.id,
-        partOfSpeech: word.partOfSpeech,
-        forms: displayFormsOf(word.partOfSpeech, word.translations),
-        meaning: word.meaning,
-    },
-    strength,
-    matchedLanguages,
-});
 
 // @desc    The user's own words that a draft duplicates. The draft can be incomplete.
 // @route   POST /api/words/matches
@@ -64,7 +48,7 @@ const findWordMatches = asyncHandler(async (req: any, res: any) => {
         [{ partOfSpeech, translations, meaning }],
         { excludeWordIds: excludeWordId ? [excludeWordId] : [] },
     );
-    res.status(200).json({ matches: matches.slice(0, MAX_MATCHES).map(toResponse) });
+    res.status(200).json({ matches: matches.slice(0, MAX_MATCHES).map(toMatchResponse) });
 });
 
 module.exports = { findWordMatches };
