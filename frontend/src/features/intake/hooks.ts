@@ -3,6 +3,7 @@
  * (`intakeState.ts`).
  */
 import { useMutation } from '@tanstack/react-query';
-import { resolveIntake } from './api';
+import { buildDrafts, resolveIntake } from './api';
 
 export const useResolveIntake = () => useMutation({ mutationFn: resolveIntake });
+export const useBuildDrafts = () => useMutation({ mutationFn: buildDrafts });

@@ -28,6 +28,23 @@
       "failed": "Deine Wörter konnten nicht nachgeschlagen werden.",
       "retry": "Erneut versuchen"
     },
+    "meaning": {
+      "title": "Prüfe die Bedeutung",
+      "hint": "Ladu hat die wahrscheinlichste Bedeutung jedes Wortes gewählt. Sieh dir die mit „Prüfen“ markierten Zeilen an.",
+      "check": "Prüfen",
+      "checkOnly": "Nur zu prüfende ({{count}})",
+      "show": "Bedeutungen von {{word}} anzeigen",
+      "hide": "Bedeutungen von {{word}} ausblenden",
+      "group": "Bedeutung von {{word}}",
+      "similar_one": "+{{count}} ähnliche Bedeutung",
+      "similar_other": "+{{count}} ähnliche Bedeutungen",
+      "noWord": "Kein Wort auf {{language}}",
+      "ekilex": "Estnisch wird beim Erstellen der Wörter ergänzt",
+      "notSaved": "Wird nicht gespeichert",
+      "build": "Wörter erstellen",
+      "building": "Wörter werden erstellt…",
+      "failed": "Deine Wörter konnten nicht geprüft werden."
+    },
     "next": "Weiter",
     "previous": "Zurück",
     "steps": {

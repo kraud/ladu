@@ -5,7 +5,7 @@
  */
 import { useEffect, useReducer } from 'react';
 import { searchKey } from './parseList';
-import type { IntakeRow, IntakeState, ResolvedItem, Stage } from './types';
+import type { DraftedItem, DraftRequestItem, IntakeRow, IntakeState, ResolvedItem, SenseGroup, Stage } from './types';
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -34,6 +34,8 @@ export type IntakeAction =
     | { type: 'resolved'; items: ResolvedItem[] }
     | { type: 'setPartOfSpeech'; rowId: string; partOfSpeech: string }
     | { type: 'drop'; rowId: string }
+    | { type: 'choose'; rowId: string; groupId: string }
+    | { type: 'drafted'; sent: SentRow[]; answers: DraftedItem[] }
     | { type: 'goTo'; stage: Stage }
     | { type: 'reset'; state: IntakeState };
 
@@ -67,6 +69,43 @@ export function isNotFound(row: IntakeRow, listPartOfSpeech: string): boolean {
     return listPartOfSpeech === AUTO
         ? row.resolved.status === 'not-found'
         : !row.resolved.groups.some((group) => group.partOfSpeech === listPartOfSpeech);
+}
+
+export const chosenGroup = (row: IntakeRow): SenseGroup | undefined => row.resolved?.groups.find((group) => group.id === row.chosen);
+
+/** A row as it was when it was sent to `drafts`. */
+export interface SentRow {
+    rowId: string;
+    version: number;
+}
+
+/**
+ * What "Build words" sends: the rows that changed since their last draft. A dropped or not-found word is
+ * not sent. `sent[i]` is the row of `items[i]`.
+ */
+export function draftRequest(state: IntakeState): { sent: SentRow[]; items: DraftRequestItem[] } {
+    const sent: SentRow[] = [];
+    const items: DraftRequestItem[] = [];
+    for (const row of state.rows) {
+        const group = chosenGroup(row);
+        if (row.dropped || !group || !row.partOfSpeech || isNotFound(row, state.listPartOfSpeech)) continue;
+        if (row.draftedVersion === row.version) continue;
+        sent.push({ rowId: row.id, version: row.version });
+        items.push({
+            partOfSpeech: row.partOfSpeech,
+            meaning: { lemma: group.lemma, sense: group.sense },
+            picks: [
+                { language: state.language, ...group.source },
+                // A language with no word for this meaning is left out (OP-3).
+                ...state.targetLanguages.flatMap((language) => {
+                    const word = group.words[language]?.[0];
+                    return word ? [{ language, ...word }] : [];
+                }),
+            ],
+            ...(group.ekilexNeeded ? { ekilexFor: 'Estonian' as const } : {}),
+        });
+    }
+    return { sent, items };
 }
 
 const changeRow = (state: IntakeState, rowId: string, change: (row: IntakeRow) => IntakeRow): IntakeState => ({
@@ -109,6 +148,23 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
             }));
         case 'drop':
             return changeRow(state, action.rowId, (row) => ({ ...row, dropped: !row.dropped }));
+        case 'choose':
+            return changeRow(state, action.rowId, (row) =>
+                row.chosen === action.groupId ? row : { ...row, chosen: action.groupId, version: row.version + 1 });
+        case 'drafted': {
+            // An answer belongs to a row only while the row is as it was sent.
+            const current = new Map(
+                action.sent.flatMap(({ rowId, version }, index) =>
+                    state.rows.some((row) => row.id === rowId && row.version === version) ? [[rowId, action.answers[index]] as const] : []),
+            );
+            return {
+                ...state,
+                // The summary only when every answer fits, and the user still waits for it.
+                stage: state.stage === 'meaning' && current.size === action.sent.length ? 'summary' : state.stage,
+                rows: state.rows.map((row) =>
+                    current.has(row.id) ? { ...row, drafted: current.get(row.id), draftedVersion: row.version } : row),
+            };
+        }
         case 'goTo':
             return { ...state, stage: action.stage };
         case 'reset':

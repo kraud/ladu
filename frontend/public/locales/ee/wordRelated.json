@@ -28,6 +28,23 @@
       "failed": "Sinu sõnu ei õnnestunud otsida.",
       "retry": "Proovi uuesti"
     },
+    "meaning": {
+      "title": "Kontrolli tähendust",
+      "hint": "Ladu valis iga sõna kõige tõenäolisema tähenduse. Vaata üle märkega „Kontrolli“ read.",
+      "check": "Kontrolli",
+      "checkOnly": "Ainult kontrollitavad ({{count}})",
+      "show": "Näita sõna {{word}} tähendusi",
+      "hide": "Peida sõna {{word}} tähendused",
+      "group": "Sõna {{word}} tähendus",
+      "similar_one": "+{{count}} sarnane tähendus",
+      "similar_other": "+{{count}} sarnast tähendust",
+      "noWord": "Puudub sõna: {{language}}",
+      "ekilex": "Eesti sõna lisatakse sõnade koostamisel",
+      "notSaved": "Ei salvestata",
+      "build": "Koosta sõnad",
+      "building": "Sõnade koostamine…",
+      "failed": "Sinu sõnu ei õnnestunud kontrollida."
+    },
     "next": "Edasi",
     "previous": "Tagasi",
     "steps": {

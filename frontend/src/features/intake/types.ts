@@ -2,7 +2,7 @@
  * Word intake: the API types (mirrors of backend/services/intake/types.ts and drafts.ts) and the
  * state of the `/add-words` wizard.
  */
-import type { DraftTranslation } from '@/features/autocomplete/types';
+import type { DraftPick, DraftTranslation } from '@/features/autocomplete/types';
 import type { WordMatch } from '@/features/words/types';
 
 /** One word that comes into Ladu from outside. A part of speech or meaning is a hint, checked by the server. */
@@ -49,6 +49,15 @@ export interface ResolvedItem {
     chosen: string | null;
     confidence: Confidence;
     confidenceByPartOfSpeech: Partial<Record<string, Confidence>>;
+}
+
+/** One row of `intake/drafts`: the chosen meaning and the word of each language. */
+export interface DraftRequestItem {
+    partOfSpeech: string;
+    meaning: { lemma: string; sense: string };
+    picks: DraftPick[];
+    /** The dictionary has no Estonian word for the meaning: the server asks Ekilex for one first. */
+    ekilexFor?: 'Estonian';
 }
 
 export interface DraftedItem {

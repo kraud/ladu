@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **in progress: slices 3a-1 to 3a-4 built 2026-12-03** (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **in progress: slices 3a-1 to 3a-5 built 2026-12-03** (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -492,7 +492,14 @@ Added the page /add-words with its first two stages. Paste: the list language, "
 Added the meaning stage of /add-words: each row shows the chosen meaning ("house — human abode") and the words in the target languages, rows that need a check are marked and can be filtered with "Check only", and a picker changes the sense group. "Build words" asks the drafts endpoint only for the rows that changed, and an answer that comes late does not change a row that the user changed after the request. Strings in all five UI languages. Word intake step 3a, slice 5.
 ```
 
-**As built.** (Write after the slice.)
+**As built (2026-12-03).** As planned, with these differences:
+- A row opens with a caret and radio buttons, as the "Start from a word" preview; there is no "Change" button (Review log 24).
+- "Build words" with no changed row goes to the summary with no call.
+- The summary opens only when every answer fits its row and the user is still on the stage; else the stage stays, and the next "Build words" sends the changed rows (Review log 25).
+- Dropped words do not show on this stage. A found word shows its dictionary spelling.
+- New: `components/TargetWords.tsx`, `features/words/start-from-word/senseText.ts` (`senseLine`, `wordWithGender`, moved from `SenseTypeAhead` and `SensePreview`).
+- The languages are in the order of `targetLanguages`, which is the account order.
+- Checked in the browser with the test account (German list, 4 target languages): the drafts call took 1.6 s for 6 words with Ekilex, all complete; 375 px with no horizontal scroll; no console error.
 
 #### Slice 3a-6: Summary and save (frontend), e2e 3a, docs
 
@@ -656,6 +663,9 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | 21 | Moderate | Found in 3a-4: one pasted entry of more than 100 characters (a sentence with no comma) makes `resolve` refuse the whole list, and the page could only say that the lookup failed. | **User decision 2026-12-03:** the page names the entry under the text box and disables "Find words". |
 | 22 | Minor | Found in 3a-4: with the wide column, the Back and Next buttons of the bottom bar sit inside the edges of the content. | **User decision 2026-12-03:** `/add-words` uses the normal column; no `staticData.wide`. |
 | 23 | Minor | User review of slice 3a-4: the target languages were checkboxes; the rest of the app uses chips (`LanguagePicker`). | **User decision 2026-12-03:** the page uses `LanguagePicker` (new `options` prop), and a rule "one job, one part" is in `CLAUDE.md` and the design documents: a different control needs the user's approval. |
+| 24 | Minor | The components of slice 3a-5, the step indicator of 3a-4 (a new part that was not approved) and the second set of language chips in the practice settings, under the new rule of Review log 23. | **User decision 2026-12-03:** a caret with radio buttons for the meanings (not "Change"), a chip for "Check only", the existing badge for the marks. Keep `IntakeStepper`. The practice settings use `LanguagePicker` (done). |
+| 25 | Minor | Found in 3a-5: if a row changes while "Build words" runs, the summary would open with a row that has no draft. | The stage stays in that case (applied). |
+| 26 | Moderate | Found in the browser check of 3a-5: the best guess for German "Bank" is "bed: area where a large number of shellfish is found", before "bank: institution". The order of `translate()` puts the more frequent English word first ("bed" before "bank"), also in "Start from a word". PL-1 expected "institution". | **Open.** Ask the user. |
 
 ## Decisions log
 

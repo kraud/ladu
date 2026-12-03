@@ -28,6 +28,23 @@
       "failed": "Could not look up your words.",
       "retry": "Retry"
     },
+    "meaning": {
+      "title": "Check the meaning",
+      "hint": "Ladu chose the most likely meaning of each word. Look at the rows marked \"Check\".",
+      "check": "Check",
+      "checkOnly": "Check only ({{count}})",
+      "show": "Show the meanings of {{word}}",
+      "hide": "Hide the meanings of {{word}}",
+      "group": "Meaning of {{word}}",
+      "similar_one": "+{{count}} similar meaning",
+      "similar_other": "+{{count}} similar meanings",
+      "noWord": "No {{language}} word",
+      "ekilex": "Estonian is added when you build the words",
+      "notSaved": "Not saved",
+      "build": "Build words",
+      "building": "Building words…",
+      "failed": "Could not check your words."
+    },
     "next": "Next",
     "previous": "Back",
     "steps": {

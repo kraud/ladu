@@ -13,9 +13,10 @@ import { Button } from '@/components/ui/button';
 import { SUPPORTED_LANGUAGE_LABELS } from '@/lib/language';
 import { useAuthStore } from '@/stores/authStore';
 import { IntakeStepper } from '../components/IntakeStepper';
-import { useResolveIntake } from '../hooks';
-import { AUTO, initialState, isEmpty, useIntakeState } from '../intakeState';
+import { useBuildDrafts, useResolveIntake } from '../hooks';
+import { AUTO, draftRequest, initialState, isEmpty, useIntakeState } from '../intakeState';
 import { parseList } from '../parseList';
+import { MeaningStage } from '../stages/MeaningStage';
 import { PartOfSpeechStage } from '../stages/PartOfSpeechStage';
 import { PasteStage } from '../stages/PasteStage';
 
@@ -25,7 +26,9 @@ export function AddWordsPage() {
     const accountLanguages = (user?.languages ?? []).filter((label) => SUPPORTED_LANGUAGE_LABELS.includes(label));
     const [state, dispatch] = useIntakeState(user?.id ?? '', accountLanguages);
     const resolve = useResolveIntake();
+    const build = useBuildDrafts();
     const [confirming, setConfirming] = useState(false);
+    const pending = resolve.isPending || build.isPending;
 
     function findWords() {
         const fixed = state.listPartOfSpeech === AUTO ? undefined : state.listPartOfSpeech;
@@ -39,8 +42,19 @@ export function AddWordsPage() {
         );
     }
 
+    function buildWords() {
+        const { sent, items } = draftRequest(state);
+        // Nothing changed since the last build: no call.
+        if (items.length === 0) {
+            dispatch({ type: 'goTo', stage: 'summary' });
+            return;
+        }
+        build.mutate(items, { onSuccess: (answers) => dispatch({ type: 'drafted', sent, answers }) });
+    }
+
     function startOver() {
         resolve.reset();
+        build.reset();
         dispatch({ type: 'reset', state: initialState(accountLanguages, state.language) });
         setConfirming(false);
     }
@@ -59,7 +73,7 @@ export function AddWordsPage() {
                     </Link>
                     <PageTitle icon={ListPlusIcon} className="flex-1">{t('wordRelated:addWordsPage.title')}</PageTitle>
                     {!isEmpty(state) && (
-                        <Button type="button" variant="ghost" size="sm" disabled={resolve.isPending} onClick={() => setConfirming(true)}>
+                        <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirming(true)}>
                             <ArrowCounterClockwiseIcon weight="bold" />
                             {t('wordRelated:addWordsPage.startOver')}
                         </Button>
@@ -81,14 +95,13 @@ export function AddWordsPage() {
                 />
             )}
             {state.stage === 'partOfSpeech' && <PartOfSpeechStage state={state} dispatch={dispatch} />}
-            {/* The meaning stage is the next slice (3a-5): for now only the way back. */}
             {state.stage === 'meaning' && (
+                <MeaningStage state={state} dispatch={dispatch} pending={build.isPending} failed={build.isError} onBuild={buildWords} />
+            )}
+            {/* The summary stage is the next slice (3a-6): for now only the way back. */}
+            {state.stage === 'summary' && (
                 <StickyFooter>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => dispatch({ type: 'goTo', stage: state.listPartOfSpeech === AUTO ? 'partOfSpeech' : 'paste' })}
-                    >
+                    <Button type="button" variant="outline" onClick={() => dispatch({ type: 'goTo', stage: 'meaning' })}>
                         {t('wordRelated:addWordsPage.previous')}
                     </Button>
                 </StickyFooter>

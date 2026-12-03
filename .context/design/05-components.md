@@ -21,6 +21,7 @@ Paths are under `frontend/src/`.
 | Show flags only | `components/common/FlagIcon.tsx`; a small grid: `features/practice/components/FlagGrid.tsx` | Emoji flags |
 | One of a few short choices | `features/practice/components/ChipGroup.tsx` (move it to `components/common/` when another feature uses it) | A new button row |
 | One choice that needs a longer text each | `components/ui/radio-group.tsx`, `components/common/RadioButton.tsx`; in practice settings `OptionRow` | — |
+| Choose a dictionary meaning of a word | An expandable row with radio buttons: `features/words/start-from-word/SensePreview.tsx`, `features/intake/components/MeaningPicker.tsx`. The text of a sense: `start-from-word/senseText.ts` | A dialog, a dropdown |
 | One choice from a long list | `components/ui/select.tsx` | — |
 | Pick one part of speech as the first step of a new word | `components/common/PartOfSpeechSelector.tsx` | — |
 | Tick one option in a form | `components/ui/checkbox.tsx` | — |
@@ -35,8 +36,6 @@ Paths are under `frontend/src/`.
 | Pages of a table | `components/common/TablePagination.tsx` | — |
 | Progress of a word or item | `components/common/CompletionRing.tsx` | — |
 | Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx`. Full screen: the onboarding rail. | — |
-
-Known duplicate: `features/practice/components/ParametersForm.tsx` draws its own language chips and not `LanguagePicker`. Do not copy it.
 
 ## 1. Buttons
 

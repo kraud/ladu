@@ -30,6 +30,24 @@
       "count_many": "{{count}} palabras",
       "overLimit_many": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabras."
     },
+    "meaning": {
+      "title": "Revisa el significado",
+      "hint": "Ladu eligió el significado más probable de cada palabra. Mira las filas marcadas con «Revisar».",
+      "check": "Revisar",
+      "checkOnly": "Solo por revisar ({{count}})",
+      "show": "Mostrar los significados de {{word}}",
+      "hide": "Ocultar los significados de {{word}}",
+      "group": "Significado de {{word}}",
+      "similar_one": "+{{count}} significado parecido",
+      "similar_many": "+{{count}} significados parecidos",
+      "similar_other": "+{{count}} significados parecidos",
+      "noWord": "Sin palabra en {{language}}",
+      "ekilex": "El estonio se añade al preparar las palabras",
+      "notSaved": "No se guarda",
+      "build": "Preparar palabras",
+      "building": "Preparando palabras…",
+      "failed": "No se pudieron comprobar tus palabras."
+    },
     "next": "Siguiente",
     "previous": "Atrás",
     "steps": {

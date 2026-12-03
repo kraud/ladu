@@ -30,6 +30,24 @@
       "count_many": "{{count}} mots",
       "overLimit_many": "Seuls les {{max}} premiers mots sont utilisés. Retire {{count}} mots."
     },
+    "meaning": {
+      "title": "Vérifie le sens",
+      "hint": "Ladu a choisi le sens le plus probable de chaque mot. Regarde les lignes marquées « À vérifier ».",
+      "check": "À vérifier",
+      "checkOnly": "À vérifier seulement ({{count}})",
+      "show": "Afficher les sens de {{word}}",
+      "hide": "Masquer les sens de {{word}}",
+      "group": "Sens de {{word}}",
+      "similar_one": "+{{count}} sens proche",
+      "similar_many": "+{{count}} sens proches",
+      "similar_other": "+{{count}} sens proches",
+      "noWord": "Pas de mot en {{language}}",
+      "ekilex": "L’estonien est ajouté à la création des mots",
+      "notSaved": "Non enregistré",
+      "build": "Créer les mots",
+      "building": "Création des mots…",
+      "failed": "Impossible de vérifier tes mots."
+    },
     "next": "Suivant",
     "previous": "Retour",
     "steps": {

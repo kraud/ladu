@@ -157,3 +157,111 @@ describe('AddWordsPage — the part-of-speech stage', () => {
         expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument();
     });
 });
+
+describe('AddWordsPage — the meaning stage', () => {
+    const group = (word: string, lemma: string, sense: string, words: Record<string, { word: string; gender?: string }>, extra = {}) => ({
+        id: `Noun|${lemma}|${sense}`, partOfSpeech: 'Noun', lemma, sense, senseCount: 1, source: { word, gender: 'die' },
+        words: { English: words.English ? [words.English] : [], Spanish: words.Spanish ? [words.Spanish] : [] }, ...extra,
+    });
+    const answer = (groups: ReturnType<typeof group>[], confidence: 'sure' | 'check') => ({
+        status: 'found' as const, partsOfSpeech: ['Noun'], partOfSpeech: 'Noun', groups, chosen: groups[0].id, confidence,
+        confidenceByPartOfSpeech: { Noun: confidence },
+    });
+    const MEANINGS: IntakeFakeOptions['resolved'] = {
+        bank: answer([
+            group('Bank', 'bank', 'institution', { English: { word: 'bank' }, Spanish: { word: 'banca', gender: 'la' } }, { senseCount: 3 }),
+            group('Bank', 'bench', 'seat', { English: { word: 'bench' } }),
+        ], 'check'),
+        schloss: answer([
+            group('Schloss', 'castle', 'building', { English: { word: 'castle' }, Spanish: { word: 'castillo', gender: 'el' } }),
+            group('Schloss', 'lock', 'device', { English: { word: 'lock' } }),
+        ], 'check'),
+        haus: answer([group('Haus', 'house', 'abode', { English: { word: 'house' }, Spanish: { word: 'casa', gender: 'la' } })], 'sure'),
+    };
+
+    /** The meaning stage of "bank, schloss, haus, zorplate". */
+    async function openStage(options: IntakeFakeOptions = {}) {
+        const opened = await open({ resolved: MEANINGS, ...options });
+        await opened.user.type(textBox(), 'bank, schloss, haus, zorplate');
+        await opened.user.click(findButton());
+        await opened.user.click(await screen.findByRole('button', { name: 'Next' }));
+        await screen.findByRole('heading', { name: 'Check the meaning' });
+        return opened;
+    }
+
+    const rowOf = (word: string) => rows().find((row) => within(row).queryByText(word))!;
+    const buildButton = () => screen.getByRole('button', { name: 'Build words' });
+
+    async function pickBench(user: ReturnType<typeof userEvent.setup>) {
+        await user.click(screen.getByRole('button', { name: 'Show the meanings of bank' }));
+        await user.click(within(screen.getByRole('radiogroup', { name: 'Meaning of bank' })).getByRole('radio', { name: /bench/ }));
+        await user.click(screen.getByRole('button', { name: 'Hide the meanings of bank' }));
+    }
+
+    it('shows the chosen meaning of each word, the not-found word on top, and filters the rows to check', async () => {
+        const { user } = await openStage();
+
+        expect(rows()[0]).toHaveTextContent('zorplate');
+        expect(within(rows()[0]).getByText('Not saved')).toBeInTheDocument();
+        expect(rowOf('Bank')).toHaveTextContent('bank — institution');
+        expect(rowOf('Bank')).toHaveTextContent('la banca');
+        expect(within(rowOf('Haus')).queryByText('Check')).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Check only (2)' }));
+
+        expect(rows()).toHaveLength(2);
+    });
+
+    it('changes a meaning, and builds only the rows that changed since the last build', async () => {
+        const { user, fake } = await openStage();
+        await user.click(buildButton());
+        await waitFor(() => expect(currentStep()).toHaveTextContent('Summary'));
+        expect(fake.draftRequests[0]).toHaveLength(3);
+        expect(fake.draftRequests[0][0]).toEqual({
+            partOfSpeech: 'Noun',
+            meaning: { lemma: 'bank', sense: 'institution' },
+            picks: [
+                { language: 'German', word: 'Bank', gender: 'die' },
+                { language: 'English', word: 'bank' },
+                { language: 'Spanish', word: 'banca', gender: 'la' },
+            ],
+        });
+
+        await user.click(screen.getByRole('button', { name: 'Back' }));
+        await pickBench(user);
+        expect(rowOf('Bank')).toHaveTextContent('bench — seat');
+        expect(rowOf('Bank')).toHaveTextContent('No Spanish word');
+        await user.click(buildButton());
+
+        await waitFor(() => expect(fake.draftRequests).toHaveLength(2));
+        expect(fake.draftRequests[1]).toEqual([{
+            partOfSpeech: 'Noun',
+            meaning: { lemma: 'bench', sense: 'seat' },
+            picks: [{ language: 'German', word: 'Bank', gender: 'die' }, { language: 'English', word: 'bench' }],
+        }]);
+    });
+
+    it('stays on the stage when a meaning changes while the words are built', async () => {
+        const { user, fake } = await openStage({ draftWait: 400 });
+        await user.click(buildButton());
+        await pickBench(user);
+
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Build words' })).toBeEnabled(), { timeout: 3000 });
+        expect(currentStep()).toHaveTextContent('Meaning');
+        await user.click(buildButton());
+
+        await waitFor(() => expect(fake.draftRequests).toHaveLength(2));
+        expect(fake.draftRequests[1].map((row) => row.meaning.lemma)).toEqual(['bench']);
+    });
+
+    it('keeps the stage and offers Retry when the words cannot be checked', async () => {
+        const { user } = await openStage({ draftFailures: 1 });
+        await user.click(buildButton());
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Could not check your words.');
+        expect(currentStep()).toHaveTextContent('Meaning');
+        await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+        await waitFor(() => expect(currentStep()).toHaveTextContent('Summary'));
+    });
+});

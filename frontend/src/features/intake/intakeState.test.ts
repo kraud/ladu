@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { foundWord } from '@/test/msw/intakeHandlers';
-import { initialState, intakeReducer, read, storageKey, write } from './intakeState';
+import { draftRequest, initialState, intakeReducer, read, storageKey, write } from './intakeState';
 import type { IntakeState, ResolvedItem } from './types';
 
 const ACCOUNT = ['English', 'German', 'Spanish'];
@@ -33,6 +33,30 @@ describe('intakeReducer', () => {
         const next = intakeReducer(state, { type: 'setLanguage', language: 'German', accountLanguages: ACCOUNT });
 
         expect(next.targetLanguages).toEqual(['English']);
+    });
+});
+
+describe('the draft answers', () => {
+    const draft = { translations: [], problems: {}, complete: true, matches: [] };
+    const state = { ...resolved(initialState(ACCOUNT), [item('Haus', 'Noun'), item('Bank', 'Noun', 'Verb')]), stage: 'meaning' as const };
+    const sent = state.rows.map(({ id, version }) => ({ rowId: id, version }));
+
+    it('go to the rows and open the summary', () => {
+        const next = intakeReducer(state, { type: 'drafted', sent, answers: [draft, draft] });
+
+        expect(next.stage).toBe('summary');
+        expect(next.rows.map((row) => row.draftedVersion)).toEqual(sent.map((row) => row.version));
+        expect(draftRequest(next).items).toEqual([]);
+    });
+
+    it('do not go to a row that changed after the request, and the stage stays', () => {
+        const changed = intakeReducer(state, { type: 'setPartOfSpeech', rowId: 'bank', partOfSpeech: 'Verb' });
+
+        const next = intakeReducer(changed, { type: 'drafted', sent, answers: [draft, draft] });
+
+        expect(next.stage).toBe('meaning');
+        expect(next.rows.map((row) => !!row.drafted)).toEqual([true, false]);
+        expect(draftRequest(next).sent.map((row) => row.rowId)).toEqual(['bank']);
     });
 });
 
