@@ -1,4 +1,56 @@
 {
+  "addWordsPage": {
+    "link": "Partir d’une liste de mots",
+    "title": "Ajouter tous les mots d’une liste",
+    "subtitle": "Choisis une langue, saisis les mots et Ladu fait le reste.",
+    "back": "Retour à l’ajout d’un mot",
+    "startOver": "Recommencer",
+    "startOverTitle": "Effacer cette liste ?",
+    "startOverText": "Tes choix seront perdus.",
+    "startOverConfirm": "Effacer la liste",
+    "stepsLabel": "Étapes",
+    "paste": {
+      "language": "Langue de la liste",
+      "partOfSpeech": "Classe grammaticale",
+      "auto": "Sélection automatique",
+      "autoHint": "Ladu trouve la classe grammaticale de chaque mot.",
+      "targets": "Ajouter ces langues",
+      "targetsRequired": "Garde au moins une langue.",
+      "words": "Mots",
+      "placeholder": "Un mot par ligne, ou séparés par des virgules",
+      "count_one": "{{count}} mot",
+      "count_other": "{{count}} mots",
+      "overLimit_one": "Seuls les {{max}} premiers mots sont utilisés. Retire {{count}} mot.",
+      "overLimit_other": "Seuls les {{max}} premiers mots sont utilisés. Retire {{count}} mots.",
+      "tooLong": "Cette entrée est trop longue ({{max}} caractères au maximum) : « {{start}}… »",
+      "find": "Chercher les mots",
+      "finding": "Recherche des mots…",
+      "failed": "Impossible de chercher tes mots.",
+      "retry": "Réessayer",
+      "count_many": "{{count}} mots",
+      "overLimit_many": "Seuls les {{max}} premiers mots sont utilisés. Retire {{count}} mots."
+    },
+    "next": "Suivant",
+    "previous": "Retour",
+    "steps": {
+      "paste": "Saisie",
+      "partOfSpeech": "Classe grammaticale",
+      "meaning": "Sens",
+      "summary": "Résumé"
+    },
+    "partOfSpeech": {
+      "title": "Vérifie la classe grammaticale",
+      "notFound": "Introuvable",
+      "notFoundHint": "Le dictionnaire n’a pas ce mot. Choisis sa classe grammaticale, ou écarte-le.",
+      "choose": "Choisir",
+      "select": "Classe grammaticale de {{word}}",
+      "drop": "Écarter",
+      "dropWord": "Écarter {{word}}",
+      "undo": "Annuler",
+      "undoWord": "Reprendre {{word}}",
+      "dropped": "Écarté"
+    }
+  },
   "addWordPage": {
     "title": "Nouveau mot ({{currentPoS}})",
     "titleDefault": "Nouveau mot",

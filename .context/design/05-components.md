@@ -121,6 +121,10 @@ Files: `components/ui/form.tsx`, `input.tsx`, `textarea.tsx`, `select.tsx`, `com
 - The result list is a popover: group heading in accent mono-style caps (`NOUN`), each row has the word in 14px/500 and a muted gloss line under it.
 - `app-add-word-typeahead.png`. File: `features/words/start-from-word/`, `features/autocomplete/`.
 
+### Step indicator (a wizard inside a page)
+- A row of steps above the stage: a 26px round number, then the name. Done: a green check on `--success-soft`. Current: an `--accent` circle and bold text, `aria-current="step"`. Next: an outline circle and `--muted` text. It wraps on a phone.
+- `app-add-words.png` (the local test account). File: `features/intake/components/IntakeStepper.tsx`. The onboarding rail is the vertical form of it.
+
 ## 7. Dialogs, sheets, menus, tooltips
 
 Files: `components/ui/dialog.tsx`, `alert-dialog.tsx`, `sheet.tsx`, `dropdown-menu.tsx`, `select.tsx`, `combobox.tsx`, `tooltip.tsx`.

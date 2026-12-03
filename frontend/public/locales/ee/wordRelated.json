@@ -1,4 +1,54 @@
 {
+  "addWordsPage": {
+    "link": "Alusta sõnade loendist",
+    "title": "Lisa kõik sõnad loendist",
+    "subtitle": "Vali keel, sisesta sõnad ja Ladu teeb ülejäänu.",
+    "back": "Tagasi sõna lisamise juurde",
+    "startOver": "Alusta uuesti",
+    "startOverTitle": "Kas tühjendada see loend?",
+    "startOverText": "Sinu valikud lähevad kaduma.",
+    "startOverConfirm": "Tühjenda loend",
+    "stepsLabel": "Sammud",
+    "paste": {
+      "language": "Loendi keel",
+      "partOfSpeech": "Sõnaliik",
+      "auto": "Vali automaatselt",
+      "autoHint": "Ladu leiab iga sõna sõnaliigi.",
+      "targets": "Lisa need keeled",
+      "targetsRequired": "Jäta vähemalt üks keel.",
+      "words": "Sõnad",
+      "placeholder": "Üks sõna real või eralda need komadega",
+      "count_one": "{{count}} sõna",
+      "count_other": "{{count}} sõna",
+      "overLimit_one": "Kasutatakse ainult esimesi {{max}} sõna. Eemalda {{count}} sõna.",
+      "overLimit_other": "Kasutatakse ainult esimesi {{max}} sõna. Eemalda {{count}} sõna.",
+      "tooLong": "See kirje on liiga pikk (kuni {{max}} tähemärki): „{{start}}…“",
+      "find": "Otsi sõnu",
+      "finding": "Sõnade otsimine…",
+      "failed": "Sinu sõnu ei õnnestunud otsida.",
+      "retry": "Proovi uuesti"
+    },
+    "next": "Edasi",
+    "previous": "Tagasi",
+    "steps": {
+      "paste": "Sisestus",
+      "partOfSpeech": "Sõnaliik",
+      "meaning": "Tähendus",
+      "summary": "Kokkuvõte"
+    },
+    "partOfSpeech": {
+      "title": "Kontrolli sõnaliiki",
+      "notFound": "Ei leitud",
+      "notFoundHint": "Sõnastikus seda sõna pole. Vali selle sõnaliik või jäta see välja.",
+      "choose": "Vali",
+      "select": "Sõna {{word}} sõnaliik",
+      "drop": "Jäta välja",
+      "dropWord": "Jäta välja: {{word}}",
+      "undo": "Võta tagasi",
+      "undoWord": "Taasta: {{word}}",
+      "dropped": "Välja jäetud"
+    }
+  },
   "addWordPage": {
     "title": "Uus {{currentPoS}}",
     "titleDefault": "Uus sõna",

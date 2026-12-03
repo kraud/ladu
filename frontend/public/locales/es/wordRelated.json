@@ -1,4 +1,56 @@
 {
+  "addWordsPage": {
+    "link": "Empezar desde una lista de palabras",
+    "title": "Añadir todas las palabras de una lista",
+    "subtitle": "Elige un idioma, escribe las palabras y Ladu hará el resto.",
+    "back": "Volver a Añadir palabra",
+    "startOver": "Empezar de nuevo",
+    "startOverTitle": "¿Borrar esta lista?",
+    "startOverText": "Se perderán tus elecciones.",
+    "startOverConfirm": "Borrar la lista",
+    "stepsLabel": "Pasos",
+    "paste": {
+      "language": "Idioma de la lista",
+      "partOfSpeech": "Categoría gramatical",
+      "auto": "Selección automática",
+      "autoHint": "Ladu encuentra la categoría gramatical de cada palabra.",
+      "targets": "Añadir estos idiomas",
+      "targetsRequired": "Deja al menos un idioma.",
+      "words": "Palabras",
+      "placeholder": "Una palabra por línea, o sepáralas con comas",
+      "count_one": "{{count}} palabra",
+      "count_other": "{{count}} palabras",
+      "overLimit_one": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabra.",
+      "overLimit_other": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabras.",
+      "tooLong": "Esta entrada es demasiado larga (máximo {{max}} caracteres): «{{start}}…»",
+      "find": "Buscar palabras",
+      "finding": "Buscando palabras…",
+      "failed": "No se pudieron buscar tus palabras.",
+      "retry": "Reintentar",
+      "count_many": "{{count}} palabras",
+      "overLimit_many": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabras."
+    },
+    "next": "Siguiente",
+    "previous": "Atrás",
+    "steps": {
+      "paste": "Entrada",
+      "partOfSpeech": "Categoría gramatical",
+      "meaning": "Significado",
+      "summary": "Resumen"
+    },
+    "partOfSpeech": {
+      "title": "Revisa la categoría gramatical",
+      "notFound": "No encontrada",
+      "notFoundHint": "El diccionario no tiene esta palabra. Elige su categoría gramatical o descártala.",
+      "choose": "Elegir",
+      "select": "Categoría gramatical de {{word}}",
+      "drop": "Descartar",
+      "dropWord": "Descartar {{word}}",
+      "undo": "Deshacer",
+      "undoWord": "Recuperar {{word}}",
+      "dropped": "Descartada"
+    }
+  },
   "addWordPage": {
     "title": "Nuevo {{currentPoS}}",
     "titleDefault": "Nueva palabra",

@@ -1,4 +1,54 @@
 {
+  "addWordsPage": {
+    "link": "Mit einer Wortliste beginnen",
+    "title": "Alle Wörter aus einer Liste hinzufügen",
+    "subtitle": "Wähle eine Sprache, gib die Wörter ein und Ladu erledigt den Rest.",
+    "back": "Zurück zu „Neues Wort“",
+    "startOver": "Neu beginnen",
+    "startOverTitle": "Diese Liste löschen?",
+    "startOverText": "Deine Auswahl geht verloren.",
+    "startOverConfirm": "Liste löschen",
+    "stepsLabel": "Schritte",
+    "paste": {
+      "language": "Sprache der Liste",
+      "partOfSpeech": "Wortart",
+      "auto": "Automatisch wählen",
+      "autoHint": "Ladu ermittelt die Wortart jedes Wortes.",
+      "targets": "Diese Sprachen hinzufügen",
+      "targetsRequired": "Behalte mindestens eine Sprache.",
+      "words": "Wörter",
+      "placeholder": "Ein Wort pro Zeile oder durch Kommas getrennt",
+      "count_one": "{{count}} Wort",
+      "count_other": "{{count}} Wörter",
+      "overLimit_one": "Nur die ersten {{max}} Wörter werden verwendet. Entferne {{count}} Wort.",
+      "overLimit_other": "Nur die ersten {{max}} Wörter werden verwendet. Entferne {{count}} Wörter.",
+      "tooLong": "Dieser Eintrag ist zu lang (höchstens {{max}} Zeichen): „{{start}}…“",
+      "find": "Wörter suchen",
+      "finding": "Wörter werden gesucht…",
+      "failed": "Deine Wörter konnten nicht nachgeschlagen werden.",
+      "retry": "Erneut versuchen"
+    },
+    "next": "Weiter",
+    "previous": "Zurück",
+    "steps": {
+      "paste": "Eingabe",
+      "partOfSpeech": "Wortart",
+      "meaning": "Bedeutung",
+      "summary": "Übersicht"
+    },
+    "partOfSpeech": {
+      "title": "Prüfe die Wortart",
+      "notFound": "Nicht gefunden",
+      "notFoundHint": "Das Wörterbuch hat dieses Wort nicht. Wähle seine Wortart oder verwirf es.",
+      "choose": "Wählen",
+      "select": "Wortart von {{word}}",
+      "drop": "Verwerfen",
+      "dropWord": "{{word}} verwerfen",
+      "undo": "Rückgängig",
+      "undoWord": "{{word}} wiederherstellen",
+      "dropped": "Verworfen"
+    }
+  },
   "addWordPage": {
     "title": "Neues {{currentPoS}}",
     "titleDefault": "Neues Wort",

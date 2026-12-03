@@ -77,6 +77,8 @@ export interface WordFormProps {
      * Fires when the user presses "Create draft" in its preview, with the looked-up words.
      */
     onStartDraft?: (draft: WordDraft) => void;
+    /** More ways to start, shown in the "Start from a word" section (a slot: this form needs no router). */
+    startAction?: ReactNode;
     /** Create mode (Slice G): start with one card per word of this draft, already filled. Read once, at mount. */
     initialDraft?: WordDraft;
     /** The page title block: first in the content column (or above the PoS gate). */
@@ -104,6 +106,7 @@ export function WordForm({
     onChangePartOfSpeech,
     onPartOfSpeechChange,
     onStartDraft,
+    startAction,
     initialDraft,
     header,
     submitting,
@@ -177,7 +180,7 @@ export function WordForm({
                 <div className="flex flex-col gap-4">
                     {onStartDraft ? (
                         // The start section brings the page header with it: its preview replaces the header.
-                        <StartFromWord onDraft={onStartDraft} header={typeof header === 'function' ? header({}) : header}>
+                        <StartFromWord onDraft={onStartDraft} header={typeof header === 'function' ? header({}) : header} action={startAction}>
                             <PartOfSpeechSelector value={state.partOfSpeech} onChange={pickPartOfSpeech} />
                         </StartFromWord>
                     ) : (

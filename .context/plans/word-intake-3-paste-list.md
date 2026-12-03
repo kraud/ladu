@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **in progress: slices 3a-1 to 3a-3 (the backend of PR 3a) built 2026-12-03** (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **in progress: slices 3a-1 to 3a-4 built 2026-12-03** (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -451,7 +451,16 @@ Added POST /api/words/batch: one transaction saves up to 50 words with one tag (
 Added the page /add-words with its first two stages. Paste: the list language, "Auto" or one part of speech, the target languages and the text box with a live count and the 50-word limit; "Find words" asks the resolve endpoint. Part of speech: one row per word with a select of the parts of speech that the dictionary has, not-found words on top, and Drop. The wizard state is kept in the browser for 7 days, per user. Add word has a "Paste a list" link. Strings in all five UI languages. Word intake step 3a, slice 4.
 ```
 
-**As built.** (Write after the slice.)
+**As built (2026-12-03).** As planned, with these differences:
+- The user changed 4 English strings and the name of stage 1 (Review log 19) and added "Start over" with a confirm (Review log 20).
+- The link is a slot: `WordForm` takes `startAction` and `StartFromWord` takes `action`, because the form tests have no router. The link test is in `AddWordPage.test.tsx`, not in `StartFromWord.test.tsx`.
+- `useIntakeState(userId, accountLanguages)`; `isNotFound` is the one not-found rule (Review log 13).
+- A row's `id` is the search key of its word. A word that stays in a new list also stays dropped.
+- New files that the plan did not name: `components/IntakeStepper.tsx` (a new pattern, recorded in `design/05-components.md`), `test/msw/intakeHandlers.ts` (not registered in `handlers.ts`: each test opts in, as the other feature handlers do).
+- `StartFromWord` exports `DRAFT_PARTS_OF_SPEECH`.
+- The strings are `wordRelated.json` `addWordsPage.*`; no new namespace.
+- Checked in the browser with the test account: light, dark, 375 px with no horizontal scroll, no console error. `npm run test:e2e` was not run (it is the gate of slice 3a-6).
+- Tests: intake 3 files, `AddWordPage.test.tsx` one more; frontend suite green.
 
 #### Slice 3a-5: The meaning stage (frontend)
 
@@ -642,6 +651,10 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | 16 | Moderate | Found in the check of 3a-2, on 1040 real lookups: the Add word form saves 54 of them differently from the raw lookup. Spanish verbs (all 40): 11 conditional and imperative cases have no field. Others: some words in lower case; derived degree forms added ("le meilleur", "more okay"). The form adds no required field. | **User decision 2026-12-03:** slice 3a-6 runs each draft through the form functions before the save (`applyLookup`, then `fieldsToCases`), and keeps the cases that have no field (`casesWithoutField`). No rule is written again, and the backend does not change. |
 | 17 | Minor | OP-2: the tag on the user's own matching words of the skipped rows. | **User decision 2026-12-03: (a)**, a checkbox, on by default (as FC-14). The API field is `linkMatches`. |
 | 18 | Minor | Found in 3a-3: a case value longer than 500 characters (`translation_cases.word`) answers 500, in `POST /api/words` today and so in the batch too. The form values and the dictionary values are much shorter. | Not changed in step 3. |
+| 19 | Minor | UI strings of slice 3a-4. | **User decision 2026-12-03:** link "Start from a list of words"; title "Add all words from a list"; subtitle "Select a language, input the words and Ladu will do the rest."; stage 1 is "Input"; the choice is "Auto-select". |
+| 20 | Minor | The plan had no visible way to clear a stored list; it would come back for 7 days. | **User decision 2026-12-03:** a "Start over" button with a confirm. |
+| 21 | Moderate | Found in 3a-4: one pasted entry of more than 100 characters (a sentence with no comma) makes `resolve` refuse the whole list, and the page could only say that the lookup failed. | **User decision 2026-12-03:** the page names the entry under the text box and disables "Find words". |
+| 22 | Minor | Found in 3a-4: with the wide column, the Back and Next buttons of the bottom bar sit inside the edges of the content. | **User decision 2026-12-03:** `/add-words` uses the normal column; no `staticData.wide`. |
 
 ## Decisions log
 

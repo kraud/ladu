@@ -1,0 +1,9 @@
+/** Thin transport layer for word intake; the hooks are in `hooks.ts`. */
+import { apiClient } from '@/api/client';
+import type { ResolveBody, ResolvedItem } from './types';
+
+/** For each word: its parts of speech, sense groups and best guess. Reads only; a POST because of the body. */
+export async function resolveIntake(body: ResolveBody): Promise<ResolvedItem[]> {
+    const { data } = await apiClient.post<{ items: ResolvedItem[] }>('/dictionary/intake/resolve', body);
+    return data.items;
+}

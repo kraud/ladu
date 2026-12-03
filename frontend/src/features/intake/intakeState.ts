@@ -1,0 +1,180 @@
+/**
+ * The state of the `/add-words` wizard. It is kept in the browser (`localStorage`, one entry for each
+ * user), so a reload or a second tab does not lose it; the server keeps nothing. After 7 days it is
+ * ignored. Every change goes through `intakeReducer`.
+ */
+import { useEffect, useReducer } from 'react';
+import { searchKey } from './parseList';
+import type { IntakeRow, IntakeState, ResolvedItem, Stage } from './types';
+
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const AUTO = 'Auto';
+
+/** `accountLanguages`: in the order of the account. */
+export function initialState(accountLanguages: readonly string[], rememberedLanguage?: string | null): IntakeState {
+    const language = accountLanguages.find((l) => l === rememberedLanguage) ?? accountLanguages[0] ?? '';
+    return {
+        v: 1,
+        stage: 'paste',
+        text: '',
+        language,
+        listPartOfSpeech: AUTO,
+        targetLanguages: accountLanguages.filter((l) => l !== language),
+        rows: [],
+        savedAt: 0,
+    };
+}
+
+export type IntakeAction =
+    | { type: 'setText'; text: string }
+    | { type: 'setLanguage'; language: string; accountLanguages: readonly string[] }
+    | { type: 'setListPartOfSpeech'; partOfSpeech: string }
+    | { type: 'toggleTarget'; language: string; accountLanguages: readonly string[] }
+    | { type: 'resolved'; items: ResolvedItem[] }
+    | { type: 'setPartOfSpeech'; rowId: string; partOfSpeech: string }
+    | { type: 'drop'; rowId: string }
+    | { type: 'goTo'; stage: Stage }
+    | { type: 'reset'; state: IntakeState };
+
+/** The best group of a part of speech: the server's choice when it is one of them, else the first. */
+function bestGroup(resolved: ResolvedItem, partOfSpeech: string | undefined): string | undefined {
+    const groups = resolved.groups.filter((group) => group.partOfSpeech === partOfSpeech);
+    return (groups.find((group) => group.id === resolved.chosen) ?? groups[0])?.id;
+}
+
+/** The row of a new answer. It keeps the choices of the old row when its chosen group still exists (PL-11). */
+function rowOf(answer: ResolvedItem, listPartOfSpeech: string, old: IntakeRow | undefined): IntakeRow {
+    const fixed = listPartOfSpeech === AUTO ? undefined : listPartOfSpeech;
+    const keep = old?.chosen !== undefined
+        && (fixed === undefined || old.partOfSpeech === fixed)
+        && answer.groups.some((group) => group.id === old.chosen && group.partOfSpeech === old.partOfSpeech);
+    const partOfSpeech = keep ? old.partOfSpeech : (fixed ?? answer.partOfSpeech ?? undefined);
+    return {
+        id: searchKey(answer.text),
+        text: answer.text,
+        version: (old?.version ?? 0) + 1,
+        resolved: answer,
+        partOfSpeech,
+        chosen: keep ? old.chosen : bestGroup(answer, partOfSpeech),
+        ...(old?.dropped ? { dropped: true } : {}),
+    };
+}
+
+/** The dictionary has no sense for the word (in the part of speech of the list, when the list has one). */
+export function isNotFound(row: IntakeRow, listPartOfSpeech: string): boolean {
+    if (!row.resolved) return true;
+    return listPartOfSpeech === AUTO
+        ? row.resolved.status === 'not-found'
+        : !row.resolved.groups.some((group) => group.partOfSpeech === listPartOfSpeech);
+}
+
+const changeRow = (state: IntakeState, rowId: string, change: (row: IntakeRow) => IntakeRow): IntakeState => ({
+    ...state,
+    rows: state.rows.map((row) => (row.id === rowId ? change(row) : row)),
+});
+
+export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeState {
+    switch (action.type) {
+        case 'setText':
+            return { ...state, text: action.text };
+        case 'setLanguage': {
+            // A language that the user unticked stays unticked; the old list language becomes a target.
+            const unticked = action.accountLanguages.filter((l) => l !== state.language && !state.targetLanguages.includes(l));
+            return {
+                ...state,
+                language: action.language,
+                targetLanguages: action.accountLanguages.filter((l) => l !== action.language && !unticked.includes(l)),
+            };
+        }
+        case 'setListPartOfSpeech':
+            return { ...state, listPartOfSpeech: action.partOfSpeech };
+        case 'toggleTarget': {
+            const ticked = state.targetLanguages.includes(action.language);
+            return {
+                ...state,
+                targetLanguages: action.accountLanguages.filter((l) =>
+                    l === action.language ? !ticked : state.targetLanguages.includes(l)),
+            };
+        }
+        case 'resolved': {
+            const old = new Map(state.rows.map((row) => [row.id, row]));
+            return {
+                ...state,
+                stage: state.listPartOfSpeech === AUTO ? 'partOfSpeech' : 'meaning',
+                rows: action.items.map((item) => rowOf(item, state.listPartOfSpeech, old.get(searchKey(item.text)))),
+            };
+        }
+        case 'setPartOfSpeech':
+            return changeRow(state, action.rowId, (row) => ({
+                ...row,
+                partOfSpeech: action.partOfSpeech,
+                chosen: row.resolved && bestGroup(row.resolved, action.partOfSpeech),
+                version: row.version + 1,
+            }));
+        case 'drop':
+            return changeRow(state, action.rowId, (row) => ({ ...row, dropped: !row.dropped }));
+        case 'goTo':
+            return { ...state, stage: action.stage };
+        case 'reset':
+            return action.state;
+    }
+}
+
+/** Nothing that a user would miss. */
+export const isEmpty = (state: IntakeState): boolean => state.text === '' && state.rows.length === 0;
+
+export const storageKey = (userId: string) => `ladu.intake.${userId}`;
+
+/** null: nothing stored, older than 7 days, another version, or broken data. */
+export function read(key: string): IntakeState | null {
+    try {
+        const stored = JSON.parse(localStorage.getItem(key) ?? 'null') as IntakeState | null;
+        if (stored?.v !== 1 || !Array.isArray(stored.rows) || Date.now() - stored.savedAt > MAX_AGE_MS) return null;
+        return stored;
+    } catch {
+        return null;
+    }
+}
+
+export function write(key: string, state: IntakeState | null): void {
+    try {
+        if (state === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, JSON.stringify({ ...state, savedAt: Date.now() }));
+    } catch {
+        // A full or blocked storage: the list then only lives while the page is open.
+    }
+}
+
+/** The remembered list language, as "Start from a word" remembers its own. */
+const REMEMBERED_LANGUAGE_KEY = 'ladu.intake.language';
+
+export function rememberedLanguage(): string | null {
+    try {
+        return localStorage.getItem(REMEMBERED_LANGUAGE_KEY);
+    } catch {
+        return null;
+    }
+}
+
+export function rememberLanguage(language: string): void {
+    try {
+        localStorage.setItem(REMEMBERED_LANGUAGE_KEY, language);
+    } catch {
+        // The next visit starts from the first account language.
+    }
+}
+
+/** The stored state when its list language is still on the account; else a new one. */
+function restore(key: string, accountLanguages: readonly string[]): IntakeState {
+    const stored = read(key);
+    if (!stored || !accountLanguages.includes(stored.language)) return initialState(accountLanguages, rememberedLanguage());
+    return { ...stored, targetLanguages: stored.targetLanguages.filter((l) => accountLanguages.includes(l)) };
+}
+
+export function useIntakeState(userId: string, accountLanguages: readonly string[]) {
+    const key = storageKey(userId);
+    const [state, dispatch] = useReducer(intakeReducer, undefined, () => restore(key, accountLanguages));
+    useEffect(() => write(key, isEmpty(state) ? null : state), [key, state]);
+    return [state, dispatch] as const;
+}
