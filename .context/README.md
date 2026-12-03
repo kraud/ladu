@@ -134,7 +134,7 @@ migrates its own database `keelapp_e2e`. Details: [`e2e/README.md`](../e2e/READM
 | `.context/plans/french-pronominal-type-ahead.md` | Fix plan V10: the French type-ahead does not offer "se laver". Written 2026-10-27, not built. | **Planned** |
 | `.context/plans/manual-production-release.md` | Manual production releases (tags, GitHub Releases, approval gate). Research done 2026-10-12; not started. | **Working record** |
 | `.context/plans/postgres-major-upgrade.md` | Postgres 15 → 17 on the VPS, local dev and CI, with dump and restore and a rollback. Written 2026-11-23 after the closed Dependabot PR #143; planned for the first half of 2027, not started. | **Planned** |
-| `.context/plans/word-intake-3-paste-list.md` | Word intake step 3: paste a word list, review part of speech and meaning, save into a tag, to-do list for incomplete words. Two PRs (3a, 3b). Written 2026-12-03, not started. | **Planned** |
+| `.context/plans/word-intake-3-paste-list.md` | Word intake step 3: paste a word list, review part of speech and meaning, save into a tag, to-do list for incomplete words. Two PRs (3a, 3b). Written 2026-12-03 (design approved through the brainstorming skill), not started. | **Planned** |
 | `.context/plans/word-intake-roadmap.md` | **Roadmap of the word-intake category** (add many words fast): 8 steps, from the stored meaning and the duplicate merge to a pasted word list, pasted text, the LLM base, photo and speech. Each step gets its own plan. Written 2026-11-28; step 0 built 2026-11-29, step 1 built 2026-11-30, step 2 built 2026-12-02. | **In progress** |
 
 ### Research (`research/`)
