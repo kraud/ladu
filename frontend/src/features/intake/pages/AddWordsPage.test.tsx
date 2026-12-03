@@ -39,7 +39,7 @@ describe('AddWordsPage — the input stage', () => {
 
         await user.type(textBox(), 'Haus, schnell{Enter}zorplate, haus');
         expect(screen.getByText('3 words')).toBeInTheDocument();
-        await user.click(screen.getByRole('checkbox', { name: 'Español' }));
+        await user.click(screen.getByRole('button', { name: 'Español' }));
         await user.click(findButton());
 
         await screen.findByRole('heading', { name: 'Check the part of speech' });
@@ -56,8 +56,8 @@ describe('AddWordsPage — the input stage', () => {
         await user.paste(Array.from({ length: 52 }, (_, i) => `w${i}`).join(','));
         expect(screen.getByText('Only the first 50 words are used. Remove 2 words.')).toBeInTheDocument();
 
-        await user.click(screen.getByRole('checkbox', { name: 'English' }));
-        await user.click(screen.getByRole('checkbox', { name: 'Español' }));
+        await user.click(screen.getByRole('button', { name: 'English' }));
+        await user.click(screen.getByRole('button', { name: 'Español' }));
 
         expect(screen.getByText('Keep at least one language.')).toBeInTheDocument();
         expect(findButton()).toBeDisabled();

@@ -29,7 +29,7 @@ Open [`mood-board.html`](mood-board.html) in a browser. It shows the palette, ty
 - **Light and dark mode** both work. You change six seed colours; every other tone follows.
 - **One breakpoint:** 920px. Below it, the layout is a phone layout.
 - **Use tokens, never hex.** Use `var(--accent)`, not `#007AFF`.
-- **Reuse before you build.** Check `frontend/src/components/` and the classes in `frontend/src/styles/globals.css` first.
+- **Reuse before you build: one job, one part.** Find the job in [05-components.md](05-components.md), section 0. A different or new control needs the user's approval.
 
 ## Source of truth in code
 

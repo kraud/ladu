@@ -5,9 +5,9 @@
 import { MagnifyingGlassIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { FlagIcon } from '@/components/common/FlagIcon';
+import { LanguagePicker } from '@/components/common/LanguagePicker';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { DRAFT_PARTS_OF_SPEECH } from '@/features/words/start-from-word/StartFromWord';
@@ -91,19 +91,14 @@ export function PasteStage({
                     </div>
                 </div>
 
-                <div className="field" role="group" aria-label={t('wordRelated:addWordsPage.paste.targets')}>
+                <div className="field">
                     <span aria-hidden className="text-[12.5px] font-semibold">{t('wordRelated:addWordsPage.paste.targets')}</span>
-                    <div className="flex flex-wrap gap-x-5 gap-y-2">
-                        {accountLanguages.filter((label) => label !== state.language).map((label) => (
-                            <label key={label} className="flex cursor-pointer items-center gap-2 text-sm">
-                                <Checkbox
-                                    checked={state.targetLanguages.includes(label)}
-                                    onCheckedChange={() => dispatch({ type: 'toggleTarget', language: label, accountLanguages })}
-                                />
-                                {languageText(label)}
-                            </label>
-                        ))}
-                    </div>
+                    <LanguagePicker
+                        aria-label={t('wordRelated:addWordsPage.paste.targets')}
+                        options={accountLanguages.filter((label) => label !== state.language).flatMap((label) => languageByLabel(label) ?? [])}
+                        value={state.targetLanguages}
+                        onChange={(languages) => dispatch({ type: 'setTargets', languages, accountLanguages })}
+                    />
                     {noTarget && <span className="text-xs text-(--danger)">{t('wordRelated:addWordsPage.paste.targetsRequired')}</span>}
                 </div>
 

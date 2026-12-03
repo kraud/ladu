@@ -6,6 +6,38 @@ Naming in code: shadcn and Base UI primitives live in `components/ui/`. Ladu's o
 
 ---
 
+## 0. Choose a part by the job (read this first)
+
+**Rule (user decision, 2026-12-03): one job, one part.** Find your job in this table and use that part. If it nearly fits, extend it with a prop. If you want a different control for a listed job, or no part does your job, ask the user first: say what exists, why it does not fit and what you propose. Record an approved exception here. Add a row when you add a shared part.
+
+Paths are under `frontend/src/`.
+
+| Job | Use | Not |
+|---|---|---|
+| Select **several languages** in a form or a settings page | `components/common/LanguagePicker.tsx`: chips with a flag. `options` limits the languages. | Checkboxes, a multi-select list |
+| Select several languages on a full-screen step (registration, demo, onboarding) | `components/common/LanguageTiles.tsx` | — |
+| Select **one language** next to other selects | `components/ui/select.tsx`, with `FlagIcon` and the name (`features/words/start-from-word/StartFromWord.tsx`) | — |
+| Mark one of the selected languages (the native language) | `features/account/components/NativeLanguagePicker.tsx`: chips | — |
+| Show flags only | `components/common/FlagIcon.tsx`; a small grid: `features/practice/components/FlagGrid.tsx` | Emoji flags |
+| One of a few short choices | `features/practice/components/ChipGroup.tsx` (move it to `components/common/` when another feature uses it) | A new button row |
+| One choice that needs a longer text each | `components/ui/radio-group.tsx`, `components/common/RadioButton.tsx`; in practice settings `OptionRow` | — |
+| One choice from a long list | `components/ui/select.tsx` | — |
+| Pick one part of speech as the first step of a new word | `components/common/PartOfSpeechSelector.tsx` | — |
+| Tick one option in a form | `components/ui/checkbox.tsx` | — |
+| A setting that applies at once | `components/ui/switch.tsx` | — |
+| Switch between two views of one thing | `components/ui/segmented-toggle.tsx`, `components/ui/tabs.tsx` | — |
+| Pick or filter tags | `features/tags/components/TagCombobox.tsx` | A new combobox |
+| Show a tag, or the user's relation to a tag | `components/common/TagChip.tsx`, `features/tags/components/TagBadge.tsx` | — |
+| Confirm an action | `components/common/ConfirmDialog.tsx` | A new dialog |
+| Page title with an icon | `components/common/PageTitle.tsx` | — |
+| Action bar at the bottom of a page | `components/common/StickyFooter.tsx`; on a sidebar page, the `footer` of `SidebarLayout` | A new fixed bar |
+| Empty, page error, loading | `components/common/EmptyState.tsx`, `ErrorState.tsx`, `LoadingScreen.tsx`, `components/ui/skeleton.tsx` | — |
+| Pages of a table | `components/common/TablePagination.tsx` | — |
+| Progress of a word or item | `components/common/CompletionRing.tsx` | — |
+| Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx`. Full screen: the onboarding rail. | — |
+
+Known duplicate: `features/practice/components/ParametersForm.tsx` draws its own language chips and not `LanguagePicker`. Do not copy it.
+
 ## 1. Buttons
 
 File: `components/ui/button.tsx` (`Button`, `buttonVariants`, built on Base UI + `cva`).

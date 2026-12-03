@@ -30,7 +30,7 @@ export type IntakeAction =
     | { type: 'setText'; text: string }
     | { type: 'setLanguage'; language: string; accountLanguages: readonly string[] }
     | { type: 'setListPartOfSpeech'; partOfSpeech: string }
-    | { type: 'toggleTarget'; language: string; accountLanguages: readonly string[] }
+    | { type: 'setTargets'; languages: string[]; accountLanguages: readonly string[] }
     | { type: 'resolved'; items: ResolvedItem[] }
     | { type: 'setPartOfSpeech'; rowId: string; partOfSpeech: string }
     | { type: 'drop'; rowId: string }
@@ -89,14 +89,9 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
         }
         case 'setListPartOfSpeech':
             return { ...state, listPartOfSpeech: action.partOfSpeech };
-        case 'toggleTarget': {
-            const ticked = state.targetLanguages.includes(action.language);
-            return {
-                ...state,
-                targetLanguages: action.accountLanguages.filter((l) =>
-                    l === action.language ? !ticked : state.targetLanguages.includes(l)),
-            };
-        }
+        case 'setTargets':
+            // Always in the account's order, not in the order of the clicks.
+            return { ...state, targetLanguages: action.accountLanguages.filter((l) => action.languages.includes(l)) };
         case 'resolved': {
             const old = new Map(state.rows.map((row) => [row.id, row]));
             return {

@@ -28,7 +28,7 @@ describe('intakeReducer', () => {
     });
 
     it('keeps an unticked target language unticked when the list language changes', () => {
-        const state = intakeReducer(initialState(ACCOUNT), { type: 'toggleTarget', language: 'Spanish', accountLanguages: ACCOUNT });
+        const state = intakeReducer(initialState(ACCOUNT), { type: 'setTargets', languages: ['English'], accountLanguages: ACCOUNT });
 
         const next = intakeReducer(state, { type: 'setLanguage', language: 'German', accountLanguages: ACCOUNT });
 

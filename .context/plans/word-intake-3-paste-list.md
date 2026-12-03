@@ -655,6 +655,7 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | 20 | Minor | The plan had no visible way to clear a stored list; it would come back for 7 days. | **User decision 2026-12-03:** a "Start over" button with a confirm. |
 | 21 | Moderate | Found in 3a-4: one pasted entry of more than 100 characters (a sentence with no comma) makes `resolve` refuse the whole list, and the page could only say that the lookup failed. | **User decision 2026-12-03:** the page names the entry under the text box and disables "Find words". |
 | 22 | Minor | Found in 3a-4: with the wide column, the Back and Next buttons of the bottom bar sit inside the edges of the content. | **User decision 2026-12-03:** `/add-words` uses the normal column; no `staticData.wide`. |
+| 23 | Minor | User review of slice 3a-4: the target languages were checkboxes; the rest of the app uses chips (`LanguagePicker`). | **User decision 2026-12-03:** the page uses `LanguagePicker` (new `options` prop), and a rule "one job, one part" is in `CLAUDE.md` and the design documents: a different control needs the user's approval. |
 
 ## Decisions log
 

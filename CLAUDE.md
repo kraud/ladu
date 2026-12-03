@@ -44,6 +44,11 @@ This is a **from-scratch re-implementation**, not the live app.
 - **Docs + tests are written alongside the feature**, not deferred. Follow `.context/guides/testing-policy.md`: functional tests by default, detail tests (styling, repeats, extra edge cases) only on request.
 - **Every phase ends with a green Playwright e2e run.** One headline-journey spec per phase or feature in the `e2e/` workspace, walking that slice against the real backend + Postgres + a browser. `npm run test:e2e` is a required gate — see `.context/roadmap.md` §6. Interactive browser driving mid-session comes from the `@playwright/mcp` server in `.mcp.json`.
 - **One test account on the local dev database.** For a manual or browser test, sign in with the account in `.dev-accounts.json` (git-ignored). Do not make throw-away accounts. Rules: `.context/guides/infrastructure-guide/02-environments-and-databases.md`, "The test account".
+- **Reuse the UI parts that the app has.** Do this before you build or change any UI:
+  1. Find the part that does the same job in `.context/design/05-components.md`, section 0 (the job and its part).
+  2. Use that part. If it nearly fits, extend it with a prop. Do not copy it, and do not write a second one.
+  3. A different control can be correct. So can a new part, when no part does the job. In both cases, **ask the user first**: say which part exists, why it does not fit, and what you propose. Build it only after the user approves.
+  4. When you add or change a shared part, or the user approves an exception, update section 0 in the same slice.
 - **Ask before assuming.** On any critical/ambiguous decision, check with the user — do not guess.
 - **Present issues by severity, then ask how to act on each.** When a review, an investigation or a plan check finds problems, do not fix them one by one in silence. First, report all of them together:
   - **Group and sort them by severity**, most severe first:
