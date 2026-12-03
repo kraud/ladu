@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **in progress: slices 3a-1 and 3a-2 built 2026-12-03** (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **in progress: slices 3a-1 to 3a-3 (the backend of PR 3a) built 2026-12-03** (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -384,7 +384,14 @@ Added POST /api/dictionary/intake/drafts (services/intake/drafts.ts): for the ch
 Added POST /api/words/batch: one transaction saves up to 50 words with one tag (new, existing own, or none), checks the demo cap with the batch totals, and can add the tag to the user's own matching words of the skipped rows. Moved the body of setWord into services/words/create.ts (createWordInTx), so a single save and a batch save follow the same rules; the setWord tests did not change. The batch route reads bodies up to 1 MB. Word intake step 3a, slice 3.
 ```
 
-**As built.** (Write after the slice.)
+**As built (2026-12-03).** As planned, with these differences:
+- `createWordInTx` checks the word rules first and then capitalizes (as `setWord` did).
+- The body parser of the batch is `parseBatch` in `services/intake/types.ts`. A `skip` row must have the shape that the matcher reads.
+- The tag rules of a new tag answer with the messages of `POST /api/tags`; "Invalid batch request" is for a wrong shape only.
+- `linkedCount` counts the words that get the tag now: a word that already has it does not count.
+- Shared and moved: `TAG_VISIBILITIES` (tagController), `isMatchTranslations` (matcher).
+- Timing on the dev database (rolled back): 50 verbs in 5 languages (374 kB, 6961 cases) in 350 to 430 ms. No change needed.
+- Tests: `wordBatch.test.js` 23; `words.test.js` and `demoCaps.test.js` unchanged and green; backend suite 3288 passed.
 
 #### Slice 3a-4: The page, the paste stage and the part-of-speech stage (frontend)
 
@@ -604,12 +611,12 @@ Folded word intake step 3 into features/word-intake.md, set step 3 to Built in t
 
 ## Open points
 
-Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. OP-1 and OP-3 are **closed** (Review log 11 and 15); the others are **open**.
+Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. OP-1, OP-2 and OP-3 are **closed** (Review log 11, 17 and 15); OP-4 is **open**.
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
 | OP-1 | Moderate | 3a-1 (closed) | The `check` rule. "2 or more groups" can still mark many rows ("Haus" has house and floor). | (a) **Recommended:** count only the groups whose first sense lists the pasted word first (`word_order = 0`); `check` when 2 or more such groups. (For an English list every sense counts, so it is the same as (b).) (b) `check` for 2 or more groups. (c) A frequency gap: `check` when 2 or more groups and the second group's English lemma rank is less than 2 times the first one's. Decide on the measured share of `check` rows. |
-| OP-2 | Minor | 3a-3 | Add the tag to the user's own matching words of the skipped rows. | (a) **Recommended:** a checkbox, on by default (as FC-14). (b) Never. |
+| OP-2 | Minor | 3a-3 (closed) | Add the tag to the user's own matching words of the skipped rows. | (a) **Recommended:** a checkbox, on by default (as FC-14). (b) Never. |
 | OP-3 | Moderate | 3a-2 (closed) | A sense has no word in a target language. | (a) **Recommended:** save the word without that language when 2 or more languages stay; the row says "No German word". (b) The row is incomplete. |
 | OP-4 | Minor | 3b-3 | After a save with both Merge rows and to-do rows, what opens first. | (a) **Recommended:** the to-do stage first; its "Finish" opens the merge queue. The queue is stored on the server, the to-do list only in the browser. (b) The merge queue first; the to-do rows stay in the stored state, and `/add-words` opens on them later. |
 
@@ -633,6 +640,8 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | 14 | Moderate | The best guess is sometimes odd (Spanish "real" gets the former currency first). It is the order of `translate()`, so "Start from a word" has it too. | No change in step 3. The learner can pick another group. |
 | 15 | Moderate | OP-3, measured on 200 frequent words per list language: the best guess has no word in a non-Estonian target language for 16% to 18% of words (43% to 52% lack some language before Ekilex). None had fewer than 2 languages. | **User decision 2026-12-03: (a)**, save the word without that language when 2 or more stay; the row says which language is missing. The client sends no pick for it. |
 | 16 | Moderate | Found in the check of 3a-2, on 1040 real lookups: the Add word form saves 54 of them differently from the raw lookup. Spanish verbs (all 40): 11 conditional and imperative cases have no field. Others: some words in lower case; derived degree forms added ("le meilleur", "more okay"). The form adds no required field. | **User decision 2026-12-03:** slice 3a-6 runs each draft through the form functions before the save (`applyLookup`, then `fieldsToCases`), and keeps the cases that have no field (`casesWithoutField`). No rule is written again, and the backend does not change. |
+| 17 | Minor | OP-2: the tag on the user's own matching words of the skipped rows. | **User decision 2026-12-03: (a)**, a checkbox, on by default (as FC-14). The API field is `linkMatches`. |
+| 18 | Minor | Found in 3a-3: a case value longer than 500 characters (`translation_cases.word`) answers 500, in `POST /api/words` today and so in the batch too. The form values and the dictionary values are much shorter. | Not changed in step 3. |
 
 ## Decisions log
 

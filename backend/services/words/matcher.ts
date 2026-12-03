@@ -26,6 +26,7 @@ const { and, eq, inArray, like, or, sql }: typeof import('drizzle-orm') = requir
 const { translationCases, translations: translationsTable, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { searchKeysOf, meaningOf }: typeof import('../dictionary/meaning') = require('../dictionary/meaning');
 const { BASE_FORM_CASES, displayFormsOf, plainBaseFormOf }: typeof import('../../lib/baseForms') = require('../../lib/baseForms');
+const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../lib/languages');
 const { searchKey, searchKeySql }: typeof import('../../lib/lexicon/searchKey') = require('../../lib/lexicon/searchKey');
 
 export type MatchStrength = 'meaning' | 'strong' | 'weak' | 'conflict' | 'none';
@@ -90,6 +91,15 @@ export interface CandidateWord {
     meaning: MatchShape['meaning'];
     translations: MeaningTranslation[];
 }
+
+const isCase = (value: any): boolean => typeof value?.caseName === 'string' && typeof value.word === 'string';
+
+const isMatchTranslation = (value: any): value is MeaningTranslation =>
+    (LANGUAGE_NAMES as string[]).includes(value?.language) && Array.isArray(value.cases) && value.cases.every(isCase);
+
+/** True when request data has the shape the matcher reads. The word can be incomplete. */
+export const isMatchTranslations = (value: unknown): value is MeaningTranslation[] =>
+    Array.isArray(value) && value.length <= LANGUAGE_NAMES.length && value.every(isMatchTranslation);
 
 export interface WordMatch extends MatchResult {
     word: CandidateWord;

@@ -4,6 +4,7 @@ const {
     getWords, setWord, updateWord, deleteWord, getWordsSimplified, getWordById, filterWordByAnyTranslation,
     deleteManyWords, getWordsByFollowedTag, cloneWord, setWordMeaning
 } = require('../controllers/wordController.ts')
+const {saveWordBatch} = require('../controllers/intakeController.ts')
 const {findWordMatches} = require('../controllers/wordMatchController.ts')
 const {getMergePreview, mergeWordsHandler} = require('../controllers/wordMergeController.ts')
 const {getMergeQueue, mergeQueuedPairs, dismissQueuePair} = require('../controllers/mergeQueueController.ts')
@@ -27,6 +28,9 @@ router.delete('/merge-queue/:id', protect, dismissQueuePair)
 router.get('/:id', protect, getWordById)
 
 router.post('/', protect, setWord)
+
+// Many words with one tag (word intake).
+router.post('/batch', protect, saveWordBatch)
 
 router.post('/matches', protect, findWordMatches)
 

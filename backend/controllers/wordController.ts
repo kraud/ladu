@@ -30,7 +30,8 @@ const {
 const { getWordsIdFromFollowedTagsByUserId } = require("./tagController.ts");
 const { capitalizeGermanNouns }: typeof import("../lib/germanNouns") = require("../lib/germanNouns");
 const { assertDemoRoom }: typeof import("../lib/demo") = require("../lib/demo");
-const { inferMeaning, draftMeaning, isPickedMeaning, fitsMeaning, meaningColumns, meaningOf, sameBaseForms }: typeof import("../services/dictionary/meaning") = require("../services/dictionary/meaning");
+const { createWordInTx }: typeof import("../services/words/create") = require("../services/words/create");
+const { inferMeaning, isPickedMeaning, fitsMeaning, meaningColumns, meaningOf, sameBaseForms }: typeof import("../services/dictionary/meaning") = require("../services/dictionary/meaning");
 const { LANGUAGE_SUFFIX }: typeof import("../lib/languages") = require("../lib/languages");
 const {
   parseSort,
@@ -733,9 +734,6 @@ const setWord = asyncHandler(async (req: any, res: any) => {
     throw new Error("Invalid meaning");
   }
 
-  // German noun forms are saved with a capital first letter (a rule of the language).
-  req.body.translations = capitalizeGermanNouns(req.body.partOfSpeech, req.body.translations);
-
   // Tags are assigned by id at create time (.context/features/tags.md D4) — the
   // caller must own every tag it asks to attach, checked up front so a bad
   // id 403s the whole request rather than creating the word regardless.
@@ -754,67 +752,22 @@ const setWord = asyncHandler(async (req: any, res: any) => {
     }
   }
 
-  const meaning = await draftMeaning(db, req.body.partOfSpeech, req.body.translations, picked);
-
   // Word + translations + cases + tag links all succeed or fail together —
   // previously a crash partway through could leave an orphaned word row
   // with no translations.
   const newWordId: string = await db.transaction(async (tx: any) => {
-    // 0. A demo account has a word cap (demo-access.md D3); a normal account passes.
+    // A demo account has a word cap (demo-access.md D3); a normal account passes.
     await assertDemoRoom(tx, req.user, { words: 1 }, res);
+    return createWordInTx(tx, req.user.id, {
+      partOfSpeech: req.body.partOfSpeech,
+      translations: req.body.translations,
+      clue: req.body.clue,
+      meaning: picked,
+      tagIds,
+    });
+  }).catch(withStatus(res));
 
-    // 1. Insert the word row
-    const [newWord] = await tx
-      .insert(words)
-      .values({
-        userId: req.user.id,
-        partOfSpeech: req.body.partOfSpeech,
-        clue: req.body.clue ?? null,
-        ...meaning,
-      })
-      .returning();
-
-    // 2. Insert translation rows and collect their generated IDs
-    const translationInserts = req.body.translations.map((t: any) => ({
-      wordId: newWord.id,
-      language: t.language,
-    }));
-    const newTranslations = await tx
-      .insert(translations)
-      .values(translationInserts)
-      .returning();
-
-    // 3. Insert case rows for each translation
-    const caseInserts: Array<{
-      translationId: string;
-      caseName: string;
-      word: string;
-    }> = [];
-    for (let i = 0; i < newTranslations.length; i++) {
-      const tCases = req.body.translations[i].cases || [];
-      for (const c of tCases) {
-        caseInserts.push({
-          translationId: newTranslations[i].id,
-          caseName: c.caseName,
-          word: c.word,
-        });
-      }
-    }
-    if (caseInserts.length > 0) {
-      await tx.insert(translationCases).values(caseInserts);
-    }
-
-    // 4. Link the already ownership-checked tags
-    if (tagIds.length > 0) {
-      await tx
-        .insert(tagWords)
-        .values(tagIds.map((tagId) => ({ tagId, wordId: newWord.id })));
-    }
-
-    return newWord.id;
-  });
-
-  // 5. Return the fully assembled word
+  // Return the fully assembled word
   const assembled = await fetchWordWithRelations(newWordId, req.user.id);
   res.status(200).json(assembled);
 });

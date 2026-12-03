@@ -9,7 +9,7 @@
  * has it, so an outside source can never store a meaning that does not exist.
  */
 
-import type { MeaningKey } from '../dictionary/meaning';
+import type { MeaningKey, MeaningTranslation } from '../dictionary/meaning';
 import type { TranslationWord } from '../dictionary/translate';
 import type { LanguageName } from '../../lib/languages';
 import type { DraftRequestItem } from './drafts';
@@ -17,6 +17,9 @@ import type { DraftRequestItem } from './drafts';
 const { isPickedMeaning }: typeof import('../dictionary/meaning') = require('../dictionary/meaning');
 const { TRANSLATE_PARTS_OF_SPEECH }: typeof import('../dictionary/translate') = require('../dictionary/translate');
 const { isValidPicks, cleanPicks }: typeof import('../dictionary/draft') = require('../dictionary/draft');
+const { isMatchTranslations }: typeof import('../words/matcher') = require('../words/matcher');
+const { BASE_FORM_CASES }: typeof import('../../lib/baseForms') = require('../../lib/baseForms');
+const { isUuid }: typeof import('../exercises') = require('../exercises');
 const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../lib/languages');
 
 export const MAX_INTAKE_ITEMS = 50;
@@ -110,6 +113,51 @@ export function parseDraftItems(value: unknown): DraftRequestItem[] | null {
     if (!Array.isArray(value) || value.length === 0 || value.length > MAX_INTAKE_ITEMS) return null;
     const items = value.map(parseDraftItem);
     return items.every((item): item is DraftRequestItem => item !== null) ? items : null;
+}
+
+export interface BatchItem {
+    partOfSpeech: string;
+    /** For `add`, the word rules check it at the save; for `skip`, it has the shape the matcher reads. */
+    translations: MeaningTranslation[];
+    meaning?: MeaningKey;
+    decision: 'add' | 'skip';
+}
+
+export interface Batch {
+    items: BatchItem[];
+    /** An existing tag, a new one, or none. The tag rules are checked at the save. */
+    tag: { id: string } | { label: string; visibility: string } | null;
+    linkMatches: boolean;
+}
+
+function parseBatchTag(value: unknown): Batch['tag'] | undefined {
+    if (value === undefined || value === null) return null;
+    if (typeof value !== 'object') return undefined;
+    const { id, label, visibility } = value as Record<string, unknown>;
+    if (id !== undefined) return isUuid(id) && label === undefined ? { id } : undefined;
+    return typeof label === 'string' && typeof visibility === 'string' ? { label: label.trim(), visibility } : undefined;
+}
+
+/**
+ * The body of `POST /api/words/batch`. null for a bad shape (400 "Invalid batch request");
+ * 'meaning' for a meaning of the wrong shape (400 "Invalid meaning", as POST /api/words).
+ */
+export function parseBatch(body: unknown): Batch | 'meaning' | null {
+    const { items, tag, linkMatches } = (body ?? {}) as Record<string, unknown>;
+    const parsedTag = parseBatchTag(tag);
+    if (parsedTag === undefined || (linkMatches !== undefined && typeof linkMatches !== 'boolean')) return null;
+    if (!Array.isArray(items) || items.length === 0 || items.length > MAX_INTAKE_ITEMS) return null;
+
+    const parsed: BatchItem[] = [];
+    for (const item of items) {
+        const { partOfSpeech, translations, meaning, decision } = (item ?? {}) as Record<string, any>;
+        if (decision !== 'add' && decision !== 'skip') return null;
+        if (decision === 'skip' && !(Object.hasOwn(BASE_FORM_CASES, partOfSpeech) && isMatchTranslations(translations))) return null;
+        const picked = meaning ?? undefined;
+        if (picked !== undefined && !isPickedMeaning(picked)) return 'meaning';
+        parsed.push({ partOfSpeech, translations, meaning: picked, decision });
+    }
+    return { items: parsed, tag: parsedTag, linkMatches: linkMatches === true };
 }
 
 /**
