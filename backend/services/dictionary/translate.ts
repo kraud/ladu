@@ -11,7 +11,9 @@
  * Order of the senses:
  * - From English: Wiktionary's own order (entry, then sense: the main sense first).
  * - Reverse: first the senses where the word is listed first (the common translation), then the
- *   more frequent English word (`lexemes` rank; many words have none), then Wiktionary's order.
+ *   English word's frequency rank (`lexemes`; many words have none) weighted by the position of the
+ *   sense, then Wiktionary's order. Why and what else was measured:
+ *   .context/research/word-intake-sense-order.md.
  * Words in a sense: as listed (`word_order`, the common one first).
  *
  * Estonian is thin in Wiktionary (D22): when no sense has an Estonian word, the route also asks
@@ -60,9 +62,14 @@ export interface TranslateResult {
 export const senseId = (row: { englishLemma: string; entryOrder: number; senseOrder: number }) =>
     `${row.englishLemma}\u0000${row.entryOrder}\u0000${row.senseOrder}`;
 
-/** The sort key of a sense (see the file header): own word order, English frequency rank (unranked last), entry, sense. */
+/**
+ * The sort key of a sense (see the file header): own word order, weighted English rank (unranked
+ * last), entry, sense. The rank is multiplied by the sense's place in its entry (1 for the main sense,
+ * 5 for the fifth): a minor sense of a frequent word ("bed" of shellfish, rank 524) must not pass the
+ * main sense of a less frequent one ("bank", rank 917).
+ */
 export function senseSortKey(ownOrder: number, rank: number | undefined, entryOrder: number, senseOrder: number): number[] {
-    return [ownOrder, rank ?? Number.MAX_SAFE_INTEGER, entryOrder, senseOrder];
+    return [ownOrder, rank === undefined ? Number.MAX_SAFE_INTEGER : rank * (1 + senseOrder), entryOrder, senseOrder];
 }
 
 /** Compares two sort keys of equal length, item by item. */

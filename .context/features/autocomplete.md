@@ -19,7 +19,7 @@ All under `/api/dictionary`, all need a signed-in learner. **The order of regist
 | `POST /intake/drafts` | Word intake: for 1 to 50 rows (one chosen meaning each), the forms per language, what stops a save, and the user's matching words. At most 4 rows are looked up at the same time. Reads and changes nothing. |
 | `GET /translate/:fromLanguage?prefix=&partOfSpeech=&limit=` | Sense suggestions for the "Start from a word" list. |
 | `GET /translate/sense/:partOfSpeech?english=&entry=&sense=&languages=` | One sense with its words in the asked languages. |
-| `GET /translate/:fromLanguage/:partOfSpeech/:query` | The senses of a word, with the words of all languages and the noun gender. |
+| `GET /translate/:fromLanguage/:partOfSpeech/:query` | The senses of a word, with the words of all languages and the noun gender. The app does not call it; its sense order is the one of word intake (`research/word-intake-sense-order.md`). |
 | `GET /:language/:partOfSpeech?prefix=` | Type-ahead list of words, with `entryId`. |
 | `GET /:language/:partOfSpeech/:query?entry=` | Lookup: the fields for one word; `entry` picks one exact entry (der See and die See). |
 

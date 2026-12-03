@@ -112,6 +112,21 @@ describe('sense groups and the best guess', () => {
     });
 });
 
+describe('the order of the senses', () => {
+    it('puts the main sense of a word before a later sense of a more frequent word', async () => {
+        // As German "Bank": "bed" (rank 524, its fifth sense) against "bank" (rank 917, its first).
+        await seedSense('Noun', 'bed', 'of shellfish', { German: 'blam', Spanish: 'lecho' }, 4);
+        await seedSense('Noun', 'bank', 'institution', { German: 'blam', Spanish: 'banca' }, 0);
+        await seedRank('Noun', 'bed', 524);
+        await seedRank('Noun', 'bank', 917);
+
+        const [item] = await resolve(['blam']);
+
+        expect(item.groups.map((group) => group.lemma)).toEqual(['bank', 'bed']);
+        expect(item.chosen).toBe('Noun|bank|institution');
+    });
+});
+
 describe('parts of speech and hints', () => {
     // "zorp" is a noun with one meaning and a verb with two.
     beforeEach(async () => {
