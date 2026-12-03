@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **planned 2026-12-03, design approved via brainstorming, not started.** The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **in progress: slice 3a-1 built 2026-12-03** (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -271,7 +271,13 @@ The branch is `word-intake-3a-paste-list`, made by the user from `main`.
 Added POST /api/dictionary/intake/resolve (services/intake/resolve.ts): for up to 50 pasted words in one language, it answers the parts of speech, the sense groups (senses with the same first word in each target language), the best guess in the order of translate() and a confidence (sure or check). Three queries for the whole batch, no Ekilex call. A part of speech or meaning hint is used only when it is a candidate. translate.ts now exports its sort key, so both use the same order. Word intake step 3a, slice 1.
 ```
 
-**As built.** (Write after the slice.)
+**As built (2026-12-03).** As planned, with these differences:
+- OP-1 is closed with a new rule (d), not (a) (Review log 11). `confidenceOf` has a third argument: the English frequency rank of a group.
+- A sense with no word in any target language gives no group, unless the word has no other sense (Review log 12).
+- `translate.ts` also exports `senseId`.
+- No fixture word has two parts of speech, so those tests (and the `check` tests) insert invented rows and ranks.
+- Measured on the dev database: the 50 most frequent German words resolve in 130 ms; the answer is 132 kB. Groups of the chosen part of speech: median 2 to 4, 90th percentile 3 to 11, most 25.
+- Tests: `intakeResolve.test.js` 25; backend suite 3246 passed.
 
 #### Slice 3a-2: Drafts with forms, rules and matches (backend)
 
@@ -589,11 +595,11 @@ Folded word intake step 3 into features/word-intake.md, set step 3 to Built in t
 
 ## Open points
 
-Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. All points are **open**.
+Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. OP-1 is **closed** (Review log 11); the others are **open**.
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
-| OP-1 | Moderate | 3a-1 | The `check` rule. "2 or more groups" can still mark many rows ("Haus" has house and floor). | (a) **Recommended:** count only the groups whose first sense lists the pasted word first (`word_order = 0`); `check` when 2 or more such groups. (For an English list every sense counts, so it is the same as (b).) (b) `check` for 2 or more groups. (c) A frequency gap: `check` when 2 or more groups and the second group's English lemma rank is less than 2 times the first one's. Decide on the measured share of `check` rows. |
+| OP-1 | Moderate | 3a-1 (closed) | The `check` rule. "2 or more groups" can still mark many rows ("Haus" has house and floor). | (a) **Recommended:** count only the groups whose first sense lists the pasted word first (`word_order = 0`); `check` when 2 or more such groups. (For an English list every sense counts, so it is the same as (b).) (b) `check` for 2 or more groups. (c) A frequency gap: `check` when 2 or more groups and the second group's English lemma rank is less than 2 times the first one's. Decide on the measured share of `check` rows. |
 | OP-2 | Minor | 3a-3 | Add the tag to the user's own matching words of the skipped rows. | (a) **Recommended:** a checkbox, on by default (as FC-14). (b) Never. |
 | OP-3 | Moderate | 3a-2 | A sense has no word in a target language. | (a) **Recommended:** save the word without that language when 2 or more languages stay; the row says "No German word". (b) The row is incomplete. |
 | OP-4 | Minor | 3b-3 | After a save with both Merge rows and to-do rows, what opens first. | (a) **Recommended:** the to-do stage first; its "Finish" opens the merge queue. The queue is stored on the server, the to-do list only in the browser. (b) The merge queue first; the to-do rows stay in the stored state, and `/add-words` opens on them later. |
@@ -612,6 +618,10 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | 8 | Minor | "Save" with 0 words does nothing useful. | "Save N words" is disabled when N = 0 (PL-14). |
 | 9 | Minor | Found while writing the plan: a sense can have no word in a target language (fixture: "house", "archetypal structure" has no Estonian word). "The same first word in each target language" does not say what a missing word does. | A missing word does not split a group: a sense joins an earlier group when all languages that both have agree, and they share at least one language (slice 3a-1). The measurement of OP-1 shows if this joins too much; then tell the user. |
 | 10 | Minor | Found while writing the plan: `confidence` is for one part of speech, but stage 2 can change the part of speech with no new request. | The answer adds `confidenceByPartOfSpeech`. A group adds `source` (the dictionary spelling of the pasted word) for PL-13. |
+| 11 | Moderate | OP-1, measured on 200 frequent words per list language (ranks 100 to 3000, four targets). Rows marked, German / Spanish / Estonian / French / English: (a) 64 / 66 / 45 / 73 / 70%; (b) 86 / 82 / 53 / 85 / 70%; (c) 41 / 32 / 28 / 42 / 70%. Two targets change (a) by 1 to 4 points. No option marks only a few rows. | **User decision 2026-12-03: rule (d)**, (a) and (c) together: 2 or more groups list the pasted word first, and the English rank of the second one is less than 2 times the first one's. Marks 30 / 25 / 21 / 35 / 70%. For an English list the groups are one English word, so (d) marks every ranked word with 2 or more groups. |
+| 12 | Minor | A sense with no word in any target language would be a group with nothing to choose. | Left out, unless the word has no other sense (applied). |
+| 13 | Minor | With a fixed part of speech, `resolve` answers its best guess when the word has no such part of speech (the hint rule). | Slice 3a-4: the page marks the row not found when `partsOfSpeech` does not have the fixed one. |
+| 14 | Moderate | The best guess is sometimes odd (Spanish "real" gets the former currency first). It is the order of `translate()`, so "Start from a word" has it too. | No change in step 3. The learner can pick another group. |
 
 ## Decisions log
 

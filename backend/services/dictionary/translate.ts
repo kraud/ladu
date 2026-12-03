@@ -11,7 +11,7 @@
  * Order of the senses:
  * - From English: Wiktionary's own order (entry, then sense: the main sense first).
  * - Reverse: first the senses where the word is listed first (the common translation), then the
- *   more frequent English word (`lexemes` rank, nouns and verbs only), then Wiktionary's order.
+ *   more frequent English word (`lexemes` rank; many words have none), then Wiktionary's order.
  * Words in a sense: as listed (`word_order`, the common one first).
  *
  * Estonian is thin in Wiktionary (D22): when no sense has an Estonian word, the route also asks
@@ -56,11 +56,17 @@ export interface TranslateResult {
     ekilex?: { estonian: TranslationWord[] } | { unavailable: true };
 }
 
-const senseId = (row: { englishLemma: string; entryOrder: number; senseOrder: number }) =>
+/** One sense of one English entry (the part of speech is not in the id). */
+export const senseId = (row: { englishLemma: string; entryOrder: number; senseOrder: number }) =>
     `${row.englishLemma}\u0000${row.entryOrder}\u0000${row.senseOrder}`;
 
+/** The sort key of a sense (see the file header): own word order, English frequency rank (unranked last), entry, sense. */
+export function senseSortKey(ownOrder: number, rank: number | undefined, entryOrder: number, senseOrder: number): number[] {
+    return [ownOrder, rank ?? Number.MAX_SAFE_INTEGER, entryOrder, senseOrder];
+}
+
 /** Compares two sort keys of equal length, item by item. */
-function compareOrder(a: number[], b: number[]): number {
+export function compareOrder(a: number[], b: number[]): number {
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
     return 0;
 }
@@ -122,8 +128,8 @@ export async function translate(fromLanguage: Language, partOfSpeech: string, qu
             if (!sense) {
                 const words = emptyWords();
                 words.English.push({ word: row.englishLemma });
-                const rank = ranks.get(searchKey(row.englishLemma)) ?? Number.MAX_SAFE_INTEGER;
-                sense = { english: row.englishLemma, sense: row.sense, words, order: [ownOrder, rank, row.entryOrder, row.senseOrder] };
+                const order = senseSortKey(ownOrder, ranks.get(searchKey(row.englishLemma)), row.entryOrder, row.senseOrder);
+                sense = { english: row.englishLemma, sense: row.sense, words, order };
                 byId.set(id, sense);
                 senses.push(sense);
             }
@@ -143,7 +149,7 @@ export async function translate(fromLanguage: Language, partOfSpeech: string, qu
  * The Estonian words of the Ekilex meanings that list `word` (D22 item 2). An Ekilex failure does not
  * fail the route: eki.ts has logged it, the local senses still answer, and the result says so.
  */
-async function ekilexEstonian(word: string, language: string, partOfSpeech: string): Promise<{ estonian: TranslationWord[] } | { unavailable: true }> {
+export async function ekilexEstonian(word: string, language: string, partOfSpeech: string): Promise<{ estonian: TranslationWord[] } | { unavailable: true }> {
     try {
         return { estonian: (await estonianEquivalents(word, language, partOfSpeech)).map((estonian) => ({ word: estonian })) };
     } catch {
