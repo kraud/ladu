@@ -3,13 +3,25 @@
  * FC-14). "Clone" opens it when the tag has words that the user already has; else the clone dialog
  * (`CloneTagDialog`) is enough. One row for each such word, with Skip, Clone or Merge.
  * The other words are not listed: they are always cloned. A sticky footer holds "Set all to", Cancel and
- * the clone button.
+ * the clone button. A Merge row shows the result row and its buttons: the merge is chosen before the
+ * clone, and the one clone request does it. The choices are stored in the browser (`../cloneStorage.ts`).
  */
 import { useState } from 'react';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftIcon, CopyIcon, WarningIcon } from '@phosphor-icons/react';
+import {
+    ArrowLeftIcon,
+    CheckIcon,
+    CopyIcon,
+    TagIcon,
+    UserIcon,
+    WarningIcon,
+    WrenchIcon,
+} from '@phosphor-icons/react';
+import { toast } from 'react-toastify';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/EmptyState';
+import { SplitButton } from '@/components/common/SplitButton';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,14 +33,27 @@ import { accountLanguageOrder } from '@/features/words/review/search';
 import { resolveLoadingToastSuccess, startLoadingToast } from '@/lib/toast';
 import { UI_LANGUAGES } from '@/lib/language';
 import { useAuthStore } from '@/stores/authStore';
-import { CLONE_CHOICES, choiceOf, cloneBody, cloneCounts, setAll, type CloneChoices } from '../cloneReview';
+import {
+    CLONE_CHOICES,
+    choiceOf,
+    cloneBody,
+    cloneCounts,
+    hasOpenMerge,
+    historyLost,
+    mergeDisabled,
+    mergeOf,
+    mergeSides,
+    preferAll,
+    setAll,
+} from '../cloneReview';
+import { useCloneForm } from '../cloneStorage';
 import { CloneMatchCard, choiceIcon } from '../components/CloneMatchCard';
 import { KeepTagSection } from '../components/KeepTagSection';
 import { tagRelation } from '../components/TagBadge';
-import { tagErrorKey } from '../errors';
+import { refusedMergeWordId, tagErrorKey } from '../errors';
 import { useClonePreview, useCloneTag, useTag } from '../hooks';
 import type { Lang } from '@/ts/enums';
-import type { ClonePreview, HiddenWordForms, TagSummary, TagVisibility } from '../types';
+import type { ClonePreview, ClonePreviewMatch, HiddenWordForms, TagSummary } from '../types';
 
 const route = getRouteApi('/_protected/tag/$tagId/clone');
 
@@ -64,10 +89,17 @@ export function CloneReviewPage() {
     }
 
     // The key: the choices of one tag never apply to another.
-    return <CloneReviewForm key={tagId} tag={tagQuery.data} preview={previewQuery.data} />;
+    return (
+        <CloneReviewForm
+            key={tagId}
+            tag={tagQuery.data}
+            preview={previewQuery.data}
+            reload={() => void previewQuery.refetch()}
+        />
+    );
 }
 
-function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePreview }) {
+function CloneReviewForm({ tag, preview, reload }: { tag: TagSummary; preview: ClonePreview; reload: () => void }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const user = useAuthStore((s) => s.user);
@@ -76,22 +108,58 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
     const isDemo = useIsDemo();
     const cloneTag = useCloneTag();
 
-    const [keepTag, setKeepTag] = useState(true);
-    const [visibility, setVisibility] = useState<TagVisibility>('Private');
-    const [linkMatches, setLinkMatches] = useState(true);
-    const [choices, setChoices] = useState<CloneChoices>({});
+    const { form, update, discard } = useCloneForm(user?.id ?? '', tag.id);
+    const [confirming, setConfirming] = useState(false);
 
+    const { keepTag, visibility, linkMatches, choices, merges } = form;
     const { matches } = preview;
     const { copyCount, linkCount } = cloneCounts(preview, choices);
+    const openMerge = hasOpenMerge(matches, choices, merges);
+    const lost = historyLost(matches, choices, merges);
     const relation = tagRelation(tag);
     const endsFollow = relation === 'followed' || relation === 'unavailable';
     const labelOf = (word: HiddenWordForms) => formsLabel(word.forms, userLanguages ?? []);
 
+    /** The result row and its buttons of a "Merge" row. */
+    function resolutionOf(match: ClonePreviewMatch) {
+        const merge = mergeOf(match, merges);
+        return {
+            sides: merge && mergeSides(match, merge),
+            chosen: merge?.kind,
+            busy: false,
+            mineLabel: t('wordRelated:mergeQueue.useMine'),
+            newLabel: t('wordRelated:mergeQueue.useTag'),
+            onChoose: (kind: 'mine' | 'tag') =>
+                update((current) => ({
+                    merges: { ...current.merges, [match.word.id]: { ownWordId: match.ownWord.id, kind } },
+                })),
+            manual: (
+                <Link
+                    to="/merge"
+                    search={{ a: match.ownWord.id, b: match.word.id, from: 'clone', tag: tag.id }}
+                    className={buttonVariants({
+                        size: 'sm',
+                        variant: merge?.kind === 'manual' ? 'default' : 'outline',
+                        className: 'w-full',
+                    })}
+                >
+                    {merge?.kind === 'manual' ? (
+                        <CheckIcon size={14} weight="bold" aria-hidden="true" />
+                    ) : (
+                        <WrenchIcon size={14} aria-hidden="true" />
+                    )}
+                    {t(`wordRelated:mergeQueue.${merge?.kind === 'manual' ? 'manualMerged' : 'manualMerge'}`)}
+                </Link>
+            ),
+        };
+    }
+
     function send() {
         cloneTag.mutate(
-            { id: tag.id, body: cloneBody(matches, { keepTag, visibility, linkMatches, choices }) },
+            { id: tag.id, body: cloneBody(matches, form) },
             {
-                onSuccess: ({ tag: clone, wordCount: copied, mergeCount }) => {
+                onSuccess: ({ tag: clone, wordCount: copied }) => {
+                    discard();
                     resolveLoadingToastSuccess(
                         startLoadingToast(t('common:status.saving')),
                         clone
@@ -99,10 +167,22 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                             : t('tags:page.toastWordsCopied', { count: copied }),
                     );
                     // `replace`: the Back button must not return to the review of a clone that is done.
-                    if (mergeCount > 0) {
-                        void navigate({ to: '/merge-queue', search: { sourceTag: clone?.id ?? 'none' }, replace: true });
-                    } else if (clone) void navigate({ to: '/tag/$tagId', params: { tagId: clone.id }, replace: true });
+                    if (clone) void navigate({ to: '/tag/$tagId', params: { tagId: clone.id }, replace: true });
                     else void navigate({ to: '/words', replace: true });
+                },
+                // A refused merge: nothing was stored. Its row loses the choice, and the words are read again.
+                onError: (error) => {
+                    const wordId = refusedMergeWordId(error);
+                    if (!wordId) return;
+                    const refused = matches.find((match) => match.word.id === wordId);
+                    update((current) => {
+                        const { [wordId]: _removed, ...rest } = current.merges;
+                        return { merges: rest };
+                    });
+                    toast.error(
+                        t('tags:cloneReview.mergeRefused', { word: refused ? labelOf(refused.word) : '' }),
+                    );
+                    reload();
                 },
             },
         );
@@ -143,9 +223,9 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
 
             <KeepTagSection
                 keepTag={keepTag}
-                onKeepTagChange={setKeepTag}
+                onKeepTagChange={(next) => update(() => ({ keepTag: next }))}
                 visibility={visibility}
-                onVisibilityChange={setVisibility}
+                onVisibilityChange={(next) => update(() => ({ visibility: next }))}
                 canChooseVisibility={!isDemo}
                 layout="columns"
                 note={
@@ -168,7 +248,7 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                             <label className="flex cursor-pointer items-center gap-2 text-sm">
                                 <Checkbox
                                     checked={linkMatches}
-                                    onCheckedChange={(checked) => setLinkMatches(Boolean(checked))}
+                                    onCheckedChange={(checked) => update(() => ({ linkMatches: Boolean(checked) }))}
                                 />
                                 {t('tags:cloneReview.linkMatches', { count: linkCount })}
                             </label>
@@ -188,7 +268,11 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                                     authorName={tag.author.username}
                                     label={labelOf(match.word)}
                                     choice={choiceOf(match, choices)}
-                                    onChoose={(next) => setChoices((current) => ({ ...current, [match.word.id]: next }))}
+                                    onChoose={(next) =>
+                                        update((current) => ({ choices: { ...current.choices, [match.word.id]: next } }))
+                                    }
+                                    disabledChoices={mergeDisabled(matches, choices, match) ? ['merge'] : undefined}
+                                    resolution={resolutionOf(match)}
                                 />
                             </li>
                         ))}
@@ -196,40 +280,83 @@ function CloneReviewForm({ tag, preview }: { tag: TagSummary; preview: ClonePrev
                 </>
             )}
 
-            {cloneTag.isError && <p className="text-sm text-(--danger)">{t(tagErrorKey(cloneTag.error))}</p>}
+            {cloneTag.isError && !refusedMergeWordId(cloneTag.error) && <p className="text-sm text-(--danger)">{t(tagErrorKey(cloneTag.error))}</p>}
 
             <StickyFooter>
                 {matches.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="label-n">{t('tags:cloneReview.setAll')}</span>
-                        {CLONE_CHOICES.map((choice) => (
-                            <Button
-                                key={choice}
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setChoices(setAll(matches, choice))}
-                            >
-                                {choiceIcon(choice, 14)}
-                                {t(`tags:cloneReview.choice.${choice}`)}
-                            </Button>
-                        ))}
+                        {CLONE_CHOICES.map((choice) => {
+                            const apply = () => update((current) => ({ choices: setAll(matches, choice, current.choices) }));
+                            const content = (
+                                <>
+                                    {choiceIcon(choice, 14)}
+                                    {t(`tags:cloneReview.choice.${choice}`)}
+                                </>
+                            );
+                            if (choice !== 'merge') {
+                                return (
+                                    <Button key={choice} type="button" size="sm" variant="outline" onClick={apply}>
+                                        {content}
+                                    </Button>
+                                );
+                            }
+                            return (
+                                <SplitButton
+                                    key={choice}
+                                    onClick={apply}
+                                    menuLabel={t('tags:cloneReview.setAllMerge.more')}
+                                    items={(['mine', 'tag'] as const).map((prefer) => ({
+                                        label: t(`tags:cloneReview.setAllMerge.${prefer}`),
+                                        icon:
+                                            prefer === 'mine' ? (
+                                                <UserIcon size={14} aria-hidden="true" />
+                                            ) : (
+                                                <TagIcon size={14} aria-hidden="true" />
+                                            ),
+                                        onSelect: () =>
+                                            update((current) =>
+                                                preferAll(matches, current.choices, current.merges, prefer),
+                                            ),
+                                    }))}
+                                >
+                                    {content}
+                                </SplitButton>
+                            );
+                        })}
                     </div>
                 )}
                 <div className="ml-auto flex items-center gap-2">
-                    <Link to="/tag/$tagId" params={{ tagId: tag.id }} className={buttonVariants({ variant: 'ghost' })}>
+                    <Link
+                        to="/tag/$tagId"
+                        params={{ tagId: tag.id }}
+                        onClick={discard}
+                        className={buttonVariants({ variant: 'ghost' })}
+                    >
                         {t('common:buttons.cancel')}
                     </Link>
                     {/* `isSuccess`: the page is still on screen while the next one loads. */}
                     <Button
                         type="button"
-                        onClick={send}
-                        disabled={copyCount === 0 || cloneTag.isPending || cloneTag.isSuccess}
+                        onClick={() => (lost > 0 ? setConfirming(true) : send())}
+                        disabled={copyCount === 0 || openMerge || cloneTag.isPending || cloneTag.isSuccess}
                     >
                         {t('tags:cloneReview.submit', { count: copyCount })}
                     </Button>
                 </div>
             </StickyFooter>
+
+            <ConfirmDialog
+                open={confirming}
+                onOpenChange={setConfirming}
+                title={t('tags:cloneReview.confirm.title')}
+                description={t('tags:cloneReview.confirm.history', { count: lost })}
+                confirmLabel={t('tags:cloneReview.confirm.action')}
+                onConfirm={() => {
+                    setConfirming(false);
+                    send();
+                }}
+            />
         </div>
     );
 }

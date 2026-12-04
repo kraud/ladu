@@ -219,7 +219,7 @@ describe('TagsPage — clone with words that the user has', () => {
             clonePreviews: {
                 [discoverTag('Travel').id!]: {
                     wordCount: 1,
-                    matches: [{ word, ownWord: { ...word, id: 'own' }, reason: 'copy', strength: null }],
+                    matches: [{ word, ownWord: { ...word, id: 'own' }, reason: 'copy', strength: null, historyLost: { tag: 0, mine: 0 } }],
                 },
             },
         });

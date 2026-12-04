@@ -27,7 +27,7 @@ export const choiceIcon = (choice: CloneChoice, size = 18): ReactNode => {
 };
 
 interface Props {
-    match: ClonePreviewMatch;
+    match: Omit<ClonePreviewMatch, 'historyLost'>;
     /** The languages to show as columns, in the order of the account. */
     languages: Lang[];
     userName: string;

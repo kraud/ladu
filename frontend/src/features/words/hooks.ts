@@ -21,6 +21,7 @@
  * mean an infinite query with N pages loaded refetches all N sequentially;
  * `useWordsPage` caches one page per key, so it refetches only that page.)
  */
+import { getCloneMergePreview } from '@/features/tags/api';
 import { keepPreviousData, skipToken, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PageSize } from '@/lib/pagination';
 import * as wordApi from './api';
@@ -161,6 +162,15 @@ export function useDraftMergePreview(body: DraftMergeBody | undefined) {
     return useQuery({
         queryKey: wordKeys.mergePreview(body?.a ?? '', body ? JSON.stringify(body.draft) : ''),
         queryFn: body ? ({ signal }) => wordApi.previewDraftMerge(body, signal) : skipToken,
+        gcTime: 0,
+    });
+}
+
+/** The merge screen for a word of a tag that the clone has not copied yet. */
+export function useCloneMergePreview(tag: string | undefined, word: string | undefined, own: string | undefined) {
+    return useQuery({
+        queryKey: wordKeys.mergePreview(own ?? '', `clone:${tag}:${word}`),
+        queryFn: tag && word && own ? ({ signal }) => getCloneMergePreview(tag, word, own, signal) : skipToken,
         gcTime: 0,
     });
 }

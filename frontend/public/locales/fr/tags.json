@@ -107,18 +107,30 @@
       "clone": "Cloner",
       "merge": "Fusionner"
     },
-    "mergeHint": "« Fusionner » te permet de choisir des parties de chaque mot. Étape supplémentaire après celle-ci.",
+    "mergeHint": "« Fusionner » te permet de choisir des parties de chaque mot. Rien n’est fusionné avant le clonage.",
     "choiceHint": {
       "skip": "Ignorer le mot du tag\n(garder seulement le tien)",
       "clone": "Cloner le mot du tag\n(tu peux avoir un doublon)",
-      "merge": "Choisir ce que tu gardes de chaque mot\n(étape supplémentaire)"
+      "merge": "Choisis ce que tu gardes de chaque mot\n(fusion au clonage)"
     },
     "setAll": "Tout définir sur :",
     "linkMatches_one": "Ajouter le tag au {{count}} mot déjà existant.",
     "linkMatches_other": "Ajouter le tag aux {{count}} mots déjà existants.",
     "submit_one": "Cloner {{count}} mot",
     "submit_other": "Cloner {{count}} mots",
-    "backToTag": "Retour à l’étiquette"
+    "backToTag": "Retour à l’étiquette",
+    "setAllMerge": {
+      "mine": "Ma version",
+      "tag": "Version du tag",
+      "more": "Plus d’options de fusion"
+    },
+    "confirm": {
+      "title": "Cloner et fusionner ?",
+      "history_one": "Ton historique de pratique de {{count}} traduction sera supprimé.",
+      "history_other": "Ton historique de pratique de {{count}} traductions sera supprimé.",
+      "action": "Cloner et fusionner"
+    },
+    "mergeRefused": "La fusion de « {{word}} » est impossible. Choisis à nouveau."
   },
   "wordPicker": {
     "label": "Ajouter des mots maintenant",

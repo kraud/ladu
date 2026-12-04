@@ -35,6 +35,7 @@ Paths are under `frontend/src/`.
 | Show a tag, or the user's relation to a tag | `components/common/TagChip.tsx`, `features/tags/components/TagBadge.tsx` | — |
 | Confirm an action | `components/common/ConfirmDialog.tsx` | A new dialog |
 | Page title with an icon | `components/common/PageTitle.tsx` | — |
+| One action with variants of it ("Merge", with "My version" or "Tag's version") | `components/common/SplitButton.tsx` (a button with a joined caret that opens a menu) | Two separate buttons for each variant |
 | Action bar at the bottom of a page | `components/common/StickyFooter.tsx`; on a sidebar page, the `footer` of `SidebarLayout` | A new fixed bar |
 | Empty, page error, loading | `components/common/EmptyState.tsx`, `ErrorState.tsx`, `LoadingScreen.tsx`, `components/ui/skeleton.tsx` | — |
 | Pages of a table | `components/common/TablePagination.tsx` | — |

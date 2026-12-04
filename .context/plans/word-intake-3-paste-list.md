@@ -709,6 +709,8 @@ Steps, one commit each:
 
 As built, 1a: the merge preview helpers moved to `services/words/mergePreview.ts`, and `languageSides` to `merge.ts`. Backend typecheck and lint pass; 3311 tests (one assertion of `tags.test.js` changed after the full run, and that file passed again: 87).
 
+As built, 1b: new `features/tags/cloneStorage.ts` and `components/common/SplitButton.tsx` (listed in `05-components.md`); the merge screen has the mode `from=clone`. Frontend typecheck and lint pass, 2312 tests; the e2e spec `tag-clone-review.spec.ts` now follows the one-step journey. Checked at 1280 px and 375 px.
+
 #### Slice 3b-6: The docs fold
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.

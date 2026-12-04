@@ -385,7 +385,7 @@ describe('TagViewPage — discover tag', () => {
             callerId: ME,
             seedTags: [{ id: 'tag-1', authorId: OTHER, label: 'Travel', visibility: 'Public', wordIds: ['w9'] }],
             clonePreviews: {
-                'tag-1': { wordCount: 1, matches: [{ word, ownWord: { ...word, id: 'own' }, reason: 'match', strength: 'strong' }] },
+                'tag-1': { wordCount: 1, matches: [{ word, ownWord: { ...word, id: 'own' }, reason: 'match', strength: 'strong', historyLost: { tag: 0, mine: 0 } }] },
             },
         });
         server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: ME }).handlers);

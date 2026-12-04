@@ -107,18 +107,30 @@
       "clone": "Klooni",
       "merge": "Liida"
     },
-    "mergeHint": "\"Liida\" laseb sul valida osi kummastki sõnast. Lisasamm pärast seda.",
+    "mergeHint": "\"Liida\" laseb sul valida osi kummastki sõnast. Enne kloonimist ei liideta midagi.",
     "choiceHint": {
       "skip": "Jäta sildi sõna vahele\n(jääb ainult sinu oma)",
       "clone": "Klooni sildi sõna\n(sul võib tekkida duplikaat)",
-      "merge": "Vali, mida kummastki alles jätta\n(lisasamm)"
+      "merge": "Vali, mida kummastki alles jätta\n(liidetakse kloonimisel)"
     },
     "setAll": "Määra kõigile:",
     "linkMatches_one": "Lisa silt {{count}} varem olemasolevale sõnale.",
     "linkMatches_other": "Lisa silt {{count}} varem olemasolevale sõnale.",
     "submit_one": "Klooni {{count}} sõna",
     "submit_other": "Klooni {{count}} sõna",
-    "backToTag": "Tagasi tagi juurde"
+    "backToTag": "Tagasi tagi juurde",
+    "setAllMerge": {
+      "mine": "Minu versioon",
+      "tag": "Sildi versioon",
+      "more": "Veel liitmise valikuid"
+    },
+    "confirm": {
+      "title": "Kas kloonida ja liita?",
+      "history_one": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse.",
+      "history_other": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse.",
+      "action": "Klooni ja liida"
+    },
+    "mergeRefused": "Sõna \"{{word}}\" ei saanud liita. Vali uuesti."
   },
   "wordPicker": {
     "label": "Lisa sõnu kohe",

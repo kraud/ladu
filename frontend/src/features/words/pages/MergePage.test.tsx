@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
@@ -229,6 +230,32 @@ describe('MergePage', () => {
             expect(card).toHaveTextContent(side === 'kept' ? 'Kept word' : 'Merged word');
             expect(within(card).getByRole('button', { name: `Keep: ${side} word` })).toBeInTheDocument();
         }
+    });
+
+    it('from the clone review, "Save choices" keeps them for the card and returns, and merges nothing', async () => {
+        localStorage.clear();
+        const preview = {
+            keptId: 'older',
+            words: {
+                a: { ...OLDER, clue: null, tags: [], origin: null, practice: {} },
+                b: { ...NEWER, clue: null, tags: [], origin: null, practice: PRACTICE },
+            },
+            tags: [],
+        };
+        server.use(http.get('*/api/tags/:id/clone-merge-preview', () => HttpResponse.json(preview)));
+        const { user, router, fake } = await open({}, '/merge?a=older&b=newer&from=clone&tag=source');
+        await screen.findByRole('heading', { level: 1, name: 'Merge words' });
+
+        await press(user, 'English', 'Keep: merged word');
+        await user.click(screen.getByRole('button', { name: 'Save choices' }));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/tag/source/clone'));
+        const stored = JSON.parse(localStorage.getItem(`ladu.cloneReview.${SESSION.id}.source`)!);
+        expect(stored.choices).toEqual({ newer: 'merge' });
+        expect(stored.merges.newer).toMatchObject({ ownWordId: 'older', kind: 'manual', historyLost: 0 });
+        expect(stored.merges.newer.merge.languages.English).toBe('b');
+        expect(fake.requests.filter((request) => request.method === 'POST')).toEqual([]);
+        localStorage.clear();
     });
 
     it('from the merge queue, returns to the queue after the merge', async () => {

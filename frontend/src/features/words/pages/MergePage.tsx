@@ -8,6 +8,8 @@
  * the merge. Opened again, the screen starts with the saved decision.
  * A merge of a word of a pasted list (`from=list&row=<row id>`) has no second word yet: the screen shows
  * the draft preview, and "Save choices" keeps the choices in the list (`features/intake/rowMerge.ts`).
+ * A merge on the clone review (`from=clone&tag=<id>`) has `b`, a word of the tag that is not copied yet:
+ * "Save choices" keeps the choices in the review (`features/tags/cloneStorage.ts`).
  */
 import { useState } from 'react';
 import { getRouteApi, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
@@ -24,7 +26,8 @@ import { useIsMobile } from '@/lib/useMediaQuery';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import { useAuthStore } from '@/stores/authStore';
 import { wordErrorKey } from '../errors';
-import { useDraftMergePreview, useMergePreview, useMergeWords } from '../hooks';
+import { useCloneMergePreview, useDraftMergePreview, useMergePreview, useMergeWords } from '../hooks';
+import { read as readCloneForm, saveCloneMerge, storageKey as cloneStorageKey } from '@/features/tags/cloneStorage';
 import { mergeHandoff, rowMergeOf, saveRowMerge } from '@/features/intake/rowMerge';
 import { choicesFromRequest, planMerge, type Deletion, type LanguageChoice, type MergeChoices, type MergeSide } from '../merge/mergeChoices';
 import { MergeRow } from '../merge/MergeRow';
@@ -41,14 +44,16 @@ const SIDES: readonly MergeSide[] = ['kept', 'merged'];
 export function MergePage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { a, b, from, row } = route.useSearch();
+    const { a, b, from, row, tag } = route.useSearch();
     const userId = useAuthStore((s) => s.user?.id) ?? '';
     // Read once: "Save choices" changes the stored row while the screen is still open.
     const [listRow] = useState(() => (from === 'list' && row ? mergeHandoff(userId, row) : undefined));
-    const stored = useMergePreview(from === 'list' ? undefined : a, from === 'list' ? undefined : b);
+    const twoStored = from !== 'list' && from !== 'clone';
+    const stored = useMergePreview(twoStored ? a : undefined, twoStored ? b : undefined);
     const drafted = useDraftMergePreview(listRow?.body);
-    const preview = from === 'list' ? drafted : stored;
-    const asked = from === 'list' ? !!listRow : !!(a && b);
+    const cloned = useCloneMergePreview(from === 'clone' ? tag : undefined, b, a);
+    const preview = from === 'list' ? drafted : from === 'clone' ? cloned : stored;
+    const asked = from === 'list' ? !!listRow : !!(a && b && (from !== 'clone' || tag));
 
     if (asked && preview.isPending) {
         return (
@@ -73,17 +78,29 @@ export function MergePage() {
 
     // Another pair starts with the default choices.
     const list = listRow && row ? { ...listRow, rowId: row } : undefined;
-    return <MergeScreen key={`${a}:${b}:${row}`} preview={preview.data} list={list} reload={() => void preview.refetch()} />;
+    const clone = from === 'clone' && tag && a && b ? { tagId: tag, wordId: b, ownWordId: a } : undefined;
+    return (
+        <MergeScreen
+            key={`${a}:${b}:${row}`}
+            preview={preview.data}
+            list={list}
+            clone={clone}
+            reload={() => void preview.refetch()}
+        />
+    );
 }
 
 function MergeScreen({
     preview,
     list,
+    clone,
     reload,
 }: {
     preview: MergePreview;
     /** A word of a pasted list: the choices go back to the list. */
     list?: NonNullable<ReturnType<typeof mergeHandoff>> & { rowId: string };
+    /** A word of a tag on the clone review: the choices go back to the review. */
+    clone?: { tagId: string; wordId: string; ownWordId: string };
     reload: () => void;
 }) {
     const { t } = useTranslation();
@@ -102,19 +119,31 @@ function MergeScreen({
         const pairId = findPairId(progress, preview.words.a.id, preview.words.b.id);
         return pairId ? { pairId, decision: progress.decisions[pairId] } : null;
     });
-    const [choices, setChoices] = useState<MergeChoices>(() => {
-        if (list?.saved) return choicesFromRequest(preview, list.saved.choices);
-        const decision = queued?.decision;
-        if (!decision || !isMerge(decision)) return { languages: {} };
-        if (decision.kind === 'manual') return choicesFromRequest(preview, decision.merge);
+    /** "Use mine" or "Use tag's" as choices of this screen. */
+    function choicesOfPreference(prefer: 'mine' | 'tag'): MergeChoices {
         const { a, b } = preview.words;
         const languages = sidesOfPreference(
-            decision.kind,
+            prefer,
             a.translations.map((translation) => translation.language),
             b.translations.map((translation) => translation.language),
         );
-        const side = decision.kind === 'mine' ? 'a' : 'b';
+        const side = prefer === 'mine' ? 'a' : 'b';
         return choicesFromRequest(preview, { languages, clue: side, origin: side });
+    }
+    const [choices, setChoices] = useState<MergeChoices>(() => {
+        if (list?.saved) return choicesFromRequest(preview, list.saved.choices);
+        if (clone) {
+            // The saved choice of the card, a preference too, is where the screen starts.
+            const form = readCloneForm(cloneStorageKey(userId, clone.tagId));
+            const stored = form.merges[clone.wordId];
+            const saved = stored?.ownWordId === clone.ownWordId ? stored : undefined;
+            if (saved?.kind === 'manual') return choicesFromRequest(preview, saved.merge);
+            if (saved) return choicesOfPreference(saved.kind);
+        }
+        const decision = queued?.decision;
+        if (!decision || !isMerge(decision)) return { languages: {} };
+        if (decision.kind === 'manual') return choicesFromRequest(preview, decision.merge);
+        return choicesOfPreference(decision.kind);
     });
     const [confirming, setConfirming] = useState(false);
 
@@ -151,6 +180,18 @@ function MergeScreen({
             },
         });
         void navigate({ to: '/merge-queue', search: { sourceTag }, replace: true });
+    }
+
+    function saveForClone() {
+        if (!clone) return;
+        const { languages, clue, origin } = plan.body;
+        saveCloneMerge(userId, clone.tagId, clone.wordId, {
+            ownWordId: clone.ownWordId,
+            kind: 'manual',
+            merge: { languages, clue, origin },
+            historyLost: plan.deletions.filter((d) => d.kind === 'translation' && d.hasHistory).length,
+        });
+        void navigate({ to: '/tag/$tagId/clone', params: { tagId: clone.tagId }, replace: true });
     }
 
     function saveForList() {
@@ -323,10 +364,20 @@ function MergeScreen({
                 <Button
                     type="button"
                     disabled={!plan.canMerge || merge.isPending || merge.isSuccess}
-                    onClick={() => (list ? saveForList() : queued ? saveForQueue() : plan.losesHistory ? setConfirming(true) : send())}
+                    onClick={() =>
+                        clone
+                            ? saveForClone()
+                            : list
+                              ? saveForList()
+                              : queued
+                                ? saveForQueue()
+                                : plan.losesHistory
+                                  ? setConfirming(true)
+                                  : send()
+                    }
                 >
                     <ArrowsMergeIcon size={16} weight="bold" aria-hidden="true" />
-                    {t(queued || list ? 'wordRelated:merge.saveForQueue' : 'wordRelated:merge.confirm')}
+                    {t(queued || list || clone ? 'wordRelated:merge.saveForQueue' : 'wordRelated:merge.confirm')}
                 </Button>
             </div>
 
