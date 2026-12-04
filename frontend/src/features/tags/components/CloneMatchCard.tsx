@@ -3,6 +3,8 @@
  * as two rows, in the style of the merge queue card (`MergeQueuePairCard`), and one button for each choice
  * (Skip, Clone, Merge) in a cell as high as the two rows. The buttons are a radio group. The style of the words
  * follows the choice, as in the merge queue: struck through, bold or italics.
+ * The list summary of `/add-words` uses it too, with its own texts, a second word that is not saved yet,
+ * and the merge resolved in the card (`resolution`). On a phone the buttons go under the words.
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +14,8 @@ import { RadioButton } from '@/components/common/RadioButton';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { languageByLabel } from '@/lib/language';
-import { WordRow } from '@/features/words/components/MergeQueuePairCard';
+import { ChoiceToggle, ResultRow, WordRow } from '@/features/words/components/MergeQueuePairCard';
+import type { LanguageSide } from '@/features/words/merge/queueDecision';
 import type { Lang } from '@/ts/enums';
 import { CLONE_CHOICES } from '../cloneReview';
 import type { CloneChoice, ClonePreviewMatch } from '../types';
@@ -34,16 +37,68 @@ interface Props {
     label: string;
     choice: CloneChoice;
     onChoose: (choice: CloneChoice) => void;
+    /** Other texts and icons than those of the clone review; `clone` is then "Add". */
+    texts?: {
+        choice: Record<CloneChoice, string>;
+        hint: Record<CloneChoice, string>;
+        icon: Record<CloneChoice, ReactNode>;
+        secondLabel: string;
+        secondFullLabel: string;
+    };
+    /** The second word is not saved yet: no "Open" button. */
+    secondUnsaved?: boolean;
+    disabledChoices?: readonly CloneChoice[];
+    /** With `choice` "merge": the result row and its buttons, as on the merge queue. */
+    resolution?: {
+        /** The side of each language in the result (`a`: your word); none while not chosen. */
+        sides: Partial<Record<Lang, LanguageSide>> | undefined;
+        chosen: 'mine' | 'tag' | 'manual' | undefined;
+        busy: boolean;
+        mineLabel: string;
+        newLabel: string;
+        onChoose: (kind: 'mine' | 'tag') => void;
+        /** The link to the merge screen. */
+        manual: ReactNode;
+    };
 }
 
-export function CloneMatchCard({ match, languages, userName, authorName, label, choice, onChoose }: Props) {
+export function CloneMatchCard({
+    match,
+    languages,
+    userName,
+    authorName,
+    label,
+    choice,
+    onChoose,
+    texts,
+    secondUnsaved,
+    disabledChoices,
+    resolution,
+}: Props) {
     const { t } = useTranslation();
     const reason = t(`tags:cloneReview.reason.${match.strength ?? 'copy'}`);
     // Skip: the tag's word is not copied (struck through, crosses in its empty cells) and your word stays (bold).
     // Clone: both words stay (bold). Merge: the two words will become one (all in italics).
     const all = new Set(languages);
+    const resolving = choice === 'merge' ? resolution : undefined;
+    const sides = resolving?.sides;
+    /** The languages that the result takes, or does not take, from one word. */
+    const from = (side: 'a' | 'b', taken: boolean) =>
+        sides ? new Set(languages.filter((language) => (sides[language] === side) === taken)) : undefined;
+    const merged = choice === 'merge' && !resolving;
+    const choiceCell = (kind: 'mine' | 'tag', text: string) => (
+        <td className="shrink-col">
+            <ChoiceToggle
+                pressed={resolving?.chosen === kind}
+                label={text}
+                icon={null}
+                disabled={!!resolving?.busy}
+                onClick={() => resolving?.onChoose(kind)}
+            />
+        </td>
+    );
     return (
-        <div className="flex overflow-hidden rounded-[calc(var(--radius-lg)-1px)]">
+        <div className="flex overflow-hidden rounded-[calc(var(--radius-lg)-1px)] max-[920px]:flex-col">
             <div className="flex min-w-0 flex-1 flex-col">
                 <div className="overflow-x-auto">
                     <table className="dtable flat">
@@ -60,6 +115,7 @@ export function CloneMatchCard({ match, languages, userName, authorName, label, 
                                     </th>
                                 ))}
                                 <th className="shrink-col" />
+                                {resolving && <th className="shrink-col" />}
                             </tr>
                         </thead>
                         <tbody>
@@ -72,22 +128,33 @@ export function CloneMatchCard({ match, languages, userName, authorName, label, 
                                 own
                                 linked
                                 bold={choice === 'skip' || choice === 'clone'}
-                                used={choice === 'merge' ? all : undefined}
-                                actionCell={null}
+                                used={merged ? all : from('a', true)}
+                                struck={from('a', false)}
+                                actionCell={resolving ? choiceCell('mine', resolving.mineLabel) : null}
                             />
+                            {resolving && (
+                                <ResultRow
+                                    pair={{ word: match.word, otherWord: match.ownWord }}
+                                    languages={languages}
+                                    sides={sides}
+                                    struck={false}
+                                    highlighted={!!sides}
+                                    action={resolving.manual}
+                                />
+                            )}
                             <WordRow
                                 word={match.word}
                                 languages={languages}
                                 badgeName={authorName}
-                                label={t('wordRelated:mergeQueue.rowTag')}
-                                fullLabel={t('wordRelated:mergeQueue.tagVersion')}
+                                label={texts?.secondLabel ?? t('wordRelated:mergeQueue.rowTag')}
+                                fullLabel={texts?.secondFullLabel ?? t('wordRelated:mergeQueue.tagVersion')}
                                 own={false}
-                                linked
+                                linked={!secondUnsaved}
                                 bold={choice === 'clone'}
-                                struck={choice === 'skip' ? all : undefined}
+                                struck={choice === 'skip' ? all : from('b', false)}
                                 crossed={choice === 'skip'}
-                                used={choice === 'merge' ? all : undefined}
-                                actionCell={null}
+                                used={merged ? all : from('b', true)}
+                                actionCell={resolving ? choiceCell('tag', resolving.newLabel) : null}
                             />
                         </tbody>
                     </table>
@@ -117,7 +184,7 @@ export function CloneMatchCard({ match, languages, userName, authorName, label, 
             </div>
 
             {/* The choice: a column of its own, with a line on its left. The hint follows the chosen button. */}
-            <div className="flex w-[272px] shrink-0 flex-col gap-2 border-l border-(--border) p-3">
+            <div className="flex w-[272px] shrink-0 flex-col gap-2 border-l border-(--border) p-3 max-[920px]:w-full max-[920px]:border-t max-[920px]:border-l-0">
                 <RadioGroup
                     aria-label={label}
                     className="min-h-[76px] flex-1 flex-nowrap gap-2"
@@ -129,15 +196,16 @@ export function CloneMatchCard({ match, languages, userName, authorName, label, 
                             key={value}
                             value={value}
                             layout="square"
-                            label={t(`tags:cloneReview.choice.${value}`)}
-                            icon={choiceIcon(value)}
+                            label={texts?.choice[value] ?? t(`tags:cloneReview.choice.${value}`)}
+                            icon={texts?.icon[value] ?? choiceIcon(value)}
+                            disabled={disabledChoices?.includes(value)}
                             className="flex-1"
                         />
                     ))}
                 </RadioGroup>
                 {/* Always two lines: the text, then the part in parentheses (the string has the line break). */}
                 <p className="whitespace-pre-line text-center text-xs text-(--muted)">
-                    {t(`tags:cloneReview.choiceHint.${choice}`)}
+                    {texts?.hint[choice] ?? t(`tags:cloneReview.choiceHint.${choice}`)}
                 </p>
             </div>
         </div>

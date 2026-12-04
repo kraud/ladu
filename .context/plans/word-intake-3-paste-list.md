@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b: slices 3b-1 to 3b-4 built; **re-planned 2026-12-04**: one save at the end, and the merge is resolved before it (PL-20 to PL-25). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b: slices 3b-1 to 3b-5 built; **re-planned 2026-12-04**: one save at the end, and the merge is resolved before it (PL-20 to PL-25). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -681,7 +681,13 @@ POST /api/words/batch can merge a new word into a word of the user in the same t
 The words that you already have on the summary of /add-words use the cards of the clone review, with Skip, Add or Merge. A merge is resolved before the save ("Use mine", "Use new" or the merge screen), and the one save does it. Strings in all five UI languages. Word intake step 3b, slice 5.
 ```
 
-**As built.** (Write after the slice.)
+**As built (2026-12-04).** As planned, with these differences (user decisions at the start of the slice):
+- On a phone the clone card puts the choice buttons under the words; the clone review page gets the same.
+- "Use mine" and "Use new" read the draft preview first (the list has only the base forms of the own word).
+- "Save N words" counts Add and Merge. A merge that the server refuses loses its choice, with a message.
+- New: `components/HaveRow.tsx`, `rowMerge.ts`.
+- Checked in the browser (test account): 1280 px and 375 px, no console error.
+- Tests: frontend 2303, e2e 159 passed.
 
 #### Slice 3b-6: The docs fold
 

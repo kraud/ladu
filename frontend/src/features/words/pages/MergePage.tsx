@@ -6,6 +6,8 @@
  * A merge that starts on the merge queue (`from=queue`) merges nothing: it saves the choices as the
  * decision of that pair (`mergeQueueProgress.ts`) and returns there. "Finish merge" on the queue does
  * the merge. Opened again, the screen starts with the saved decision.
+ * A merge of a word of a pasted list (`from=list&row=<row id>`) has no second word yet: the screen shows
+ * the draft preview, and "Save choices" keeps the choices in the list (`features/intake/rowMerge.ts`).
  */
 import { useState } from 'react';
 import { getRouteApi, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
@@ -22,7 +24,8 @@ import { useIsMobile } from '@/lib/useMediaQuery';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import { useAuthStore } from '@/stores/authStore';
 import { wordErrorKey } from '../errors';
-import { useMergePreview, useMergeWords } from '../hooks';
+import { useDraftMergePreview, useMergePreview, useMergeWords } from '../hooks';
+import { mergeHandoff, rowMergeOf, saveRowMerge } from '@/features/intake/rowMerge';
 import { choicesFromRequest, planMerge, type Deletion, type LanguageChoice, type MergeChoices, type MergeSide } from '../merge/mergeChoices';
 import { MergeRow } from '../merge/MergeRow';
 import { isMerge, sidesOfPreference } from '../merge/queueDecision';
@@ -38,10 +41,16 @@ const SIDES: readonly MergeSide[] = ['kept', 'merged'];
 export function MergePage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { a, b } = route.useSearch();
-    const preview = useMergePreview(a, b);
+    const { a, b, from, row } = route.useSearch();
+    const userId = useAuthStore((s) => s.user?.id) ?? '';
+    // Read once: "Save choices" changes the stored row while the screen is still open.
+    const [listRow] = useState(() => (from === 'list' && row ? mergeHandoff(userId, row) : undefined));
+    const stored = useMergePreview(from === 'list' ? undefined : a, from === 'list' ? undefined : b);
+    const drafted = useDraftMergePreview(listRow?.body);
+    const preview = from === 'list' ? drafted : stored;
+    const asked = from === 'list' ? !!listRow : !!(a && b);
 
-    if (a && b && preview.isPending) {
+    if (asked && preview.isPending) {
         return (
             <div className="flex flex-col gap-4">
                 <Skeleton className="h-8 w-64" />
@@ -54,7 +63,7 @@ export function MergePage() {
     if (!preview.data) {
         return (
             <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center" role="alert">
-                <p>{t(a && b ? wordErrorKey(preview.error) : 'wordRelated:apiErrors.invalidMerge')}</p>
+                <p>{t(asked ? wordErrorKey(preview.error) : 'wordRelated:apiErrors.invalidMerge')}</p>
                 <Button variant="outline" onClick={() => void navigate({ to: '/words' })}>
                     {t('wordRelated:merge.toWords')}
                 </Button>
@@ -63,10 +72,20 @@ export function MergePage() {
     }
 
     // Another pair starts with the default choices.
-    return <MergeScreen key={`${a}:${b}`} preview={preview.data} reload={() => void preview.refetch()} />;
+    const list = listRow && row ? { ...listRow, rowId: row } : undefined;
+    return <MergeScreen key={`${a}:${b}:${row}`} preview={preview.data} list={list} reload={() => void preview.refetch()} />;
 }
 
-function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () => void }) {
+function MergeScreen({
+    preview,
+    list,
+    reload,
+}: {
+    preview: MergePreview;
+    /** A word of a pasted list: the choices go back to the list. */
+    list?: NonNullable<ReturnType<typeof mergeHandoff>> & { rowId: string };
+    reload: () => void;
+}) {
     const { t } = useTranslation();
     const { from, sourceTag } = route.useSearch();
     const navigate = useNavigate();
@@ -84,6 +103,7 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
         return pairId ? { pairId, decision: progress.decisions[pairId] } : null;
     });
     const [choices, setChoices] = useState<MergeChoices>(() => {
+        if (list?.saved) return choicesFromRequest(preview, list.saved.choices);
         const decision = queued?.decision;
         if (!decision || !isMerge(decision)) return { languages: {} };
         if (decision.kind === 'manual') return choicesFromRequest(preview, decision.merge);
@@ -131,6 +151,12 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
             },
         });
         void navigate({ to: '/merge-queue', search: { sourceTag }, replace: true });
+    }
+
+    function saveForList() {
+        if (!list) return;
+        saveRowMerge(userId, list.rowId, rowMergeOf(preview.words.a.id, 'manual', plan));
+        void navigate({ to: '/add-words', replace: true });
     }
 
     function send() {
@@ -297,10 +323,10 @@ function MergeScreen({ preview, reload }: { preview: MergePreview; reload: () =>
                 <Button
                     type="button"
                     disabled={!plan.canMerge || merge.isPending || merge.isSuccess}
-                    onClick={() => (queued ? saveForQueue() : plan.losesHistory ? setConfirming(true) : send())}
+                    onClick={() => (list ? saveForList() : queued ? saveForQueue() : plan.losesHistory ? setConfirming(true) : send())}
                 >
                     <ArrowsMergeIcon size={16} weight="bold" aria-hidden="true" />
-                    {t(queued ? 'wordRelated:merge.saveForQueue' : 'wordRelated:merge.confirm')}
+                    {t(queued || list ? 'wordRelated:merge.saveForQueue' : 'wordRelated:merge.confirm')}
                 </Button>
             </div>
 

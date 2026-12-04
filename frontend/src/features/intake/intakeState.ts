@@ -5,7 +5,7 @@
  */
 import { useEffect, useReducer } from 'react';
 import { searchKey } from './parseList';
-import type { DraftedItem, DraftRequestItem, IntakeRow, IntakeState, ResolvedItem, SenseGroup, Stage, TagChoice } from './types';
+import type { DraftedItem, DraftRequestItem, IntakeRow, IntakeState, ResolvedItem, RowMerge, SenseGroup, Stage, TagChoice } from './types';
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -41,7 +41,9 @@ export type IntakeAction =
     | { type: 'drop'; rowId: string }
     | { type: 'choose'; rowId: string; groupId: string }
     | { type: 'drafted'; sent: SentRow[]; answers: DraftedItem[] }
-    | { type: 'decide'; rowId: string; decision: 'add' | 'skip' }
+    | { type: 'decide'; rowIds: string[]; decision: 'add' | 'skip' | 'merge' }
+    /** `version`: the row as it was when its preview was asked; `undefined` removes the merge. */
+    | { type: 'setMerge'; rowId: string; version: number; merge: RowMerge | undefined }
     | { type: 'setSaveOptions'; options: Partial<Pick<IntakeState, 'tag' | 'linkMatches' | 'dismissOpen'>> }
     | { type: 'goTo'; stage: Stage }
     | { type: 'reset'; state: IntakeState };
@@ -160,12 +162,13 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
                 version: row.version + 1,
                 // A completed word belongs to the part of speech and meaning that it was made for (PL-23).
                 completed: row.partOfSpeech === action.partOfSpeech ? row.completed : undefined,
+                merge: undefined,
             }));
         case 'drop':
             return changeRow(state, action.rowId, (row) => ({ ...row, dropped: !row.dropped }));
         case 'choose':
             return changeRow(state, action.rowId, (row) =>
-                row.chosen === action.groupId ? row : { ...row, chosen: action.groupId, version: row.version + 1, completed: undefined });
+                row.chosen === action.groupId ? row : { ...row, chosen: action.groupId, version: row.version + 1, completed: undefined, merge: undefined });
         case 'drafted': {
             // An answer belongs to a row only while the row is as it was sent.
             const current = new Map(
@@ -179,11 +182,13 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
                 stage: state.stage === 'meaning' && current.size === action.sent.length ? 'summary' : state.stage,
                 rows: state.rows.map((row) =>
                     // A new draft can have other matches: the choice about them starts again.
-                    current.has(row.id) ? { ...row, drafted: current.get(row.id), draftedVersion: row.version, decision: undefined } : row),
+                    current.has(row.id) ? { ...row, drafted: current.get(row.id), draftedVersion: row.version, decision: undefined, merge: undefined } : row),
             };
         }
         case 'decide':
-            return changeRow(state, action.rowId, (row) => ({ ...row, decision: action.decision }));
+            return { ...state, rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...row, decision: action.decision } : row)) };
+        case 'setMerge':
+            return changeRow(state, action.rowId, (row) => (row.version === action.version ? { ...row, merge: action.merge } : row));
         case 'setSaveOptions':
             return { ...state, ...action.options };
         case 'goTo':

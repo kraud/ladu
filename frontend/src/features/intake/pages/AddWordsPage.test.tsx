@@ -1,5 +1,6 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { makeAutocompleteHandlers } from '@/test/msw/autocompleteHandlers';
 import { foundWord, makeIntakeHandlers, type IntakeFakeOptions } from '@/test/msw/intakeHandlers';
@@ -9,6 +10,7 @@ import { server } from '@/test/msw/server';
 import { renderApp } from '@/test/render';
 import { futureToken } from '@/test/tokens';
 import { Lang, PartOfSpeech } from '@/ts/enums';
+import type { DraftMergeBody } from '@/features/words/types';
 import type { BatchBody } from '../types';
 
 const SESSION = {
@@ -314,6 +316,7 @@ describe('AddWordsPage — the summary and the save', () => {
     const stat = (label: string) => screen.getAllByText(label)[0]!.closest('.stat-card') as HTMLElement;
     const saveButton = (count: number) => screen.getByRole('button', { name: `Save ${count} word${count === 1 ? '' : 's'}` });
     const choice = (word: string) => within(screen.getByRole('radiogroup', { name: `What to do with ${word}` }));
+    const card = (word: string) => within(screen.getByRole('radiogroup', { name: `What to do with ${word}` }).closest('li')!);
     const englishOf = (items: BatchBody['items']) => items.map((item) => [item.meaning?.lemma, item.decision]);
     /** Katze is incomplete and zorplate is not found: the save waits for them. */
     const dismiss = (user: ReturnType<typeof userEvent.setup>) =>
@@ -330,7 +333,8 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(choice('Heim').getByRole('radio', { name: 'Skip' })).toBeChecked();
         expect(choice('Hund').getByRole('radio', { name: 'Skip' })).toBeChecked();
         expect(choice('Baum').getByRole('radio', { name: 'Add' })).toBeChecked();
-        expect(screen.getByText('You have: mein / Dog')).toBeInTheDocument();
+        // The card shows the user's word in its own row.
+        expect(card('Hund').getByRole('cell', { name: 'Dog' })).toBeInTheDocument();
         expect(screen.getByText('Spanish: required fields are missing')).toBeInTheDocument();
         expect(saveButton(2)).toBeDisabled();
         expect(screen.getByText('Complete or drop 2 words to save.')).toBeInTheDocument();
@@ -490,6 +494,94 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(router.state.location.pathname).toBe('/add-words');
         expect(saveButton(2)).toBeEnabled();
         expect(localStorage.getItem('ladu.intake.user-me')).not.toBeNull();
+    });
+
+    const stored = (id: string, forms: Record<string, [string, string]>) => ({
+        id, partOfSpeech: PartOfSpeech.noun,
+        translations: Object.entries(forms).map(([language, [caseName, word]]) => ({ id: `${id}-${language}`, language: language as Lang, cases: [{ caseName, word }] })),
+    });
+    const previews: unknown[] = [];
+    /** The draft preview: the own word "own-dog" (its English has practice history) and the draft of the request. */
+    const previewHandler = () => http.post('*/api/words/merge-preview', async ({ request }) => {
+        const body = (await request.json()) as DraftMergeBody;
+        previews.push(body);
+        const own = stored(body.a, { English: ['singularEN', 'Dog'], German: ['singularNominativDE', 'Hund'] });
+        const word = (extra: object) => ({ clue: null, tags: [], origin: null, practice: {}, ...extra });
+        return HttpResponse.json({
+            keptId: body.a,
+            tags: [],
+            words: {
+                a: word({ ...own, practice: { [`${body.a}-English`]: { knowledge: 80, lastPracticed: null, modifier: null } } }),
+                b: word({ id: 'draft', partOfSpeech: PartOfSpeech.noun, translations: body.draft.translations.map((tr) => ({ ...tr, id: `draft-${tr.language}` })) }),
+            },
+        });
+    });
+
+    it('resolves a merge in the card before the save, and confirms when it deletes practice history', async () => {
+        const { user, fake } = await openSummary();
+        server.use(previewHandler());
+        await dismiss(user);
+        await user.click(choice('Hund').getByRole('radio', { name: 'Merge' }));
+        expect(screen.getByText('Choose how to merge 1 word to save.')).toBeInTheDocument();
+        expect(saveButton(3)).toBeDisabled();
+
+        await user.click(card('Hund').getByRole('button', { name: 'Use new' }));
+        await waitFor(() => expect(saveButton(3)).toBeEnabled());
+        expect(previews.at(-1)).toMatchObject({ a: 'own-dog', draft: { partOfSpeech: 'Noun' } });
+        await user.click(saveButton(3));
+
+        // "Use new" drops the own English, which has practice history.
+        const dialog = within(await screen.findByRole('alertdialog'));
+        expect(dialog.getByText('Your practice history of 1 translation will be deleted.')).toBeInTheDocument();
+        expect(fake.batchRequests).toHaveLength(0);
+        await user.click(dialog.getByRole('button', { name: 'Save and merge' }));
+
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        expect(fake.batchRequests[0]!.items.find((item) => item.decision === 'merge')).toMatchObject({
+            mergeWith: 'own-dog',
+            merge: { languages: { English: 'b', German: 'b', Spanish: 'b' } },
+        });
+    });
+
+    it('keeps "Use mine" without a confirm, and removes a merge that the server refuses', async () => {
+        const { user, fake } = await openSummary({ saveFailure: { status: 400, message: 'Item 1: Invalid merge choice' } });
+        server.use(previewHandler());
+        await dismiss(user);
+        await user.click(choice('Hund').getByRole('radio', { name: 'Merge' }));
+        await user.click(card('Hund').getByRole('button', { name: 'Use mine' }));
+        await waitFor(() => expect(saveButton(3)).toBeEnabled());
+        await user.click(saveButton(3));
+
+        expect(await screen.findByText('Could not merge one of your words. Choose its merge again.')).toBeInTheDocument();
+        expect(fake.batchRequests[0]!.items[1]).toMatchObject({ decision: 'merge', merge: { languages: { English: 'a', German: 'a', Spanish: 'b' } } });
+        expect(saveButton(3)).toBeDisabled();
+    });
+
+    it('lets one row only merge into a word', async () => {
+        const sameOwn: IntakeFakeOptions['drafted'] = { ...DRAFTED, Baum: { matches: [owned('own-dog', 'Dog', 'weak')] } };
+        const { user } = await openSummary({ drafted: sameOwn });
+        await user.click(within(screen.getByText('Set all to:').closest('li')!).getByRole('button', { name: 'Merge' }));
+
+        expect(choice('Hund').getByRole('radio', { name: 'Merge' })).toBeChecked();
+        expect(choice('Baum').getByRole('radio', { name: 'Skip' })).toBeChecked();
+        expect(choice('Baum').getByRole('radio', { name: 'Merge' })).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByText('Another word of this list merges into this word.')).toBeInTheDocument();
+    });
+
+    it('takes the choices of the merge screen back to the list', async () => {
+        const { user, router, fake } = await openSummary();
+        server.use(previewHandler());
+        await dismiss(user);
+        await user.click(choice('Hund').getByRole('radio', { name: 'Merge' }));
+        await user.click(card('Hund').getByRole('link', { name: 'Manual merge' }));
+        await user.click(await screen.findByRole('button', { name: 'Save choices' }));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/add-words'));
+        expect(await screen.findByRole('link', { name: 'Merged manually' })).toBeInTheDocument();
+        await waitFor(() => expect(saveButton(3)).toBeEnabled());
+        await user.click(saveButton(3));
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        expect(fake.batchRequests[0]!.items[1]).toMatchObject({ decision: 'merge', mergeWith: 'own-dog' });
     });
 
     it('cannot save when no word is left to add', async () => {

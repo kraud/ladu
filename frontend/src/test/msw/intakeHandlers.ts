@@ -81,7 +81,8 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
             }
             const saved = body.items.flatMap((item, index) => (item.decision === 'add' ? [{ index, wordId: `word-${index}` }] : []));
             const tag = body.tag ? { id: 'tag-new', label: 'label' in body.tag ? body.tag.label : 'Mine' } : null;
-            return HttpResponse.json({ saved, skipped: body.items.length - saved.length, linkedCount: 0, tag });
+            const mergedCount = body.items.filter((item) => item.decision === 'merge').length;
+            return HttpResponse.json({ saved, skipped: body.items.length - saved.length - mergedCount, mergedCount, linkedCount: 0, tag });
         }),
     ];
 

@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { closePool, deleteDictionaryNouns, deleteUsersByEmail, seedDictionaryNouns } from '../fixtures/db';
-import { createdEmails, registerAndVerify, signIn } from '../fixtures/practice';
+import { createdEmails, createNoun, loginForToken, registerAndVerify, signIn } from '../fixtures/practice';
 
 /**
- * Completing a word of a pasted list before the save (word intake step 3;
+ * What the user decides on the summary of a pasted list, before the one save (word intake step 3;
  * `.context/features/word-intake.md`, "Paste a list"): a word with a missing field is completed in
- * Add word, which saves nothing; the one batch save then stores it with the other words and the tag.
+ * Add word, which saves nothing, and a word that the user has is merged with "Use mine". The one batch
+ * save then stores everything, with the tag.
  *
  * The spec seeds its own invented words, as `paste-word-list.spec.ts` does and for the same reason.
  * The German word of one sense is invented too: no dictionary has its gender, so its row is incomplete.
@@ -26,8 +27,10 @@ test.afterAll(async () => {
     await closePool();
 });
 
-test('a user completes a pasted word in Add word, and one save stores it with the others and the tag', async ({ page, request }) => {
+test('a user completes one pasted word and merges another, and one save stores both with the tag', async ({ page, request }) => {
     const user = await registerAndVerify(request, 'Complete User', ['English', 'German', 'Spanish']);
+    // The user has this word already, in English and German only.
+    await createNoun(request, await loginForToken(request, user), 'zzcompletecity', 'Stadt');
     await signIn(page, user);
 
     await page.goto('/add-words');
@@ -40,7 +43,14 @@ test('a user completes a pasted word in Add word, and one save stores it with th
     const stat = (label: string) => page.locator('.stat-card', { hasText: label }).locator('.s-num');
     await expect(stat('Incomplete')).toHaveText('1');
     await expect(stat('Not found')).toHaveText('1');
+    await expect(stat('Words you already have')).toHaveText('1');
+
+    // Merge: nothing can be saved until the user says how.
+    const have = page.getByRole('radiogroup', { name: 'What to do with zzcompletecity' });
+    await have.getByRole('radio', { name: 'Merge' }).click();
     await expect(page.getByRole('button', { name: 'Save 1 word' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Use mine' }).click();
+    await expect(page.getByRole('button', { name: 'Use mine' })).toHaveAttribute('aria-pressed', 'true');
 
     await page.getByRole('radio', { name: 'New tag' }).click();
     await page.getByRole('textbox', { name: 'Tag name' }).fill('Completed words');
@@ -56,10 +66,11 @@ test('a user completes a pasted word in Add word, and one save stores it with th
 
     // Back on the summary: the word is new now, and the tag choice is still there.
     await expect(page).toHaveURL(/\/add-words$/);
-    await expect(stat('New words')).toHaveText('2');
+    await expect(stat('New words')).toHaveText('1');
     await expect(stat('Incomplete')).toHaveText('0');
     await expect(page.getByRole('textbox', { name: 'Tag name' })).toHaveValue('Completed words');
     await page.getByRole('button', { name: 'Drop zzcompletenothing' }).click();
+    // One new word and one merge.
     await page.getByRole('button', { name: 'Save 2 words' }).click();
 
     await expect(page).toHaveURL(/\/tag\//);
@@ -67,6 +78,8 @@ test('a user completes a pasted word in Add word, and one save stores it with th
     for (const word of ['zzcompletecity', 'zzcompletething']) {
         await expect(page.getByRole('cell', { name: new RegExp(word, 'i') })).toHaveCount(1);
     }
+    // The user's own word stayed, and has the Spanish word of the list now.
+    await expect(page.getByRole('cell', { name: /ciudad/i })).toHaveCount(1);
     // The completed word keeps what the user added in the form.
     await page.getByRole('cell', { name: /zzcompletething/i }).click();
     // The tag page asks before it opens a word.

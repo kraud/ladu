@@ -115,7 +115,7 @@ export function Empty({ cross }: { cross: boolean }) {
 }
 
 /** A button of the choice: a check mark and a dark fill when chosen, and a second press clears it. */
-function ChoiceToggle({
+export function ChoiceToggle({
     pressed,
     label,
     icon,
@@ -218,7 +218,7 @@ export function WordRow({
  * cell points from the row that the translation comes from. After a "keep" decision there is no merge: the
  * row is struck through.
  */
-function ResultRow({
+export function ResultRow({
     pair,
     languages,
     sides,
@@ -226,7 +226,7 @@ function ResultRow({
     highlighted,
     action,
 }: {
-    pair: MergeQueuePair;
+    pair: Pick<MergeQueuePair, 'word' | 'otherWord'>;
     languages: Lang[];
     sides: ReturnType<typeof resultSides> | undefined;
     struck: boolean;

@@ -8,7 +8,7 @@ import type { WordMatch } from '@/features/words/types';
 import { primaryCaseWord } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { chosenGroup, isNotFound } from './intakeState';
-import type { DraftedItem, IntakeRow, IntakeState } from './types';
+import type { DraftedItem, IntakeRow, IntakeState, RowMerge } from './types';
 
 export interface SummaryRow {
     row: IntakeRow;
@@ -26,7 +26,11 @@ export interface SummaryRow {
     match?: WordMatch;
     /** The word of an earlier row with the same meaning (PL-12). */
     sameAs?: string;
-    decision: 'add' | 'skip';
+    decision: 'add' | 'skip' | 'merge';
+    /** Of a `merge` row: how it is merged; none while the user did not choose. */
+    merge?: RowMerge;
+    /** Another row merges into the same own word: this one cannot (PL-25). */
+    mergeTaken?: boolean;
 }
 
 export interface IncompleteRow {
@@ -51,15 +55,21 @@ export function summarize(state: IntakeState): Summary {
     const summary: Summary = { fresh: [], have: [], incomplete: [], notFound: [], undropped: 0 };
     /** Meaning (group id) → the word of the first row that will save it. */
     const taken = new Map<string, string>();
+    /** The own words that a row merges into. */
+    const mergedInto = new Set<string>();
 
     /** A row that will be saved, with its default or chosen Skip or Add. */
-    function ready(entry: Omit<SummaryRow, 'match' | 'sameAs' | 'decision'>, match: WordMatch | undefined) {
+    function ready(entry: Omit<SummaryRow, 'match' | 'sameAs' | 'decision' | 'merge' | 'mergeTaken'>, match: WordMatch | undefined) {
         const sameAs = entry.meaningId === undefined ? undefined : taken.get(entry.meaningId);
         // The defaults of the clone review (FC-13): a sure duplicate is skipped, a weak one is added.
         const byDefault = sameAs !== undefined || match?.strength === 'meaning' || match?.strength === 'strong' ? 'skip' : 'add';
-        const decision = entry.row.decision === undefined ? byDefault : entry.row.decision === 'add' ? 'add' : 'skip';
-        if (decision === 'add' && sameAs === undefined && entry.meaningId !== undefined) taken.set(entry.meaningId, entry.word);
-        (match ? summary.have : summary.fresh).push({ ...entry, match, sameAs, decision });
+        let decision: SummaryRow['decision'] = entry.row.decision ?? byDefault;
+        // One merge for each own word: the first row that asks for it.
+        if (decision === 'merge' && (!match || mergedInto.has(match.word.id))) decision = 'skip';
+        if (decision === 'merge') mergedInto.add(match!.word.id);
+        if (decision !== 'skip' && sameAs === undefined && entry.meaningId !== undefined) taken.set(entry.meaningId, entry.word);
+        const merge = decision === 'merge' && entry.row.merge?.matchId === match?.word.id ? entry.row.merge : undefined;
+        (match ? summary.have : summary.fresh).push({ ...entry, match, sameAs, decision, merge });
     }
 
     for (const row of state.rows) {
@@ -107,5 +117,6 @@ export function summarize(state: IntakeState): Summary {
             drafted,
         }, drafted.matches[0]);
     }
+    for (const entry of summary.have) entry.mergeTaken = entry.decision !== 'merge' && mergedInto.has(entry.match!.word.id);
     return summary;
 }

@@ -38,5 +38,5 @@ export function completeRow(userId: string, rowId: string, completed: CompletedW
     const key = storageKey(userId);
     const state = read(key);
     if (!state) return;
-    write(key, { ...state, rows: state.rows.map((row) => (row.id === rowId ? { ...row, completed } : row)) });
+    write(key, { ...state, rows: state.rows.map((row) => (row.id === rowId ? { ...row, completed, merge: undefined } : row)) });
 }

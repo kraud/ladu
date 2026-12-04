@@ -16,12 +16,14 @@ interface Props {
     /** `square`: the icon above the label, for a tall button. `inline`: the icon beside the label. */
     layout?: 'square' | 'inline';
     className?: string;
+    disabled?: boolean;
 }
 
-export function RadioButton({ value, label, icon, layout = 'inline', className }: Props) {
+export function RadioButton({ value, label, icon, layout = 'inline', className, disabled }: Props) {
     return (
         <Radio.Root
             value={value}
+            disabled={disabled}
             data-slot="radio-button"
             className={cn(
                 'flex cursor-pointer items-center justify-center rounded-lg border border-input bg-background text-center text-[13px] font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-(--accent-soft) disabled:cursor-not-allowed disabled:opacity-45 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-checked:hover:bg-primary/80',

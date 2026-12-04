@@ -41,6 +41,7 @@ export function AddWordsPage() {
     const isDemo = useIsDemo();
     const navigate = useNavigate();
     const [confirming, setConfirming] = useState(false);
+    const [confirmingMerge, setConfirmingMerge] = useState(false);
     const { tag, linkMatches, dismissOpen } = state;
     const pending = resolve.isPending || build.isPending || save.isPending;
     /** A save can end after the user left the page: do not pull them back. */
@@ -52,6 +53,10 @@ export function AddWordsPage() {
         };
     }, []);
     const summary = state.stage === 'summary' ? summarize(state) : undefined;
+    /** The translations with practice history that the merges delete. */
+    const historyLost = summary
+        ? [...summary.fresh, ...summary.have].reduce((sum, entry) => sum + (entry.merge?.historyLost ?? 0), 0)
+        : 0;
 
     function findWords() {
         const fixed = state.listPartOfSpeech === AUTO ? undefined : state.listPartOfSpeech;
@@ -81,7 +86,7 @@ export function AddWordsPage() {
         // The skipped words that the user has go too: the server finds them again, to give them the tag.
         const items = state.rows.flatMap((row) => {
             const entry = decided.find((candidate) => candidate.row.id === row.id);
-            return entry && (entry.decision === 'add' || entry.match) ? [batchItem(entry)] : [];
+            return entry && (entry.decision !== 'skip' || entry.match) ? [batchItem(entry)] : [];
         });
         const body: BatchBody = { items };
         if (tag.kind === 'new') body.tag = { label: tag.label.trim(), visibility: isDemo ? 'Private' : tag.visibility };
@@ -92,12 +97,21 @@ export function AddWordsPage() {
         // The promise, not the callbacks of `mutate`: the toast must end also when the page is gone.
         save.mutateAsync(body).then(
             (result) => {
-                resolveLoadingToastSuccess(toastId, t('wordRelated:addWordsPage.summary.saved', { count: result.saved.length }));
+                resolveLoadingToastSuccess(toastId, t('wordRelated:addWordsPage.summary.saved', { count: result.saved.length + result.mergedCount }));
                 if (!onPage.current) return;
                 if (result.tag) void navigate({ to: '/tag/$tagId', params: { tagId: result.tag.id } });
                 else void navigate({ to: '/words' });
             },
             (error: unknown) => {
+                // "Item <n>: …" of a merge: the own word changed. Its choices go, and the user makes them again.
+                const index = /^Item (\d+):/.exec(getApiErrorMessage(error) ?? '')?.[1];
+                const refused = index === undefined ? undefined : body.items[Number(index)];
+                if (refused?.decision === 'merge') {
+                    const entry = decided.find((candidate) => candidate.match?.word.id === refused.mergeWith && candidate.merge);
+                    if (entry) dispatch({ type: 'setMerge', rowId: entry.row.id, version: entry.row.version, merge: undefined });
+                    resolveLoadingToastError(toastId, t('wordRelated:addWordsPage.merge.refused'));
+                    return;
+                }
                 const key = demoCodeErrorKey(error) ?? tagErrorKey(error);
                 resolveLoadingToastError(toastId, t(key === GENERIC_ERROR_KEY ? 'wordRelated:addWordsPage.summary.failed' : key));
             },
@@ -166,9 +180,21 @@ export function AddWordsPage() {
                     choosePartOfSpeech={state.listPartOfSpeech === AUTO}
                     // `isSuccess`: the page is still on the screen while the next one loads.
                     saving={save.isPending || save.isSuccess}
-                    onSave={saveWords}
+                    onSave={() => (historyLost > 0 ? setConfirmingMerge(true) : saveWords())}
                 />
             )}
+
+            <ConfirmDialog
+                open={confirmingMerge}
+                onOpenChange={setConfirmingMerge}
+                title={t('wordRelated:merge.confirmTitle')}
+                description={t('wordRelated:mergeQueue.confirm.history', { count: historyLost })}
+                confirmLabel={t('wordRelated:addWordsPage.merge.saveAndMerge')}
+                onConfirm={() => {
+                    setConfirmingMerge(false);
+                    saveWords();
+                }}
+            />
 
             <ConfirmDialog
                 open={confirming}

@@ -200,6 +200,12 @@ export interface MergeQueuePair {
     historyLost: Record<MergePreference, number>;
 }
 
+/** `POST /api/words/merge-preview` body: the user's word `a` and a word that is not saved yet. */
+export interface DraftMergeBody {
+    a: Id;
+    draft: Pick<CreateWordBody, 'partOfSpeech' | 'translations' | 'clue'>;
+}
+
 /** `POST /api/words/merge` body. `'a'` means "from the word that the request sends as `a`". */
 export interface MergeWordsBody {
     a: Id;

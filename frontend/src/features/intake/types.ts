@@ -5,7 +5,7 @@
 import type { DraftPick, DraftTranslation } from '@/features/autocomplete/types';
 import type { TagComboboxItem } from '@/features/tags/components/TagCombobox';
 import type { TagVisibility } from '@/features/tags/types';
-import type { TranslationInput, WordMatch } from '@/features/words/types';
+import type { ManualMergeChoices, TranslationInput, WordMatch } from '@/features/words/types';
 
 /** One word that comes into Ladu from outside. A part of speech or meaning is a hint, checked by the server. */
 export interface IntakeItem {
@@ -81,13 +81,28 @@ export interface CompletedWord {
     matches: WordMatch[];
 }
 
+/** How a "Merge" row is merged into the user's own word, chosen before the save (PL-24). */
+export interface RowMerge {
+    /** The own word that the choices were made for. */
+    matchId: string;
+    /** "Use mine", "Use new" or the merge screen. */
+    kind: 'mine' | 'tag' | 'manual';
+    /** The choices of `POST /api/words/merge`; `a` is the own word, `b` the new word. */
+    choices: ManualMergeChoices;
+    /** The translations with practice history that the merge deletes. */
+    historyLost: number;
+}
+
 export interface BatchItem {
     partOfSpeech: string;
     translations: TranslationInput[];
     meaning?: { lemma: string; sense: string };
     clue?: string;
     /** `skip`: the user has the word; it is sent only so that the tag can go on the user's own word. */
-    decision: 'add' | 'skip';
+    decision: 'add' | 'skip' | 'merge';
+    /** Only for `merge`. */
+    mergeWith?: string;
+    merge?: ManualMergeChoices;
 }
 
 /** `POST /api/words/batch`. */
@@ -100,6 +115,7 @@ export interface BatchBody {
 export interface BatchResult {
     saved: { index: number; wordId: string }[];
     skipped: number;
+    mergedCount: number;
     linkedCount: number;
     tag: { id: string; label: string } | null;
 }
@@ -128,6 +144,7 @@ export interface IntakeRow {
     drafted?: DraftedItem;
     completed?: CompletedWord;
     decision?: 'add' | 'skip' | 'merge';
+    merge?: RowMerge;
 }
 
 export interface IntakeState {

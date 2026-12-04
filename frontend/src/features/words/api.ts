@@ -23,6 +23,7 @@ import type {
     WordMatchesBody,
     WordMatchesResponse,
     MergePreview,
+    DraftMergeBody,
     MergeWordsBody,
 } from './types';
 import type { CursorPage, OffsetPage } from '@/api/types';
@@ -88,6 +89,12 @@ export async function findWordMatches(body: WordMatchesBody, signal?: AbortSigna
 /** `GET /api/words/merge-preview` — 400 "Invalid merge request", 404, 403, 400 for two parts of speech. */
 export async function getMergePreview(a: string, b: string, signal?: AbortSignal): Promise<MergePreview> {
     const { data } = await apiClient.get<MergePreview>('/words/merge-preview', { params: { a, b }, signal });
+    return data;
+}
+
+/** `POST /api/words/merge-preview` — the merge of an own word with a draft; changes nothing. */
+export async function previewDraftMerge(body: DraftMergeBody, signal?: AbortSignal): Promise<MergePreview> {
+    const { data } = await apiClient.post<MergePreview>('/words/merge-preview', body, { signal });
     return data;
 }
 

@@ -15,11 +15,15 @@ import { RadioGroup } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatCard } from '@/features/metrics/components/StatCard';
 import { formsLabel } from '@/features/words/formsLabel';
+import { initialOrder } from '@/features/words/review/languageOrder';
+import { accountLanguageOrder } from '@/features/words/review/search';
 import { DRAFT_PARTS_OF_SPEECH } from '@/features/words/start-from-word/StartFromWord';
+import { UI_LANGUAGES } from '@/lib/language';
 import { partOfSpeechLabelKey, partOfSpeechToRouteParam } from '@/lib/words';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
-import type { PartOfSpeech } from '@/ts/enums';
+import type { Lang, PartOfSpeech } from '@/ts/enums';
+import { HaveRow } from '../components/HaveRow';
 import { IntakeTagPicker } from '../components/IntakeTagPicker';
 import type { IntakeAction } from '../intakeState';
 import type { IncompleteRow, Summary, SummaryRow } from '../summary';
@@ -56,7 +60,17 @@ export function SummaryStage({
     const left = dismissOpen ? 0 : undropped;
 
     const decided = [...fresh, ...have];
-    const saveCount = decided.filter((entry) => entry.decision === 'add').length;
+    // A merge saves too: its word goes into one of the user's.
+    const saveCount = decided.filter((entry) => entry.decision !== 'skip').length;
+    const unresolved = have.filter((entry) => entry.decision === 'merge' && !entry.merge).length;
+    // One column for each language that a word of these rows has, in the order of the account.
+    const used = new Set(have.flatMap((entry) => [...Object.keys(entry.forms), ...Object.keys(entry.match!.word.forms)]));
+    const languages = initialOrder(accountLanguageOrder(userLanguages ?? []), UI_LANGUAGES.map((language) => language.key))
+        .map((key) => UI_LANGUAGES.find((language) => language.key === key)!.label as Lang)
+        .filter((language) => used.has(language));
+    /** "Set all to": Merge goes to one row for each own word (`summarize` keeps it so). */
+    const setAll = (decision: 'add' | 'skip' | 'merge') =>
+        dispatch({ type: 'decide', rowIds: have.map((entry) => entry.row.id), decision });
     const skippedOwn = have.filter((entry) => entry.decision === 'skip').length;
     const tagMissing = (tag.kind === 'new' && tag.label.trim() === '') || (tag.kind === 'existing' && !tag.tag);
 
@@ -83,6 +97,29 @@ export function SummaryStage({
         </span>
     );
 
+    const sameAsLine = (entry: SummaryRow) =>
+        entry.sameAs !== undefined && (
+            <span className="flex flex-wrap items-center gap-x-3 text-sm text-(--warning)">
+                {t('wordRelated:addWordsPage.summary.sameAs', { word: entry.sameAs })}
+                <Button type="button" variant="link" className="h-auto p-0" onClick={() => dispatch({ type: 'goTo', stage: 'meaning' })}>
+                    {t('wordRelated:addWordsPage.summary.change')}
+                </Button>
+            </span>
+        );
+    /** "Edit" of a word that the user completed in Add word. */
+    const editLink = (entry: SummaryRow) =>
+        entry.row.completed && (
+            <Link
+                to="/addWord/{-$partOfSpeech}"
+                params={{ partOfSpeech: partOfSpeechToRouteParam(entry.partOfSpeech as PartOfSpeech) }}
+                search={{ intake: entry.row.id }}
+                aria-label={t('wordRelated:addWordsPage.complete.editWord', { word: entry.word })}
+                className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'ml-auto')}
+            >
+                {t('wordRelated:addWordsPage.complete.edit')}
+            </Link>
+        );
+
     /** A complete row. `choose`: the user decides between Skip and Add. */
     const decidedRow = (entry: SummaryRow, choose: boolean) => (
         <li key={entry.row.id} data-testid="summary-row" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
@@ -92,43 +129,15 @@ export function SummaryStage({
                     <span className="hint">{partOfSpeech(entry.partOfSpeech)}</span>
                 </span>
                 <span className="text-sm break-words text-(--muted)">{formsLabel(entry.forms, userLanguages ?? [])}</span>
-                {entry.match && (
-                    <span className="flex flex-wrap items-center gap-x-3 text-sm">
-                        {t('wordRelated:addWordsPage.summary.youHave', {
-                            word: formsLabel(entry.match.word.forms, userLanguages ?? []),
-                        })}
-                        {/* A new tab: the list stays as it is. */}
-                        <Link to="/word/$wordId" params={{ wordId: entry.match.word.id }} target="_blank" className="text-(--accent-strong) hover:underline">
-                            {t('wordRelated:addWordsPage.summary.open')}
-                        </Link>
-                    </span>
-                )}
-                {entry.sameAs !== undefined && (
-                    <span className="flex flex-wrap items-center gap-x-3 text-sm text-(--warning)">
-                        {t('wordRelated:addWordsPage.summary.sameAs', { word: entry.sameAs })}
-                        <Button type="button" variant="link" className="h-auto p-0" onClick={() => dispatch({ type: 'goTo', stage: 'meaning' })}>
-                            {t('wordRelated:addWordsPage.summary.change')}
-                        </Button>
-                    </span>
-                )}
+                {sameAsLine(entry)}
             </div>
-            {entry.row.completed && (
-                <Link
-                    to="/addWord/{-$partOfSpeech}"
-                    params={{ partOfSpeech: partOfSpeechToRouteParam(entry.partOfSpeech as PartOfSpeech) }}
-                    search={{ intake: entry.row.id }}
-                    aria-label={t('wordRelated:addWordsPage.complete.editWord', { word: entry.word })}
-                    className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'ml-auto')}
-                >
-                    {t('wordRelated:addWordsPage.complete.edit')}
-                </Link>
-            )}
+            {editLink(entry)}
             {choose && (
                 <RadioGroup
                     aria-label={t('wordRelated:addWordsPage.summary.choice', { word: entry.word })}
                     className="flex-nowrap gap-2"
                     value={entry.decision}
-                    onValueChange={(decision) => dispatch({ type: 'decide', rowId: entry.row.id, decision: decision as 'add' | 'skip' })}
+                    onValueChange={(decision) => dispatch({ type: 'decide', rowIds: [entry.row.id], decision: decision as 'add' | 'skip' })}
                 >
                     <RadioButton value="skip" label={t('wordRelated:addWordsPage.summary.skip')} icon={<ProhibitIcon size={16} />} />
                     <RadioButton value="add" label={t('wordRelated:addWordsPage.summary.add')} icon={<PlusIcon size={16} />} />
@@ -228,7 +237,26 @@ export function SummaryStage({
                 )}
                 {have.length > 0 && (
                     <Group title={t('wordRelated:addWordsPage.summary.have')} count={have.length} defaultOpen>
-                        {have.map((entry) => decidedRow(entry, true))}
+                        <li className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+                            <span className="label-n">{t('tags:cloneReview.setAll')}</span>
+                            {(['skip', 'add', 'merge'] as const).map((decision) => (
+                                <Button key={decision} type="button" size="sm" variant="outline" onClick={() => setAll(decision)}>
+                                    {t(decision === 'merge' ? 'tags:cloneReview.choice.merge' : `wordRelated:addWordsPage.summary.${decision}`)}
+                                </Button>
+                            ))}
+                        </li>
+                        {have.map((entry) => (
+                            <li key={entry.row.id} data-testid="summary-row">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-3">
+                                    <span className="break-words font-medium">{entry.word}</span>
+                                    <span className="hint">{partOfSpeech(entry.partOfSpeech)}</span>
+                                    {sameAsLine(entry)}
+                                    {entry.mergeTaken && <span className="hint">{t('wordRelated:addWordsPage.merge.taken')}</span>}
+                                    {editLink(entry)}
+                                </div>
+                                <HaveRow entry={entry} languages={languages} dispatch={dispatch} />
+                            </li>
+                        ))}
                     </Group>
                 )}
                 {incomplete.length > 0 && (
@@ -279,7 +307,10 @@ export function SummaryStage({
                 {/* One block: on a narrow screen the line and the button stay together at the right. */}
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
                     {left > 0 && <span className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.summary.left', { count: left })}</span>}
-                    <Button type="button" disabled={saveCount === 0 || left > 0 || tagMissing || saving} onClick={onSave}>
+                    {left === 0 && unresolved > 0 && (
+                        <span className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.merge.left', { count: unresolved })}</span>
+                    )}
+                    <Button type="button" disabled={saveCount === 0 || left > 0 || unresolved > 0 || tagMissing || saving} onClick={onSave}>
                         <FloppyDiskIcon weight="bold" />
                         {t('wordRelated:addWordsPage.summary.save', { count: saveCount })}
                     </Button>

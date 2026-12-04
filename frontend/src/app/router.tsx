@@ -233,10 +233,12 @@ const mergeRoute = createRoute({
     path: '/merge',
     // The two words to join. A missing one makes the page show the error of the preview.
     // `from=queue`: after the merge the app returns to the merge queue, with the same `sourceTag`.
-    validateSearch: (search: Record<string, unknown>): { a?: string; b?: string; from?: 'queue'; sourceTag?: string } => ({
+    // `from=list`: the second word is the row `row` of a pasted list, not saved yet.
+    validateSearch: (search: Record<string, unknown>): { a?: string; b?: string; from?: 'queue' | 'list'; sourceTag?: string; row?: string } => ({
         a: typeof search.a === 'string' ? search.a : undefined,
         b: typeof search.b === 'string' ? search.b : undefined,
-        from: search.from === 'queue' ? 'queue' : undefined,
+        from: search.from === 'queue' || search.from === 'list' ? search.from : undefined,
+        row: typeof search.row === 'string' ? search.row : undefined,
         sourceTag: typeof search.sourceTag === 'string' ? search.sourceTag : undefined,
     }),
     component: MergePage,

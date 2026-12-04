@@ -32,6 +32,7 @@ import { useDebouncedCallback } from '@/lib/useDebouncedCallback';
 import { comparableDraft, matchesBody } from './matchDraft';
 import type {
     CreateWordBody,
+    DraftMergeBody,
     QueueMergeItem,
     MergeWordsBody,
     SetWordMeaningBody,
@@ -151,6 +152,15 @@ export function useMergePreview(a: string | undefined, b: string | undefined) {
     return useQuery({
         queryKey: wordKeys.mergePreview(a ?? '', b ?? ''),
         queryFn: a && b ? ({ signal }) => wordApi.getMergePreview(a, b, signal) : skipToken,
+        gcTime: 0,
+    });
+}
+
+/** The merge screen for a word of a pasted list, which is not saved yet. */
+export function useDraftMergePreview(body: DraftMergeBody | undefined) {
+    return useQuery({
+        queryKey: wordKeys.mergePreview(body?.a ?? '', body ? JSON.stringify(body.draft) : ''),
+        queryFn: body ? ({ signal }) => wordApi.previewDraftMerge(body, signal) : skipToken,
         gcTime: 0,
     });
 }
