@@ -75,6 +75,7 @@ Shared, one per app (not per feature): `app/query-client.ts` holds the **staleTi
 - **Files:** components `PascalCase.tsx`; hooks/utils `camelCase.ts`; one component per file; colocate a component's small subparts in the same file only if trivial.
 - **Imports:** absolute from `src/` via the `@/` alias (`tsconfig.json` `paths` and the `vite.config.ts` alias). No deep relative `../../../`.
 - **No barrel `index.ts`** re-export files, except `form-engine/configs/index.ts` (an explicit public surface).
+- **Reuse before you build.** One job, one part: `.context/design/05-components.md`, section 0. A new shared part, or a different control for a listed job, needs the user's approval (CLAUDE.md, "How we work together"). When a second feature uses a part of one feature, move it to `components/common/`.
 - **Server state → hooks only.** A component never imports `api/client.ts` or a `features/*/api.ts` directly.
 - **i18n:** all user-facing strings go through `useTranslation(ns)`. The namespaces are the JSON files in `public/locales/<lang>/` (14 for each language). A new string goes in all five languages.
 - **Strict TS, no `!`, no `@ts-ignore`.** `ts/` files are the ported source of truth for enums/interfaces/case data — extend via new modules, don't rewrite them.

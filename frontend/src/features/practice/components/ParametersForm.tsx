@@ -14,11 +14,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useIsMobile } from '@/lib/useMediaQuery';
-import { FlagIcon } from '@/components/common/FlagIcon';
+import { LanguagePicker } from '@/components/common/LanguagePicker';
 import { languageByLabel } from '@/lib/language';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { SessionUser } from '@/stores/authStore';
-import type { PartOfSpeech } from '@/ts/enums';
+import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { useGenerateExercises } from '../hooks';
 import { practiceErrorKey } from '../errors';
 import {
@@ -260,20 +260,13 @@ export function ParametersForm({
                     }
                     error={errors.languages}
                 >
-                    <div role="group" aria-label={t('practice:setup.labels.languages')} className="flex flex-wrap gap-1.5">
-                        {accountLanguages.map((label) => (
-                            <button
-                                key={label}
-                                type="button"
-                                className="chip"
-                                aria-pressed={params.languages.includes(label)}
-                                onClick={() => change({ languages: toggle(params.languages, label) })}
-                            >
-                                <FlagIcon lang={label} />
-                                {languageByLabel(label)?.native ?? label}
-                            </button>
-                        ))}
-                    </div>
+                    <LanguagePicker
+                        aria-label={t('practice:setup.labels.languages')}
+                        className="gap-1.5"
+                        options={accountLanguages.flatMap((label) => languageByLabel(label) ?? [])}
+                        value={params.languages}
+                        onChange={(languages) => change({ languages: languages as Lang[] })}
+                    />
                 </Row>
 
                 <Row

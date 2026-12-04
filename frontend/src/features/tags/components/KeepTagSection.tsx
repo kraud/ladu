@@ -6,11 +6,10 @@
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GlobeIcon, LockIcon, TagIcon } from '@phosphor-icons/react';
-import { RadioButton } from '@/components/common/RadioButton';
+import { TagIcon } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { RadioGroup } from '@/components/ui/radio-group';
 import type { TagVisibility } from '../types';
+import { TagVisibilityRadios } from './TagVisibilityRadios';
 
 interface Props {
     keepTag: boolean;
@@ -62,26 +61,7 @@ export function KeepTagSection({
                             columns ? 'sm:w-1/2 sm:border-t-0 sm:border-l' : ''
                         }`}
                     >
-                        <RadioGroup
-                            aria-label={t('tags:clone.visibilityLabel')}
-                            className="flex-nowrap gap-2"
-                            value={visibility}
-                            onValueChange={(next) => onVisibilityChange(next as TagVisibility)}
-                        >
-                            <RadioButton
-                                value="Private"
-                                label={t('tags:form.visibilityPrivate')}
-                                icon={<LockIcon size={16} aria-hidden="true" />}
-                                className="flex-1"
-                            />
-                            <RadioButton
-                                value="Public"
-                                label={t('tags:form.visibilityPublic')}
-                                icon={<GlobeIcon size={16} aria-hidden="true" />}
-                                className="flex-1"
-                            />
-                        </RadioGroup>
-                        <p className="text-center text-xs text-(--muted)">{t(`tags:clone.visibilityHint${visibility}`)}</p>
+                        <TagVisibilityRadios visibility={visibility} onVisibilityChange={onVisibilityChange} />
                     </div>
                 )}
             </div>

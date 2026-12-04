@@ -44,6 +44,7 @@ import { OnboardingPage } from '@/features/onboarding/pages/OnboardingPage';
 import { DashboardPage } from '@/features/metrics/pages/DashboardPage';
 import { AccountPage } from '@/features/account/pages/AccountPage';
 import { AddWordPage } from '@/features/words/pages/AddWordPage';
+import { AddWordsPage } from '@/features/intake/pages/AddWordsPage';
 import { WordPage } from '@/features/words/pages/WordPage';
 import { MergePage } from '@/features/words/pages/MergePage';
 import { MergeQueuePage } from '@/features/words/pages/MergeQueuePage';
@@ -209,6 +210,13 @@ const addWordRoute = createRoute({
     staticData: { wide: true, sidebar: true },
 });
 
+// "Add all words from a list" (word intake): many words at once.
+const addWordsRoute = createRoute({
+    getParentRoute: () => protectedLayoutRoute,
+    path: '/add-words',
+    component: AddWordsPage,
+});
+
 const wordRoute = createRoute({
     getParentRoute: () => protectedLayoutRoute,
     path: '/word/$wordId',
@@ -328,6 +336,7 @@ const routeTree = rootRoute.addChildren([
     protectedLayoutRoute.addChildren([
         dashboardRoute,
         addWordRoute,
+        addWordsRoute,
         wordRoute,
         mergeRoute,
         mergeQueueRoute,

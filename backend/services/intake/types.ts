@@ -1,0 +1,177 @@
+/**
+ * Word intake: the contract of the intake endpoints (.context/plans/word-intake-3-paste-list.md).
+ *
+ * An **intake item** is one word that comes into Ladu from outside. A pasted list gives only `text`.
+ * The later intake steps (pasted text, the LLM, photo, speech; roadmap steps 4 to 7) send the same
+ * items to the same endpoints, with `context` or hints (WI-30).
+ *
+ * `partOfSpeech` and `meaning` are **hints**, not orders: Ladu uses a hint only when the dictionary
+ * has it, so an outside source can never store a meaning that does not exist.
+ */
+
+import type { MeaningKey, MeaningTranslation } from '../dictionary/meaning';
+import type { TranslationWord } from '../dictionary/translate';
+import type { LanguageName } from '../../lib/languages';
+import type { DraftRequestItem } from './drafts';
+
+const { isPickedMeaning }: typeof import('../dictionary/meaning') = require('../dictionary/meaning');
+const { TRANSLATE_PARTS_OF_SPEECH }: typeof import('../dictionary/translate') = require('../dictionary/translate');
+const { isValidPicks, cleanPicks }: typeof import('../dictionary/draft') = require('../dictionary/draft');
+const { isMatchTranslations }: typeof import('../words/matcher') = require('../words/matcher');
+const { BASE_FORM_CASES }: typeof import('../../lib/baseForms') = require('../../lib/baseForms');
+const { isUuid }: typeof import('../exercises') = require('../exercises');
+const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../lib/languages');
+
+export const MAX_INTAKE_ITEMS = 50;
+export const MAX_TEXT_LENGTH = 100;
+export const MAX_CONTEXT_LENGTH = 500;
+
+export interface IntakeItem {
+    text: string;
+    partOfSpeech?: string;
+    meaning?: MeaningKey;
+    /** The sentence that the word came from. Step 3 does not use it. */
+    context?: string;
+}
+
+/** Senses that give the same words in the target languages: the user chooses between groups. */
+export interface SenseGroup {
+    /** The meaning key of the first (best) sense: `Noun|house|human abode`. */
+    id: string;
+    partOfSpeech: string;
+    lemma: string;
+    sense: string;
+    /** Senses in the group ("+N similar senses" is `senseCount - 1`). */
+    senseCount: number;
+    /** The dictionary spelling of the pasted word in the first sense. */
+    source: TranslationWord;
+    /** The words of the first sense; an empty list when it has none in that language. */
+    words: Partial<Record<LanguageName, TranslationWord[]>>;
+    ekilexNeeded?: true;
+}
+
+export type Confidence = 'sure' | 'check';
+
+export interface ResolvedItem {
+    text: string;
+    status: 'found' | 'not-found';
+    /** The parts of speech with a candidate, best first. */
+    partsOfSpeech: string[];
+    partOfSpeech: string | null;
+    /** The groups of every part of speech, in the order of `partsOfSpeech`, best first inside each. */
+    groups: SenseGroup[];
+    chosen: string | null;
+    /** For `partOfSpeech`. */
+    confidence: Confidence;
+    confidenceByPartOfSpeech: Record<string, Confidence>;
+}
+
+export const meaningId = (partOfSpeech: string, lemma: string, sense: string): string => `${partOfSpeech}|${lemma}|${sense}`;
+
+const isPartOfSpeech = (value: unknown): value is string => (TRANSLATE_PARTS_OF_SPEECH as readonly unknown[]).includes(value);
+
+function parseItem(value: unknown): IntakeItem | null {
+    if (typeof value !== 'object' || value === null) return null;
+    const { text, partOfSpeech, meaning, context } = value as Record<string, unknown>;
+    const trimmed = typeof text === 'string' ? text.trim() : '';
+    if (trimmed === '' || trimmed.length > MAX_TEXT_LENGTH) return null;
+    if (partOfSpeech !== undefined && !isPartOfSpeech(partOfSpeech)) return null;
+    if (meaning !== undefined && !isPickedMeaning(meaning)) return null;
+    if (context !== undefined && (typeof context !== 'string' || context.length > MAX_CONTEXT_LENGTH)) return null;
+    return {
+        text: trimmed,
+        ...(partOfSpeech === undefined ? {} : { partOfSpeech }),
+        ...(meaning === undefined ? {} : { meaning: { lemma: meaning.lemma, sense: meaning.sense } }),
+        ...(context === undefined ? {} : { context }),
+    };
+}
+
+/** 1 to MAX_INTAKE_ITEMS items, `text` trimmed; null for any problem (the caller answers 400). */
+export function parseIntakeItems(value: unknown): IntakeItem[] | null {
+    if (!Array.isArray(value) || value.length === 0 || value.length > MAX_INTAKE_ITEMS) return null;
+    const items = value.map(parseItem);
+    return items.every((item): item is IntakeItem => item !== null) ? items : null;
+}
+
+function parseDraftItem(value: unknown): DraftRequestItem | null {
+    if (typeof value !== 'object' || value === null) return null;
+    const { partOfSpeech, meaning, picks, ekilexFor } = value as Record<string, unknown>;
+    if (!isValidPicks(partOfSpeech, picks)) return null;
+    if (meaning !== undefined && !isPickedMeaning(meaning)) return null;
+    // Ekilex is asked for the Estonian word of a meaning, only when no pick gives one.
+    if (ekilexFor !== undefined && (ekilexFor !== 'Estonian' || !meaning || picks.some((pick) => pick.language === ekilexFor))) return null;
+    return {
+        partOfSpeech: partOfSpeech as string,
+        picks: cleanPicks(picks),
+        ...(meaning === undefined ? {} : { meaning: { lemma: meaning.lemma, sense: meaning.sense } }),
+        ...(ekilexFor === undefined ? {} : { ekilexFor }),
+    };
+}
+
+/** The rows of `intake/drafts`, as parseIntakeItems: null for any problem. */
+export function parseDraftItems(value: unknown): DraftRequestItem[] | null {
+    if (!Array.isArray(value) || value.length === 0 || value.length > MAX_INTAKE_ITEMS) return null;
+    const items = value.map(parseDraftItem);
+    return items.every((item): item is DraftRequestItem => item !== null) ? items : null;
+}
+
+export interface BatchItem {
+    partOfSpeech: string;
+    /** For `add`, the word rules check it at the save; for `skip`, it has the shape the matcher reads. */
+    translations: MeaningTranslation[];
+    meaning?: MeaningKey;
+    decision: 'add' | 'skip';
+}
+
+export interface Batch {
+    items: BatchItem[];
+    /** An existing tag, a new one, or none. The tag rules are checked at the save. */
+    tag: { id: string } | { label: string; visibility: string } | null;
+    linkMatches: boolean;
+}
+
+function parseBatchTag(value: unknown): Batch['tag'] | undefined {
+    if (value === undefined || value === null) return null;
+    if (typeof value !== 'object') return undefined;
+    const { id, label, visibility } = value as Record<string, unknown>;
+    if (id !== undefined) return isUuid(id) && label === undefined ? { id } : undefined;
+    return typeof label === 'string' && typeof visibility === 'string' ? { label: label.trim(), visibility } : undefined;
+}
+
+/**
+ * The body of `POST /api/words/batch`. null for a bad shape (400 "Invalid batch request");
+ * 'meaning' for a meaning of the wrong shape (400 "Invalid meaning", as POST /api/words).
+ */
+export function parseBatch(body: unknown): Batch | 'meaning' | null {
+    const { items, tag, linkMatches } = (body ?? {}) as Record<string, unknown>;
+    const parsedTag = parseBatchTag(tag);
+    if (parsedTag === undefined || (linkMatches !== undefined && typeof linkMatches !== 'boolean')) return null;
+    if (!Array.isArray(items) || items.length === 0 || items.length > MAX_INTAKE_ITEMS) return null;
+
+    const parsed: BatchItem[] = [];
+    for (const item of items) {
+        const { partOfSpeech, translations, meaning, decision } = (item ?? {}) as Record<string, any>;
+        if (decision !== 'add' && decision !== 'skip') return null;
+        if (decision === 'skip' && !(Object.hasOwn(BASE_FORM_CASES, partOfSpeech) && isMatchTranslations(translations))) return null;
+        const picked = meaning ?? undefined;
+        if (picked !== undefined && !isPickedMeaning(picked)) return 'meaning';
+        parsed.push({ partOfSpeech, translations, meaning: picked, decision });
+    }
+    return { items: parsed, tag: parsedTag, linkMatches: linkMatches === true };
+}
+
+/**
+ * The list language and the target languages: 1 or more different account languages, not the list
+ * language. null for any problem.
+ */
+export function parseLanguages(
+    language: unknown,
+    targets: unknown,
+    accountLanguages: string[],
+): { language: LanguageName; targetLanguages: LanguageName[] } | null {
+    const isLanguage = (value: unknown): value is LanguageName => (LANGUAGE_NAMES as unknown[]).includes(value);
+    if (!isLanguage(language) || !Array.isArray(targets) || targets.length === 0) return null;
+    if (new Set(targets).size !== targets.length) return null;
+    if (!targets.every((t): t is LanguageName => isLanguage(t) && t !== language && accountLanguages.includes(t))) return null;
+    return { language, targetLanguages: targets };
+}

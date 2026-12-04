@@ -24,18 +24,13 @@ import { useDebouncedCallback } from '@/lib/useDebouncedCallback';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { coveredLanguages } from './coveredLanguages';
+import { senseLine } from './senseText';
 
 const SUGGEST_DEBOUNCE_MS = 150;
 
 /** One line's identity: the same word can appear once per sense and part of speech. */
 const itemId = (item: SenseSuggestion) =>
     [item.partOfSpeech, item.word, item.key.englishLemma, item.key.entryOrder, item.key.senseOrder].join('|');
-
-/** "bank — financial institution"; for an English start the word is the English word, so only the meaning. */
-function meaningOf(item: SenseSuggestion, fromLanguage: Lang): string {
-    if (fromLanguage === 'English') return item.sense;
-    return item.sense ? `${item.english} — ${item.sense}` : item.english;
-}
 
 interface Group {
     value: string;
@@ -108,7 +103,7 @@ export function SenseTypeAhead({
                     )}
                     <span className="font-medium">{item.word}</span>
                 </span>
-                {meaningOf(item, language) && <span className="text-xs text-muted-foreground">{meaningOf(item, language)}</span>}
+                {senseLine(item, language) && <span className="text-xs text-muted-foreground">{senseLine(item, language)}</span>}
             </span>
             {shown.length > 0 && (
                 <span data-testid="sense-languages" aria-hidden className="flex shrink-0 items-center gap-1">

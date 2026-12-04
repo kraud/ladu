@@ -56,7 +56,7 @@ Estimated split (each step plan confirms it):
 | 0 | Store the meaning | — | Built 2026-11-29 ([record](../archive/2026-11-word-intake-0-meaning-key.md)) |
 | 1 | Duplicate warning and merge | 0 | Built 2026-11-30 ([record](../archive/2026-11-word-intake-1-duplicates-merge.md)) |
 | 2 | Duplicates in tags (follow and clone) | 1 | Built 2026-12-02 ([record](../archive/2026-12-word-intake-2-follow-clone.md)). PR 2a (follow hiding) and PR 2b (clone review and merge queue) |
-| 3 | Paste a word list (no LLM) | 1 | Not started |
+| 3 | Paste a word list (no LLM) | 1 | PR 3a (paste, review, save) built 2026-12-03; PR 3b (to-do, merge) open ([plan](word-intake-3-paste-list.md)) |
 | 4 | Paste text (no LLM) | 3 | Not started |
 | 5 | LLM foundation and meaning choice | 4 | Not started |
 | 6 | Photo to text | 4 | Not started |
@@ -152,12 +152,9 @@ Scope:
 - This step builds the **review-and-save screen**. Steps 4, 5, 6 and 7 use it again.
 
 Notes:
-- The user says that most words have one meaning, so unclear words are not common. The step plan must design a good way to ask about the unsure words.
+- The user said that most words have one meaning. The data does not agree: only 17% to 18% of frequent German, Spanish and French words have one sense (measured 2026-12-03). So Ladu preselects the best sense for every word and asks only about a real choice (WI-29).
 
-Open (for the step plan):
-- The batch size limit.
-- The shape of a batch draft endpoint: reuse or extend `POST /api/dictionary/draft` (one word, 1 to 5 picks today).
-- Which target languages Ladu fills (proposed: the user's languages).
+Decided in the step plan (`word-intake-3-paste-list.md`): the batch limit (50), the endpoints (`intake/resolve`, `intake/drafts`, `POST /api/words/batch`), the target languages (the account languages), and the intake item shape (WI-30).
 
 ## Step 4: Paste text (no LLM)
 
@@ -210,6 +207,7 @@ Access (decided):
 First use:
 - For a step 4 word with more than one candidate meaning, send the sentence and the numbered candidates. The LLM answers with one number. This uses few tokens.
 - A possible use: find multi-word verbs.
+- The contract is ready from step 3 (WI-30): `intake/resolve` gives each word its candidates (sense groups, id = meaning key). Ladu numbers them for the prompt, the LLM answers with a number, and Ladu sends the pick back as the `meaning` hint (and `partOfSpeech`) of the intake item. The rest of the step 3 flow does not change. The `context` field of an item carries the sentence.
 
 Before any real user text is sent:
 - Update the Privacy Policy.
@@ -288,7 +286,7 @@ Scope:
 | WI-16 | 2026-11-28 | 2 | A "Hidden" tab on a followed tag, with "show anyway" stored per user. | Hiding with no way back. |
 | WI-17 | 2026-11-28 | 2 | Clone review: per word skip (default), clone anyway, or merge. | Clone all with no review. |
 | WI-18 | 2026-11-28 | 3 | A pasted list has one language, chosen by the user. | Mixed languages in one list. |
-| WI-19 | 2026-11-28 | 3 | One meaning is chosen automatically; more than one goes to the review screen; not found is filled in or dropped. | Asking about every word. |
+| WI-19 | 2026-11-28 | 3 | One meaning is chosen automatically; more than one goes to the review screen; not found is filled in or dropped. (Changed 2026-12-03 by WI-29: the best guess is preselected for every word.) | Asking about every word. |
 | WI-20 | 2026-11-28 | 3 | Step 3 builds the review-and-save screen that steps 4 to 7 reuse. | A screen per input type. |
 | WI-21 | 2026-11-28 | 4 | A dedicated form → lexeme index or table, rebuilt with the lexicon. | A scan of the `lexemes.forms` jsonb. |
 | WI-22 | 2026-11-28 | 5 | Research the provider first (price, JSON output, 5-language quality, GDPR, rate limits). | Choosing a provider from memory. |
@@ -297,4 +295,6 @@ Scope:
 | WI-25 | 2026-11-28 | 5 | First use: the sentence plus numbered candidates, the answer is one number. | Free-text answers (more tokens, harder to check). |
 | WI-26 | 2026-11-28 | 6, 7 | Photo and speech feed step 4 and do not need step 5. They can come before step 5. | Making them wait for the LLM. |
 | WI-27 | 2026-11-29 | 1 to 4 | The conflict rule: a language that both words have with a different base form cancels a text match. Strong and weak need no conflict. Related words go to idea I-22. | No conflict rule, with every text match only a review suggestion (more false merge suggestions, for example "caminar"). |
+| WI-29 | 2026-12-03 | 3 | Ladu preselects the best sense group of every word; it asks only about a real choice. Changes WI-19 (most words have more than one dictionary sense). | Asking about every word with more than one meaning. |
+| WI-30 | 2026-12-03 | 3 to 7 | The intake endpoints take items `{ text, partOfSpeech?, meaning?, context? }`; the hints are checked as M-7. Steps 4 to 7 and the LLM reuse them. | A JSON paste for users; an API change in step 5. |
 | WI-28 | 2026-11-29 | All | One branch and PR per step; split a step when its plan has more than about 6 to 8 slices or a half is useful alone. | Always one PR per step (large reviews for steps 1 and 2); grouping small steps (harder reviews). |

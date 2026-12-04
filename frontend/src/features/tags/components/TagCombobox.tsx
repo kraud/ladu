@@ -92,6 +92,8 @@ export interface TagComboboxProps {
      * `selected` is never offered anyway.
      */
     excludeIds?: ReadonlySet<string>;
+    /** `mode="add"`: offer "Create new tag" (default). False when the host makes a new tag in its own save. */
+    allowCreate?: boolean;
 }
 
 function disabledReason(tag: TagSummary, mode: TagComboboxMode, t: TFunction): string | undefined {
@@ -110,7 +112,7 @@ function isSameTag(a: TagComboboxItem, b: TagComboboxItem): boolean {
     return a.id === b.id;
 }
 
-export function TagCombobox({ mode, selected, onSelectedChange, restrictToIds, excludeIds }: TagComboboxProps) {
+export function TagCombobox({ mode, selected, onSelectedChange, restrictToIds, excludeIds, allowCreate = true }: TagComboboxProps) {
     const { t } = useTranslation();
     const [query, setQuery] = useState('');
     // Picking a tag closes the list and clears the search: the next pick starts fresh.
@@ -136,7 +138,7 @@ export function TagCombobox({ mode, selected, onSelectedChange, restrictToIds, e
 
     const trimmedQuery = query.trim();
     const hasExactMatch = results.some((tag) => tag.label.toLowerCase() === trimmedQuery.toLowerCase());
-    const showQuickCreate = mode === 'add' && trimmedQuery !== '' && !hasExactMatch;
+    const showQuickCreate = allowCreate && mode === 'add' && trimmedQuery !== '' && !hasExactMatch;
     const placeholder = t(`tags:combobox.${mode}Placeholder`);
 
     function handleCreate() {

@@ -39,7 +39,7 @@ import { SensePreview } from './SensePreview';
 import { SenseTypeAhead } from './SenseTypeAhead';
 
 /** The parts of speech a draft can be made for (the translation table covers these six). */
-const DRAFT_PARTS_OF_SPEECH = [
+export const DRAFT_PARTS_OF_SPEECH = [
     PartOfSpeech.noun,
     PartOfSpeech.verb,
     PartOfSpeech.adjective,
@@ -70,10 +70,13 @@ function rememberLanguage(language: string): void {
 export function StartFromWord({
     onDraft,
     header,
+    action,
     children,
 }: {
     onDraft: (draft: WordDraft) => void;
     header?: ReactNode;
+    /** Another way to start, under the title and hint (the link to a list of words). */
+    action?: ReactNode;
     children?: ReactNode;
 }) {
     const { t } = useTranslation();
@@ -144,6 +147,7 @@ export function StartFromWord({
                         <p className="text-sm text-muted-foreground">{t('wordRelated:startFromWord.description')}</p>
                     </div>
                 </div>
+                {action}
                 <div className={isMobile ? 'grid grid-cols-2 gap-3' : 'flex items-center gap-3'}>
                     <Select<string> value={language} onValueChange={(value) => {
                             if (!value) return;

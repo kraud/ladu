@@ -21,7 +21,7 @@ interface LanguageRules {
 
 const RULES: Record<string, Record<string, LanguageRules>> = require('./wordRulesData.json');
 
-const MIN_TRANSLATIONS = 2;
+export const MIN_TRANSLATIONS = 2;
 
 /** `RULES[key]` for a key of a request body: never a property of the object prototype. */
 const own = <T>(record: Record<string, T>, key: unknown): T | undefined =>

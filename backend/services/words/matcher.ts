@@ -26,6 +26,7 @@ const { and, eq, inArray, like, or, sql }: typeof import('drizzle-orm') = requir
 const { translationCases, translations: translationsTable, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { searchKeysOf, meaningOf }: typeof import('../dictionary/meaning') = require('../dictionary/meaning');
 const { BASE_FORM_CASES, displayFormsOf, plainBaseFormOf }: typeof import('../../lib/baseForms') = require('../../lib/baseForms');
+const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../lib/languages');
 const { searchKey, searchKeySql }: typeof import('../../lib/lexicon/searchKey') = require('../../lib/lexicon/searchKey');
 
 export type MatchStrength = 'meaning' | 'strong' | 'weak' | 'conflict' | 'none';
@@ -90,6 +91,15 @@ export interface CandidateWord {
     meaning: MatchShape['meaning'];
     translations: MeaningTranslation[];
 }
+
+const isCase = (value: any): boolean => typeof value?.caseName === 'string' && typeof value.word === 'string';
+
+const isMatchTranslation = (value: any): value is MeaningTranslation =>
+    (LANGUAGE_NAMES as string[]).includes(value?.language) && Array.isArray(value.cases) && value.cases.every(isCase);
+
+/** True when request data has the shape the matcher reads. The word can be incomplete. */
+export const isMatchTranslations = (value: unknown): value is MeaningTranslation[] =>
+    Array.isArray(value) && value.length <= LANGUAGE_NAMES.length && value.every(isMatchTranslation);
 
 export interface WordMatch extends MatchResult {
     word: CandidateWord;
@@ -203,6 +213,22 @@ export const byMatchOrder = (a: WordMatch, b: WordMatch): number =>
     || b.matchedLanguages.length - a.matchedLanguages.length
     || a.word.createdAt.getTime() - b.word.createdAt.getTime()
     || a.word.id.localeCompare(b.word.id);
+
+/** The most duplicates one answer lists. */
+export const MAX_MATCHES = 5;
+
+/** A match as the API sends it. `forms` is text to show: the first spelling of each base form. */
+export const toMatchResponse = ({ word, strength, matchedLanguages }: WordMatch) => ({
+    word: {
+        id: word.id,
+        partOfSpeech: word.partOfSpeech,
+        forms: displayFormsOf(word.partOfSpeech, word.translations),
+        meaning: word.meaning,
+    },
+    strength,
+    matchedLanguages,
+});
+export type MatchResponse = ReturnType<typeof toMatchResponse>;
 
 /**
  * Per draft, the user's own words that are duplicates of it (`matches`: meaning, strong and weak) and

@@ -6,8 +6,10 @@ Run this list before you say a UI task is done. Each line is pass or fail.
 
 - [ ] I read `README.md` and the documents that match my task.
 - [ ] I looked at the matching screenshot in `assets/screens/`.
-- [ ] I searched `frontend/src/components/` and `styles/globals.css` for a part I can reuse.
+- [ ] I found each control of my task in `05-components.md`, section 0, and I use that part.
+- [ ] I searched `frontend/src/components/`, `features/*/components/` and `styles/globals.css` for a part I can reuse.
 - [ ] If a part nearly fits, I extended it. I did not copy it.
+- [ ] The user approved each new part and each different control for a listed job, and section 0 records it.
 
 ## Colour and type
 

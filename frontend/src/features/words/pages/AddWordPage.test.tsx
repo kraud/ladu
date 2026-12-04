@@ -57,6 +57,15 @@ async function typeHouseCasa(matches: WordMatch[]) {
 }
 
 describe('AddWordPage', () => {
+    it('links to "Start from a list of words"', async () => {
+        const { router } = await renderApp({ initialEntry: '/addWord', session: SESSION });
+
+        await userEvent.setup().click(await screen.findByRole('link', { name: 'Start from a list of words' }));
+
+        expect(await screen.findByRole('heading', { name: 'Add all words from a list' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/add-words');
+    });
+
     it('shows "Start from a word" above the part-of-speech list; a draft opens the form with one filled card per language, ready to save', async () => {
         const fake = makeStartFromWordHandlers({
             suggestions: {

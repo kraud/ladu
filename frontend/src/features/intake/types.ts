@@ -1,0 +1,121 @@
+/**
+ * Word intake: the API types (mirrors of backend/services/intake/types.ts and drafts.ts) and the
+ * state of the `/add-words` wizard.
+ */
+import type { DraftPick, DraftTranslation } from '@/features/autocomplete/types';
+import type { TranslationInput, WordMatch } from '@/features/words/types';
+
+/** One word that comes into Ladu from outside. A part of speech or meaning is a hint, checked by the server. */
+export interface IntakeItem {
+    text: string;
+    partOfSpeech?: string;
+    meaning?: { lemma: string; sense: string };
+    context?: string;
+}
+
+export interface ResolveBody {
+    language: string;
+    targetLanguages: string[];
+    items: IntakeItem[];
+}
+
+export interface SenseWord {
+    word: string;
+    gender?: string;
+}
+
+/** Senses that give the same words in the target languages. */
+export interface SenseGroup {
+    /** The meaning key of the first sense: `Noun|house|human abode`. */
+    id: string;
+    partOfSpeech: string;
+    lemma: string;
+    sense: string;
+    senseCount: number;
+    /** The dictionary spelling of the pasted word. */
+    source: SenseWord;
+    words: Partial<Record<string, SenseWord[]>>;
+    ekilexNeeded?: true;
+}
+
+export type Confidence = 'sure' | 'check';
+
+export interface ResolvedItem {
+    text: string;
+    status: 'found' | 'not-found';
+    partsOfSpeech: string[];
+    partOfSpeech: string | null;
+    groups: SenseGroup[];
+    chosen: string | null;
+    confidence: Confidence;
+    confidenceByPartOfSpeech: Partial<Record<string, Confidence>>;
+}
+
+/** One row of `intake/drafts`: the chosen meaning and the word of each language. */
+export interface DraftRequestItem {
+    partOfSpeech: string;
+    meaning: { lemma: string; sense: string };
+    picks: DraftPick[];
+    /** The dictionary has no Estonian word for the meaning: the server asks Ekilex for one first. */
+    ekilexFor?: 'Estonian';
+}
+
+export interface DraftedItem {
+    translations: DraftTranslation[];
+    problems: Partial<Record<string, string[]>>;
+    complete: boolean;
+    /** The user's own words that the row duplicates (the shape of `POST /api/words/matches`). */
+    matches: WordMatch[];
+}
+
+export interface BatchItem {
+    partOfSpeech: string;
+    translations: TranslationInput[];
+    meaning: { lemma: string; sense: string };
+    /** `skip`: the user has the word; it is sent only so that the tag can go on the user's own word. */
+    decision: 'add' | 'skip';
+}
+
+/** `POST /api/words/batch`. */
+export interface BatchBody {
+    tag?: { id: string } | { label: string; visibility: string };
+    linkMatches?: boolean;
+    items: BatchItem[];
+}
+
+export interface BatchResult {
+    saved: { index: number; wordId: string }[];
+    skipped: number;
+    linkedCount: number;
+    tag: { id: string; label: string } | null;
+}
+
+export type Stage = 'paste' | 'partOfSpeech' | 'meaning' | 'summary' | 'todo';
+
+export interface IntakeRow {
+    /** The search key of the word: one row for each. */
+    id: string;
+    text: string;
+    /** Grows with each change of the part of speech or meaning: a late answer is then ignored. */
+    version: number;
+    draftedVersion?: number;
+    dropped?: boolean;
+    resolved?: ResolvedItem;
+    partOfSpeech?: string;
+    chosen?: string;
+    drafted?: DraftedItem;
+    decision?: 'add' | 'skip' | 'merge';
+    done?: boolean;
+}
+
+export interface IntakeState {
+    v: 1;
+    stage: Stage;
+    text: string;
+    language: string;
+    /** `Auto`, or one part of speech for the whole list. */
+    listPartOfSpeech: string;
+    targetLanguages: string[];
+    rows: IntakeRow[];
+    savedAt: number;
+}

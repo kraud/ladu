@@ -32,6 +32,7 @@ import { langTint, languageByLabel } from '@/lib/language';
 import { cn } from '@/lib/utils';
 import { PartOfSpeech } from '@/ts/enums';
 import { translationGridClass } from '../form-engine/TranslationCard';
+import { wordWithGender } from './senseText';
 
 /** The value of the "No translation" radio. */
 const NONE = 'none';
@@ -43,7 +44,6 @@ interface Row {
     ekilexUnavailable: boolean;
 }
 
-const labelOf = ({ word, gender }: TranslationWord) => (gender ? `${gender} ${word}` : word);
 
 export function SensePreview({
     suggestion,
@@ -176,7 +176,7 @@ export function SensePreview({
                                 <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
                                     <FlagIcon lang={row.language} title={native} />
                                     <span className={cn('shrink-0', chosen === NONE && 'font-normal text-muted-foreground')}>
-                                        {chosen === NONE ? t('wordRelated:startFromWord.noTranslation') : labelOf(row.words[chosen])}
+                                        {chosen === NONE ? t('wordRelated:startFromWord.noTranslation') : wordWithGender(row.words[chosen])}
                                     </span>
                                     <span className="hint truncate">{hint}</span>
                                 </div>
@@ -203,7 +203,7 @@ export function SensePreview({
                                     {row.words.map((word, index) => (
                                         <label key={`${word.word}-${index}`} className="flex items-center gap-2 text-sm">
                                             <RadioGroupItem value={String(index)} />
-                                            {labelOf(word)}
+                                            {wordWithGender(word)}
                                         </label>
                                     ))}
                                     <label className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -1034,6 +1034,9 @@ const labelAlreadyUsedByAuthor = async (
   return existing !== undefined;
 };
 
+/** The visibility values a tag can be created with (also by POST /api/words/batch). */
+const TAG_VISIBILITIES = ["Public", "Private", "Friends-Only"];
+
 // @desc    Create a tag, optionally attaching it to some of the caller's
 //          own words up front (.context/features/tags.md D4-adjacent).
 // @route   POST /api/tags
@@ -1044,7 +1047,7 @@ const createTag = asyncHandler(async (req: any, res: any) => {
     res.status(400);
     throw new Error("Please specify label for tag");
   }
-  if (!["Public", "Private", "Friends-Only"].includes(req.body.visibility)) {
+  if (!TAG_VISIBILITIES.includes(req.body.visibility)) {
     res.status(400);
     throw new Error("Invalid visibility status");
   }
@@ -1167,6 +1170,9 @@ const deleteTag = asyncHandler(async (req: any, res: any) => {
 });
 
 module.exports = {
+  TAG_VISIBILITIES,
+  labelAlreadyUsedByAuthor,
+  rethrowAsLabelConflict,
   listTags,
   getTagById,
   createTag,

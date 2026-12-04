@@ -8,7 +8,9 @@
 import { useState } from 'react';
 import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, ListPlusIcon } from '@phosphor-icons/react';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { WordForm } from '../form-engine/WordForm';
 import { useCreateWord } from '../hooks';
 import { wordErrorKey } from '../errors';
@@ -99,6 +101,12 @@ export function AddWordPage() {
             onChangePartOfSpeech={resetToGate}
             onPartOfSpeechChange={setPartOfSpeech}
             onStartDraft={handleDraft}
+            startAction={
+                <Link to="/add-words" className={cn(buttonVariants({ variant: 'link' }), 'h-auto self-start p-0')}>
+                    <ListPlusIcon weight="bold" />
+                    {t('wordRelated:addWordsPage.link')}
+                </Link>
+            }
             initialDraft={draft}
             submitting={createWord.isPending}
             header={({ requestChangePartOfSpeech }) => (

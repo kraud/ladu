@@ -29,7 +29,7 @@ Open [`mood-board.html`](mood-board.html) in a browser. It shows the palette, ty
 - **Light and dark mode** both work. You change six seed colours; every other tone follows.
 - **One breakpoint:** 920px. Below it, the layout is a phone layout.
 - **Use tokens, never hex.** Use `var(--accent)`, not `#007AFF`.
-- **Reuse before you build.** Check `frontend/src/components/` and the classes in `frontend/src/styles/globals.css` first.
+- **Reuse before you build: one job, one part.** Find the job in [05-components.md](05-components.md), section 0. A different or new control needs the user's approval.
 
 ## Source of truth in code
 
@@ -62,7 +62,7 @@ All files are in `assets/screens/`. Size is 1440×900 unless noted.
 | Onboarding | `onboarding-1-welcome`, `-2-languages`, `-3-level`, `-4-interests`, `-5-count`, `-6-result` (1425×939), `-7-tags` |
 | Dashboard | `app-dashboard` |
 | Words | `app-words`, `app-word-detail` (1440×1450), `app-merge` (the local seed account) |
-| Add word | `app-add-word`, `app-add-word-typeahead`, `app-add-word-preview`, `app-add-word-draft`, `app-add-word-duplicate` (the local seed account) |
+| Add word | `app-add-word`, `app-add-word-typeahead`, `app-add-word-preview`, `app-add-word-draft`, `app-add-word-duplicate` (the local seed account), `app-add-words` (the local test account) |
 | Tags | `app-tags`, `app-tag-detail`, `app-tag-create` |
 | Practice | `app-practice-configs`, `app-practice-exercise`, `app-practice-feedback` |
 
