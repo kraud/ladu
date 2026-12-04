@@ -166,6 +166,9 @@ Scope:
 - Remove very common words with a stop-word list per language.
 - Flag the words that the user already has (step 1 matcher), as step 3 does. The step plan decides how the review screen shows them (for example, collapsed by default).
 - Send the rest to the step 3 review screen.
+- The word list of step 3 also maps inflected forms to their base forms ("wrote" → "write"). Until step 4, an inflected form in a list shows as not found.
+- The review screen shows the change ("wrote → write"), so the user can check it.
+- A form can have more than one base form or part of speech ("saw": the past of "see", or the noun "saw"). The review screen shows all of them.
 
 Decided:
 - Add a dedicated reverse-lookup index or table for form → lexeme. Do not scan the `lexemes.forms` jsonb. This runs often, and the database load must stay low. It is rebuilt with the lexicon.
