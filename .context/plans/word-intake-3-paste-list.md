@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b not started (planned the same day, design approved via brainstorming). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b not started; **re-planned 2026-12-04**: one save at the end, and the merge is resolved before it (PL-20 to PL-25). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -8,7 +8,7 @@ Success:
 - (a) The user pastes up to 50 words and saves the correct words, with the correct meanings, into a tag (new, existing or none).
 - (b) Ladu asks only about the rows that it is not sure of (`check` rows). All other rows have a preselected best guess.
 - (c) Ladu marks the words that the user already has and skips them by default (step 1 matcher, defaults as FC-13).
-- (d) Incomplete and not-found words do not block the save. PR 3a lists them as "Not saved". PR 3b keeps them on a to-do list, and each one opens in Add word, prefilled.
+- (d) Incomplete and not-found words do not block the list. In PR 3a they show as "Not saved". In PR 3b the user completes each one in Add word, or drops it, **before** the one save (PL-20).
 - (e) No LLM in this step. The API takes **intake items** that can carry a part of speech, a meaning hint and a context sentence. Steps 4 to 7, and the LLM of step 5, use the same endpoints with no API change (WI-30).
 
 ## Branches and PRs
@@ -18,7 +18,7 @@ Step 3 has two PRs (roadmap "Branches and PRs"; WI-28; PL-8).
 | PR | Branch | Slices | Useful alone because |
 |---|---|---|---|
 | 3a: paste, review, save | `word-intake-3a-paste-list` | 3a-1 to 3a-6 | The user saves a list of complete words into a tag. Incomplete and not-found words show as "Not saved". |
-| 3b: to-do and merge | `word-intake-3b-todo-merge` (the user makes it **after** PR 3a is merged to `main` and is on staging) | 3b-1 to 3b-3 | The user can finish incomplete and not-found words in Add word. An "already have" word can go to the merge queue. |
+| 3b: complete and merge | `word-intake-3b-todo-merge` (made after PR 3a was merged) | 3b-1 to 3b-6 | The user completes or drops the words that are not ready, and saves all words with one tag. An "already have" word can be merged into the user's word by the same save. |
 
 - Each slice is one commit. The user makes all branches and all commits.
 - End each suggested commit message with the attribution line that the session gives (`.context/README.md`, "Conventions", line 62). End a PR description with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
@@ -32,7 +32,7 @@ Step 3 has two PRs (roadmap "Branches and PRs"; WI-28; PL-8).
 - Never pipe a test command through `tail` or `head`.
 - "Check during slice N" means: verify the fact in the code before you build on it. If the fact is wrong, stop and tell the user.
 - "Open points" lists the gaps that the user has not decided. Each point names the slice where it closes. At the start of that slice, present the point to the user by severity, with the recommended option first (CLAUDE.md, "Present issues by severity"). Record the answer in the Review log.
-- Read `.context/design/README.md` (and the documents it lists, especially `05-components.md` and `07-agent-checklist.md`) before you build any UI: slices 3a-4, 3a-5, 3a-6, 3b-1, 3b-3.
+- Read `.context/design/README.md` (and the documents it lists, especially `05-components.md` and `07-agent-checklist.md`) before you build any UI: slices 3a-4, 3a-5, 3a-6, 3b-1, 3b-2, 3b-5.
 - Show the English UI strings to the user at the start of each UI slice. Write the strings in all 5 UI languages. The locale folders are `frontend/public/locales/{en,es,de,ee,fr}` (Estonian is `ee`).
 - After each slice, add an "As built" note under the slice: what was different from the plan, what you found, and the test counts.
 - Do not add scope that is not in this plan. Do not drop a decision of the Decisions log.
@@ -48,7 +48,7 @@ Step 3 has two PRs (roadmap "Branches and PRs"; WI-28; PL-8).
 - **Confidence.** `sure` or `check`. Only a `check` row is marked on the meaning stage. The exact rule is measured in slice 3a-1 (OP-1).
 - **Target languages.** The account languages minus the list language. The user can untick a language for the whole batch on stage 1. They are fixed after stage 1; a change on stage 1 calls `resolve` again (PL-11).
 - **Complete, incomplete, not found.** A row is **complete** when its draft has 2 or more languages and no translation has a `lib/wordRules.ts` problem. It is **incomplete** when a translation misses a required field, a lookup failed, or fewer than 2 languages stay. It is **not found** when the dictionary has no sense for the word (in any part of speech, or in the fixed part of speech of the list).
-- **To-do list (PR 3b).** The rows that the save did not save: incomplete and not found. Each row can open in Add word, prefilled (the **handoff**). A checkbox "Dismiss the incomplete words" drops them all.
+- **Open row (PR 3b).** An incomplete or not-found row that is not completed and not dropped. The save waits until there is no open row (PL-20). Each open row can open in Add word in **list mode** (the **handoff**): Add word gives the word back to the list and saves nothing (PL-21). The checkbox "Dismiss the incomplete words" leaves all open rows out of the save.
 - **Wizard.** A page with stages in a fixed order, one stage visible at a time, with Back and Next and a stepper at the top. The state of the whole wizard is kept in the browser (`localStorage`, key `ladu.intake.<user id>`, 7 days), so a reload or a second tab does not lose it. The server keeps no batch state (PL-9).
 - **Concurrency limit.** At most N tasks run at the same time; the next task starts when one ends. The drafts endpoint looks up at most 4 rows at the same time (each row has up to 5 lookups, so at most 20 lookups). This protects Ekilex (the Estonian dictionary service) and the database from a burst of 250 lookups.
 - **Request body limit.** Express reads a JSON body only up to a maximum size; the default is 100 kB (`backend/app.js:36`). A larger body gets 413 before the handler runs. A batch of 50 words with full verb conjugations in 5 languages can be larger, so the batch save route gets 1 MB (PL-10), as the practice sessions route does (`app.js:35`).
@@ -63,9 +63,9 @@ The user's order (decided 2026-12-03), with the stage where each status is found
 | 2 | **Part of speech** (only with "Auto") | The part of speech of the best guess for each row. A word with no sense: **not found** (on top). | Changes a part of speech (only the ones with candidates); gives a not-found word a part of speech by hand (all six), or drops a row. Next makes no call. |
 | 3 | **Meaning** | The best guess in each row; `check` rows marked. | 3.1: picks another group in any row. "Check only (N)" filter. "Build words". |
 | — | *(no screen)* | `drafts`: the forms in each language, `wordRules` → **incomplete**; matcher → **already have**. | — |
-| 4 | **Summary** | Counts: new words (total and per part of speech), already have, incomplete, not found. Each group opens. | Skip or Add for "already have" (Merge in PR 3b). Sees "Same meaning as row N" rows. |
-| 5 | **Save** (bottom of the summary) | `POST /api/words/batch`, one transaction. | Picks a tag (new, existing, none), "Add the tag to the words you already have", "Dismiss the incomplete words" (PR 3b), "Save N words". |
-| 5.1 | **To-do** (PR 3b) | Lists the unsaved rows; marks a row done when Add word saved it. | Opens a row in Add word (new tab, prefilled) and saves it there; drops a row; Finish. |
+| 4 | **Summary** | Counts: new words (total and per part of speech), already have, incomplete, not found. Each group opens. | Skip or Add for "already have" (in PR 3b also Merge, resolved here). Sees "Same meaning as" rows. In PR 3b: completes or drops each open row. |
+| 5 | **Save** (bottom of the summary) | `POST /api/words/batch`, one transaction. | Picks a tag (new, existing, none), "Add the tag to the words you already have", "Save N words" (PR 3b: disabled while a row is open). |
+| 4.1 | **Add word, list mode** (PR 3b) | Fills the form from the row. Gives the word back to the list. Checks it for duplicates. | Completes the word and presses "Add to list". |
 
 With a fixed part of speech, stage 2 is skipped, and the not-found rows are on top of stage 3.
 
@@ -188,8 +188,8 @@ answer { items: [{
 ```
 body   { tag?: { id } | { label, visibility },
          linkMatches?: boolean,
-         items: [{ partOfSpeech, translations, meaning?, decision: 'add' | 'skip' }] }    // 'merge' (with mergeWith) in PR 3b
-answer { saved: [{ index, wordId }], skipped: number, linkedCount: number, tag: { id, label } | null }   // + mergeCount in PR 3b
+         items: [{ partOfSpeech, translations, meaning?, decision: 'add' | 'skip' }] }    // PR 3b adds clue?, and 'merge' (with mergeWith and merge choices)
+answer { saved: [{ index, wordId }], skipped: number, linkedCount: number, tag: { id, label } | null }   // + mergedCount in PR 3b
 ```
 
 One transaction, in this order:
@@ -548,86 +548,133 @@ Added the summary and the save of /add-words: counts of new words (in total and 
 - The docs are in `features/word-intake.md`, "Paste a list" (the decisions there include PL-15 to PL-19, from the Review log).
 - Tests: backend 3289, frontend 2290, e2e 158 passed.
 
-### PR 3b: to-do and merge
+### PR 3b: complete and merge
 
-The branch is `word-intake-3b-todo-merge`, made by the user after PR 3a is merged to `main` and is on staging.
+The branch is `word-intake-3b-todo-merge`. Re-planned on 2026-12-04 (Review log 29 to 33): **nothing is saved before the end**. There is no to-do stage after the save.
 
-#### Slice 3b-1: The to-do list and the handoff to Add word (frontend)
+#### Slice 3b-1: Open rows block the save (frontend)
 
-**Overview for the user (say this first).** After the save, the rows that were not saved (incomplete and not found) stay as a to-do list. "Open in Add word" opens a new browser tab with the row as a prefilled draft. When the user saves the word there, the to-do row shows "Done" in the first tab. Explain the browser `storage` event: when one tab writes to `localStorage`, the other tabs of the same site get an event, so the first tab can read the new state with no server call. Explain "Dismiss the incomplete words".
+**Overview for the user (say this first).** The summary gets the rule "complete or drop before you save". This slice gives the drop part: a Drop button on each incomplete and not-found row, and the checkbox "Dismiss the incomplete words". "Save N words" is disabled while a row is open. The tag choice moves into the stored list, so it is not lost when the user leaves the page (slice 3b-2 needs this).
 
 **Files.**
-1. `frontend/src/app/router.tsx`: `addWordRoute` gets `validateSearch: (search) => ({ intake: typeof search.intake === 'string' ? search.intake : undefined })` (the pattern of `mergeRoute`, `:224`).
-2. `frontend/src/features/intake/handoff.ts`:
-   ```ts
-   /** The WordDraft of a to-do row: the drafted translations (an incomplete row), or only the source word (a not-found row). */
-   export function handoffDraft(state: IntakeState, rowId: string): WordDraft | undefined;
-   export function markDone(userId: string, rowId: string): void;   // writes done: true into the stored state
-   ```
-3. `AddWordPage.tsx`: read `intake` from the search. When it is set and the stored row exists, open with `handleDraft(handoffDraft(...))` once. After a successful create, call `markDone`. Check during the slice: `initialDraft` with a translation that has no cases (a not-found row) puts the word into the base field; if not, build the not-found draft so that it does.
-4. `frontend/src/features/intake/stages/TodoStage.tsx`: the unsaved rows, each with the reason, "Open in Add word" (`window.open('/addWord/<part of speech>?intake=<row id>', '_blank')`; a not-found row with no part of speech opens `/addWord?intake=<row id>`), Drop, and "Done" when `done`. "Finish" clears the state and opens the tag (or `/words`).
-5. `intakeState.ts`: the `storage` event listener in `useIntakeState` (key match → read again); after a save, keep only the to-do rows and set `stage: 'todo'` (3b); with "Dismiss the incomplete words" checked, clear the state as in 3a and skip the to-do stage.
-6. `SummaryStage.tsx`: the checkbox "Dismiss the incomplete words"; the not-found text changes to "Not found: you can finish it after the save".
+1. `types.ts`, `intakeState.ts`: the state gets `tag: TagChoice`, `linkMatches: boolean` and `dismissOpen: boolean` (a stored state without them gets the defaults). Remove the stage `todo` and the row field `done`.
+2. `summary.ts`: a dropped incomplete or not-found row stays in its group, marked as dropped, with Undo.
+3. `SummaryStage.tsx`: Drop and Undo on each open row (the pattern of `PartOfSpeechStage`); the checkbox "Dismiss the incomplete words" (shown when a row is open); "Save N words" disabled while a row is open and the checkbox is off, with a line that says why; the badge "Not saved" only on rows that stay out.
+4. `AddWordsPage.tsx`: the tag and the checkboxes come from the state.
+5. Strings in all five UI languages.
+
+**Tests (flow).** Save is disabled with an open row; Drop on each open row, or the checkbox, enables it; Undo disables it again; a reload keeps the tag choice.
+
+**Done check.** In `frontend/`: `npx vitest run src/features/intake`, `npm run typecheck`, `npm run lint`, `npm test`.
+
+**Suggested commit message.**
+```
+The summary of /add-words saves only when no word is left to complete or drop: Drop and Undo on each incomplete and not-found word, and the checkbox "Dismiss the incomplete words". The tag choice is part of the stored list. Strings in all five UI languages. Word intake step 3b, slice 1.
+```
+
+**As built.** (Write after the slice.)
+
+#### Slice 3b-2: Complete a word in Add word (frontend, small backend change)
+
+**Overview for the user (say this first).** An open row gets "Complete in Add word". The same tab opens Add word with the word filled in. In this **list mode**, the main button is "Add to list": it saves nothing, keeps the word in the stored list, and returns to the summary. The word then counts as a new word, or as a word that the user already has. The batch save stores it with the other words. A not-found row with no part of speech has a type select first. The backend change: a batch item can carry a clue.
+
+**Files.**
+1. `app/router.tsx`: `addWordRoute` gets `validateSearch` for `intake?: string` (the pattern of `mergeRoute`).
+2. `features/intake/handoff.ts`: `handoffDraft(state, rowId): WordDraft | undefined` (an incomplete row: its drafted translations and meaning; a not-found row: the source word with status `not-found` and no cases); `completeRow(userId, rowId, completed)` writes into the stored state. `completed` = `{ partOfSpeech, translations, clue?, meaning?, matches }`.
+3. `AddWordPage.tsx` and `WordForm.tsx`, list mode (when `intake` names an open row of the stored list; else the normal page): opens on the draft; no "Change word type", no tag picker, no duplicate note; the primary button is "Add to list"; Back returns to `/add-words` and changes nothing. "Add to list" asks `POST /api/words/matches` first; on failure it shows an error and stays.
+4. `intakeState.ts`: a change of the meaning or part of speech of a row removes `completed`; a new `resolve` keeps it when it keeps the choice of the row.
+5. `summary.ts`, `saveBody.ts`: a completed row goes to "New words" or "Words you already have" by its matches. It can have no sense group. Its translations go to the save as they are (they are form output already).
+6. `SummaryStage.tsx`: "Complete in Add word" on each open row; the type select (`components/ui/select.tsx`) on a not-found row with no part of speech, required before the button works.
+7. Backend: `intakeController.ts` accepts `clue?: string` on a batch item and gives it to `createWordInTx` (it takes a clue already, `services/words/create.ts:35`). Check during the slice: the length rule of the clue in `POST /api/words`, and use the same one.
+8. Strings in all five UI languages.
+
+**Tests.** `handoff.test.ts` (both drafts; a completed row); `AddWordPage.test.tsx` (list mode: no tag picker; "Add to list" writes the row, calls no create, returns); `AddWordsPage.test.tsx` (a completed row is in the save body with its clue; a meaning change removes it); backend `wordBatch.test.js` (a clue is stored; a clue that is not a string gives 400).
+
+**Done check.** In `frontend/`: `npx vitest run src/features/intake src/features/words`, `npm run typecheck`, `npm run lint`, `npm test`. In `backend/`: `npm test`.
+
+**Docs.** `word-intake.md`, "Paste a list": open rows, the handoff, list mode.
+
+**Suggested commit message.**
+```
+A word of a pasted list that is incomplete or not found can be completed in Add word before the save: "Add to list" keeps it in the list and saves nothing, and the one batch save stores it, with its clue. Strings in all five UI languages. Word intake step 3b, slice 2.
+```
+
+**As built.** (Write after the slice.)
+
+#### Slice 3b-3: e2e for the completion flow
+
+**Overview for the user (say this first).** This slice adds the e2e spec. It proves, with the real backend and a real browser, that a word that is completed in Add word is saved by the batch save, with the tag.
+
+**Files.** `e2e/tests/paste-word-list-complete.spec.ts`: seed rows as in 3a-6 (own prefix, for example `zzcomplete`), with one row whose German target word is invented (no lexicon forms, so `genderDE` is missing; check during the slice), and one word with no rows. Journey: paste, build, "Save" is disabled, complete the incomplete word in Add word, drop the not-found word, "Save N words" with a new tag, the tag page lists both saved words.
+
+**Done check.** `npx playwright test tests/paste-word-list-complete.spec.ts` in `e2e/`, then `npm run test:e2e` from the root.
+
+**Suggested commit message.**
+```
+Added the e2e spec paste-word-list-complete.spec.ts: an incomplete pasted word is completed in Add word and saved with the other words and the tag. Word intake step 3b, slice 3.
+```
+
+**As built.** (Write after the slice.)
+
+#### Slice 3b-4: Merge in the batch save (backend)
+
+**Overview for the user (say this first).** The batch save learns to merge. For a merge item, the server adds the new word and then merges it into the user's word, in the same transaction, with the rules of `/merge`. The user's word is older, so it stays, with its practice history. The merge screen also needs a preview of a merge with a word that is not saved yet.
+
+**Files.**
+1. `intakeController.ts` `saveWordBatch`: an item can have `decision: 'merge'`, `mergeWith: <uuid>` and `merge: { languages, clue?, origin? }` (the body of `POST /api/words/merge`; `a` is the user's word, `b` the new word). Inside the batch transaction: `createWordInTx`, then `mergeInTransaction(tx, userId, { a: mergeWith, b: <new id>, ...merge })` (`services/words/merge.ts`). The tag of the new word moves to the user's word with the merge. Any refusal of the merge: `Item <index>: <message>`, nothing written.
+2. Two items with the same `mergeWith` → 400 "Invalid batch request".
+3. Demo room: count only the `add` items (a merge adds no word).
+4. The answer adds `mergedCount`.
+5. `POST /api/words/merge-preview` (reads only): body `{ a: <own word id>, draft: { partOfSpeech, translations, clue? } }`; answer: the shape of `GET /api/words/merge-preview`, with the draft as `b` (no practice, no tags, no origin). Check during the slice: which fields of `b` the screen reads (ids of the translations).
+
+**Tests (`wordBatch.test.js`).** A merge keeps the user's word, with the chosen translations and the new tag, and adds no word; a changed own word (its languages differ from the choices) writes nothing at all; `mergeWith` of another user → 403; two items with one `mergeWith` → 400; the draft preview: ownership, part of speech.
+
+**Done check.** In `backend/`: `npm test`.
+
+**Suggested commit message.**
+```
+POST /api/words/batch can merge a new word into a word of the user in the same transaction, with the rules of POST /api/words/merge, and POST /api/words/merge-preview previews a merge with a word that is not saved yet. Word intake step 3b, slice 4.
+```
+
+**As built.** (Write after the slice.)
+
+#### Slice 3b-5: Resolve the merge on the summary (frontend)
+
+**Overview for the user (say this first).** "Words you already have" looks like the clone review: one card for each word, with your word, the new word, and Skip, Add or Merge. Merge shows the result row of the merge queue: "Use mine", "Use new" or "Manual merge". Manual merge opens the merge screen and returns to the list. Nothing is merged before "Save".
+
+**Files.**
+1. Extend the shared parts, do not copy them: `CloneMatchCard` (the labels of the choices and of the second row as props; no "Open" link for a word that is not saved) and the result row of `MergeQueuePairCard` (`ResultRow`).
+2. `SummaryStage.tsx`: the cards in "Words you already have", with "Set all to" as on the clone page. A Merge card with no resolution counts as open: "Save" is disabled. Two rows with the same match: only one can be Merge.
+3. `intakeState.ts`: a row stores its merge resolution (a `QueueDecision` of kind `mine`, `tag` or `manual`, with the choices and the count of lost practice histories). A change of the meaning, the part of speech or the completed word removes it.
+4. `MergePage.tsx`: a list mode (as `from=queue`, `saveForQueue`): it reads the draft preview, and its button stores the choices in the list and returns to `/add-words`. It merges nothing.
+5. "Use mine" and "Use new" become choices with `sidesOfPreference` (`merge/queueDecision.ts`).
+6. "Save": when a resolution removes a translation with practice history, confirm first (as the merge queue). After the save, no merge queue opens.
 7. Strings in all five UI languages.
+8. e2e: extend `paste-word-list-complete.spec.ts` with one Merge ("Use mine"): after the save, the user's word has the added language.
 
-**Tests (flow).**
-- `handoff.test.ts`: the draft of an incomplete row; the draft of a not-found row.
-- `AddWordPage.test.tsx`: `?intake=<id>` opens the form with the draft; a save writes `done`.
-- `AddWordsPage.test.tsx`: a `storage` event with a done row shows "Done"; "Dismiss the incomplete words" skips the to-do stage; "Finish" clears the state.
+**Tests (flow).** The default choices stay (FC-13); Merge with no resolution disables Save; "Use mine" sends the choices; the manual merge returns its choices to the row; the history confirm; one Merge for each own word.
 
-**Done check.** In `frontend/`: `npx vitest run src/features/intake src/features/words/pages`, `npm run typecheck`, `npm run lint`, `npm test`.
-
-**Docs.** `word-intake.md`, "Paste a list": the to-do stage and the handoff.
+**Done check.** In `frontend/`: `npx vitest run src/features/intake src/features/tags src/features/words`, `npm run typecheck`, `npm run lint`, `npm test`. Then `npm run test:e2e`.
 
 **Suggested commit message.**
 ```
-Added the to-do stage of /add-words: after the save, the incomplete and not-found words stay in a list. "Open in Add word" opens the word in a new tab, prefilled (/addWord?intake=<row>), and the row shows "Done" when the word is saved there. "Dismiss the incomplete words" on the summary skips the list. Strings in all five UI languages. Word intake step 3b, slice 1.
+The words that you already have on the summary of /add-words use the cards of the clone review, with Skip, Add or Merge. A merge is resolved before the save ("Use mine", "Use new" or the merge screen), and the one save does it. Strings in all five UI languages. Word intake step 3b, slice 5.
 ```
 
 **As built.** (Write after the slice.)
 
-#### Slice 3b-2: e2e for the to-do flow
+#### Slice 3b-6: The docs fold
 
-**Overview for the user (say this first).** This slice adds the e2e spec for the to-do list. It proves, with the real backend and a real browser, that a row opens in a new tab, is saved there, and shows "Done" in the first tab.
+**Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
 
-**Files.** `e2e/tests/paste-word-list-todo.spec.ts`: seed rows as in 3a-6 (own prefix, for example `zztodo`), with one row whose German target word is invented (no lexicon forms, so `genderDE` is missing and the row is incomplete; check during the slice). Journey: paste, save the complete words, the to-do stage lists the incomplete row, "Open in Add word" opens a new page (`context.waitForEvent('page')`), the form is prefilled, fill the missing gender, save, back on the first page the row shows "Done", "Finish".
-
-**Done check.** `npx playwright test tests/paste-word-list-todo.spec.ts` in `e2e/`, then `npm run test:e2e` from the root.
-
-**Suggested commit message.**
-```
-Added the e2e spec paste-word-list-todo.spec.ts: an incomplete pasted word opens in Add word in a new tab, prefilled; after the save there, the to-do list in the first tab shows it as done. Word intake step 3b, slice 2.
-```
-
-**As built.** (Write after the slice.)
-
-#### Slice 3b-3: The merge choice, and the docs fold
-
-**Overview for the user (say this first).** An "already have" row gets a third choice, Merge. The save then adds the word and writes a merge queue row (as "Clone and merge", FC-16), and the app opens the merge queue after the save (FC-17). The server checks the match again inside the transaction (FC-15). Then the fold: the lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted. At the start, present OP-4.
-
-**Files.**
-1. `intakeController.ts` `saveWordBatch`: accept `decision: 'merge'` with `mergeWith: <uuid>`. Before the inserts, run the matcher for the merge items (with the skip items, in the same call). A merge item whose `mergeWith` is still in its matches: insert the word, then `tx.insert(mergeQueue).values({ userId, wordId: <new id>, otherWordId: mergeWith, sourceTagId: tag?.id ?? null })` (as `tagController.ts:681`). No match any more: the word is added with no queue row (as a clone choice for a word with no match). The answer adds `mergeCount`.
-2. `SummaryStage.tsx`: Skip / Add / Merge for "already have"; the body sends `mergeWith` = the first match.
-3. After the save: as OP-4 decides; the queue is `/merge-queue?sourceTag=<tag id or none>` (FC-26).
-4. Strings in all five UI languages.
-
-**Tests.**
-- Backend (`wordBatch.test.js`): a merge item writes one queue row with the new tag as `source_tag_id`; a merge item whose own word no longer matches (changed before the save) writes no row; `mergeWith` that is not a uuid → 400.
-- Frontend flow: Merge sends `mergeWith`; with `mergeCount` > 0 the app opens the queue (or the to-do stage first, per OP-4).
-
-**Done check.** Backend and frontend suites, both e2e specs, then `npm run test:e2e`.
-
-**The fold (second commit of this slice, after the user approves).**
-- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-14 as a table, with their rejected options).
+**Steps.**
+- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-25 as a table, with their rejected options).
 - Write `.context/archive/2026-12-word-intake-3-paste-list.md` (30 lines or fewer; see `archive/README.md`).
 - Roadmap: step 3 Built in the status table; update the step 3 section.
 - Point code comments that cite this plan to the feature file.
 - Delete this plan. Update the "Plans in flight" table in `.context/README.md`.
 
-**Suggested commit messages.**
-```
-Added the Merge choice to the summary of /add-words: an "already have" word is added and a merge queue row is written in the save transaction, after the server checks the match again; the app then opens the merge queue. Strings in all five UI languages. Word intake step 3b, slice 3.
-```
+**Suggested commit message.**
 ```
 Folded word intake step 3 into features/word-intake.md, set step 3 to Built in the roadmap, wrote the archive record, pointed the code comments to the feature file and deleted the plan.
 ```
@@ -636,14 +683,14 @@ Folded word intake step 3 into features/word-intake.md, set step 3 to Built in t
 
 ## Open points
 
-Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. OP-1, OP-2 and OP-3 are **closed** (Review log 11, 17 and 15); OP-4 is **open**.
+Each open point closes in the named slice. Ask the user at the start of that slice. Record the answer in the Review log. OP-1, OP-2 and OP-3 are **closed** (Review log 11, 17 and 15); OP-4 is **closed** (Review log 29).
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
 | OP-1 | Moderate | 3a-1 (closed) | The `check` rule. "2 or more groups" can still mark many rows ("Haus" has house and floor). | (a) **Recommended:** count only the groups whose first sense lists the pasted word first (`word_order = 0`); `check` when 2 or more such groups. (For an English list every sense counts, so it is the same as (b).) (b) `check` for 2 or more groups. (c) A frequency gap: `check` when 2 or more groups and the second group's English lemma rank is less than 2 times the first one's. Decide on the measured share of `check` rows. |
 | OP-2 | Minor | 3a-3 (closed) | Add the tag to the user's own matching words of the skipped rows. | (a) **Recommended:** a checkbox, on by default (as FC-14). (b) Never. |
 | OP-3 | Moderate | 3a-2 (closed) | A sense has no word in a target language. | (a) **Recommended:** save the word without that language when 2 or more languages stay; the row says "No German word". (b) The row is incomplete. |
-| OP-4 | Minor | 3b-3 | After a save with both Merge rows and to-do rows, what opens first. | (a) **Recommended:** the to-do stage first; its "Finish" opens the merge queue. The queue is stored on the server, the to-do list only in the browser. (b) The merge queue first; the to-do rows stay in the stored state, and `/add-words` opens on them later. |
+| OP-4 | Minor | closed | After a save with both Merge rows and to-do rows, what opens first. | Neither exists: the user completes the words and resolves the merges before the save (PL-20, PL-24). |
 
 ## Review log
 
@@ -677,6 +724,13 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | 26 | Moderate | Found in the browser check of 3a-5: the best guess for German "Bank" was "bed: area where a large number of shellfish is found", before "bank: institution". The order put the more frequent English word first. Three other rules were measured. | **User decision 2026-12-03: rule D** (the English rank multiplied by the position of the sense), built in `senseSortKey`. The reasoning, the other rules, the samples and the script: `research/word-intake-sense-order.md`. |
 | 27 | Minor | Components and strings of slice 3a-6. | **User decision 2026-12-03:** approved: `StatCard` for the counts, a caret group, `RadioButton` for Skip/Add and the tag choice, the visibility radios as their own part, `TagCombobox` without its "create" row; "Same meaning as "Haus"". |
 | 28 | Minor | The check of 3a-6: an English noun that is not in the lexicon gets no `singularEN` (no English noun fallback). | The e2e spec seeds the English entry of each invented word (applied; the words did not change). |
+| 29 | Moderate | Re-check of 3b before slice 3b-1: a word that is finished in Add word after the save does not get the tag of the list, and with 0 complete words "Save" is disabled (PL-14), so the to-do list cannot open. | **User decision 2026-12-04:** move the save to the end. The user completes or drops every open row on the summary, then one save stores all words with the tag (PL-20). |
+| 30 | Moderate | A not-found row can have no part of speech; a draft needs one, so Add word would lose the word. | **User decision 2026-12-04:** a type select on the row, required before "Complete in Add word". |
+| 31 | Minor | Where Add word opens, now that it gives the word back to the list. | **User decision 2026-12-04:** the same tab (PL-21). No `storage` event and no two-tab cases. |
+| 32 | Minor | The batch item has no clue, but Add word has the field. | **User decision 2026-12-04:** a batch item can carry a clue (PL-22). |
+| 33 | Minor | Follows from 29: the tag choice is only in page state; list mode has actions that belong to the summary (tags, "Save and merge", "Change word type"); a completed word needs the duplicate check; a changed meaning makes a completed word stale. | Applied: the tag choice is stored; list mode hides the three actions; matches are asked at "Add to list"; a changed meaning or part of speech removes the completed word (PL-23). |
+| 34 | Moderate | The plan sent a merge to the merge queue after the save, against "one save at the end". | **User decision 2026-12-04:** resolve the merge before the save, with the cards of the clone review and the result row of the merge queue (PL-24). |
+| 35 | Minor | Follows from 34: two rows can match one own word; the merge screen needs two stored words; a merge can delete practice history. | Applied: one Merge for each own word; a draft preview route; the confirm of the merge queue (PL-25). |
 
 ## Decisions log
 
@@ -684,15 +738,21 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 |---|---|---|---|
 | PL-1 | 2026-12-03 | Ladu preselects the best sense group of every row. Senses with the same first word in each target language are one group. Only a real choice is marked `check`. Changes WI-19 (WI-29). Reason: only 17% to 18% of frequent DE, ES and FR words have one sense (16% to 19% one English translation; Estonian 45%), and the `translate()` order gives good first senses (Haus → house "human abode", Bank → bank "institution", laufen → run "to move quickly"). | Never ask; ask for every multi-sense word. |
 | PL-2 | 2026-12-03 | The paste stage has "Auto" or one part of speech for the whole list. With "Auto", a part-of-speech stage comes before the meaning stage. Reason: 16% to 24% of frequent DE, ES and FR words (English 44%) have 2 or more parts of speech. | One part of speech always; ask for every word with 2 or more. |
-| PL-3 | 2026-12-03 | Save the complete words. Incomplete and not-found words stay on a to-do list that opens Add word prefilled; a checkbox dismisses them all. | A word form in a dialog; drop an incomplete language silently. |
+| PL-3 | 2026-12-03 | ~~Save the complete words; incomplete and not-found words stay on a to-do list after the save.~~ Replaced by PL-20 (2026-12-04). | A word form in a dialog; drop an incomplete language silently. |
 | PL-4 | 2026-12-03 | A new page `/add-words`, with a "Paste a list" link on Add word next to "Start from a word". | A tab on Add word; a menu entry. |
 | PL-5 | 2026-12-03 | The endpoints take intake items `{ text, partOfSpeech?, meaning?: { lemma, sense }, context? }`. Hints are used only when they are candidates (as M-7). A candidate id is the meaning key (`partOfSpeech|lemma|sense`). `context` is accepted and not used in step 3. No JSON paste for users (WI-30). | A JSON paste box; plain words only (an API change in step 5). |
 | PL-6 | 2026-12-03 | Batch limit 50. Target languages = the account languages minus the list language; the user can untick one. Duplicate defaults as FC-13 (`meaning` and `strong` Skip, `weak` Add). | — |
 | PL-7 | 2026-12-03 | No Ekilex call in `resolve`; Ekilex only for the chosen group, in `drafts`. | One Ekilex call per word and part of speech. |
-| PL-8 | 2026-12-03 | Two PRs: 3a (paste, review, save; slices 3a-1 to 3a-6) and 3b (to-do, merge; 3b-1 to 3b-3). Branches `word-intake-3a-paste-list` and `word-intake-3b-todo-merge` (3b after 3a is merged and on staging). | One PR (9 slices). |
+| PL-8 | 2026-12-03 | Two PRs: 3a (paste, review, save; slices 3a-1 to 3a-6) and 3b (complete, merge; 3b-1 to 3b-6). Branches `word-intake-3a-paste-list` and `word-intake-3b-todo-merge` (3b after 3a is merged and on staging). | One PR (12 slices). |
 | PL-9 | 2026-12-03 | Approach A: stateless server calls; the wizard state is in the browser (`localStorage`, `ladu.intake.<user>`, 7 days). No database migration. | B: a server-side batch table (a migration, a cleanup job, stored pasted text is a GDPR note; not needed for a 50-word batch that takes minutes). C: one call that builds everything (it builds forms before the user confirms the part of speech and the meaning, against the user's order, and repeats work for each changed row). |
 | PL-10 | 2026-12-03 | The batch save route reads bodies up to 1 MB (`express.json({ limit: '1mb' })`, registered as `app.js:35`). Review log 3. | The default 100 kB. |
 | PL-11 | 2026-12-03 | The target languages are fixed on stage 1. A change calls `resolve` again and keeps the choices of rows whose chosen group still exists. | Change target languages on a later stage. |
 | PL-12 | 2026-12-03 | A row with the same chosen meaning key as an earlier row shows "Same meaning as row N", default Skip; the user can change the meaning or add anyway. Client only. | — |
 | PL-13 | 2026-12-03 | A found word is saved with the dictionary spelling of its chosen group ("Haus"), not the pasted text ("haus"). A not-found word keeps the pasted text. | — |
-| PL-14 | 2026-12-03 | "Save N words" is disabled when N = 0. | — |
+| PL-14 | 2026-12-03 | "Save N words" is disabled when N = 0, and (PL-20) while a row is open. | — |
+| PL-20 | 2026-12-04 | One save, at the end. The user completes or drops every incomplete and not-found row before it; "Dismiss the incomplete words" drops all of them. | A to-do list after the save (the old PL-3): finished words got no tag. |
+| PL-21 | 2026-12-04 | "Complete in Add word" opens in the same tab, in list mode. "Add to list" saves nothing. | A new tab with a `storage` event; a form in a dialog. |
+| PL-22 | 2026-12-04 | A batch item can carry a clue. | Hide the clue field in list mode. |
+| PL-23 | 2026-12-04 | List mode has no tag picker, no "Save and merge" and no "Change word type". A change of the meaning or part of speech removes the completed word. | — |
+| PL-24 | 2026-12-04 | "Words you already have" uses the cards of the clone review (Skip, Add, Merge). Merge is resolved before the save: "Use mine", "Use new" or the merge screen. The batch save adds and merges in one transaction. | The merge queue after the save; always the full merge screen; an automatic merge. |
+| PL-25 | 2026-12-04 | Only one row can merge into one own word. A merge that deletes practice history asks for a confirm at the save. | — |
