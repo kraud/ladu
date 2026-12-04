@@ -196,13 +196,12 @@ describe('AddWordsPage — the meaning stage', () => {
         return opened;
     }
 
-    const rowOf = (word: string) => rows().find((row) => within(row).queryByText(`die ${word}`))!;
+    const rowOf = (word: string) => rows().find((row) => within(row).queryAllByText(`die ${word}`).length > 0)!;
     const buildButton = () => screen.getByRole('button', { name: 'Build words' });
 
     async function pickBench(user: ReturnType<typeof userEvent.setup>) {
         await user.click(screen.getByRole('button', { name: 'Show the meanings of bank' }));
         await user.click(within(screen.getByRole('radiogroup', { name: 'Meaning of bank' })).getByRole('radio', { name: /bench/ }));
-        await user.click(screen.getByRole('button', { name: 'Hide the meanings of bank' }));
     }
 
     it('shows the chosen meaning of each word, the not-found word on top, and filters the rows to check', async () => {
@@ -231,13 +230,30 @@ describe('AddWordsPage — the meaning stage', () => {
         expect(rows()).toHaveLength(4);
     });
 
-    it('chooses a meaning with a click on its words', async () => {
+    it('shows each meaning once, and closes the list when another one is chosen', async () => {
         const { user } = await openStage();
-        await user.click(screen.getByRole('button', { name: 'Show the meanings of bank' }));
+        const show = () => screen.getByRole('button', { name: 'Show the meanings of bank' });
+        await user.click(show());
+        expect(screen.getAllByTestId('meaning-words')).toHaveLength(2);
+        expect(within(rowOf('Bank')).getAllByText('die Bank')).toHaveLength(2);
 
+        // A click on the words chooses too.
         await user.click(within(screen.getAllByTestId('meaning-words')[1]).getByText('bench'));
 
+        expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+        expect(rowOf('Bank')).toHaveTextContent('bench — seat');
+        expect(show()).toHaveFocus();
+    });
+
+    it('keeps the list open while the arrow keys move through the meanings', async () => {
+        const { user } = await openStage();
+        await user.click(screen.getByRole('button', { name: 'Show the meanings of bank' }));
+        screen.getByRole('radio', { name: /institution/ }).focus();
+
+        await user.keyboard('{ArrowDown}');
+
         expect(screen.getByRole('radio', { name: /bench/ })).toBeChecked();
+        expect(screen.getByRole('radiogroup', { name: 'Meaning of bank' })).toBeInTheDocument();
     });
 
     it('explains an Estonian word that comes later, also after a tap', async () => {

@@ -739,6 +739,13 @@ Found: on a phone (375 and 320 px) a row needs about 250 px and 2 columns give a
 
 Checks: frontend typecheck and lint pass, 2295 tests; e2e `paste-word-list` and `paste-word-list-complete` pass; checked in the browser at 1440 px and 375 px, light and dark. The full e2e run was not repeated.
 
+**Iteration 5 (2026-12-04): the open list of meanings**
+
+- Requests: the radio button on the row of the translations; each meaning as the closed card (words, then definition); the chosen meaning not twice; the radio button where the part of speech is, which moves to the top left cell; the choice of another meaning closes the list.
+- Changes (`MeaningCard`): as requested. The meanings keep their order, so the chosen one is not always first. The arrow keys, which choose as they move, leave the list open; Space or Enter on the chosen one closes it. The focus goes to the caret.
+
+Checks: frontend typecheck passes, lint has no errors, 2296 tests; both `paste-word-list` e2e specs pass; keyboard and 1440 px and 375 px checked in the browser. The full e2e run was not repeated.
+
 #### Slice 3b-6: The docs fold
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.

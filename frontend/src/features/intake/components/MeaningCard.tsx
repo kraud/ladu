@@ -1,11 +1,13 @@
 /**
  * One found word of the meaning stage: a table with the word of each language (the list language in bold),
- * in the style of the summary cards. A word with more than one meaning has a caret on the same row; open,
- * each meaning takes the full width of the table (the dictionary's definition, then its words under the
- * same columns). The "Check" mark is at the top right and the caret is in the last column, which stays at
- * the right edge. On a phone the table scrolls sideways, so the mark is above it and the definitions stay.
+ * in the style of the summary cards: the words, and the dictionary's definition below them. A word with more
+ * than one meaning has a caret on the row of the words; open, the table lists every meaning in the same form,
+ * with a radio button in the first column (the part of speech then moves to the top left cell). The choice of
+ * another meaning closes the list; the arrow keys, which choose as they move, leave it open.
+ * The "Check" mark is at the top right and the caret is in the last column, which stays at the right edge.
+ * On a phone the table scrolls sideways, so the mark is above it and the definitions stay in place.
  */
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { FlagIcon } from '@/components/common/FlagIcon';
@@ -49,6 +51,16 @@ export function MeaningCard({
 }) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
+    const id = useId();
+    const caretButton = useRef<HTMLButtonElement>(null);
+    /** Open and closed have their own caret button: give the focus to the new one. */
+    const refocus = useRef(false);
+    const byArrow = useRef(false);
+    useEffect(() => {
+        if (!refocus.current) return;
+        refocus.current = false;
+        caretButton.current?.focus();
+    }, [open]);
     const several = groups.length > 1;
     const isMobile = useIsMobile();
     const size = isMobile ? 'phone' : 'desktop';
@@ -71,9 +83,53 @@ export function MeaningCard({
             );
         });
     const sense = (group: SenseGroup) => senseLine({ english: group.lemma, sense: group.sense }, language) || group.lemma;
+    const expanded = several && open;
+    const partOfSpeechName = <span className="hint text-xs">{t(partOfSpeechLabelKey(partOfSpeech as PartOfSpeech))}</span>;
+
+    function toggle() {
+        refocus.current = true;
+        setOpen((current) => !current);
+    }
+
+    /** A new meaning closes the list, unless an arrow key chose it. */
+    function choose(groupId: string) {
+        if (groupId === chosen.id) return;
+        onChoose(groupId);
+        if (byArrow.current) return;
+        refocus.current = true;
+        setOpen(false);
+    }
+
+    const caretCell = (
+        <td className="sticky right-0 bg-(--surface) !px-2 !py-0 text-right">
+            {several && (
+                <button
+                    ref={caretButton}
+                    type="button"
+                    className="icon-btn ml-auto cursor-pointer"
+                    aria-expanded={open}
+                    aria-label={t(`wordRelated:addWordsPage.meaning.${open ? 'hide' : 'show'}`, { word })}
+                    onClick={toggle}
+                >
+                    {open ? <CaretUpIcon size={16} /> : <CaretDownIcon size={16} />}
+                </button>
+            )}
+        </td>
+    );
+
+    /** The definition under the words, as wide as the visible part of the table. */
+    const definition = (group: SenseGroup, id?: string) => (
+        <p id={id} className="flex flex-wrap items-baseline justify-center gap-x-2 px-4 py-2 text-center text-[13px] text-(--muted)">
+            {/* The dictionary's own text is English. */}
+            <span lang="en">{sense(group)}</span>
+            {expanded && group.senseCount > 1 && (
+                <span className="hint">{t('wordRelated:addWordsPage.meaning.similar', { count: group.senseCount - 1 })}</span>
+            )}
+        </p>
+    );
 
     const table = (
-        <div className="overflow-x-auto">
+        <div className="@container overflow-x-auto">
             <table
                 className="dtable flat table-fixed"
                 style={{ minWidth: FIRST_WIDTH[size] + LAST_WIDTH[size] + languages.length * LANGUAGE_MIN_WIDTH }}
@@ -87,7 +143,7 @@ export function MeaningCard({
                 </colgroup>
                 <thead>
                     <tr>
-                        <th />
+                        <th className="!whitespace-normal">{expanded && partOfSpeechName}</th>
                         {languages.map((name) => (
                             <th key={name} className="lang-col">
                                 <span className="flex items-center gap-1.5">
@@ -99,63 +155,53 @@ export function MeaningCard({
                         <th className="right-0 !z-[2] !px-2 !text-right">{!isMobile && badge}</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td className="!whitespace-normal">
-                            <span className="hint text-xs">{t(partOfSpeechLabelKey(partOfSpeech as PartOfSpeech))}</span>
-                        </td>
-                        {cells(chosen)}
-                        <td className="sticky right-0 bg-(--surface) !px-2 !py-0 text-right">
-                            {several && (
-                                <button
-                                    type="button"
-                                    className="icon-btn ml-auto cursor-pointer"
-                                    aria-expanded={open}
-                                    aria-label={t(`wordRelated:addWordsPage.meaning.${open ? 'hide' : 'show'}`, { word })}
-                                    onClick={() => setOpen((current) => !current)}
-                                >
-                                    {open ? <CaretUpIcon size={16} /> : <CaretDownIcon size={16} />}
-                                </button>
-                            )}
-                        </td>
-                    </tr>
-                </tbody>
-                {several && open && (
-                    // A table section of its own: the radio group of the meanings.
+                {expanded ? (
+                    // The table section is the radio group of the meanings.
                     <RadioGroup
                         render={<tbody />}
                         className="!table-row-group"
                         aria-label={t('wordRelated:addWordsPage.meaning.group', { word })}
                         value={chosen.id}
-                        onValueChange={(value) => onChoose(String(value))}
+                        onValueChange={(value) => choose(String(value))}
+                        onKeyDownCapture={(event: KeyboardEvent) => {
+                            byArrow.current = event.key.startsWith('Arrow');
+                            // Space or Enter on the meaning that the arrow keys chose: take it and close.
+                            const radio = event.target as HTMLElement;
+                            if ((event.key === ' ' || event.key === 'Enter') && radio.getAttribute('aria-checked') === 'true') {
+                                event.preventDefault();
+                                toggle();
+                            }
+                        }}
+                        onPointerDownCapture={() => {
+                            byArrow.current = false;
+                        }}
                     >
-                        {groups.map((group) => (
+                        {groups.map((group, index) => (
                             <Fragment key={group.id}>
-                                <tr className="[&>td]:!border-b-0 [&>td]:!pb-0">
-                                    <td colSpan={languages.length + 2} className="!whitespace-normal">
-                                        {/* The words row below is a part of the choice too. */}
-                                        <label className="flex cursor-pointer items-start gap-2.5 text-sm max-[920px]:sticky max-[920px]:left-3 max-[920px]:w-fit max-[920px]:max-w-[calc(100vw-4.5rem)]">
-                                            <RadioGroupItem value={group.id} className="mt-0.5" />
-                                            <span className="flex flex-wrap items-baseline gap-x-2">
-                                                {/* The dictionary's own text is English. */}
-                                                <span lang="en">{sense(group)}</span>
-                                                {group.senseCount > 1 && (
-                                                    <span className="hint">
-                                                        {t('wordRelated:addWordsPage.meaning.similar', { count: group.senseCount - 1 })}
-                                                    </span>
-                                                )}
-                                            </span>
-                                        </label>
+                                <tr data-testid="meaning-words" className="cursor-pointer [&>td]:!border-b-0" onClick={() => choose(group.id)}>
+                                    {/* The click of the row chooses; the radio button does it by itself. */}
+                                    <td onClick={(event) => event.stopPropagation()}>
+                                        <RadioGroupItem value={group.id} aria-labelledby={`${id}-${index}`} className="align-middle" />
                                     </td>
-                                </tr>
-                                <tr data-testid="meaning-words" className="cursor-pointer" onClick={() => onChoose(group.id)}>
-                                    <td />
                                     {cells(group)}
-                                    <td />
+                                    {index === 0 ? caretCell : <td />}
+                                </tr>
+                                <tr className="cursor-pointer" onClick={() => choose(group.id)}>
+                                    <td colSpan={languages.length + 2} className="!p-0 !whitespace-normal">
+                                        <div className="sticky left-0 w-[100cqw]">{definition(group, `${id}-${index}`)}</div>
+                                    </td>
                                 </tr>
                             </Fragment>
                         ))}
                     </RadioGroup>
+                ) : (
+                    <tbody>
+                        <tr>
+                            <td className="!whitespace-normal">{partOfSpeechName}</td>
+                            {cells(chosen)}
+                            {caretCell}
+                        </tr>
+                    </tbody>
                 )}
             </table>
         </div>
@@ -165,11 +211,7 @@ export function MeaningCard({
         <>
             {isMobile && badge && <div className="flex justify-end px-2 pt-2">{badge}</div>}
             {table}
-            {!(several && open) && (
-                <p lang="en" className="px-4 py-2 text-center text-[13px] text-(--muted)">
-                    {sense(chosen)}
-                </p>
-            )}
+            {!expanded && definition(chosen)}
         </>
     );
 }
