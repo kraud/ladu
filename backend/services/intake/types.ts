@@ -122,7 +122,11 @@ export interface BatchItem {
     meaning?: MeaningKey;
     /** Free text, as in `POST /api/words`. */
     clue?: string;
-    decision: 'add' | 'skip';
+    decision: 'add' | 'skip' | 'merge';
+    /** Only for `merge`: the user's own word that the new word goes into. */
+    mergeWith?: string;
+    /** Only for `merge`: the choices of `POST /api/words/merge`; `a` is the own word, `b` the new word. */
+    merge?: { languages?: unknown; clue?: unknown; origin?: unknown };
 }
 
 export interface Batch {
@@ -152,14 +156,22 @@ export function parseBatch(body: unknown): Batch | 'meaning' | null {
 
     const parsed: BatchItem[] = [];
     for (const item of items) {
-        const { partOfSpeech, translations, meaning, clue, decision } = (item ?? {}) as Record<string, any>;
-        if (decision !== 'add' && decision !== 'skip') return null;
+        const { partOfSpeech, translations, meaning, clue, decision, mergeWith, merge } = (item ?? {}) as Record<string, any>;
+        if (decision !== 'add' && decision !== 'skip' && decision !== 'merge') return null;
+        // The choices themselves are checked by the merge, against the two words.
+        if (decision === 'merge' && !(isUuid(mergeWith) && typeof merge === 'object' && merge !== null)) return null;
         if (clue !== undefined && typeof clue !== 'string') return null;
         if (decision === 'skip' && !(Object.hasOwn(BASE_FORM_CASES, partOfSpeech) && isMatchTranslations(translations))) return null;
         const picked = meaning ?? undefined;
         if (picked !== undefined && !isPickedMeaning(picked)) return 'meaning';
-        parsed.push({ partOfSpeech, translations, meaning: picked, clue, decision });
+        parsed.push({
+            partOfSpeech, translations, meaning: picked, clue, decision,
+            ...(decision === 'merge' ? { mergeWith: mergeWith.toLowerCase(), merge } : {}),
+        });
     }
+    // One merge for each own word: a second one would be chosen against the word before the first.
+    const targets = parsed.flatMap((item) => (item.mergeWith ? [item.mergeWith] : []));
+    if (new Set(targets).size !== targets.length) return null;
     return { items: parsed, tag: parsedTag, linkMatches: linkMatches === true };
 }
 

@@ -15,6 +15,7 @@ const { HttpError }: typeof import('../lib/httpError') = require('../lib/httpErr
 const { draftMeanings, meaningOf }: typeof import('../services/dictionary/meaning') = require('../services/dictionary/meaning');
 const { findMatches }: typeof import('../services/words/matcher') = require('../services/words/matcher');
 const { createWordInTx }: typeof import('../services/words/create') = require('../services/words/create');
+const { lockWords, mergeInTransaction }: typeof import('../services/words/merge') = require('../services/words/merge');
 const { TAG_VISIBILITIES, labelAlreadyUsedByAuthor, rethrowAsLabelConflict } = require('./tagController.ts');
 const { parseIntakeItems, parseLanguages, parseBatch }: typeof import('../services/intake/types') = require('../services/intake/types');
 const { resolveItems }: typeof import('../services/intake/resolve') = require('../services/intake/resolve');
@@ -99,11 +100,14 @@ async function linkMatchedWords(tx: MeaningExecutor, userId: string, tagId: stri
 // @desc    Save many words with one tag, in one transaction: all of the request or nothing.
 // @route   POST /api/words/batch   (body limit 1 MB, app.js)
 //          body { tag?: { id } | { label, visibility }, linkMatches?: boolean,
-//                 items: [{ partOfSpeech, translations, meaning?, clue?, decision: 'add' | 'skip' }] }  (1 to 50)
+//                 items: [{ partOfSpeech, translations, meaning?, clue?, decision: 'add' | 'skip' | 'merge',
+//                           mergeWith?, merge?: { languages, clue?, origin? } }] }  (1 to 50)
+//          `merge`: the new word goes into the own word `mergeWith`, as POST /api/words/merge (a: own, b: new)
 // @access  Private
-// @returns 200 { saved: [{ index, wordId }], skipped, linkedCount, tag: { id, label } | null }
+// @returns 200 { saved: [{ index, wordId }] (the added words), skipped, mergedCount, linkedCount, tag: { id, label } | null }
 //          400 "Invalid batch request" | "Invalid meaning" | "Item <index>: <problem>" | a tag rule;
-//          403 another user's tag, or a demo limit; 409 the tag label is used
+//          403 another user's tag or word, or a demo limit; 404 a word to merge into is gone;
+//          409 the tag label is used
 const saveWordBatch = asyncHandler(async (req: any, res: any) => {
     const batch = parseBatch(req.body);
     if (batch === null || batch === 'meaning') {
@@ -123,18 +127,28 @@ const saveWordBatch = asyncHandler(async (req: any, res: any) => {
                 ? await linkMatchedWords(tx, userId, saveTag.id, items.filter((item) => item.decision === 'skip'))
                 : 0;
 
+            // All the words to merge into, in id order: two batches then cannot wait for each other.
+            const targets = items.flatMap((item) => (item.mergeWith ? [item.mergeWith] : []));
+            if (targets.length > 0) await lockWords(tx, targets);
+
             const saved: { index: number; wordId: string }[] = [];
+            let mergedCount = 0;
             for (const [index, item] of items.entries()) {
-                if (item.decision !== 'add') continue;
+                if (item.decision === 'skip') continue;
                 try {
                     const wordId = await createWordInTx(tx, userId, { ...item, tagIds: saveTag ? [saveTag.id] : [] });
-                    saved.push({ index, wordId });
+                    if (item.decision === 'merge') {
+                        // The own word is older, so it stays; the new one goes into it, with its tag.
+                        await mergeInTransaction(tx, userId, { ...item.merge, a: item.mergeWith, b: wordId });
+                        mergedCount += 1;
+                    } else saved.push({ index, wordId });
                 } catch (error) {
                     if (error instanceof HttpError) throw new HttpError(error.status, `Item ${index}: ${error.message}`);
                     throw error;
                 }
             }
-            return { saved, skipped: items.length - adds, linkedCount, tag: saveTag };
+            const skipped = items.filter((item) => item.decision === 'skip').length;
+            return { saved, skipped, mergedCount, linkedCount, tag: saveTag };
         });
         res.status(200).json(result);
     } catch (error) {
