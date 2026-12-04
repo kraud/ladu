@@ -18,7 +18,7 @@ const { exercisePerformances, mergeQueue, tagWords, translations, users, words }
 const { HttpError }: typeof import('../../lib/httpError') = require('../../lib/httpError');
 const { isUuid }: typeof import('../exercises') = require('../exercises');
 const { classifyMatch, loadBaseForms, matchShape }: typeof import('./matcher') = require('./matcher');
-const { lockWords, mergeInTransaction, pickSurvivor }: typeof import('./merge') = require('./merge');
+const { languageSides, lockWords, mergeInTransaction, pickSurvivor }: typeof import('./merge') = require('./merge');
 const { displayFormsOf }: typeof import('../../lib/baseForms') = require('../../lib/baseForms');
 
 /** The most pairs of one bulk merge. */
@@ -30,15 +30,6 @@ type QueueRow = typeof mergeQueue.$inferSelect;
 
 const invalidRequest = () => new HttpError(400, 'Invalid merge queue request');
 const pairNotFound = () => new HttpError(404, 'Merge pair not found');
-
-/** The side of each language of two words: the preferred one when it has the language. */
-function languageSides(a: Iterable<string>, b: Iterable<string>, preferred: 'a' | 'b'): Record<string, 'a' | 'b'> {
-    const bySide = { a: new Set(a), b: new Set(b) };
-    const other = preferred === 'a' ? 'b' : 'a';
-    return Object.fromEntries(
-        [...new Set([...bySide.a, ...bySide.b])].map((language) => [language, bySide[preferred].has(language) ? preferred : other]),
-    );
-}
 
 /** The choices that the user made by hand on the merge screen: the same fields as the request of `POST /api/words/merge`. */
 export interface ManualChoices {

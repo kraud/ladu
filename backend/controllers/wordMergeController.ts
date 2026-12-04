@@ -5,68 +5,18 @@
 
 import type { MergeWordRow } from '../services/words/merge';
 import type { WordResponse, WordTagSummary } from '../services/wordService';
-import type { Modifier } from '../services/exercises/types';
 
-const { and, eq, inArray }: typeof import('drizzle-orm') = require('drizzle-orm');
+const { eq }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../src/db') = require('../src/db');
-const { exercisePerformances, users }: typeof import('../src/db/schema') = require('../src/db/schema');
 const { loadMergePair, mergeWords, pickSurvivor }: typeof import('../services/words/merge') = require('../services/words/merge');
 const { fetchWordWithRelations, fetchWordsWithRelations }: typeof import('../services/wordService') = require('../services/wordService');
+const { originsOf, practiceOf, toMergeWord }: typeof import('../services/words/mergePreview') = require('../services/words/mergePreview');
 const { assertValidWord }: typeof import('../lib/wordRules') = require('../lib/wordRules');
 const { capitalizeGermanNouns }: typeof import('../lib/germanNouns') = require('../lib/germanNouns');
 const { isUuid }: typeof import('../services/exercises') = require('../services/exercises');
 const { words }: typeof import('../src/db/schema') = require('../src/db/schema');
 const { withStatus }: typeof import('../lib/httpError') = require('../lib/httpError');
 const asyncHandler = require('express-async-handler');
-
-/** This user's practice of one translation, as stored at the last practice (no new calculation). */
-interface MergePractice {
-    knowledge: number | null;
-    lastPracticed: Date | null;
-    /** `Mastered` or `Revise`: Practice scores these, not the knowledge value. */
-    modifier: Modifier | null;
-}
-
-/** Where a cloned word came from; null for a word that is not a clone. */
-const originsOf = async (rows: MergeWordRow[]) => {
-    const creatorIds = rows.flatMap((row) => (row.isCloned && row.originalCreatorId ? [row.originalCreatorId] : []));
-    const creators = creatorIds.length > 0
-        ? await db.select({ id: users.id, username: users.username }).from(users).where(inArray(users.id, creatorIds))
-        : [];
-    const names = new Map(creators.map((creator) => [creator.id, creator.username]));
-    return new Map(rows.map((row) => [row.id, row.isCloned
-        ? {
-            sourceWordId: row.sourceWordId,
-            originalCreatorId: row.originalCreatorId,
-            originalCreatorName: names.get(row.originalCreatorId ?? '') ?? null,
-        }
-        : null]));
-};
-
-/** This user's practice, by translation id. A translation that was never practised has no entry. */
-const practiceOf = async (userId: string, translationIds: string[]) => {
-    const rows = translationIds.length > 0
-        ? await db
-            .select()
-            .from(exercisePerformances)
-            .where(and(eq(exercisePerformances.userId, userId), inArray(exercisePerformances.translationId, translationIds)))
-        : [];
-    return new Map(rows.map((row): [string, MergePractice] => [row.translationId, {
-        knowledge: row.averageTranslationKnowledge,
-        lastPracticed: row.lastDateModifiedTranslation,
-        modifier: row.performanceModifier as Modifier | null,
-    }]));
-};
-
-/** One saved word of the merge screen. */
-const toMergeWord = (word: WordResponse, origins: Awaited<ReturnType<typeof originsOf>>, practice: Awaited<ReturnType<typeof practiceOf>>) => ({
-    ...word,
-    origin: origins.get(word.id) ?? null,
-    practice: Object.fromEntries(word.translations.flatMap(({ id }) => {
-        const entry = practice.get(id);
-        return entry ? [[id, entry]] : [];
-    })),
-});
 
 // @desc    Both words of a merge, with what the user needs to choose; changes nothing
 // @route   GET /api/words/merge-preview?a=&b=

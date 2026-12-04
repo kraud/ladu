@@ -170,6 +170,15 @@ async function translationsOf(tx: Transaction, wordIds: string[]): Promise<Store
  * Join two words of `userId` into the older one, in one transaction (DM-11, DM-12). Answers the id of
  * the word that stays. Throws an `HttpError`, and then nothing has changed.
  */
+/** The side of each language of two words: the preferred one when it has the language. */
+export function languageSides(a: Iterable<string>, b: Iterable<string>, preferred: 'a' | 'b'): Record<string, 'a' | 'b'> {
+    const bySide = { a: new Set(a), b: new Set(b) };
+    const other = preferred === 'a' ? 'b' : 'a';
+    return Object.fromEntries(
+        [...new Set([...bySide.a, ...bySide.b])].map((language) => [language, bySide[preferred].has(language) ? preferred : other]),
+    );
+}
+
 export async function mergeWords(userId: string, body: MergeBody): Promise<string> {
     // Refuses a bad request before any row is locked.
     await loadMergePair(db, userId, body.a, body.b);

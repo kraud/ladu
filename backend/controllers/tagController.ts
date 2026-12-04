@@ -16,8 +16,11 @@ const {
 
 const asyncHandler = require("express-async-handler");
 const { endFollow }: typeof import("../services/words/reveals") = require("../services/words/reveals");
-const { cloneMatches, isCloneChoices, planClone }: typeof import("../services/words/cloneReview") =
+const { cloneMatches, isCloneChoices, mergeError, mergeHistoryLost, planClone }: typeof import("../services/words/cloneReview") =
   require("../services/words/cloneReview");
+const { languageSides, lockWords, mergeInTransaction }: typeof import("../services/words/merge") =
+  require("../services/words/merge");
+const { previewTagWordMerge }: typeof import("../services/words/mergePreview") = require("../services/words/mergePreview");
 const { loadWordSummaries }: typeof import("../services/words/matcher") = require("../services/words/matcher");
 
 // Account badges (verified-badges.md): read from the DB on each request, never
@@ -25,7 +28,7 @@ const { loadWordSummaries }: typeof import("../services/words/matcher") = requir
 const { activeBadgesByUserIds, activeBadgeCondition, isBadgeType }: typeof import("../lib/badges") =
   require("../lib/badges");
 // Demo access (demo-access.md D10, D11): Private tags only, no follow or share, and the word/tag caps.
-const { withStatus }: typeof import("../lib/httpError") = require("../lib/httpError");
+const { HttpError, withStatus }: typeof import("../lib/httpError") = require("../lib/httpError");
 const { assertDemoRoom, assertDemoVisibility, assertNotDemo }: typeof import("../lib/demo") = require("../lib/demo");
 
 // Generic keyset-pagination helpers live in wordService.ts, not
@@ -42,6 +45,7 @@ const {
 }: typeof import("../services/wordService") = require("../services/wordService");
 import type { WordResponse } from "../services/wordService";
 import type { ClonePlan, CloneReview } from "../services/words/cloneReview";
+import type { Transaction } from "../services/words/merge";
 
 type TagRow = typeof tags.$inferSelect;
 
@@ -633,7 +637,7 @@ const cloneTagForUser = async (
   // `false`: copy only the words, with no tag (they are the recipient's own and private to them).
   keepTag = true,
   review?: { plan: ClonePlan; linkMatches: boolean },
-): Promise<{ clonedTag: TagRow | null; clonedWordCount: number; linkedCount: number; mergeCount: number }> => {
+): Promise<{ clonedTag: TagRow | null; clonedWordCount: number; linkedCount: number; mergeCount: number; mergedCount: number }> => {
   const wordIds = review ? review.plan.copyIds : await wordIdsOfTag(tx, sourceTag.id);
 
   // Only `.translations`/`.cases` off each source word are read below — the
@@ -690,11 +694,63 @@ const cloneTagForUser = async (
       .onConflictDoNothing();
   }
 
+  // After the tag links, so that a merge gives the new tag to the own word.
+  if (review) await mergeResolved(tx, recipientId, review.plan.resolved, copyIds);
+
   // D11: cloning a tag you follow removes the follow, so the words don't
   // appear twice (the original, read-only, and now the independent clone).
   await endFollow(tx, recipientId, sourceTag.id);
 
-  return { clonedTag, clonedWordCount: clonedWordRows.length, linkedCount: linked.length, mergeCount: queued.length };
+  return {
+    clonedTag,
+    clonedWordCount: clonedWordRows.length,
+    linkedCount: linked.length,
+    mergeCount: queued.length,
+    mergedCount: review?.plan.resolved.length ?? 0,
+  };
+};
+
+/**
+ * Merges each new copy into the own word that the user chose, inside the clone transaction. The own
+ * word stays: it is older than the copy. An error names the tag word, and nothing is stored.
+ */
+const mergeResolved = async (
+  tx: Transaction,
+  userId: string,
+  resolved: ClonePlan["resolved"],
+  copyIds: Map<string, string>,
+) => {
+  if (resolved.length === 0) return;
+  // All own words first, in one order: two clones cannot wait for each other.
+  await lockWords(tx, resolved.map(({ resolution }) => resolution.ownWordId));
+
+  for (const { wordId, resolution } of resolved) {
+    const ownId = resolution.ownWordId;
+    const copyId = copyIds.get(wordId);
+    // The tag word was deleted between the plan and the copy.
+    if (!copyId) throw mergeError(409, wordId, "Merge choice is out of date");
+
+    let body;
+    if ("merge" in resolution) {
+      const { languages, clue, origin } = resolution.merge;
+      body = { a: ownId, b: copyId, languages, clue, origin };
+    } else {
+      const side = resolution.prefer === "mine" ? ("a" as const) : ("b" as const);
+      const stored = await tx
+        .select({ wordId: translations.wordId, language: translations.language })
+        .from(translations)
+        .where(inArray(translations.wordId, [ownId, copyId]));
+      const languagesOf = (id: string) => stored.filter((t) => t.wordId === id).map((t) => t.language);
+      // The merge reads `clue` and `origin` only when both words have one.
+      body = { a: ownId, b: copyId, languages: languageSides(languagesOf(ownId), languagesOf(copyId), side), clue: side, origin: side };
+    }
+    try {
+      await mergeInTransaction(tx, userId, body);
+    } catch (error) {
+      if (error instanceof HttpError) throw mergeError(error.status, wordId, error.message);
+      throw error;
+    }
+  }
 };
 
 /** The ids of the words on a tag, read with the given executor. */
@@ -735,6 +791,7 @@ const getClonePreview = asyncHandler(async (req: any, res: any) => {
   const wordIds = await wordIdsOfTag(db, sourceTag.id);
   const matches = [...(await cloneMatches(db, req.user.id, wordIds)).values()];
   const loaded = await loadWordSummaries(db, matches.flatMap(({ wordId, ownWordId }) => [wordId, ownWordId]));
+  const historyLost = await mergeHistoryLost(db, req.user.id, matches);
 
   // The older tag word first, so a reload keeps the order.
   const age = (wordId: string) => loaded.get(wordId)?.createdAt.getTime() ?? 0;
@@ -747,8 +804,21 @@ const getClonePreview = asyncHandler(async (req: any, res: any) => {
       ownWord: loaded.get(ownWordId)?.summary,
       reason,
       strength,
+      historyLost: historyLost.get(wordId),
     })),
   });
+});
+
+// @desc    The merge screen for an own word and a word of this tag that is not copied yet;
+//          changes nothing. The shape of GET /api/words/merge-preview.
+// @route   GET /api/tags/:id/clone-merge-preview?word=<tag word id>&own=<own word id>
+// @access  Private
+const getCloneMergePreview = asyncHandler(async (req: any, res: any) => {
+  const sourceTag = await assertCloneableTag(req, res);
+  const wordIds = await wordIdsOfTag(db, sourceTag.id);
+  res.status(200).json(
+    await previewTagWordMerge(req.user.id, wordIds, req.query.word, req.query.own).catch(withStatus(res)),
+  );
 });
 
 // @desc    Clone a Public tag (and its words) for the current user, with a
@@ -788,7 +858,8 @@ const cloneTag = asyncHandler(async (req: any, res: any) => {
     const plan = review && planClone(tagWordIds, await cloneMatches(tx, req.user.id, tagWordIds), review.choices);
     // The whole clone is refused when it would pass a demo cap, never applied in part (D11).
     if (req.user.isDemo) {
-      const copied = plan ? plan.copyIds.length : tagWordIds.length;
+      // A word that is merged at once does not stay as a new word.
+      const copied = plan ? plan.copyIds.length - plan.resolved.length : tagWordIds.length;
       await assertDemoRoom(tx, req.user, { words: copied, tags: keepTag ? 1 : 0 }, res);
     }
     const cloned = await cloneTagForUser(
@@ -797,8 +868,8 @@ const cloneTag = asyncHandler(async (req: any, res: any) => {
     );
     return { ...cloned, skippedCount: plan?.skippedCount ?? 0 };
   }).catch(withStatus(res));
-  const { clonedTag, clonedWordCount, skippedCount, linkedCount, mergeCount } = result;
-  const counts = { skippedCount, linkedCount, mergeCount };
+  const { clonedTag, clonedWordCount, skippedCount, linkedCount, mergeCount, mergedCount } = result;
+  const counts = { skippedCount, linkedCount, mergeCount, mergedCount };
   // With a tag: the new tag's summary. Without: only the number of words copied.
   if (!clonedTag) {
     res.status(200).json({ tag: null, clonedWordCount, ...counts });
@@ -1183,6 +1254,7 @@ module.exports = {
   linkTagsToWords,
   unlinkTagsFromWords,
   getClonePreview,
+  getCloneMergePreview,
   cloneTag,
   shareTag,
   acceptTagShare,

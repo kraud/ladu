@@ -35,6 +35,8 @@ if (corsOrigins.length > 0) {
 app.use('/api/practice/sessions', express.json({ limit: '1mb' }))
 // So can a word batch: 50 words with the verb forms of 5 languages (word intake step 3).
 app.use('/api/words/batch', express.json({ limit: '1mb' }))
+// And a clone with many manual merges. The tag id is part of the path.
+app.use(/^\/api\/tags\/[^/]+\/clone\/?$/, express.json({ limit: '1mb' }))
 app.use(express.json())
 app.use(express.urlencoded({extended: false}))
 // Express 5 leaves `req.body` undefined when no parser ran (no body, or another content type).

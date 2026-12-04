@@ -689,6 +689,26 @@ The words that you already have on the summary of /add-words use the cards of th
 - Checked in the browser (test account): 1280 px and 375 px, no console error.
 - Tests: frontend 2303, e2e 159 passed.
 
+#### Slice 3b-P: UI polish
+
+**Overview for the user (say this first).** Change requests of the user to the screens of this feature, in iterations, until the user approves. Each iteration lists the requests, the changes and the checks.
+
+**Iteration 1 (2026-12-04): merge on the clone page, before the clone**
+
+Request: `/tag/:id/clone` shows the result row and its buttons on a Merge card, as the summary of `/add-words`. The merge is resolved before the clone, and one save does everything.
+
+Decisions of the user:
+- Remove the merge queue now (page, banner, routes, code). The table `merge_queue` stays for the expand/contract rule; ask about its removal at the start of step 1c.
+- The footer button "Merge" gets a caret button with a menu, "my version" or "tag's version". The button itself keeps its function.
+- Only one tag word can merge into one own word.
+
+Steps, one commit each:
+- **1a (backend).** `POST /api/tags/:id/clone` does resolved merges; `GET .../clone-merge-preview`; `historyLost` in the clone preview. The old page continues to work.
+- **1b (frontend).** The result row, the buttons, the footer menu, the choices stored in the browser, the manual merge and the history confirm.
+- **1c.** Remove the merge queue.
+
+As built, 1a: the merge preview helpers moved to `services/words/mergePreview.ts`, and `languageSides` to `merge.ts`. Backend typecheck and lint pass; 3311 tests (one assertion of `tags.test.js` changed after the full run, and that file passed again: 87).
+
 #### Slice 3b-6: The docs fold
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.

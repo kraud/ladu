@@ -932,7 +932,7 @@ describe('POST /api/tags/:id/clone - Clone a Public tag', () => {
             const res = await cloneWordsOnly(stranger.token, tag.body.id);
 
             expect(res.statusCode).toBe(200);
-            expect(res.body).toEqual({ tag: null, clonedWordCount: 2, skippedCount: 0, linkedCount: 0, mergeCount: 0 });
+            expect(res.body).toEqual({ tag: null, clonedWordCount: 2, skippedCount: 0, linkedCount: 0, mergeCount: 0, mergedCount: 0 });
             // The stranger got the words, as their own, and no tag at all.
             const mine = await request(app).get('/api/words/simple').set('Authorization', `Bearer ${stranger.token}`);
             expect(mine.body.items).toHaveLength(2);

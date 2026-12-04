@@ -10,7 +10,7 @@ const app = require('../app');
 const testDb = require('./db');
 const { complete } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
-const { mergeQueue, tags, tagWords, userFollowingTags, words } = require('../src/db/schema');
+const { exercisePerformances, mergeQueue, tags, tagWords, translations, userFollowingTags, words } = require('../src/db/schema');
 
 beforeAll(() => testDb.connectDB());
 afterAll(async () => {
@@ -198,7 +198,7 @@ describe('POST /api/tags/:id/clone with a review', () => {
         const res = await as(learner)('post', `/api/tags/${t.tagId}/clone`)
             .send({ keepTag: false, choices: { [t.strong]: 'merge' }, linkMatches: true });
 
-        expect(res.body).toEqual({ tag: null, clonedWordCount: 3, skippedCount: 1, linkedCount: 0, mergeCount: 1 });
+        expect(res.body).toEqual({ tag: null, clonedWordCount: 3, skippedCount: 1, linkedCount: 0, mergeCount: 1, mergedCount: 0 });
         expect((await queue()).map((row) => row.sourceTagId)).toEqual([null]);
         expect((await db.select().from(tags)).length).toBe(tagsBefore);
         expect(await db.select().from(userFollowingTags)).toEqual([]);
@@ -229,5 +229,157 @@ describe('POST /api/tags/:id/clone with a review', () => {
         expect(res.statusCode).toBe(400);
         expect(res.body.message).toBe(message);
         expect(await ownIds()).toEqual(before);
+    });
+});
+
+/** A word of the learner or the author, as `{ language: base form }`. */
+const formsOf = async (wordId, user = learner) => {
+    const res = await as(user)('get', `/api/words/${wordId}`).expect(200);
+    return Object.fromEntries(res.body.translations.map((t) => [t.language, t.cases.find((c) => c.caseName === BASE_CASE[t.language]).word]));
+};
+
+const practise = async (userId, wordId, language) => {
+    const [translation] = (await db.select().from(translations).where(eq(translations.wordId, wordId)))
+        .filter((t) => t.language === language);
+    await db.insert(exercisePerformances).values({ userId, wordId, translationId: translation.id, translationLanguage: language });
+};
+
+/** A tag with one word (English, German) that matches an own word (English "Dog", German, Spanish). */
+const mergeTag = async () => {
+    const source = await saveNoun(author, { English: 'dog', German: 'Hund' });
+    const own = await saveNoun(learner, { English: 'Dog', German: 'hund', Spanish: 'perro' });
+    const tagId = await tagWith([source]);
+    const [{ userId }] = await db.select().from(words).where(eq(words.id, own));
+    return { tagId, source, own, userId };
+};
+
+describe('POST /api/tags/:id/clone with a resolved merge', () => {
+    it.each([
+        ['mine', { English: 'Dog', German: 'Hund', Spanish: 'perro' }],
+        ['tag', { English: 'dog', German: 'Hund', Spanish: 'perro' }],
+    ])('prefer "%s": merges at once, keeps the own word, gives it the new tag and queues nothing', async (prefer, expected) => {
+        const t = await mergeTag();
+
+        const res = await clone(t.tagId, { choices: { [t.source]: { ownWordId: t.own, prefer } } });
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body).toMatchObject({ mergedCount: 1, mergeCount: 0, wordCount: 1 });
+        expect(await ownIds()).toEqual([t.own]);
+        expect(await idsOnTag(res.body.id)).toEqual([t.own]);
+        expect(await formsOf(t.own)).toEqual(expected);
+        expect(await queue()).toEqual([]);
+    });
+
+    it('follows the choices of the merge screen', async () => {
+        const t = await mergeTag();
+
+        const res = await clone(t.tagId, {
+            choices: { [t.source]: { ownWordId: t.own, merge: { languages: { English: 'b', German: 'a', Spanish: 'drop' } } } },
+        });
+
+        expect(res.statusCode).toBe(200);
+        expect(Object.keys(await formsOf(t.own)).sort()).toEqual(['English', 'German']);
+        expect((await formsOf(t.own)).English).toBe('dog');
+    });
+
+    it('refuses the whole clone when the own word of a choice is not the match, and names the tag word', async () => {
+        const t = await mergeTag();
+        const other = await saveNoun(learner, { English: 'house', German: 'Haus' });
+        const tagsBefore = (await db.select().from(tags)).length;
+
+        const res = await clone(t.tagId, { choices: { [t.source]: { ownWordId: other, prefer: 'mine' } } });
+
+        expect(res.statusCode).toBe(409);
+        expect(res.body.message).toBe(`Clone merge of word ${t.source}: Merge choice is out of date`);
+        expect((await ownIds()).sort()).toEqual([t.own, other].sort());
+        expect((await db.select().from(tags)).length).toBe(tagsBefore);
+    });
+
+    it('refuses two words that merge into one own word', async () => {
+        const first = await saveNoun(author, { English: 'dog', German: 'Hund' });
+        const second = await saveNoun(author, { English: 'Dog', German: 'hund' });
+        const own = await saveNoun(learner, { English: 'dog', German: 'Hund' });
+        const tagId = await tagWith([first, second]);
+        const choice = { ownWordId: own, prefer: 'mine' };
+
+        const res = await clone(tagId, { choices: { [first]: choice, [second]: choice } });
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toMatch(/Another word merges into the same word$/);
+        expect(await ownIds()).toEqual([own]);
+    });
+
+    it('refuses merge choices that no longer fit the languages, and stores nothing', async () => {
+        const t = await mergeTag();
+
+        const res = await clone(t.tagId, { choices: { [t.source]: { ownWordId: t.own, merge: { languages: { English: 'a' } } } } });
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toBe(`Clone merge of word ${t.source}: Invalid merge choice`);
+        expect(await ownIds()).toEqual([t.own]);
+    });
+
+    it.each([
+        ['no own word', { prefer: 'mine' }],
+        ['no kind', { ownWordId: crypto.randomUUID() }],
+        ['two kinds', { ownWordId: crypto.randomUUID(), prefer: 'mine', merge: { languages: {} } }],
+    ])('refuses a resolved merge with %s', async (_name, choice) => {
+        const t = await mergeTag();
+
+        const res = await clone(t.tagId, { choices: { [t.source]: choice } });
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toBe('Invalid clone choices');
+    });
+
+    it('reads a body over 100 kB', async () => {
+        const t = await mergeTag();
+        const choices = Object.fromEntries(Array.from({ length: 3000 }, () => [crypto.randomUUID(), 'skip']));
+
+        expect((await clone(t.tagId, { choices })).statusCode).toBe(200);
+    });
+});
+
+describe('the practice history of a resolved merge', () => {
+    it('the clone preview counts what each preference deletes', async () => {
+        const t = await mergeTag();
+        await practise(t.userId, t.own, 'English');
+        await practise(t.userId, t.own, 'Spanish');
+        await practise(t.userId, t.source, 'German');
+
+        const res = await preview(learner, t.tagId).expect(200);
+
+        // "tag" deletes the own English; "mine" deletes the copied German.
+        expect(res.body.matches[0].historyLost).toEqual({ tag: 1, mine: 1 });
+    });
+});
+
+describe('GET /api/tags/:id/clone-merge-preview', () => {
+    const mergePreview = (user, tagId, word, own) =>
+        as(user)('get', `/api/tags/${tagId}/clone-merge-preview?word=${word}&own=${own}`);
+
+    it('answers the own word as `a` and the tag word as the copy `b`, and changes nothing', async () => {
+        const t = await mergeTag();
+        await practise(t.userId, t.source, 'German');
+
+        const res = await mergePreview(learner, t.tagId, t.source, t.own);
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body.keptId).toBe(t.own);
+        expect(res.body.words.a.id).toBe(t.own);
+        expect(res.body.words.b).toMatchObject({ id: t.source, tags: [], origin: { sourceWordId: t.source, originalCreatorName: 'author' } });
+        expect(Object.keys(res.body.words.b.practice)).toHaveLength(1);
+        expect(await ownIds()).toEqual([t.own]);
+    });
+
+    it('refuses a word that is not on the tag, a second word that is not own, and a tag that is not Public', async () => {
+        const t = await mergeTag();
+        const outside = await saveNoun(author, { English: 'house', German: 'Haus' });
+        const hidden = await as(author)('post', '/api/tags').send({ label: 'private', visibility: 'Private', wordIds: [outside] });
+
+        expect((await mergePreview(learner, t.tagId, outside, t.own)).statusCode).toBe(404);
+        expect((await mergePreview(learner, t.tagId, t.source, outside)).statusCode).toBe(403);
+        expect((await mergePreview(learner, hidden.body.id, outside, t.own)).statusCode).toBe(403);
+        expect((await mergePreview(learner, t.tagId, 'x', t.own)).statusCode).toBe(400);
     });
 });
