@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b: slices 3b-1 and 3b-2 built; **re-planned 2026-12-04**: one save at the end, and the merge is resolved before it (PL-20 to PL-25). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b: slices 3b-1 to 3b-3 built; **re-planned 2026-12-04**: one save at the end, and the merge is resolved before it (PL-20 to PL-25). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -627,7 +627,10 @@ A word of a pasted list that is incomplete or not found can be completed in Add 
 Added the e2e spec paste-word-list-complete.spec.ts: an incomplete pasted word is completed in Add word and saved with the other words and the tag. Word intake step 3b, slice 3.
 ```
 
-**As built.** (Write after the slice.)
+**As built (2026-12-04).** As planned, with these differences:
+- The check of the slice passed: an invented German word gets no gender, so its row is incomplete and "Add to list" waits for it.
+- The spec also checks that the tag choice made before the completion is still there, and that the clue of the completed word is saved. The word with no rows is the dropped one.
+- Tests: e2e 159 passed.
 
 #### Slice 3b-4: Merge in the batch save (backend)
 
