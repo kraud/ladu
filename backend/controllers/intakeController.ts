@@ -99,7 +99,7 @@ async function linkMatchedWords(tx: MeaningExecutor, userId: string, tagId: stri
 // @desc    Save many words with one tag, in one transaction: all of the request or nothing.
 // @route   POST /api/words/batch   (body limit 1 MB, app.js)
 //          body { tag?: { id } | { label, visibility }, linkMatches?: boolean,
-//                 items: [{ partOfSpeech, translations, meaning?, decision: 'add' | 'skip' }] }  (1 to 50)
+//                 items: [{ partOfSpeech, translations, meaning?, clue?, decision: 'add' | 'skip' }] }  (1 to 50)
 // @access  Private
 // @returns 200 { saved: [{ index, wordId }], skipped, linkedCount, tag: { id, label } | null }
 //          400 "Invalid batch request" | "Invalid meaning" | "Item <index>: <problem>" | a tag rule;

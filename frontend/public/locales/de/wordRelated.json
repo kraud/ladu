@@ -76,6 +76,20 @@
       "saved_other": "{{count}} Wörter gespeichert",
       "failed": "Deine Wörter konnten nicht gespeichert werden."
     },
+    "complete": {
+      "button": "In „Wort hinzufügen“ vervollständigen",
+      "completeWord": "In „Wort hinzufügen“ vervollständigen: {{word}}",
+      "edit": "Bearbeiten",
+      "editWord": "Bearbeiten: {{word}}",
+      "note": "Dieses Wort geht zurück in deine Liste. Es wird mit den anderen Wörtern gespeichert.",
+      "add": "Zur Liste hinzufügen",
+      "back": "Zurück zur Liste",
+      "added": "Zur Liste hinzugefügt",
+      "failed": "Dieses Wort konnte nicht geprüft werden.",
+      "leaveTitle": "Dieses Wort verlassen?",
+      "leaveText": "Deine Änderungen an diesem Wort gehen verloren.",
+      "leave": "Verlassen"
+    },
     "next": "Weiter",
     "previous": "Zurück",
     "steps": {

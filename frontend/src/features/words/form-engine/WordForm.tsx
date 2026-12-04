@@ -45,7 +45,7 @@ import { useWordSidebarSections } from '../layout/SidebarFields';
 import type { EditorAction } from '../layout/WordEditorBar';
 import { WordEditorLayout } from '../layout/WordEditorLayout';
 import { TranslationCard, translationGridClass } from './TranslationCard';
-import { translationHasData, useWordFormState } from './useWordFormState';
+import { translationHasData, useWordFormState, type WordFormValues } from './useWordFormState';
 import type { CreateWordBody, UpdateWordBody, WordBE } from '../types';
 
 export interface WordFormProps {
@@ -81,13 +81,21 @@ export interface WordFormProps {
     startAction?: ReactNode;
     /** Create mode (Slice G): start with one card per word of this draft, already filled. Read once, at mount. */
     initialDraft?: WordDraft;
+    /** Create mode: start from a word that was filled in before and not saved. */
+    initialValues?: WordFormValues;
+    /**
+     * Add word for a word of a pasted list (`/add-words`): `onSubmit` gives the word back to the list,
+     * so there are no tags and no duplicate note, and the button says "Add to list". `onLeave` goes back
+     * to the list; the form asks first when there is something to lose.
+     */
+    listMode?: { onLeave: () => void };
     /** The page title block: first in the content column (or above the PoS gate). */
     /**
      * The page title. A function receives `requestChangePartOfSpeech` — the same
      * confirm-if-content "Change word type" action as the bar's (undefined at the
      * PoS gate, where there is nothing to change back from).
      */
-    header?: ReactNode | ((api: { requestChangePartOfSpeech?: () => void }) => ReactNode);
+    header?: ReactNode | ((api: { requestChangePartOfSpeech?: () => void; requestLeave?: () => void }) => ReactNode);
     /**
      * Edit mode only: lets `WordPage` inject its own Cancel action, rendered
      * next to (left of) the primary Save button on desktop, without this
@@ -108,15 +116,18 @@ export function WordForm({
     onStartDraft,
     startAction,
     initialDraft,
+    initialValues,
+    listMode,
     header,
     submitting,
     cancelAction,
 }: WordFormProps) {
     const { t } = useTranslation();
-    const state = useWordFormState({ initialWord, defaultPartOfSpeech, initialDraft });
+    const state = useWordFormState({ initialWord, defaultPartOfSpeech, initialDraft, initialValues });
+    const pickedMeaning = initialDraft?.meaning ?? initialValues?.meaning;
     // Which action asked to leave the form with content in it: the arrow next to the title ('back') or the
     // bar's "Change word type" ('type'). Both go to the part-of-speech gate; the dialog words follow the action.
-    const [confirmChangeType, setConfirmChangeType] = useState<'back' | 'type' | null>(null);
+    const [confirmChangeType, setConfirmChangeType] = useState<'back' | 'type' | 'leave' | null>(null);
     // The language whose Remove is waiting for a confirmation (by language, not index, so it stays right if the list changes).
     const [removeCandidate, setRemoveCandidate] = useState<Lang | null>(null);
 
@@ -162,14 +173,15 @@ export function WordForm({
         meaning:
             mode === 'edit'
                 ? initialWord?.meaning
-                : initialDraft?.meaning && { ...initialDraft.meaning, status: 'chosen' },
-        tagPicker: { selected: selectedTags, onSelectedChange: handleTagsChange },
+                : pickedMeaning && { ...pickedMeaning, status: 'chosen' },
+        tagPicker: listMode ? undefined : { selected: selectedTags, onSelectedChange: handleTagsChange },
+        hideTags: !!listMode,
     });
 
     // A new word only: an edit of a saved word asks nothing. Before the early return, as every hook.
     const duplicates = useWordMatches(
-        state.partOfSpeech ? { ...state.buildPayload(), meaning: initialDraft?.meaning } : undefined,
-        { enabled: mode === 'create' },
+        state.partOfSpeech ? { ...state.buildPayload(), meaning: pickedMeaning } : undefined,
+        { enabled: mode === 'create' && !listMode },
     );
 
     // Create-mode PoS gate: nothing else renders until a part of speech is picked.
@@ -295,12 +307,26 @@ export function WordForm({
     return (
         <WordEditorLayout
             sections={sidebarSections}
-            header={typeof header === 'function' ? header({ requestChangePartOfSpeech: onChangePartOfSpeech ? () => handleChangePartOfSpeechClick('back') : undefined }) : header}
+            header={
+                typeof header === 'function'
+                    ? header({
+                          requestChangePartOfSpeech: onChangePartOfSpeech ? () => handleChangePartOfSpeechClick('back') : undefined,
+                          // "Edit" with no change has nothing to lose.
+                          requestLeave: listMode
+                              ? () => (state.hasContent && state.saveBlockReason !== 'noChanges' ? setConfirmChangeType('leave') : listMode.onLeave())
+                              : undefined,
+                      })
+                    : header
+            }
             actions={actions}
             cancelAction={mode === 'edit' ? cancelAction : undefined}
             primary={{
-                label: submitting ? t('common:status.saving') : t('wordRelated:wordForm.buttons.saveWord'),
-                shortLabel: submitting ? t('common:status.saving') : t('wordRelated:wordForm.buttons.saveShort'),
+                label: submitting
+                    ? t('common:status.saving')
+                    : t(listMode ? 'wordRelated:addWordsPage.complete.add' : 'wordRelated:wordForm.buttons.saveWord'),
+                shortLabel: submitting
+                    ? t('common:status.saving')
+                    : t(listMode ? 'wordRelated:addWordsPage.complete.add' : 'wordRelated:wordForm.buttons.saveShort'),
                 icon: submitting ? <span className="spinner" /> : <FloppyDiskIcon size={18} />,
                 onClick: handleSave,
                 disabled: !canSave || submitting,
@@ -376,7 +402,19 @@ export function WordForm({
                 />
 
                 <ConfirmDialog
-                    open={confirmChangeType !== null}
+                    open={confirmChangeType === 'leave'}
+                    onOpenChange={(open) => !open && setConfirmChangeType(null)}
+                    title={t('wordRelated:addWordsPage.complete.leaveTitle')}
+                    description={t('wordRelated:addWordsPage.complete.leaveText')}
+                    confirmLabel={t('wordRelated:addWordsPage.complete.leave')}
+                    onConfirm={() => {
+                        setConfirmChangeType(null);
+                        listMode?.onLeave();
+                    }}
+                />
+
+                <ConfirmDialog
+                    open={confirmChangeType === 'back' || confirmChangeType === 'type'}
                     onOpenChange={(open) => !open && setConfirmChangeType(null)}
                     title={t(confirmChangeType === 'back' ? 'wordRelated:wordForm.confirmGoBack.title' : 'wordRelated:wordForm.confirmChangeType.title')}
                     description={t('wordRelated:wordForm.confirmChangeType.description')}

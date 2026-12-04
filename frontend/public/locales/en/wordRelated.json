@@ -76,6 +76,20 @@
       "saved_other": "{{count}} words saved",
       "failed": "Could not save your words."
     },
+    "complete": {
+      "button": "Complete in Add word",
+      "completeWord": "Complete in Add word: {{word}}",
+      "edit": "Edit",
+      "editWord": "Edit: {{word}}",
+      "note": "This word goes back to your list. It is saved with the other words.",
+      "add": "Add to list",
+      "back": "Back to the list",
+      "added": "Added to the list",
+      "failed": "Could not check this word.",
+      "leaveTitle": "Leave this word?",
+      "leaveText": "Your changes to this word will be lost.",
+      "leave": "Leave"
+    },
     "next": "Next",
     "previous": "Back",
     "steps": {

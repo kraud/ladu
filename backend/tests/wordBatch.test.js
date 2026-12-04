@@ -95,6 +95,18 @@ describe('the words and the tag', () => {
         expect(await wordIdsOfTag(tagId)).toEqual([res.body.saved[0].wordId]);
     });
 
+    it('stores the clue of a row, and refuses a clue that is not text', async () => {
+        const saved = await send({ items: [noun('house', 'Haus', { clue: 'where I live' })] });
+
+        expect((await wordsOf(user.id))[0].clue).toBe('where I live');
+        expect(saved.status).toBe(200);
+
+        const refused = await send({ items: [noun('lake', 'See', { clue: 7 })] });
+        expect(refused.status).toBe(400);
+        expect(refused.body.message).toBe('Invalid batch request');
+        expect(await wordsOf(user.id)).toHaveLength(1);
+    });
+
     it('saves with no tag', async () => {
         const res = await send({ items: [noun('house', 'Haus')] });
 

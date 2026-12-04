@@ -29,9 +29,11 @@ export function savedTranslations(partOfSpeech: string, translations: DraftTrans
     });
 }
 
-export const batchItem = ({ group, partOfSpeech, drafted, decision }: SummaryRow): BatchItem => ({
+export const batchItem = ({ row, partOfSpeech, meaning, drafted, decision }: SummaryRow): BatchItem => ({
     partOfSpeech,
-    translations: savedTranslations(partOfSpeech, drafted.translations),
-    meaning: { lemma: group.lemma, sense: group.sense },
+    // A completed word is form output already; a drafted one goes through the form functions here.
+    translations: row.completed?.translations ?? savedTranslations(partOfSpeech, drafted?.translations ?? []),
+    ...(meaning ? { meaning } : {}),
+    ...(row.completed?.clue ? { clue: row.completed.clue } : {}),
     decision,
 });

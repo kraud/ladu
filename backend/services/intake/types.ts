@@ -120,6 +120,8 @@ export interface BatchItem {
     /** For `add`, the word rules check it at the save; for `skip`, it has the shape the matcher reads. */
     translations: MeaningTranslation[];
     meaning?: MeaningKey;
+    /** Free text, as in `POST /api/words`. */
+    clue?: string;
     decision: 'add' | 'skip';
 }
 
@@ -150,12 +152,13 @@ export function parseBatch(body: unknown): Batch | 'meaning' | null {
 
     const parsed: BatchItem[] = [];
     for (const item of items) {
-        const { partOfSpeech, translations, meaning, decision } = (item ?? {}) as Record<string, any>;
+        const { partOfSpeech, translations, meaning, clue, decision } = (item ?? {}) as Record<string, any>;
         if (decision !== 'add' && decision !== 'skip') return null;
+        if (clue !== undefined && typeof clue !== 'string') return null;
         if (decision === 'skip' && !(Object.hasOwn(BASE_FORM_CASES, partOfSpeech) && isMatchTranslations(translations))) return null;
         const picked = meaning ?? undefined;
         if (picked !== undefined && !isPickedMeaning(picked)) return 'meaning';
-        parsed.push({ partOfSpeech, translations, meaning: picked, decision });
+        parsed.push({ partOfSpeech, translations, meaning: picked, clue, decision });
     }
     return { items: parsed, tag: parsedTag, linkMatches: linkMatches === true };
 }

@@ -76,6 +76,20 @@
       "saved_other": "{{count}} sõna salvestatud",
       "failed": "Sinu sõnu ei õnnestunud salvestada."
     },
+    "complete": {
+      "button": "Täienda sõna lisamise lehel",
+      "completeWord": "Täienda sõna lisamise lehel: {{word}}",
+      "edit": "Muuda",
+      "editWord": "Muuda: {{word}}",
+      "note": "See sõna läheb tagasi sinu loendisse. See salvestatakse koos teiste sõnadega.",
+      "add": "Lisa loendisse",
+      "back": "Tagasi loendi juurde",
+      "added": "Lisatud loendisse",
+      "failed": "Seda sõna ei saanud kontrollida.",
+      "leaveTitle": "Kas lahkuda selle sõna juurest?",
+      "leaveText": "Selle sõna muudatused lähevad kaotsi.",
+      "leave": "Lahku"
+    },
     "next": "Edasi",
     "previous": "Tagasi",
     "steps": {

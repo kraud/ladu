@@ -58,7 +58,10 @@ function rowOf(answer: ResolvedItem, listPartOfSpeech: string, old: IntakeRow | 
     const keep = old?.chosen !== undefined
         && (fixed === undefined || old.partOfSpeech === fixed)
         && answer.groups.some((group) => group.id === old.chosen && group.partOfSpeech === old.partOfSpeech);
-    const partOfSpeech = keep ? old.partOfSpeech : (fixed ?? answer.partOfSpeech ?? undefined);
+    // A word that is still not in the dictionary keeps what the user gave it by hand.
+    const stillNotFound = old !== undefined && old.chosen === undefined && answer.groups.length === 0;
+    const partOfSpeech = keep ? old.partOfSpeech : (fixed ?? answer.partOfSpeech ?? (stillNotFound ? old.partOfSpeech : undefined));
+    const completed = (keep || stillNotFound) && old?.completed?.partOfSpeech === partOfSpeech ? old.completed : undefined;
     return {
         id: searchKey(answer.text),
         text: answer.text,
@@ -67,6 +70,7 @@ function rowOf(answer: ResolvedItem, listPartOfSpeech: string, old: IntakeRow | 
         partOfSpeech,
         chosen: keep ? old.chosen : bestGroup(answer, partOfSpeech),
         ...(old?.dropped ? { dropped: true } : {}),
+        ...(completed ? { completed } : {}),
     };
 }
 
@@ -154,12 +158,14 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
                 partOfSpeech: action.partOfSpeech,
                 chosen: row.resolved && bestGroup(row.resolved, action.partOfSpeech),
                 version: row.version + 1,
+                // A completed word belongs to the part of speech and meaning that it was made for (PL-23).
+                completed: row.partOfSpeech === action.partOfSpeech ? row.completed : undefined,
             }));
         case 'drop':
             return changeRow(state, action.rowId, (row) => ({ ...row, dropped: !row.dropped }));
         case 'choose':
             return changeRow(state, action.rowId, (row) =>
-                row.chosen === action.groupId ? row : { ...row, chosen: action.groupId, version: row.version + 1 });
+                row.chosen === action.groupId ? row : { ...row, chosen: action.groupId, version: row.version + 1, completed: undefined });
         case 'drafted': {
             // An answer belongs to a row only while the row is as it was sent.
             const current = new Map(

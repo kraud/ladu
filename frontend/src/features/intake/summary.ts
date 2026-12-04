@@ -1,18 +1,27 @@
 /**
  * The summary of a list: which rows will be saved, which the user already has, and which are incomplete
  * or not found. The save waits until the user drops (or dismisses) the last two kinds (PL-20).
- * Pure functions of the wizard state.
+ * A word that the user completed in Add word counts as complete. Pure functions of the wizard state.
  */
 import type { DraftTranslation } from '@/features/autocomplete/types';
 import type { WordMatch } from '@/features/words/types';
+import { primaryCaseWord } from '@/lib/words';
+import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { chosenGroup, isNotFound } from './intakeState';
-import type { DraftedItem, IntakeRow, IntakeState, SenseGroup } from './types';
+import type { DraftedItem, IntakeRow, IntakeState } from './types';
 
 export interface SummaryRow {
     row: IntakeRow;
-    group: SenseGroup;
+    /** The word in the list language. */
+    word: string;
     partOfSpeech: string;
-    drafted: DraftedItem;
+    /** One display word for each language. */
+    forms: Partial<Record<Lang, string>>;
+    /** The sense group of the row; a completed word that was not found has none. */
+    meaningId?: string;
+    meaning?: { lemma: string; sense: string };
+    /** Set unless the user completed the word. */
+    drafted?: DraftedItem;
     /** The best of the user's own words that the row duplicates. */
     match?: WordMatch;
     /** The word of an earlier row with the same meaning (PL-12). */
@@ -43,8 +52,33 @@ export function summarize(state: IntakeState): Summary {
     /** Meaning (group id) → the word of the first row that will save it. */
     const taken = new Map<string, string>();
 
+    /** A row that will be saved, with its default or chosen Skip or Add. */
+    function ready(entry: Omit<SummaryRow, 'match' | 'sameAs' | 'decision'>, match: WordMatch | undefined) {
+        const sameAs = entry.meaningId === undefined ? undefined : taken.get(entry.meaningId);
+        // The defaults of the clone review (FC-13): a sure duplicate is skipped, a weak one is added.
+        const byDefault = sameAs !== undefined || match?.strength === 'meaning' || match?.strength === 'strong' ? 'skip' : 'add';
+        const decision = entry.row.decision === undefined ? byDefault : entry.row.decision === 'add' ? 'add' : 'skip';
+        if (decision === 'add' && sameAs === undefined && entry.meaningId !== undefined) taken.set(entry.meaningId, entry.word);
+        (match ? summary.have : summary.fresh).push({ ...entry, match, sameAs, decision });
+    }
+
     for (const row of state.rows) {
         const group = chosenGroup(row);
+        const completed = row.completed;
+        if (completed) {
+            if (row.dropped) continue;
+            const words = completed.translations.map((translation) =>
+                [translation.language, primaryCaseWord(completed.partOfSpeech as PartOfSpeech, translation)] as const);
+            ready({
+                row,
+                word: words.find(([language]) => language === state.language)?.[1] || row.text,
+                partOfSpeech: completed.partOfSpeech,
+                forms: Object.fromEntries(words) as Partial<Record<Lang, string>>,
+                meaningId: group?.id,
+                meaning: completed.meaning,
+            }, completed.matches[0]);
+            continue;
+        }
         if (isNotFound(row, state.listPartOfSpeech) || !group || !row.partOfSpeech) {
             summary.notFound.push(row);
             if (!row.dropped) summary.undropped += 1;
@@ -63,14 +97,15 @@ export function summarize(state: IntakeState): Summary {
             });
             continue;
         }
-        const match = drafted.matches[0];
-        const sameAs = taken.get(group.id);
-        // The defaults of the clone review (FC-13): a sure duplicate is skipped, a weak one is added.
-        const byDefault = sameAs !== undefined || match?.strength === 'meaning' || match?.strength === 'strong' ? 'skip' : 'add';
-        const decision = row.decision === undefined ? byDefault : row.decision === 'add' ? 'add' : 'skip';
-        if (decision === 'add' && sameAs === undefined) taken.set(group.id, group.source.word);
-        const entry: SummaryRow = { row, group, partOfSpeech: row.partOfSpeech, drafted, match, sameAs, decision };
-        (match ? summary.have : summary.fresh).push(entry);
+        ready({
+            row,
+            word: group.source.word,
+            partOfSpeech: row.partOfSpeech,
+            forms: Object.fromEntries(drafted.translations.map(({ language, word }) => [language, word])) as Partial<Record<Lang, string>>,
+            meaningId: group.id,
+            meaning: { lemma: group.lemma, sense: group.sense },
+            drafted,
+        }, drafted.matches[0]);
     }
     return summary;
 }

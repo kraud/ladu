@@ -1,7 +1,7 @@
 /**
  * Stage 4 of `/add-words`: what will be saved, what the user already has, and what is incomplete or not
  * found; then the tag and "Save N words" (the page makes the call). The save waits until each of those
- * words is dropped, or "Dismiss the incomplete words" is ticked.
+ * words is completed in Add word or dropped, or "Dismiss the incomplete words" is ticked.
  */
 import { useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -9,15 +9,17 @@ import { CaretDownIcon, CaretUpIcon, FloppyDiskIcon, PlusIcon, ProhibitIcon, War
 import { useTranslation } from 'react-i18next';
 import { RadioButton } from '@/components/common/RadioButton';
 import { StickyFooter } from '@/components/common/StickyFooter';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatCard } from '@/features/metrics/components/StatCard';
 import { formsLabel } from '@/features/words/formsLabel';
-import { partOfSpeechLabelKey } from '@/lib/words';
+import { DRAFT_PARTS_OF_SPEECH } from '@/features/words/start-from-word/StartFromWord';
+import { partOfSpeechLabelKey, partOfSpeechToRouteParam } from '@/lib/words';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
-import type { Lang, PartOfSpeech } from '@/ts/enums';
+import type { PartOfSpeech } from '@/ts/enums';
 import { IntakeTagPicker } from '../components/IntakeTagPicker';
 import type { IntakeAction } from '../intakeState';
 import type { IncompleteRow, Summary, SummaryRow } from '../summary';
@@ -31,6 +33,7 @@ export function SummaryStage({
     labelError,
     linkMatches,
     dismissOpen,
+    choosePartOfSpeech,
     saving,
     onSave,
 }: {
@@ -41,6 +44,8 @@ export function SummaryStage({
     labelError?: string;
     linkMatches: boolean;
     dismissOpen: boolean;
+    /** "Auto-select": the user can give a not-found word its part of speech. */
+    choosePartOfSpeech: boolean;
     saving: boolean;
     onSave: () => void;
 }) {
@@ -56,11 +61,6 @@ export function SummaryStage({
     const tagMissing = (tag.kind === 'new' && tag.label.trim() === '') || (tag.kind === 'existing' && !tag.tag);
 
     const partOfSpeech = (value: string) => t(partOfSpeechLabelKey(value as PartOfSpeech));
-    const wordsOf = ({ drafted }: SummaryRow) =>
-        formsLabel(
-            Object.fromEntries(drafted.translations.map(({ language, word }) => [language, word])) as Partial<Record<Lang, string>>,
-            userLanguages ?? [],
-        );
     /** "Noun 2 · Verb 1" */
     const perPartOfSpeech = (entries: SummaryRow[]) => {
         const counts = new Map<string, number>();
@@ -88,10 +88,10 @@ export function SummaryStage({
         <li key={entry.row.id} data-testid="summary-row" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
             <div className="flex min-w-48 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="break-words font-medium">{entry.group.source.word}</span>
+                    <span className="break-words font-medium">{entry.word}</span>
                     <span className="hint">{partOfSpeech(entry.partOfSpeech)}</span>
                 </span>
-                <span className="text-sm break-words text-(--muted)">{wordsOf(entry)}</span>
+                <span className="text-sm break-words text-(--muted)">{formsLabel(entry.forms, userLanguages ?? [])}</span>
                 {entry.match && (
                     <span className="flex flex-wrap items-center gap-x-3 text-sm">
                         {t('wordRelated:addWordsPage.summary.youHave', {
@@ -112,9 +112,20 @@ export function SummaryStage({
                     </span>
                 )}
             </div>
+            {entry.row.completed && (
+                <Link
+                    to="/addWord/{-$partOfSpeech}"
+                    params={{ partOfSpeech: partOfSpeechToRouteParam(entry.partOfSpeech as PartOfSpeech) }}
+                    search={{ intake: entry.row.id }}
+                    aria-label={t('wordRelated:addWordsPage.complete.editWord', { word: entry.word })}
+                    className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'ml-auto')}
+                >
+                    {t('wordRelated:addWordsPage.complete.edit')}
+                </Link>
+            )}
             {choose && (
                 <RadioGroup
-                    aria-label={t('wordRelated:addWordsPage.summary.choice', { word: entry.group.source.word })}
+                    aria-label={t('wordRelated:addWordsPage.summary.choice', { word: entry.word })}
                     className="flex-nowrap gap-2"
                     value={entry.decision}
                     onValueChange={(decision) => dispatch({ type: 'decide', rowId: entry.row.id, decision: decision as 'add' | 'skip' })}
@@ -126,8 +137,29 @@ export function SummaryStage({
         </li>
     );
 
-    /** An incomplete or not-found word: Drop and Undo, as on the part-of-speech stage. */
-    const openRow = (row: IntakeRow, word: string, lines: string[]) => (
+    /** "Complete in Add word"; disabled while a not-found word has no part of speech. */
+    const completeAction = (row: IntakeRow, word: string) => {
+        const label = t('wordRelated:addWordsPage.complete.completeWord', { word });
+        const text = t('wordRelated:addWordsPage.complete.button');
+        return row.partOfSpeech ? (
+            <Link
+                to="/addWord/{-$partOfSpeech}"
+                params={{ partOfSpeech: partOfSpeechToRouteParam(row.partOfSpeech as PartOfSpeech) }}
+                search={{ intake: row.id }}
+                aria-label={label}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+                {text}
+            </Link>
+        ) : (
+            <Button type="button" variant="outline" size="sm" disabled aria-label={label}>
+                {text}
+            </Button>
+        );
+    };
+
+    /** An incomplete or not-found word: complete it, or Drop and Undo as on the part-of-speech stage. */
+    const openRow = (row: IntakeRow, word: string, lines: string[], missing = false) => (
         <li key={row.id} data-testid="summary-row" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
             <div className="flex min-w-48 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -138,7 +170,25 @@ export function SummaryStage({
                     <span key={line} className="text-sm text-(--muted)">{line}</span>
                 ))}
             </div>
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                {missing && choosePartOfSpeech && !row.dropped && !dismissOpen && (
+                    <Select<string>
+                        value={row.partOfSpeech ?? null}
+                        onValueChange={(value) => value && dispatch({ type: 'setPartOfSpeech', rowId: row.id, partOfSpeech: value })}
+                    >
+                        <SelectTrigger aria-label={t('wordRelated:addWordsPage.partOfSpeech.select', { word })} className="min-w-40">
+                            <SelectValue>
+                                {(value: string | null) => (value ? partOfSpeech(value) : t('wordRelated:addWordsPage.partOfSpeech.choose'))}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false}>
+                            {DRAFT_PARTS_OF_SPEECH.map((value) => (
+                                <SelectItem key={value} value={value}>{partOfSpeech(value)}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
+                {!row.dropped && !dismissOpen && completeAction(row, word)}
                 {row.dropped && <span className="hint">{t('wordRelated:addWordsPage.partOfSpeech.dropped')}</span>}
                 {(row.dropped || !dismissOpen) && (
                     <Button
@@ -167,8 +217,12 @@ export function SummaryStage({
                 </div>
 
                 {fresh.length > 0 && (
-                    // Open when a row needs a look: two words with one meaning.
-                    <Group title={t('wordRelated:addWordsPage.summary.new')} count={fresh.length} defaultOpen={fresh.some((e) => e.sameAs !== undefined)}>
+                    // Open when a row needs a look: two words with one meaning, or a word that the user completed.
+                    <Group
+                        title={t('wordRelated:addWordsPage.summary.new')}
+                        count={fresh.length}
+                        defaultOpen={fresh.some((e) => e.sameAs !== undefined || e.row.completed)}
+                    >
                         {fresh.map((entry) => decidedRow(entry, entry.sameAs !== undefined))}
                     </Group>
                 )}
@@ -193,7 +247,7 @@ export function SummaryStage({
                         count={notFound.length}
                         defaultOpen={!dismissOpen && notFound.some((row) => !row.dropped)}
                     >
-                        {notFound.map((row) => openRow(row, row.text, []))}
+                        {notFound.map((row) => openRow(row, row.text, [], true))}
                     </Group>
                 )}
                 {undropped > 0 && (

@@ -74,7 +74,7 @@ export function MeaningStage({
                                             <span className="hint">{t(partOfSpeechLabelKey(row.partOfSpeech as PartOfSpeech))}</span>
                                         )}
                                         {toCheck(row) && badge(t('wordRelated:addWordsPage.meaning.check'))}
-                                        {missing && (
+                                        {missing && !row.completed && (
                                             <>
                                                 {badge(t('wordRelated:addWordsPage.partOfSpeech.notFound'))}
                                                 <span className="hint">{t('wordRelated:addWordsPage.meaning.notSaved')}</span>

@@ -206,6 +206,10 @@ const dashboardRoute = createRoute({
 const addWordRoute = createRoute({
     getParentRoute: () => protectedLayoutRoute,
     path: '/addWord/{-$partOfSpeech}',
+    // `intake`: one word of a pasted list, completed before the list is saved.
+    validateSearch: (search: Record<string, unknown>): { intake?: string } => ({
+        intake: typeof search.intake === 'string' ? search.intake : undefined,
+    }),
     component: AddWordPage,
     staticData: { wide: true, sidebar: true },
 });

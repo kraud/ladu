@@ -81,6 +81,20 @@
       "saved_other": "{{count}} mots enregistrés",
       "failed": "Impossible d’enregistrer tes mots."
     },
+    "complete": {
+      "button": "Compléter dans Ajouter un mot",
+      "completeWord": "Compléter dans Ajouter un mot : {{word}}",
+      "edit": "Modifier",
+      "editWord": "Modifier : {{word}}",
+      "note": "Ce mot retourne dans votre liste. Il est enregistré avec les autres mots.",
+      "add": "Ajouter à la liste",
+      "back": "Retour à la liste",
+      "added": "Ajouté à la liste",
+      "failed": "Impossible de vérifier ce mot.",
+      "leaveTitle": "Quitter ce mot ?",
+      "leaveText": "Vos modifications de ce mot seront perdues.",
+      "leave": "Quitter"
+    },
     "next": "Suivant",
     "previous": "Retour",
     "steps": {

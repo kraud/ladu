@@ -163,6 +163,7 @@ export function AddWordsPage() {
                     labelError={getApiErrorMessage(save.error) === LABEL_USED ? t('tags:apiErrors.labelAlreadyInUse') : undefined}
                     linkMatches={linkMatches}
                     dismissOpen={dismissOpen}
+                    choosePartOfSpeech={state.listPartOfSpeech === AUTO}
                     // `isSuccess`: the page is still on the screen while the next one loads.
                     saving={save.isPending || save.isSuccess}
                     onSave={saveWords}

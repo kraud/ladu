@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b: slice 3b-1 built; **re-planned 2026-12-04**: one save at the end, and the merge is resolved before it (PL-20 to PL-25). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b: slices 3b-1 and 3b-2 built; **re-planned 2026-12-04**: one save at the end, and the merge is resolved before it (PL-20 to PL-25). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -605,7 +605,14 @@ The summary of /add-words saves only when no word is left to complete or drop: D
 A word of a pasted list that is incomplete or not found can be completed in Add word before the save: "Add to list" keeps it in the list and saves nothing, and the one batch save stores it, with its clue. Strings in all five UI languages. Word intake step 3b, slice 2.
 ```
 
-**As built.** (Write after the slice.)
+**As built (2026-12-04).** As planned, with these differences:
+- Review of the slice (user decision): a completed row has "Edit", which opens list mode with the completed word (`initialValues` of the Word form). The type select stays on a not-found row with "Auto-select".
+- List mode is its own page (`features/intake/pages/CompleteWordPage.tsx`); `AddWordPage` chooses it.
+- The clue has no length rule, as in `POST /api/words`.
+- After "Edit" with no change, "Add to list" is disabled (as in the edit of a saved word) and Back asks nothing.
+- The meaning stage does not say "Not saved" on a completed word.
+- Tests: frontend 2299, backend 3290.
+
 
 #### Slice 3b-3: e2e for the completion flow
 

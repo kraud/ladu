@@ -1,6 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { makeAutocompleteHandlers } from '@/test/msw/autocompleteHandlers';
 import { foundWord, makeIntakeHandlers, type IntakeFakeOptions } from '@/test/msw/intakeHandlers';
 import { makeTagHandlers } from '@/test/msw/tagHandlers';
 import { makeWordHandlers } from '@/test/msw/wordHandlers';
@@ -300,7 +301,8 @@ describe('AddWordsPage — the summary and the save', () => {
             callerId: SESSION.id,
             seedTags: [{ id: 'tag-mine', authorId: SESSION.id, label: 'Mine', visibility: 'Private', wordIds: [] }],
         });
-        server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: SESSION.id }).handlers);
+        // Add word in list mode looks the words up as it always does: the dictionary has nothing here.
+        server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: SESSION.id }).handlers, ...makeAutocompleteHandlers().handlers);
         await opened.user.type(textBox(), 'haus, heim, hund, baum, katze, zorplate');
         await opened.user.click(findButton());
         await opened.user.click(await screen.findByRole('button', { name: 'Next' }));
@@ -312,7 +314,7 @@ describe('AddWordsPage — the summary and the save', () => {
     const stat = (label: string) => screen.getAllByText(label)[0]!.closest('.stat-card') as HTMLElement;
     const saveButton = (count: number) => screen.getByRole('button', { name: `Save ${count} word${count === 1 ? '' : 's'}` });
     const choice = (word: string) => within(screen.getByRole('radiogroup', { name: `What to do with ${word}` }));
-    const englishOf = (items: BatchBody['items']) => items.map((item) => [item.meaning.lemma, item.decision]);
+    const englishOf = (items: BatchBody['items']) => items.map((item) => [item.meaning?.lemma, item.decision]);
     /** Katze is incomplete and zorplate is not found: the save waits for them. */
     const dismiss = (user: ReturnType<typeof userEvent.setup>) =>
         user.click(screen.getByRole('checkbox', { name: 'Dismiss the incomplete words' }));
@@ -350,6 +352,68 @@ describe('AddWordsPage — the summary and the save', () => {
 
         await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
         expect(englishOf(fake.batchRequests[0]!.items)).toEqual([['house', 'add'], ['dog', 'skip'], ['tree', 'add']]);
+    });
+
+    it('completes a word that was not found in Add word, saves nothing there, and sends it with the batch', async () => {
+        const { user, fake, router } = await openSummary();
+        expect(screen.getByRole('button', { name: 'Complete in Add word: zorplate' })).toBeDisabled();
+        await choose(user, 'Part of speech of zorplate', 'Noun');
+        await user.click(screen.getByRole('link', { name: 'Complete in Add word: zorplate' }));
+
+        expect(await screen.findByText('This word goes back to your list. It is saved with the other words.')).toBeInTheDocument();
+        expect(screen.queryByRole('combobox', { name: 'Search tags to add…' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Change word type' })).not.toBeInTheDocument();
+        // The list language is German; add English.
+        await user.click(screen.getByRole('button', { name: 'English' }));
+        await user.click(screen.getByRole('radio', { name: 'das' }));
+        await waitFor(() => expect(screen.getByLabelText(/^Singular nominative/, { selector: 'input' })).toHaveValue('zorplate'));
+        await user.type(screen.getByLabelText(/^Singular\s*\*?$/, { selector: 'input' }), 'zorp');
+        await user.type(screen.getByRole('textbox', { name: 'Clue' }), 'a made-up thing');
+        await user.click(screen.getByRole('button', { name: 'Add to list' }));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/add-words'));
+        expect(fake.batchRequests).toHaveLength(0);
+        // The form writes a German noun with a capital letter.
+        expect(await screen.findByRole('link', { name: 'Edit: Zorplate' })).toBeInTheDocument();
+        expect(stat('New words')).toHaveTextContent('3');
+        expect(stat('Not found')).toHaveTextContent('0');
+
+        await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
+        await user.click(saveButton(3));
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        const item = fake.batchRequests[0]!.items.at(-1)!;
+        expect(item).toMatchObject({ partOfSpeech: 'Noun', clue: 'a made-up thing', decision: 'add' });
+        expect(item).not.toHaveProperty('meaning');
+        expect(item.translations.map((translation) => translation.language)).toEqual(['German', 'English']);
+    });
+
+    it('opens a completed word again with its values; Back asks only after a change', async () => {
+        const { user } = await openSummary();
+        const stored = JSON.parse(localStorage.getItem('ladu.intake.user-me')!) as { rows: { id: string; completed?: unknown }[] };
+        stored.rows.find((row) => row.id === 'katze')!.completed = {
+            partOfSpeech: 'Noun', matches: [], clue: 'purrs',
+            translations: [
+                { language: 'German', cases: [{ caseName: 'genderDE', word: 'die' }, { caseName: 'singularNominativDE', word: 'Katze' }] },
+                { language: 'English', cases: [{ caseName: 'singularEN', word: 'cat' }] },
+            ],
+        };
+        cleanup();
+        localStorage.setItem('ladu.intake.user-me', JSON.stringify(stored));
+        await open({ resolved: WORDS, drafted: DRAFTED });
+
+        await user.click(screen.getByRole('link', { name: 'Edit: Katze' }));
+        expect(await screen.findByRole('textbox', { name: 'Clue' })).toHaveValue('purrs');
+        expect(screen.getByLabelText(/^Singular nominative/, { selector: 'input' })).toHaveValue('Katze');
+        // No change: back at once.
+        await user.click(screen.getByRole('button', { name: 'Back to the list' }));
+        await user.click(await screen.findByRole('link', { name: 'Edit: Katze' }));
+
+        await user.type(await screen.findByRole('textbox', { name: 'Clue' }), ' a lot');
+        await user.click(screen.getByRole('button', { name: 'Back to the list' }));
+        await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Leave' }));
+        await user.click(await screen.findByRole('link', { name: 'Edit: Katze' }));
+
+        expect(await screen.findByRole('textbox', { name: 'Clue' })).toHaveValue('purrs');
     });
 
     it('keeps the tag and the ticks after a reload', async () => {

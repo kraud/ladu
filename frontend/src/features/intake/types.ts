@@ -70,10 +70,22 @@ export interface DraftedItem {
     matches: WordMatch[];
 }
 
+/** A word that the user completed in Add word, list mode. It is saved only by the batch save (PL-21). */
+export interface CompletedWord {
+    partOfSpeech: string;
+    /** Form output: saved as it is. */
+    translations: TranslationInput[];
+    clue?: string;
+    meaning?: { lemma: string; sense: string };
+    /** The user's own words that it duplicates, asked at "Add to list". */
+    matches: WordMatch[];
+}
+
 export interface BatchItem {
     partOfSpeech: string;
     translations: TranslationInput[];
-    meaning: { lemma: string; sense: string };
+    meaning?: { lemma: string; sense: string };
+    clue?: string;
     /** `skip`: the user has the word; it is sent only so that the tag can go on the user's own word. */
     decision: 'add' | 'skip';
 }
@@ -114,6 +126,7 @@ export interface IntakeRow {
     partOfSpeech?: string;
     chosen?: string;
     drafted?: DraftedItem;
+    completed?: CompletedWord;
     decision?: 'add' | 'skip' | 'merge';
 }
 

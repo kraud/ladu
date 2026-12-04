@@ -81,6 +81,20 @@
       "saved_other": "{{count}} palabras guardadas",
       "failed": "No se pudieron guardar tus palabras."
     },
+    "complete": {
+      "button": "Completar en Añadir palabra",
+      "completeWord": "Completar en Añadir palabra: {{word}}",
+      "edit": "Editar",
+      "editWord": "Editar: {{word}}",
+      "note": "Esta palabra vuelve a tu lista. Se guarda con las demás palabras.",
+      "add": "Añadir a la lista",
+      "back": "Volver a la lista",
+      "added": "Añadida a la lista",
+      "failed": "No se pudo comprobar esta palabra.",
+      "leaveTitle": "¿Salir de esta palabra?",
+      "leaveText": "Se perderán los cambios de esta palabra.",
+      "leave": "Salir"
+    },
     "next": "Siguiente",
     "previous": "Atrás",
     "steps": {

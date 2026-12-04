@@ -1,0 +1,42 @@
+/**
+ * Between the list of `/add-words` and Add word in list mode (`/addWord?intake=<row id>`): what the
+ * form starts with, and the write of the completed word into the stored list. Nothing goes to the server.
+ */
+import type { WordDraft } from '@/features/autocomplete/types';
+import { chosenGroup, isNotFound, read, storageKey, write } from './intakeState';
+import type { CompletedWord } from './types';
+
+export interface Handoff {
+    rowId: string;
+    partOfSpeech: string;
+    /** A first completion: the form fills itself from the looked-up words. */
+    draft?: WordDraft;
+    /** "Edit": the form starts with the completed word. */
+    completed?: CompletedWord;
+}
+
+/** undefined: no such row, or a row that the user cannot complete (dropped, complete, no part of speech). */
+export function handoffOf(userId: string, rowId: string): Handoff | undefined {
+    const state = read(storageKey(userId));
+    const row = state?.rows.find((candidate) => candidate.id === rowId);
+    if (!state || !row?.partOfSpeech || row.dropped) return undefined;
+    const { partOfSpeech, completed, drafted } = row;
+    if (completed) return { rowId, partOfSpeech, completed };
+
+    if (isNotFound(row, state.listPartOfSpeech)) {
+        // Only the pasted word: the dictionary has nothing for it.
+        const translations = [{ language: state.language, word: row.text, status: 'not-found' as const, cases: [] }];
+        return { rowId, partOfSpeech, draft: { partOfSpeech, translations } };
+    }
+    const group = chosenGroup(row);
+    if (!group || !drafted || drafted.complete) return undefined;
+    const meaning = { lemma: group.lemma, sense: group.sense };
+    return { rowId, partOfSpeech, draft: { partOfSpeech, translations: drafted.translations, meaning } };
+}
+
+export function completeRow(userId: string, rowId: string, completed: CompletedWord): void {
+    const key = storageKey(userId);
+    const state = read(key);
+    if (!state) return;
+    write(key, { ...state, rows: state.rows.map((row) => (row.id === rowId ? { ...row, completed } : row)) });
+}
