@@ -1,18 +1,20 @@
 /**
- * Stage 3 of `/add-words`: each word with its chosen meaning and the words in the target languages. A row
- * opens to show the other meanings. A doubtful row is marked "Check". "Build words" asks for the forms
- * (the page makes the call). A word that the dictionary does not have is on top and is not saved.
+ * Stage 3 of `/add-words`: a card for each word with its chosen meaning (`MeaningCard`). A doubtful word is
+ * marked "Check"; the filters show all words, those to check, or those not found. "Build words" asks for the
+ * forms (the page makes the call). A word that the dictionary does not have is on top and is not saved.
  */
 import { useState } from 'react';
-import { CaretDownIcon, CaretUpIcon, WarningIcon } from '@phosphor-icons/react';
+import { WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button } from '@/components/ui/button';
-import { senseLine } from '@/features/words/start-from-word/senseText';
+import { initialOrder } from '@/features/words/review/languageOrder';
+import { accountLanguageOrder } from '@/features/words/review/search';
+import { UI_LANGUAGES } from '@/lib/language';
 import { partOfSpeechLabelKey } from '@/lib/words';
+import { useAuthStore } from '@/stores/authStore';
 import type { PartOfSpeech } from '@/ts/enums';
-import { MeaningPicker } from '../components/MeaningPicker';
-import { TargetWords } from '../components/TargetWords';
+import { MeaningCard } from '../components/MeaningCard';
 import { AUTO, chosenGroup, isNotFound, type IntakeAction } from '../intakeState';
 import type { IntakeRow, IntakeState } from '../types';
 
@@ -30,17 +32,25 @@ export function MeaningStage({
     onBuild: () => void;
 }) {
     const { t } = useTranslation();
-    const [checkOnly, setCheckOnly] = useState(false);
-    const [open, setOpen] = useState<Record<string, boolean>>({});
+    const [filter, setFilter] = useState<'all' | 'check' | 'notFound'>('all');
+    const userLanguages = useAuthStore((s) => s.user?.languages);
 
     const notFound = (row: IntakeRow) => isNotFound(row, state.listPartOfSpeech);
     const toCheck = (row: IntakeRow) =>
         !notFound(row) && row.resolved?.confidenceByPartOfSpeech[row.partOfSpeech ?? ''] === 'check';
+    // A word that the user completed in Add word is no longer "Not found".
+    const unavailable = (row: IntakeRow) => notFound(row) && !row.completed;
     const kept = state.rows.filter((row) => !row.dropped);
-    const checkCount = kept.filter(toCheck).length;
-    const filtering = checkOnly && checkCount > 0;
+    const matching = { all: kept, check: kept.filter(toCheck), notFound: kept.filter(unavailable) };
+    // A filter with no rows left shows all.
+    const shown = matching[filter].length > 0 ? filter : 'all';
     // A stable sort: the not-found words first, else the order of the list.
-    const rows = (filtering ? kept.filter(toCheck) : [...kept]).sort((a, b) => Number(notFound(b)) - Number(notFound(a)));
+    const rows = [...matching[shown]].sort((a, b) => Number(notFound(b)) - Number(notFound(a)));
+    // The columns of the tables, in the order of the account.
+    const used = [state.language, ...state.targetLanguages];
+    const languages = initialOrder(accountLanguageOrder(userLanguages ?? []), UI_LANGUAGES.map((language) => language.key))
+        .map((key) => UI_LANGUAGES.find((language) => language.key === key)!.label as string)
+        .filter((language) => used.includes(language));
 
     const badge = (label: string) => (
         <span className="t-badge b-unavail">
@@ -54,62 +64,47 @@ export function MeaningStage({
             <section className="flex flex-col gap-3">
                 <h2 className="h2">{t('wordRelated:addWordsPage.meaning.title')}</h2>
                 <p className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.meaning.hint')}</p>
-                {checkCount > 0 && (
-                    <button type="button" className="chip self-start" aria-pressed={checkOnly} onClick={() => setCheckOnly((on) => !on)}>
-                        {t('wordRelated:addWordsPage.meaning.checkOnly', { count: checkCount })}
-                    </button>
+                {(matching.check.length > 0 || matching.notFound.length > 0) && (
+                    <div className="scope-rail" role="group" aria-label={t('wordRelated:addWordsPage.meaning.filter')}>
+                        {(['all', 'check', 'notFound'] as const)
+                            .filter((value) => value === 'all' || matching[value].length > 0)
+                            .map((value) => (
+                                <button key={value} type="button" className="chip" aria-pressed={shown === value} onClick={() => setFilter(value)}>
+                                    {t(`wordRelated:addWordsPage.meaning.${{ all: 'all', check: 'checkOnly', notFound: 'notFoundOnly' }[value]}`, {
+                                        count: matching[value].length,
+                                    })}
+                                </button>
+                            ))}
+                    </div>
                 )}
-                <ul className="card divide-y divide-(--border)">
+                <ul className="flex flex-col gap-2">
                     {rows.map((row) => {
                         const group = chosenGroup(row);
-                        const groups = row.resolved?.groups.filter((g) => g.partOfSpeech === row.partOfSpeech) ?? [];
-                        const isOpen = open[row.id] === true;
-                        const missing = notFound(row);
+                        const found = !notFound(row) && group && row.partOfSpeech;
                         return (
-                            <li key={row.id} data-testid="intake-row" className="flex flex-col gap-2 px-4 py-3">
-                                <div className="flex items-center gap-3">
-                                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-                                        <span className="break-words font-medium">{group?.source.word ?? row.text}</span>
-                                        {row.partOfSpeech && (
-                                            <span className="hint">{t(partOfSpeechLabelKey(row.partOfSpeech as PartOfSpeech))}</span>
-                                        )}
-                                        {toCheck(row) && badge(t('wordRelated:addWordsPage.meaning.check'))}
-                                        {missing && !row.completed && (
-                                            <>
-                                                {badge(t('wordRelated:addWordsPage.partOfSpeech.notFound'))}
-                                                <span className="hint">{t('wordRelated:addWordsPage.meaning.notSaved')}</span>
-                                            </>
-                                        )}
-                                    </div>
-                                    {!missing && (
-                                        <button
-                                            type="button"
-                                            className="icon-btn"
-                                            aria-expanded={isOpen}
-                                            aria-label={t(`wordRelated:addWordsPage.meaning.${isOpen ? 'hide' : 'show'}`, { word: row.text })}
-                                            onClick={() => setOpen((current) => ({ ...current, [row.id]: !isOpen }))}
-                                        >
-                                            {isOpen ? <CaretUpIcon size={16} /> : <CaretDownIcon size={16} />}
-                                        </button>
-                                    )}
-                                </div>
-                                {!missing && group && !isOpen && (
-                                    <>
-                                        <span lang="en" className="text-sm text-(--muted)">
-                                            {senseLine({ english: group.lemma, sense: group.sense }, state.language)}
-                                        </span>
-                                        <TargetWords group={group} targetLanguages={state.targetLanguages} />
-                                    </>
-                                )}
-                                {!missing && isOpen && (
-                                    <MeaningPicker
+                            <li key={row.id} data-testid="intake-row" className="card overflow-hidden">
+                                {found ? (
+                                    <MeaningCard
                                         word={row.text}
-                                        groups={groups}
-                                        chosen={row.chosen}
+                                        partOfSpeech={row.partOfSpeech!}
+                                        groups={row.resolved?.groups.filter((g) => g.partOfSpeech === row.partOfSpeech) ?? []}
+                                        chosen={group}
                                         language={state.language}
-                                        targetLanguages={state.targetLanguages}
+                                        languages={languages}
+                                        badge={toCheck(row) && badge(t('wordRelated:addWordsPage.meaning.check'))}
                                         onChoose={(groupId) => dispatch({ type: 'choose', rowId: row.id, groupId })}
                                     />
+                                ) : (
+                                    <div className="flex items-start gap-3 px-4 py-3">
+                                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                                            <span className="break-words font-medium">{row.text}</span>
+                                            {row.partOfSpeech && (
+                                                <span className="hint">{t(partOfSpeechLabelKey(row.partOfSpeech as PartOfSpeech))}</span>
+                                            )}
+                                            {unavailable(row) && <span className="hint">{t('wordRelated:addWordsPage.meaning.notSaved')}</span>}
+                                        </div>
+                                        {unavailable(row) && badge(t('wordRelated:addWordsPage.partOfSpeech.notFound'))}
+                                    </div>
                                 )}
                             </li>
                         );

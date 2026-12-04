@@ -725,6 +725,20 @@ Checks: frontend typecheck and lint pass, 2292 tests; e2e `tag-clone-review` and
 
 Checks: frontend typecheck and lint pass; the tags and intake tests pass (314); e2e `tag-clone-review` passes; screenshots at 375 px and 320 px.
 
+**Iteration 4 (2026-12-04): the part-of-speech and meaning stages of `/add-words`**
+
+Requests:
+- Part of speech: 3 columns on a large screen, 2 when a word wraps; check 2 columns on a phone; a narrower select.
+- Meaning: a table for each word, as on the summary; filters for all and not found too; no title on a found word (its list-language word is bold in the table); the mark always at the top right; the caret on the row of the words, and none for one meaning; each meaning over the whole width of the table; a shorter Estonian text with an information icon.
+
+Decisions of the user: "Drop" and "Undo" are icon buttons with a tooltip (the page keeps the normal width, Review log 22); the words of each meaning are aligned under the flags; on a phone the table scrolls sideways; a tap opens the Estonian tooltip.
+
+Changes: `stages/useWordColumns.ts` (3 or 2 columns; on a phone 2 or 1); the select is as wide as its longest label in the 5 languages (`w-33`); `components/MeaningCard.tsx` and `EstonianLater.tsx` replace `MeaningPicker` and `TargetWords`; the filters are chips as on `/tags`. On a phone the mark is above the table and the definitions do not scroll sideways.
+
+Found: on a phone (375 and 320 px) a row needs about 250 px and 2 columns give about 165 px or less, so a phone shows 1 column. One long word (for example "Geschwindigkeitsbegrenzung") makes a large screen use 2 columns for the whole list.
+
+Checks: frontend typecheck and lint pass, 2295 tests; e2e `paste-word-list` and `paste-word-list-complete` pass; checked in the browser at 1440 px and 375 px, light and dark. The full e2e run was not repeated.
+
 #### Slice 3b-6: The docs fold
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.

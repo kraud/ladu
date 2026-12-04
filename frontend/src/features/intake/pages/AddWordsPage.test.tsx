@@ -20,10 +20,10 @@ const SESSION = {
 
 const RESOLVED: IntakeFakeOptions['resolved'] = { haus: foundWord('Noun'), schnell: foundWord('Adjective', 'Adverb') };
 
-async function open(options: IntakeFakeOptions = {}) {
+async function open(options: IntakeFakeOptions = {}, session = SESSION) {
     const fake = makeIntakeHandlers({ resolved: RESOLVED, ...options });
     server.use(...fake.handlers);
-    const app = await renderApp({ initialEntry: '/add-words', session: SESSION });
+    const app = await renderApp({ initialEntry: '/add-words', session });
     await screen.findByRole('heading', { name: 'Add all words from a list' });
     return { ...app, fake, user: userEvent.setup() };
 }
@@ -196,7 +196,7 @@ describe('AddWordsPage — the meaning stage', () => {
         return opened;
     }
 
-    const rowOf = (word: string) => rows().find((row) => within(row).queryByText(word))!;
+    const rowOf = (word: string) => rows().find((row) => within(row).queryByText(`die ${word}`))!;
     const buildButton = () => screen.getByRole('button', { name: 'Build words' });
 
     async function pickBench(user: ReturnType<typeof userEvent.setup>) {
@@ -217,6 +217,43 @@ describe('AddWordsPage — the meaning stage', () => {
         await user.click(screen.getByRole('button', { name: 'Check only (2)' }));
 
         expect(rows()).toHaveLength(2);
+    });
+
+    it('has no caret for a word with one meaning, and filters the words that were not found', async () => {
+        const { user } = await openStage();
+        expect(screen.queryByRole('button', { name: 'Show the meanings of haus' })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Not found (1)' }));
+        expect(rows()).toHaveLength(1);
+        expect(rows()[0]).toHaveTextContent('zorplate');
+
+        await user.click(screen.getByRole('button', { name: 'All' }));
+        expect(rows()).toHaveLength(4);
+    });
+
+    it('chooses a meaning with a click on its words', async () => {
+        const { user } = await openStage();
+        await user.click(screen.getByRole('button', { name: 'Show the meanings of bank' }));
+
+        await user.click(within(screen.getAllByTestId('meaning-words')[1]).getByText('bench'));
+
+        expect(screen.getByRole('radio', { name: /bench/ })).toBeChecked();
+    });
+
+    it('explains an Estonian word that comes later, also after a tap', async () => {
+        const later = group('Haus', 'house', 'abode', { English: { word: 'house' } }, { ekilexNeeded: true });
+        const opened = await open(
+            { resolved: { haus: answer([later], 'sure') } },
+            { ...SESSION, languages: ['German', 'English', 'Estonian'] },
+        );
+        await opened.user.type(textBox(), 'haus');
+        await opened.user.click(findButton());
+        await opened.user.click(await screen.findByRole('button', { name: 'Next' }));
+
+        expect(await screen.findByText('Added later')).toBeInTheDocument();
+        await opened.user.click(screen.getByRole('button', { name: 'About the Estonian word' }));
+
+        expect(await screen.findByText('Ladu adds the Estonian word when you build the words.')).toBeInTheDocument();
     });
 
     it('changes a meaning, and builds only the rows that changed since the last build', async () => {
