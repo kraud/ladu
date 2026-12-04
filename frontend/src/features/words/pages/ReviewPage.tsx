@@ -34,7 +34,6 @@ import type { LangKey, WordOwner } from '../types';
 import { BulkActionBar } from '../review/BulkActionBar';
 import { CellDialog } from '../review/CellDialog';
 import { OpenWordDialog } from '../review/OpenWordDialog';
-import { MergeQueueBanner } from '../components/MergeQueueBanner';
 import { buildDisplaySection } from '../review/DisplayOptions';
 import { LanguageOrderControl } from '../review/LanguageOrderControl';
 import { activeFilterCount, useFilterSections } from '../review/FilterBar';
@@ -288,7 +287,6 @@ export function ReviewPage() {
             }
         >
             <div className="main-col min-h-0 flex-1">
-                <MergeQueueBanner sourceTag="none" />
                 <TableToolbar
                     initialQuery={search.q ?? ''}
                     onQueryChange={(next) => updateSearch({ q: next })}

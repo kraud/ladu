@@ -135,7 +135,7 @@ These rules apply to every step.
 
 ## Step 2: Duplicates in tags (follow and clone)
 
-**Built 2026-12-02.** A followed word that the user already has is hidden from the user's lists, and the Hidden tab of the tag shows it again ("Show anyway"). Before a tag clone, a review page lists the words that the user already has: skip, clone, or merge each one. A merge queue with a bulk merge joins many pairs at once. The rules, the API contracts and the decisions: `../features/word-intake.md`, "Follow and clone". Record: `../archive/2026-12-word-intake-2-follow-clone.md`.
+**Built 2026-12-02.** A followed word that the user already has is hidden from the user's lists, and the Hidden tab of the tag shows it again ("Show anyway"). Before a tag clone, a review page lists the words that the user already has: skip, clone, or merge each one. (The merge queue of that step was removed on 2026-12-04: the clone now does the merges, `word-intake-3-paste-list.md`, slice 3b-P.) The rules, the API contracts and the decisions: `../features/word-intake.md`, "Follow and clone". Record: `../archive/2026-12-word-intake-2-follow-clone.md`.
 
 ## Step 3: Paste a word list (no LLM)
 

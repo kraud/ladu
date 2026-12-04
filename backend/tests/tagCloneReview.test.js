@@ -1,5 +1,5 @@
 // The clone review of a tag: the preview, the choice for each word that the user already has, the
-// links and the merge queue rows (.context/features/word-intake.md, FC-13 to FC-17).
+// links and the merges that the clone does (.context/features/word-intake.md, FC-13 to FC-15, FC-30).
 const { mockModule } = require('./mockModule');
 mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
 
@@ -10,7 +10,7 @@ const app = require('../app');
 const testDb = require('./db');
 const { complete } = require('./fixtures/words');
 const { db, pool } = require('../src/db');
-const { exercisePerformances, mergeQueue, tags, tagWords, translations, userFollowingTags, words } = require('../src/db/schema');
+const { exercisePerformances, tags, tagWords, translations, userFollowingTags, words } = require('../src/db/schema');
 
 beforeAll(() => testDb.connectDB());
 afterAll(async () => {
@@ -80,7 +80,6 @@ const copiedSources = async (before) =>
         .sort();
 const ownIds = async () => (await db.select().from(words).where(eq(words.userId, learner.id))).map((word) => word.id);
 const idsOnTag = async (tagId) => (await db.select().from(tagWords).where(eq(tagWords.tagId, tagId))).map((row) => row.wordId);
-const queue = () => db.select().from(mergeQueue);
 
 describe('GET /api/tags/:id/clone-preview', () => {
     it('lists the words that the user already has, with the reason, and changes nothing', async () => {
@@ -98,7 +97,6 @@ describe('GET /api/tags/:id/clone-preview', () => {
         ]);
         expect(res.body.matches[1].word).toEqual({ id: t.strong, partOfSpeech: 'Noun', forms: expect.anything() });
         expect(await ownIds()).toEqual(before);
-        expect(await queue()).toEqual([]);
     });
 
     it('refuses an unknown tag, an own tag, a tag that is not Public, and a request with no token', async () => {
@@ -120,9 +118,8 @@ describe('POST /api/tags/:id/clone with a review', () => {
         const res = await clone(t.tagId, { choices: {} });
 
         expect(res.statusCode).toBe(200);
-        expect(res.body).toMatchObject({ wordCount: 2, skippedCount: 2, linkedCount: 0, mergeCount: 0 });
+        expect(res.body).toMatchObject({ wordCount: 2, skippedCount: 2, linkedCount: 0 });
         expect(await copiedSources(before)).toEqual([t.weak, t.fresh].sort());
-        expect(await queue()).toEqual([]);
     });
 
     it('follows the choices, and ignores a choice for a word that does not match', async () => {
@@ -169,54 +166,32 @@ describe('POST /api/tags/:id/clone with a review', () => {
         expect(await idsOnTag(res.body.id)).toEqual([own]);
     });
 
-    it('queues each "merge" choice as a pair of the new copy and the own word', async () => {
-        const t = await reviewTag();
-
-        const res = await clone(t.tagId, { choices: { [t.copied]: 'merge', [t.strong]: 'merge' } });
-
-        expect(res.body.mergeCount).toBe(2);
-        const rows = await queue();
-        const sources = new Map((await db.select().from(words)).map((word) => [word.id, word.sourceWordId]));
-        expect(rows.map((row) => [sources.get(row.wordId), row.otherWordId, row.sourceTagId]).sort()).toEqual([
-            [t.copied, t.copy, res.body.id],
-            [t.strong, t.ownStrong, res.body.id],
-        ].sort());
-
-        // A tag delete keeps the pairs; a delete of either word removes its pair.
-        await as(learner)('delete', `/api/tags/${res.body.id}`).expect(200);
-        expect((await queue()).map((row) => row.sourceTagId)).toEqual([null, null]);
-        await as(learner)('delete', `/api/words/${rows[0].wordId}`).expect(200);
-        await as(learner)('delete', `/api/words/${rows[1].otherWordId}`).expect(200);
-        expect(await queue()).toEqual([]);
-    });
-
-    it('without a tag: queues the pair with no tag, links nothing, and ends the follow', async () => {
+    it('without a tag: links nothing, and ends the follow', async () => {
         const t = await reviewTag();
         await as(learner)('post', `/api/tags/${t.tagId}/follow`).expect(200);
         const tagsBefore = (await db.select().from(tags)).length;
 
         const res = await as(learner)('post', `/api/tags/${t.tagId}/clone`)
-            .send({ keepTag: false, choices: { [t.strong]: 'merge' }, linkMatches: true });
+            .send({ keepTag: false, choices: { [t.strong]: { ownWordId: t.ownStrong, prefer: 'mine' } }, linkMatches: true });
 
-        expect(res.body).toEqual({ tag: null, clonedWordCount: 3, skippedCount: 1, linkedCount: 0, mergeCount: 1, mergedCount: 0 });
-        expect((await queue()).map((row) => row.sourceTagId)).toEqual([null]);
+        expect(res.body).toEqual({ tag: null, clonedWordCount: 3, skippedCount: 1, linkedCount: 0, mergedCount: 1 });
         expect((await db.select().from(tags)).length).toBe(tagsBefore);
         expect(await db.select().from(userFollowingTags)).toEqual([]);
     });
 
-    it('without `choices` copies every word, links nothing and queues nothing', async () => {
+    it('without `choices` copies every word and links nothing', async () => {
         const t = await reviewTag();
         const before = await ownIds();
 
         const res = await clone(t.tagId, { linkMatches: true });
 
-        expect(res.body).toMatchObject({ wordCount: 4, skippedCount: 0, linkedCount: 0, mergeCount: 0 });
+        expect(res.body).toMatchObject({ wordCount: 4, skippedCount: 0, linkedCount: 0 });
         expect(await copiedSources(before)).toHaveLength(4);
-        expect(await queue()).toEqual([]);
     });
 
     it.each([
         ['an unknown choice', { choices: { any: 'keep' } }, 'Invalid clone choices'],
+        ['a merge with no choice of what stays', { choices: { any: 'merge' } }, 'Invalid clone choices'],
         ['a list of choices', { choices: ['skip'] }, 'Invalid clone choices'],
         ['null choices', { choices: null }, 'Invalid clone choices'],
         ['a linkMatches that is not a boolean', { choices: {}, linkMatches: 'yes' }, 'Invalid linkMatches value'],
@@ -257,17 +232,16 @@ describe('POST /api/tags/:id/clone with a resolved merge', () => {
     it.each([
         ['mine', { English: 'Dog', German: 'Hund', Spanish: 'perro' }],
         ['tag', { English: 'dog', German: 'Hund', Spanish: 'perro' }],
-    ])('prefer "%s": merges at once, keeps the own word, gives it the new tag and queues nothing', async (prefer, expected) => {
+    ])('prefer "%s": merges at once, keeps the own word, gives it the new tag ', async (prefer, expected) => {
         const t = await mergeTag();
 
         const res = await clone(t.tagId, { choices: { [t.source]: { ownWordId: t.own, prefer } } });
 
         expect(res.statusCode).toBe(200);
-        expect(res.body).toMatchObject({ mergedCount: 1, mergeCount: 0, wordCount: 1 });
+        expect(res.body).toMatchObject({ mergedCount: 1, wordCount: 1 });
         expect(await ownIds()).toEqual([t.own]);
         expect(await idsOnTag(res.body.id)).toEqual([t.own]);
         expect(await formsOf(t.own)).toEqual(expected);
-        expect(await queue()).toEqual([]);
     });
 
     it('follows the choices of the merge screen', async () => {

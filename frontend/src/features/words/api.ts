@@ -13,8 +13,6 @@ import type {
     CreateWordBody,
     DeleteManyResponse,
     DeleteWordResponse,
-    MergeQueuePair,
-    QueueMergeItem,
     UpdateWordBody,
     WordBE,
     WordListFilters,
@@ -101,21 +99,6 @@ export async function previewDraftMerge(body: DraftMergeBody, signal?: AbortSign
 /** `POST /api/words/merge` — joins two words into the older one and returns it. 400 "Invalid merge choice". */
 export async function mergeWords(body: MergeWordsBody): Promise<WordBE> {
     const { data } = await apiClient.post<WordBE>('/words/merge', body);
-    return data;
-}
-
-/**
- * `GET /api/words/merge-queue` — the pairs that wait for a merge. `sourceTag`: a tag id, `'none'` for the
- * pairs with no tag, or nothing for all of them.
- */
-export async function getMergeQueue(sourceTag?: string, signal?: AbortSignal): Promise<MergeQueuePair[]> {
-    const { data } = await apiClient.get<{ pairs: MergeQueuePair[] }>('/words/merge-queue', { params: { sourceTag }, signal });
-    return data.pairs;
-}
-
-/** `POST /api/words/merge-queue/merge` — at most 200 pairs, each with its own preference, all or nothing. 404 "Merge pair not found". */
-export async function mergeQueuedPairs(items: QueueMergeItem[]): Promise<{ mergedCount: number }> {
-    const { data } = await apiClient.post<{ mergedCount: number }>('/words/merge-queue/merge', { items });
     return data;
 }
 

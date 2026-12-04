@@ -127,8 +127,8 @@ function CloneReviewForm({ tag, preview, reload }: { tag: TagSummary; preview: C
             sides: merge && mergeSides(match, merge),
             chosen: merge?.kind,
             busy: false,
-            mineLabel: t('wordRelated:mergeQueue.useMine'),
-            newLabel: t('wordRelated:mergeQueue.useTag'),
+            mineLabel: t('wordRelated:compare.useMine'),
+            newLabel: t('wordRelated:compare.useTag'),
             onChoose: (kind: 'mine' | 'tag') =>
                 update((current) => ({
                     merges: { ...current.merges, [match.word.id]: { ownWordId: match.ownWord.id, kind } },
@@ -148,7 +148,7 @@ function CloneReviewForm({ tag, preview, reload }: { tag: TagSummary; preview: C
                     ) : (
                         <WrenchIcon size={14} aria-hidden="true" />
                     )}
-                    {t(`wordRelated:mergeQueue.${merge?.kind === 'manual' ? 'manualMerged' : 'manualMerge'}`)}
+                    {t(`wordRelated:compare.${merge?.kind === 'manual' ? 'manualMerged' : 'manualMerge'}`)}
                 </Link>
             ),
         };

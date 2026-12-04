@@ -363,7 +363,7 @@ export function WordPage() {
 /**
  * "Clone this word?" with the user's own words that match it. The check informs only: Clone works
  * while it runs, and a failed check shows nothing. A component of its own, because the check needs the
- * loaded word. It writes no merge queue row; the user can merge later with "Merge with…" (FC-21).
+ * loaded word. The user can merge later with "Merge with…" (FC-21).
  */
 function CloneWordDialog({
     word,

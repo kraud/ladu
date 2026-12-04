@@ -1,10 +1,11 @@
 /**
  * One word of a tag that the user already has, on the clone review page: the user's own word and the tag's word
- * as two rows, in the style of the merge queue card (`MergeQueuePairCard`), and one button for each choice
+ * as two rows (`CompareRows`), and one button for each choice
  * (Skip, Clone, Merge) in a cell as high as the two rows. The buttons are a radio group. The style of the words
- * follows the choice, as in the merge queue: struck through, bold or italics.
+ * follows the choice: struck through, bold or italics.
  * The list summary of `/add-words` uses it too, with its own texts, a second word that is not saved yet,
- * and the merge resolved in the card (`resolution`). On a phone the buttons go under the words.
+ * and the merge resolved in the card (`resolution`). On a phone all buttons go under the words: those of the
+ * merge in one row below the table, then the choice.
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,8 +15,9 @@ import { RadioButton } from '@/components/common/RadioButton';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { languageByLabel } from '@/lib/language';
-import { ChoiceToggle, ResultRow, WordRow } from '@/features/words/components/MergeQueuePairCard';
-import type { LanguageSide } from '@/features/words/merge/queueDecision';
+import { useIsMobile } from '@/lib/useMediaQuery';
+import { ChoiceToggle, ResultRow, WordRow } from '@/features/words/components/CompareRows';
+import type { LanguageSide } from '@/features/words/merge/mergeChoices';
 import type { Lang } from '@/ts/enums';
 import { CLONE_CHOICES } from '../cloneReview';
 import type { CloneChoice, ClonePreviewMatch } from '../types';
@@ -48,7 +50,7 @@ interface Props {
     /** The second word is not saved yet: no "Open" button. */
     secondUnsaved?: boolean;
     disabledChoices?: readonly CloneChoice[];
-    /** With `choice` "merge": the result row and its buttons, as on the merge queue. */
+    /** With `choice` "merge": the result row and its buttons. */
     resolution?: {
         /** The side of each language in the result (`a`: your word); none while not chosen. */
         sides: Partial<Record<Lang, LanguageSide>> | undefined;
@@ -76,6 +78,7 @@ export function CloneMatchCard({
     resolution,
 }: Props) {
     const { t } = useTranslation();
+    const isMobile = useIsMobile();
     const reason = t(`tags:cloneReview.reason.${match.strength ?? 'copy'}`);
     // Skip: the tag's word is not copied (struck through, crosses in its empty cells) and your word stays (bold).
     // Clone: both words stay (bold). Merge: the two words will become one (all in italics).
@@ -86,17 +89,19 @@ export function CloneMatchCard({
     const from = (side: 'a' | 'b', taken: boolean) =>
         sides ? new Set(languages.filter((language) => (sides[language] === side) === taken)) : undefined;
     const merged = choice === 'merge' && !resolving;
-    const choiceCell = (kind: 'mine' | 'tag', text: string) => (
-        <td className="shrink-col">
-            <ChoiceToggle
-                pressed={resolving?.chosen === kind}
-                label={text}
-                icon={null}
-                disabled={!!resolving?.busy}
-                onClick={() => resolving?.onChoose(kind)}
-            />
-        </td>
+    // The buttons of the merge are in a column of the table; on a phone that column is off the screen.
+    const inTable = !!resolving && !isMobile;
+    const choiceButton = (kind: 'mine' | 'tag', text: string) => (
+        <ChoiceToggle
+            pressed={resolving?.chosen === kind}
+            label={text}
+            icon={null}
+            disabled={!!resolving?.busy}
+            onClick={() => resolving?.onChoose(kind)}
+        />
     );
+    const choiceCell = (kind: 'mine' | 'tag', text: string) =>
+        inTable ? <td className="shrink-col">{choiceButton(kind, text)}</td> : null;
     return (
         <div className="flex overflow-hidden rounded-[calc(var(--radius-lg)-1px)] max-[920px]:flex-col">
             <div className="flex min-w-0 flex-1 flex-col">
@@ -115,7 +120,7 @@ export function CloneMatchCard({
                                     </th>
                                 ))}
                                 <th className="shrink-col" />
-                                {resolving && <th className="shrink-col" />}
+                                {inTable && <th className="shrink-col" />}
                             </tr>
                         </thead>
                         <tbody>
@@ -123,8 +128,8 @@ export function CloneMatchCard({
                                 word={match.ownWord}
                                 languages={languages}
                                 badgeName={userName}
-                                label={t('wordRelated:mergeQueue.rowYou')}
-                                fullLabel={t('wordRelated:mergeQueue.yourVersion')}
+                                label={t('wordRelated:compare.rowYou')}
+                                fullLabel={t('wordRelated:compare.yourVersion')}
                                 own
                                 linked
                                 bold={choice === 'skip' || choice === 'clone'}
@@ -139,15 +144,15 @@ export function CloneMatchCard({
                                     sides={sides}
                                     struck={false}
                                     highlighted={!!sides}
-                                    action={resolving.manual}
+                                    action={inTable ? resolving.manual : undefined}
                                 />
                             )}
                             <WordRow
                                 word={match.word}
                                 languages={languages}
                                 badgeName={authorName}
-                                label={texts?.secondLabel ?? t('wordRelated:mergeQueue.rowTag')}
-                                fullLabel={texts?.secondFullLabel ?? t('wordRelated:mergeQueue.tagVersion')}
+                                label={texts?.secondLabel ?? t('wordRelated:compare.rowTag')}
+                                fullLabel={texts?.secondFullLabel ?? t('wordRelated:compare.tagVersion')}
                                 own={false}
                                 linked={!secondUnsaved}
                                 bold={choice === 'clone'}
@@ -160,6 +165,18 @@ export function CloneMatchCard({
                     </table>
                 </div>
 
+                {resolving && isMobile && (
+                    // The order of the rows: your word, the result, the other word. The icon is above its label, and a long label takes two lines or more.
+                    <div
+                        className="grid grid-cols-3 gap-2 border-t border-(--border) p-3 *:h-auto *:min-w-0 *:flex-col *:gap-1 *:px-1 *:py-1.5 *:text-center *:text-xs *:leading-tight *:whitespace-normal *:hyphens-auto *:wrap-anywhere"
+                        data-testid="merge-buttons"
+                    >
+                        {choiceButton('mine', resolving.mineLabel)}
+                        {resolving.manual}
+                        {choiceButton('tag', resolving.newLabel)}
+                    </div>
+                )}
+
                 <div className="mt-auto flex items-center justify-center gap-1.5 border-t border-(--border) px-4 py-2.5 text-[13px] text-(--muted)">
                     {reason}
                     {match.strength && (
@@ -169,14 +186,14 @@ export function CloneMatchCard({
                                     <button
                                         type="button"
                                         className="inline-grid cursor-help place-items-center text-(--muted) hover:text-foreground"
-                                        aria-label={t('wordRelated:mergeQueue.strengthHelpLabel')}
+                                        aria-label={t('wordRelated:compare.strengthHelpLabel')}
                                     >
                                         <InfoIcon size={16} />
                                     </button>
                                 }
                             />
                             <TooltipContent className="max-w-64">
-                                {t(`wordRelated:mergeQueue.strengthHelp.${match.strength}`)}
+                                {t(`wordRelated:compare.strengthHelp.${match.strength}`)}
                             </TooltipContent>
                         </Tooltip>
                     )}

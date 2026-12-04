@@ -28,13 +28,11 @@ import * as wordApi from './api';
 import { wordKeys } from './keys';
 import { metricsKeys } from '@/features/metrics/keys';
 import { tagKeys } from '@/features/tags/keys';
-import { practiceKeys } from '@/features/practice/keys';
 import { useDebouncedCallback } from '@/lib/useDebouncedCallback';
 import { comparableDraft, matchesBody } from './matchDraft';
 import type {
     CreateWordBody,
     DraftMergeBody,
-    QueueMergeItem,
     MergeWordsBody,
     SetWordMeaningBody,
     UpdateWordBody,
@@ -196,66 +194,6 @@ export function useMergeWords() {
             });
             void queryClient.invalidateQueries({ queryKey: tagKeys.all });
             void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
-        },
-    });
-}
-
-/** The pairs that wait for a merge (see `getMergeQueue` for `sourceTag`). */
-export function useMergeQueue(sourceTag?: string) {
-    return useQuery({
-        queryKey: wordKeys.mergeQueue(sourceTag),
-        queryFn: ({ signal }) => wordApi.getMergeQueue(sourceTag, signal),
-    });
-}
-
-/** The server's limit for one bulk merge. */
-const MERGE_BATCH_SIZE = 200;
-
-/** A later batch failed: the pairs of the earlier batches stay merged. */
-export class BulkMergeError extends Error {
-    constructor(
-        readonly mergedCount: number,
-        readonly cause: unknown,
-    ) {
-        super('Bulk merge failed');
-    }
-}
-
-/**
- * Merge pairs of the queue, in the order of the list, in requests of 200 pairs. Each request is all or
- * nothing. Answers the number of merged pairs; fails with a `BulkMergeError`.
- */
-async function mergeInBatches(sourceTag: string | undefined, items: QueueMergeItem[]): Promise<number> {
-    let waiting = items;
-    let merged = 0;
-    try {
-        while (waiting.length > 0) {
-            merged += (await wordApi.mergeQueuedPairs(waiting.slice(0, MERGE_BATCH_SIZE))).mergedCount;
-            waiting = waiting.slice(MERGE_BATCH_SIZE);
-            if (waiting.length > 0) {
-                // A merge can remove a later pair, and the server refuses an id that is gone.
-                const left = new Set((await wordApi.getMergeQueue(sourceTag)).map((pair) => pair.id));
-                waiting = waiting.filter((item) => left.has(item.id));
-            }
-        }
-    } catch (error) {
-        throw new BulkMergeError(merged, error);
-    }
-    return merged;
-}
-
-/** The bulk merge of the merge queue. */
-export function useMergeQueued(sourceTag: string | undefined) {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: (items: QueueMergeItem[]) => mergeInBatches(sourceTag, items),
-        // Also after an error: earlier batches can have merged words.
-        onSettled: () => {
-            void queryClient.invalidateQueries({ queryKey: wordKeys.all });
-            void queryClient.invalidateQueries({ queryKey: tagKeys.all });
-            void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
-            void queryClient.invalidateQueries({ queryKey: practiceKeys.configs });
         },
     });
 }

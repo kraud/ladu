@@ -28,7 +28,7 @@ Paths are under `frontend/src/`.
 | A setting that applies at once | `components/ui/switch.tsx` | — |
 | Switch between two views of one thing | `components/ui/segmented-toggle.tsx`, `components/ui/tabs.tsx` | — |
 | Choose between 2 or 3 actions for one item (Skip / Add) | `components/common/RadioButton.tsx` in a `RadioGroup` (clone review, list summary) | Two plain buttons |
-| A word of the user next to a word that comes in, with Skip / Add / Merge | `features/tags/components/CloneMatchCard.tsx` (clone review, list summary: `texts`, `secondUnsaved`, `resolution`). On a phone the buttons go under the words. Rows: `WordRow`, `ResultRow`, `ChoiceToggle` of `features/words/components/MergeQueuePairCard.tsx` | A second comparison card |
+| A word of the user next to a word that comes in, with Skip / Add / Merge | `features/tags/components/CloneMatchCard.tsx` (clone review, list summary: `texts`, `secondUnsaved`, `resolution`). On a phone the buttons go under the words, the merge buttons too (one row of three below the table; the icon above the label; a long label takes two lines or more). Rows: `WordRow`, `ResultRow`, `ChoiceToggle` of `features/words/components/CompareRows.tsx` | A second comparison card |
 | Visibility of a new tag | `features/tags/components/TagVisibilityRadios.tsx` | — |
 | Big counts | `features/metrics/components/StatCard.tsx` (move it to `components/common/` at its next change) | — |
 | Pick or filter tags | `features/tags/components/TagCombobox.tsx` | A new combobox |

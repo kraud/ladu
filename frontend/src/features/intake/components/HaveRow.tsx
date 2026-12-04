@@ -1,6 +1,6 @@
 /**
  * One word of a pasted list that the user already has: the clone review card with Skip, Add or Merge.
- * With Merge the card has the result row of the merge queue; "Use mine" and "Use new" read the draft
+ * With Merge the card has the result row; "Use mine" and "Use new" read the draft
  * preview first, so the choice covers every translation of both words.
  */
 import { useMutation } from '@tanstack/react-query';
@@ -73,7 +73,7 @@ export function HaveRow({
                 sides: merge?.choices.languages,
                 chosen: merge?.kind,
                 busy: preview.isPending,
-                mineLabel: t('wordRelated:mergeQueue.useMine'),
+                mineLabel: t('wordRelated:compare.useMine'),
                 newLabel: t('wordRelated:addWordsPage.merge.useNew'),
                 onChoose: (kind) => preview.mutate(kind),
                 manual: (
@@ -83,7 +83,7 @@ export function HaveRow({
                         className={buttonVariants({ size: 'sm', variant: merge?.kind === 'manual' ? 'default' : 'outline', className: 'w-full' })}
                     >
                         {merge?.kind === 'manual' ? <CheckIcon size={14} weight="bold" aria-hidden /> : <WrenchIcon size={14} aria-hidden />}
-                        {t(`wordRelated:mergeQueue.${merge?.kind === 'manual' ? 'manualMerged' : 'manualMerge'}`)}
+                        {t(`wordRelated:compare.${merge?.kind === 'manual' ? 'manualMerged' : 'manualMerge'}`)}
                     </Link>
                 ),
             }}

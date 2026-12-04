@@ -104,7 +104,7 @@ export async function unfollowTag(id: string): Promise<TagSummary> {
     return data;
 }
 
-type CloneCounts = Pick<CloneTagResult, 'skippedCount' | 'linkedCount' | 'mergeCount' | 'mergedCount'>;
+type CloneCounts = Pick<CloneTagResult, 'skippedCount' | 'linkedCount' | 'mergedCount'>;
 
 /**
  * `POST /api/tags/:id/clone` — 400 own tag, 403 source not Public, 400 invalid visibility.
@@ -115,8 +115,8 @@ export async function cloneTag(id: string, body: CloneTagBody): Promise<CloneTag
         `/tags/${encodeURIComponent(id)}/clone`,
         body,
     );
-    const { skippedCount, linkedCount, mergeCount, mergedCount } = data;
-    const counts = { skippedCount, linkedCount, mergeCount, mergedCount };
+    const { skippedCount, linkedCount, mergedCount } = data;
+    const counts = { skippedCount, linkedCount, mergedCount };
     if ('id' in data) return { tag: data, wordCount: data.wordCount, ...counts };
     return { tag: null, wordCount: data.clonedWordCount, ...counts };
 }

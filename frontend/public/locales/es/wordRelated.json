@@ -264,15 +264,21 @@
       },
       "interjection": {
         "info": "Lo sabrás cuando lo veas.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       },
       "properNoun": {
         "info": "Lo sabrás cuando lo veas.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       },
       "numerals": {
         "info": "Lo sabrás cuando lo veas.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       }
     },
     "missingImplementationPoS": "Esta categoría gramatical aún no está implementada, ¡lo sentimos!"
@@ -304,78 +310,6 @@
     "merge": "Guardar y unir",
     "more_one": "+{{count}} más",
     "more_other": "+{{count}} más"
-  },
-  "mergeQueue": {
-    "title": "Palabras por fusionar",
-    "subtitle": "Cada pareja es una copia nueva y tu palabra.",
-    "tagWord": "Versión de la etiqueta: {{word}}",
-    "myWord": "Tu palabra: {{word}}",
-    "strength": {
-      "meaning": "Mismo significado",
-      "strong": "Mismas palabras en 2 idiomas o más",
-      "weak": "Misma palabra en 1 idioma",
-      "conflict": "Palabras distintas en un idioma",
-      "none": "Ya no coinciden"
-    },
-    "keepBoth": "Conservar las dos (sin fusionar)",
-    "setAll": {
-      "tag": "Aplicar a todas: versión de la etiqueta",
-      "mine": "Aplicar a todas: mi versión"
-    },
-    "confirm": {
-      "title": "¿Fusionar todas las parejas?",
-      "history_one": "Se borrará tu historial de práctica de {{count}} traducción.",
-      "history_other": "Se borrará tu historial de práctica de {{count}} traducciones.",
-      "action": "Fusionar todo"
-    },
-    "toastMerged_one": "{{count}} pareja fusionada",
-    "toastMerged_other": "{{count}} parejas fusionadas",
-    "empty": "No hay palabras por fusionar.",
-    "backToTag": "Volver a la etiqueta",
-    "toWords": "Ir a Palabras",
-    "banner_one": "{{count}} palabra por fusionar",
-    "banner_other": "{{count}} palabras por fusionar",
-    "rowYou": "(Tú)",
-    "rowTag": "(Etiqueta)",
-    "finish": "Terminar la fusión",
-    "tabs": {
-      "all": "Todas ({{count}})",
-      "todo": "Pendientes ({{count}})",
-      "done": "Hechas ({{count}})"
-    },
-    "tabEmpty": {
-      "todo": "No hay pares en esta lista.",
-      "done": "Aún no hay ningún par hecho."
-    },
-    "outcome": {
-      "merged": "Fusionado"
-    },
-    "keepYours": "Conservar solo la tuya (sin fusionar)",
-    "badge": {
-      "keepMine": "Omitido",
-      "keepBoth": "Se guardan las dos"
-    },
-    "needChoice_one": "{{count}} par aún sin elección",
-    "needChoice_other": "{{count}} pares aún sin elección",
-    "rowResult": "(Resultado)",
-    "useMine": "Usar la mía",
-    "useTag": "Usar la de la etiqueta",
-    "manualMerge": "Fusión manual",
-    "manualMerged": "Fusionado a mano",
-    "bannerAction": "Revisar",
-    "yourVersion": "Tu versión",
-    "tagVersion": "Versión de la etiqueta",
-    "openWord": "Abrir {{version}} en una pestaña nueva",
-    "openWordTab": "Abrir en una pestaña nueva",
-    "moreActions": "Más acciones",
-    "strengthHelpLabel": "¿Qué significa esto?",
-    "strengthHelp": {
-      "meaning": "Las dos palabras tienen el mismo significado. Ladu está seguro de que son el mismo concepto.",
-      "strong": "Las dos palabras se escriben igual en 2 o más idiomas. Casi seguro son la misma palabra.",
-      "weak": "Las dos palabras se escriben igual en 1 idioma solamente. Pueden ser dos palabras distintas. Compruébalas antes de fusionar.",
-      "conflict": "Las dos palabras comparten un idioma, pero se escriben distinto en él. Pueden ser dos palabras distintas. Compruébalas antes de fusionar.",
-      "none": "Las dos palabras se editaron después de la clonación. Ya no coinciden. Pueden ser dos palabras distintas."
-    }
   },
   "merge": {
     "saveForQueue": "Guardar elecciones",
@@ -810,5 +744,28 @@
       "supportLabel": "Autocompletado disponible",
       "inputPlaceholder": "Escribe para autocompletar"
     }
+  },
+  "compare": {
+    "rowYou": "(Tú)",
+    "rowTag": "(Etiqueta)",
+    "rowResult": "(Resultado)",
+    "useMine": "Usar la mía",
+    "useTag": "Usar la de la etiqueta",
+    "manualMerge": "Fusión manual",
+    "manualMerged": "Fusionado a mano",
+    "yourVersion": "Tu versión",
+    "tagVersion": "Versión de la etiqueta",
+    "openWord": "Abrir {{version}} en una pestaña nueva",
+    "openWordTab": "Abrir en una pestaña nueva",
+    "strengthHelpLabel": "¿Qué significa esto?",
+    "strengthHelp": {
+      "meaning": "Las dos palabras tienen el mismo significado. Ladu está seguro de que son el mismo concepto.",
+      "strong": "Las dos palabras se escriben igual en 2 o más idiomas. Casi seguro son la misma palabra.",
+      "weak": "Las dos palabras se escriben igual en 1 idioma solamente. Pueden ser dos palabras distintas. Compruébalas antes de fusionar.",
+      "conflict": "Las dos palabras comparten un idioma, pero se escriben distinto en él. Pueden ser dos palabras distintas. Compruébalas antes de fusionar.",
+      "none": "Las dos palabras se editaron después de la clonación. Ya no coinciden. Pueden ser dos palabras distintas."
+    },
+    "historyLost_one": "Se borrará tu historial de práctica de {{count}} traducción.",
+    "historyLost_other": "Se borrará tu historial de práctica de {{count}} traducciones."
   }
 }

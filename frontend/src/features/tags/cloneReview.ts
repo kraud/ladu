@@ -5,7 +5,7 @@
  * needs its merge ("Use mine", "Use tag's" or the merge screen) before the clone; one own word takes one
  * merge only.
  */
-import { sidesOfPreference, type LanguageSide } from '@/features/words/merge/queueDecision';
+import { sidesOfPreference, type LanguageSide } from '@/features/words/merge/mergeChoices';
 import type { Lang } from '@/ts/enums';
 import type { CloneChoice, ClonePreview, ClonePreviewMatch, CloneTagBody, ManualCloneMerge, TagVisibility } from './types';
 

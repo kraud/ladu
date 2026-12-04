@@ -60,5 +60,4 @@ test('a tag clone skips one duplicate and merges the other, in one step', async 
     for (const word of ['knife', 'fork', 'Spoon']) {
         await expect(rows.getByText(word, { exact: true })).toBeVisible();
     }
-    await expect(page.getByTestId('merge-queue-banner')).toHaveCount(0);
 });

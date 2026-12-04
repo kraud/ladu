@@ -47,7 +47,6 @@ import { AddWordPage } from '@/features/words/pages/AddWordPage';
 import { AddWordsPage } from '@/features/intake/pages/AddWordsPage';
 import { WordPage } from '@/features/words/pages/WordPage';
 import { MergePage } from '@/features/words/pages/MergePage';
-import { MergeQueuePage } from '@/features/words/pages/MergeQueuePage';
 import { PracticePage } from '@/features/practice/pages/PracticePage';
 import { validatePracticeSearch } from '@/features/practice/search';
 import { usePracticeSessionStore } from '@/features/practice/sessionStore';
@@ -232,29 +231,17 @@ const mergeRoute = createRoute({
     getParentRoute: () => protectedLayoutRoute,
     path: '/merge',
     // The two words to join. A missing one makes the page show the error of the preview.
-    // `from=queue`: after the merge the app returns to the merge queue, with the same `sourceTag`.
     // `from=list`: the second word is the row `row` of a pasted list, not saved yet.
     // `from=clone`: the second word `b` is a word of the tag `tag`, not copied yet.
-    validateSearch: (search: Record<string, unknown>): { a?: string; b?: string; from?: 'queue' | 'list' | 'clone'; sourceTag?: string; row?: string; tag?: string } => ({
+    validateSearch: (search: Record<string, unknown>): { a?: string; b?: string; from?: 'list' | 'clone'; row?: string; tag?: string } => ({
         a: typeof search.a === 'string' ? search.a : undefined,
         b: typeof search.b === 'string' ? search.b : undefined,
-        from: search.from === 'queue' || search.from === 'list' || search.from === 'clone' ? search.from : undefined,
+        from: search.from === 'list' || search.from === 'clone' ? search.from : undefined,
         row: typeof search.row === 'string' ? search.row : undefined,
         tag: typeof search.tag === 'string' ? search.tag : undefined,
-        sourceTag: typeof search.sourceTag === 'string' ? search.sourceTag : undefined,
     }),
     component: MergePage,
     staticData: { wide: true },
-});
-
-const mergeQueueRoute = createRoute({
-    getParentRoute: () => protectedLayoutRoute,
-    path: '/merge-queue',
-    // A tag id, or `none` for the pairs with no tag. Without it, every pair.
-    validateSearch: (search: Record<string, unknown>): { sourceTag?: string } => ({
-        sourceTag: typeof search.sourceTag === 'string' ? search.sourceTag : undefined,
-    }),
-    component: MergeQueuePage,
 });
 
 const reviewRoute = createRoute({
@@ -347,7 +334,6 @@ const routeTree = rootRoute.addChildren([
         addWordsRoute,
         wordRoute,
         mergeRoute,
-        mergeQueueRoute,
         reviewRoute,
         legacyReviewRoute,
         practiceRoute,

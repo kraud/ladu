@@ -11,7 +11,7 @@
  * until Phase 6 ships real friendships, so nothing in this feature needs to
  * type for it.
  */
-import type { MergeWordsBody } from '@/features/words/types';
+import type { ManualMergeChoices } from '@/features/words/types';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 export type TagVisibility = 'Public' | 'Private';
 
@@ -127,7 +127,7 @@ export interface CloneTagBody {
 export type CloneChoice = 'skip' | 'clone' | 'merge';
 
 /** The choices of the merge screen: `'a'` is the own word, `'b'` the tag word. */
-export type ManualCloneMerge = Pick<MergeWordsBody, 'languages' | 'clue' | 'origin'>;
+export type ManualCloneMerge = ManualMergeChoices;
 
 /** A merge that the clone does at once, into the own word `ownWordId`. */
 export type SentMerge = { ownWordId: string } & ({ prefer: 'tag' | 'mine' } | { merge: ManualCloneMerge });
@@ -156,8 +156,6 @@ export interface CloneTagResult {
     skippedCount: number;
     /** Own words that joined the new tag. */
     linkedCount: number;
-    /** Pairs that wait for a merge. */
-    mergeCount: number;
     /** Words that the clone merged into own words. */
     mergedCount: number;
 }

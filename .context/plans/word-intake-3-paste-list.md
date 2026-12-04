@@ -711,6 +711,20 @@ As built, 1a: the merge preview helpers moved to `services/words/mergePreview.ts
 
 As built, 1b: new `features/tags/cloneStorage.ts` and `components/common/SplitButton.tsx` (listed in `05-components.md`); the merge screen has the mode `from=clone`. Frontend typecheck and lint pass, 2312 tests; the e2e spec `tag-clone-review.spec.ts` now follows the one-step journey. Checked at 1280 px and 375 px.
 
+As built, 1c: the merge queue page, banner, routes, services and tests are gone. The shared rows moved to `features/words/components/CompareRows.tsx`, and the kept strings from `mergeQueue` to `compare` in `wordRelated.json`. The server now refuses the word `'merge'` as a clone choice ("Invalid clone choices"), so an old browser tab cannot make a duplicate in silence. The table `merge_queue` stays (I-26): pairs that waited are not shown, and both words of each pair stay. Backend typecheck and lint pass, 3291 tests; frontend typecheck and lint pass, 2291 tests; full e2e 159 passed.
+
+**Iteration 2 (2026-12-04): merge buttons on a phone**
+
+- Request: on a phone, "Use mine", "Manual merge" and "Use tag's" ("Use new" on `/add-words`) were off the right edge of a Merge card. → Change: at 920 px and below they are in one column below the table (`CloneMatchCard`, so both pages). Desktop is unchanged.
+
+Checks: frontend typecheck and lint pass, 2292 tests; e2e `tag-clone-review` and `paste-word-list-complete` pass; screenshots of both pages at 375 px.
+
+**Iteration 3 (2026-12-04): one row on a phone**
+
+- Request: the three merge buttons on one row. → Change: three equal columns below the table; a long label takes two lines. It replaces the column of iteration 2. The icon is above its label, so that the German and Spanish labels fit at 320 px.
+
+Checks: frontend typecheck and lint pass; the tags and intake tests pass (314); e2e `tag-clone-review` passes; screenshots at 375 px and 320 px.
+
 #### Slice 3b-6: The docs fold
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
@@ -804,3 +818,4 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | PL-23 | 2026-12-04 | List mode has no tag picker, no "Save and merge" and no "Change word type". A change of the meaning or part of speech removes the completed word. | — |
 | PL-24 | 2026-12-04 | "Words you already have" uses the cards of the clone review (Skip, Add, Merge). Merge is resolved before the save: "Use mine", "Use new" or the merge screen. The batch save adds and merges in one transaction. | The merge queue after the save; always the full merge screen; an automatic merge. |
 | PL-25 | 2026-12-04 | Only one row can merge into one own word. A merge that deletes practice history asks for a confirm at the save. | — |
+| PL-26 | 2026-12-04 | The tag clone resolves its merges before the clone, as PL-24, and the merge queue is removed (polish iteration 1; `features/word-intake.md`, FC-30). The table `merge_queue` stays for one release. | Keep the queue page for old pairs; drop the table in the same PR. |

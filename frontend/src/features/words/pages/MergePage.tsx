@@ -3,9 +3,6 @@
  * conflict (.context/features/word-intake.md, "Merge"). The rows, the defaults and
  * the request are in `../merge/mergeChoices.ts`. Every deletion is listed before the merge; a
  * deletion of practice history asks again.
- * A merge that starts on the merge queue (`from=queue`) merges nothing: it saves the choices as the
- * decision of that pair (`mergeQueueProgress.ts`) and returns there. "Finish merge" on the queue does
- * the merge. Opened again, the screen starts with the saved decision.
  * A merge of a word of a pasted list (`from=list&row=<row id>`) has no second word yet: the screen shows
  * the draft preview, and "Save choices" keeps the choices in the list (`features/intake/rowMerge.ts`).
  * A merge on the clone review (`from=clone&tag=<id>`) has `b`, a word of the tag that is not copied yet:
@@ -29,10 +26,8 @@ import { wordErrorKey } from '../errors';
 import { useCloneMergePreview, useDraftMergePreview, useMergePreview, useMergeWords } from '../hooks';
 import { read as readCloneForm, saveCloneMerge, storageKey as cloneStorageKey } from '@/features/tags/cloneStorage';
 import { mergeHandoff, rowMergeOf, saveRowMerge } from '@/features/intake/rowMerge';
-import { choicesFromRequest, planMerge, type Deletion, type LanguageChoice, type MergeChoices, type MergeSide } from '../merge/mergeChoices';
+import { choicesFromRequest, planMerge, sidesOfPreference, type Deletion, type LanguageChoice, type MergeChoices, type MergeSide } from '../merge/mergeChoices';
 import { MergeRow } from '../merge/MergeRow';
-import { isMerge, sidesOfPreference } from '../merge/queueDecision';
-import { findPairId, read, storageKey, write } from '../mergeQueueProgress';
 import { MergeTranslationCard } from '../merge/MergeTranslationCard';
 import { shownForm } from '../merge/translationSummary';
 import type { MergePreview, MergeWordBE } from '../types';
@@ -104,7 +99,6 @@ function MergeScreen({
     reload: () => void;
 }) {
     const { t } = useTranslation();
-    const { from, sourceTag } = route.useSearch();
     const navigate = useNavigate();
     const router = useRouter();
     const canGoBack = useCanGoBack();
@@ -112,13 +106,6 @@ function MergeScreen({
     const userLanguages = useAuthStore((s) => s.user?.languages);
     const userId = useAuthStore((s) => s.user?.id) ?? '';
     const merge = useMergeWords();
-    // From the queue: the pair, and what the user saved for it before. A pair that the browser does not know merges at once.
-    const [queued] = useState(() => {
-        if (from !== 'queue') return null;
-        const progress = read(storageKey(userId, sourceTag));
-        const pairId = findPairId(progress, preview.words.a.id, preview.words.b.id);
-        return pairId ? { pairId, decision: progress.decisions[pairId] } : null;
-    });
     /** "Use mine" or "Use tag's" as choices of this screen. */
     function choicesOfPreference(prefer: 'mine' | 'tag'): MergeChoices {
         const { a, b } = preview.words;
@@ -140,10 +127,7 @@ function MergeScreen({
             if (saved?.kind === 'manual') return choicesFromRequest(preview, saved.merge);
             if (saved) return choicesOfPreference(saved.kind);
         }
-        const decision = queued?.decision;
-        if (!decision || !isMerge(decision)) return { languages: {} };
-        if (decision.kind === 'manual') return choicesFromRequest(preview, decision.merge);
-        return choicesOfPreference(decision.kind);
+        return { languages: {} };
     });
     const [confirming, setConfirming] = useState(false);
 
@@ -160,26 +144,6 @@ function MergeScreen({
     function cancel() {
         if (canGoBack) router.history.back();
         else void navigate({ to: '/words' });
-    }
-
-    /** From the queue: the choices become the decision of the pair. */
-    function saveForQueue() {
-        if (!queued) return;
-        const key = storageKey(userId, sourceTag);
-        const progress = read(key);
-        const { languages, clue, origin } = plan.body;
-        write(key, {
-            ...progress,
-            decisions: {
-                ...progress.decisions,
-                [queued.pairId]: {
-                    kind: 'manual',
-                    merge: { languages, clue, origin },
-                    historyLost: plan.deletions.filter((d) => d.kind === 'translation' && d.hasHistory).length,
-                },
-            },
-        });
-        void navigate({ to: '/merge-queue', search: { sourceTag }, replace: true });
     }
 
     function saveForClone() {
@@ -205,9 +169,7 @@ function MergeScreen({
             onSuccess: (word) => {
                 toast.success(t('wordRelated:merge.toastSuccess'));
                 // `replace`: the Back button must not return to a merge of a word that is gone.
-                // From the merge queue: back to the queue, not to the kept word (FC-18).
-                if (from === 'queue') void navigate({ to: '/merge-queue', search: { sourceTag }, replace: true });
-                else void navigate({ to: '/word/$wordId', params: { wordId: word.id }, replace: true });
+                void navigate({ to: '/word/$wordId', params: { wordId: word.id }, replace: true });
             },
             onError: (error) => {
                 toast.error(t(wordErrorKey(error)));
@@ -365,19 +327,11 @@ function MergeScreen({
                     type="button"
                     disabled={!plan.canMerge || merge.isPending || merge.isSuccess}
                     onClick={() =>
-                        clone
-                            ? saveForClone()
-                            : list
-                              ? saveForList()
-                              : queued
-                                ? saveForQueue()
-                                : plan.losesHistory
-                                  ? setConfirming(true)
-                                  : send()
+                        clone ? saveForClone() : list ? saveForList() : plan.losesHistory ? setConfirming(true) : send()
                     }
                 >
                     <ArrowsMergeIcon size={16} weight="bold" aria-hidden="true" />
-                    {t(queued || list || clone ? 'wordRelated:merge.saveForQueue' : 'wordRelated:merge.confirm')}
+                    {t(list || clone ? 'wordRelated:merge.saveForQueue' : 'wordRelated:merge.confirm')}
                 </Button>
             </div>
 

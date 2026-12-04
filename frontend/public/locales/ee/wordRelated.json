@@ -259,15 +259,21 @@
       },
       "interjection": {
         "info": "Tead, kui näed.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       },
       "properNoun": {
         "info": "Tead, kui näed.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       },
       "numerals": {
         "info": "Tead, kui näed.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       }
     },
     "missingImplementationPoS": "Seda sõnaliiki ei ole veel rakendatud, vabandame!"
@@ -299,78 +305,6 @@
     "merge": "Salvesta ja liida",
     "more_one": "+{{count}} veel",
     "more_other": "+{{count}} veel"
-  },
-  "mergeQueue": {
-    "title": "Liitmist ootavad sõnad",
-    "subtitle": "Igas paaris on uus koopia ja sinu sõna.",
-    "tagWord": "Tagi versioon: {{word}}",
-    "myWord": "Sinu sõna: {{word}}",
-    "strength": {
-      "meaning": "Sama tähendus",
-      "strong": "Samad sõnad 2 või enamas keeles",
-      "weak": "Sama sõna 1 keeles",
-      "conflict": "Ühes keeles erinevad sõnad",
-      "none": "Enam ei kattu"
-    },
-    "keepBoth": "Jäta mõlemad (ilma liitmiseta)",
-    "setAll": {
-      "tag": "Määra kõik: sildi versioon",
-      "mine": "Määra kõik: minu versioon"
-    },
-    "confirm": {
-      "title": "Kas liita kõik paarid?",
-      "history_one": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse.",
-      "history_other": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse.",
-      "action": "Liida kõik"
-    },
-    "toastMerged_one": "{{count}} paar liidetud",
-    "toastMerged_other": "{{count}} paari liidetud",
-    "empty": "Liidetavaid sõnu pole.",
-    "backToTag": "Tagasi tagi juurde",
-    "toWords": "Ava sõnad",
-    "banner_one": "{{count}} sõna ootab liitmist",
-    "banner_other": "{{count}} sõna ootavad liitmist",
-    "rowYou": "(Sina)",
-    "rowTag": "(Silt)",
-    "finish": "Lõpeta liitmine",
-    "tabs": {
-      "all": "Kõik ({{count}})",
-      "todo": "Tegemata ({{count}})",
-      "done": "Tehtud ({{count}})"
-    },
-    "tabEmpty": {
-      "todo": "Selles nimekirjas pole paare.",
-      "done": "Ühtegi paari pole veel tehtud."
-    },
-    "outcome": {
-      "merged": "Liidetud"
-    },
-    "keepYours": "Jäta ainult enda sõna (ilma liitmiseta)",
-    "badge": {
-      "keepMine": "Vahele jäetud",
-      "keepBoth": "Mõlemad jäävad"
-    },
-    "needChoice_one": "{{count}} paaril pole valikut",
-    "needChoice_other": "{{count}} paaril pole valikut",
-    "rowResult": "(Tulemus)",
-    "useMine": "Kasuta minu oma",
-    "useTag": "Kasuta sildi oma",
-    "manualMerge": "Käsitsi liitmine",
-    "manualMerged": "Käsitsi liidetud",
-    "bannerAction": "Vaata üle",
-    "yourVersion": "Sinu versioon",
-    "tagVersion": "Sildi versioon",
-    "openWord": "Ava {{version}} uuel vahekaardil",
-    "openWordTab": "Ava uuel vahekaardil",
-    "moreActions": "Rohkem toiminguid",
-    "strengthHelpLabel": "Mida see tähendab?",
-    "strengthHelp": {
-      "meaning": "Mõlemal sõnal on sama tähendus. Ladu on kindel, et see on sama mõiste.",
-      "strong": "Need kaks sõna on 2 või enamas keeles samamoodi kirjutatud. Need on väga tõenäoliselt sama sõna.",
-      "weak": "Need kaks sõna on samamoodi kirjutatud ainult 1 keeles. Need võivad olla kaks erinevat sõna. Kontrolli neid enne liitmist.",
-      "conflict": "Need kaks sõna jagavad üht keelt, kuid seal on kirjapilt erinev. Need võivad olla kaks erinevat sõna. Kontrolli neid enne liitmist.",
-      "none": "Neid kahte sõna muudeti pärast kloonimist. Nad ei kattu enam. Need võivad olla kaks erinevat sõna."
-    }
   },
   "merge": {
     "saveForQueue": "Salvesta valikud",
@@ -805,5 +739,28 @@
       "supportLabel": "Automaattäitmine saadaval",
       "inputPlaceholder": "Sisesta automaattäitmiseks"
     }
+  },
+  "compare": {
+    "rowYou": "(Sina)",
+    "rowTag": "(Silt)",
+    "rowResult": "(Tulemus)",
+    "useMine": "Kasuta minu oma",
+    "useTag": "Kasuta sildi oma",
+    "manualMerge": "Käsitsi liitmine",
+    "manualMerged": "Käsitsi liidetud",
+    "yourVersion": "Sinu versioon",
+    "tagVersion": "Sildi versioon",
+    "openWord": "Ava {{version}} uuel vahekaardil",
+    "openWordTab": "Ava uuel vahekaardil",
+    "strengthHelpLabel": "Mida see tähendab?",
+    "strengthHelp": {
+      "meaning": "Mõlemal sõnal on sama tähendus. Ladu on kindel, et see on sama mõiste.",
+      "strong": "Need kaks sõna on 2 või enamas keeles samamoodi kirjutatud. Need on väga tõenäoliselt sama sõna.",
+      "weak": "Need kaks sõna on samamoodi kirjutatud ainult 1 keeles. Need võivad olla kaks erinevat sõna. Kontrolli neid enne liitmist.",
+      "conflict": "Need kaks sõna jagavad üht keelt, kuid seal on kirjapilt erinev. Need võivad olla kaks erinevat sõna. Kontrolli neid enne liitmist.",
+      "none": "Neid kahte sõna muudeti pärast kloonimist. Nad ei kattu enam. Need võivad olla kaks erinevat sõna."
+    },
+    "historyLost_one": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse.",
+    "historyLost_other": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse."
   }
 }

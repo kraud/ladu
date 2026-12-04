@@ -7,8 +7,7 @@
  * - match: an own word matches it with `meaning`, `strong` or `weak` (matcher.ts). The best match is
  *          named.
  *
- * A "merge" choice is either the word `'merge'` (the pair goes to the merge queue) or a resolved merge
- * (the clone merges the copy into the own word at once).
+ * A "merge" choice is a resolved merge: the clone merges the copy into the own word at once.
  *
  * Nothing here writes. The preview and the clone call the same functions; the clone calls them inside
  * its transaction, so an old choice of the client cannot act on a match that is gone. This file loads
@@ -36,7 +35,7 @@ export type ResolvedMerge = { ownWordId: string } & (
     | { merge: { languages: Record<string, unknown>; clue?: unknown; origin?: unknown } }
 );
 
-export type SentChoice = CloneChoice | ResolvedMerge;
+export type SentChoice = Exclude<CloneChoice, 'merge'> | ResolvedMerge;
 
 export interface CloneMatch {
     wordId: string;
@@ -56,8 +55,6 @@ export interface CloneReview {
 export interface ClonePlan {
     /** The tag words to copy. */
     copyIds: string[];
-    /** The words to copy that then wait for a merge with an own word. */
-    merges: { wordId: string; ownWordId: string }[];
     /** The words to copy that the clone merges into an own word at once. */
     resolved: { wordId: string; resolution: ResolvedMerge }[];
     /** The own words that stand for a skipped word, each one time. */
@@ -65,8 +62,9 @@ export interface ClonePlan {
     skippedCount: number;
 }
 
-const CHOICES: readonly unknown[] = ['skip', 'clone', 'merge'];
-const isChoice = (value: unknown): value is CloneChoice => CHOICES.includes(value);
+/** The choices that are one word. A merge comes as a `ResolvedMerge`. */
+type WordChoice = Exclude<CloneChoice, 'merge'>;
+const isChoice = (value: unknown): value is WordChoice => value === 'skip' || value === 'clone';
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -79,8 +77,8 @@ const isResolved = (value: unknown): value is ResolvedMerge => {
 };
 
 /**
- * An object whose values are all choices. The keys are word ids. A word `'skip'`, `'clone'` or
- * `'merge'` for a key of no tag word has no effect; a resolved merge for such a key is refused.
+ * An object whose values are all choices. The keys are word ids. A word `'skip'` or `'clone'` for a key
+ * of no tag word has no effect; a resolved merge for such a key is refused.
  */
 export const isCloneChoices = (value: unknown): value is Record<string, SentChoice> =>
     isObject(value) && Object.values(value).every((choice) => isChoice(choice) || isResolved(choice));
@@ -145,7 +143,7 @@ export function choiceFor(match: CloneMatch | undefined, sent: unknown): CloneCh
 
 /** What a reviewed clone of these tag words does. */
 export function planClone(tagWordIds: string[], matches: Map<string, CloneMatch>, choices: Record<string, SentChoice>): ClonePlan {
-    const plan: ClonePlan = { copyIds: [], merges: [], resolved: [], skippedOwnIds: [], skippedCount: 0 };
+    const plan: ClonePlan = { copyIds: [], resolved: [], skippedOwnIds: [], skippedCount: 0 };
     const skippedOwn = new Set<string>();
     const mergedOwn = new Set<string>();
 
@@ -166,11 +164,8 @@ export function planClone(tagWordIds: string[], matches: Map<string, CloneMatch>
         const choice = choiceFor(match, choices[wordId]);
         if (choice !== 'skip') plan.copyIds.push(wordId);
         if (!match) continue;
-        if (choice === 'merge') {
-            const sent = choices[wordId];
-            if (isResolved(sent)) plan.resolved.push({ wordId, resolution: sent });
-            else plan.merges.push({ wordId, ownWordId: match.ownWordId });
-        }
+        const sent = choices[wordId];
+        if (isResolved(sent)) plan.resolved.push({ wordId, resolution: sent });
         if (choice === 'skip') {
             plan.skippedCount += 1;
             skippedOwn.add(match.ownWordId);

@@ -252,7 +252,7 @@ describe('useCloneTag', () => {
         result.current.mutate({ id: 'tag-public', body: { keepTag: false } });
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-        expect(result.current.data).toEqual({ tag: null, wordCount: 2, skippedCount: 0, linkedCount: 0, mergeCount: 0, mergedCount: 0 });
+        expect(result.current.data).toEqual({ tag: null, wordCount: 2, skippedCount: 0, linkedCount: 0, mergedCount: 0 });
         expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: wordKeys.all });
     });
 });

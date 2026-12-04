@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
+import { mockMobileViewport } from '@/test/viewport';
 import { makeTagHandlers } from '@/test/msw/tagHandlers';
 import { makeWordHandlers } from '@/test/msw/wordHandlers';
 import { futureToken } from '@/test/tokens';
@@ -128,7 +129,7 @@ describe('CloneReviewPage', () => {
 
         await user.click(row('tree / Baum').getByRole('radio', { name: 'Merge' }));
         expect(screen.getByRole('button', { name: 'Clone 3 words' })).toBeDisabled();
-        expect(screen.getByTestId('merge-queue-result')).toBeInTheDocument();
+        expect(screen.getByTestId('merge-result')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Manual merge' })).toHaveAttribute(
             'href',
             expect.stringContaining('from=clone'),
@@ -139,6 +140,20 @@ describe('CloneReviewPage', () => {
 
         await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/tag\/tag-\d+$/));
         expect(sentBody(tagFake)).toMatchObject({ choices: { 'w-tree': { ownWordId: 'own-tree', prefer: 'tag' } } });
+    });
+
+    it('phone: the buttons of a merge are below the table, not in it', async () => {
+        mockMobileViewport();
+        const { user } = await open();
+
+        await user.click(row('tree / Baum').getByRole('radio', { name: 'Merge' }));
+
+        const buttons = within(screen.getByTestId('merge-buttons'));
+        expect(buttons.getByRole('link', { name: 'Manual merge' })).toBeInTheDocument();
+        expect(buttons.getByRole('button', { name: "Use tag's" })).toBeInTheDocument();
+        await user.click(buttons.getByRole('button', { name: 'Use mine' }));
+        expect(buttons.getByRole('button', { name: 'Use mine' })).toHaveAttribute('aria-pressed', 'true');
+        expect(within(screen.getByTestId('merge-result')).queryByRole('link')).not.toBeInTheDocument();
     });
 
     it('keeps the choices when the page is opened again, and Cancel discards them', async () => {

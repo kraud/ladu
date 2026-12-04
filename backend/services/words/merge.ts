@@ -7,7 +7,7 @@ import type { MeaningExecutor, MeaningTranslation } from '../dictionary/meaning'
 
 const { and, eq, inArray, ne, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../../src/db') = require('../../src/db');
-const { exercisePerformances, mergeQueue, translationCases, translations, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
+const { exercisePerformances, translationCases, translations, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { HttpError }: typeof import('../../lib/httpError') = require('../../lib/httpError');
 const { isUuid }: typeof import('../exercises') = require('../exercises');
 const { fitsMeaning, inferMeaning, meaningColumns, meaningOf }: typeof import('../dictionary/meaning') = require('../dictionary/meaning');
@@ -252,15 +252,7 @@ export async function mergeInTransaction(tx: Transaction, userId: string, body: 
         SELECT user_id, ${survivor.id}::uuid, created_at FROM followed_word_reveals WHERE word_id = ${removed.id}
         ON CONFLICT DO NOTHING`);
 
-    // 6. Pairs that wait for a merge with the removed word now wait for the kept word
-    // (.context/features/word-intake.md, FC-28). A pair of these two words, and the
-    // pair of the removed word as a new copy, go with the delete of that word.
-    await tx
-        .update(mergeQueue)
-        .set({ otherWordId: survivor.id })
-        .where(and(eq(mergeQueue.otherWordId, removed.id), ne(mergeQueue.wordId, survivor.id)));
-
-    // 7. The word itself: clue, origin and meaning.
+    // 6. The word itself: clue, origin and meaning.
     const meaning = await mergedMeaning(tx, survivor, removed, kept);
     await tx.delete(words).where(eq(words.id, removed.id));
     await tx

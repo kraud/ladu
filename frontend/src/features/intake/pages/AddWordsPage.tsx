@@ -188,7 +188,7 @@ export function AddWordsPage() {
                 open={confirmingMerge}
                 onOpenChange={setConfirmingMerge}
                 title={t('wordRelated:merge.confirmTitle')}
-                description={t('wordRelated:mergeQueue.confirm.history', { count: historyLost })}
+                description={t('wordRelated:compare.historyLost', { count: historyLost })}
                 confirmLabel={t('wordRelated:addWordsPage.merge.saveAndMerge')}
                 onConfirm={() => {
                     setConfirmingMerge(false);

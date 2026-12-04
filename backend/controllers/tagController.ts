@@ -3,7 +3,6 @@ const { and, asc, count, desc, eq, gt, ilike, inArray, lt, ne, not, or, sql }: t
 const { db }: typeof import("../src/db") = require("../src/db");
 const {
   friendships,
-  mergeQueue,
   notifications,
   tagShares,
   tags,
@@ -620,7 +619,7 @@ const resolveUniqueLabel = async (label: string, authorId: string): Promise<stri
  * `setWord` already relies on for its own translation batch insert.
  *
  * With a `review` (.context/features/word-intake.md, FC-15), only
- * the words of its plan are copied, the pairs to merge go into `merge_queue`,
+ * the words of its plan are copied, each resolved merge is done,
  * and the own words of the skipped rows can join the new tag. Without one,
  * every word is copied.
  *
@@ -637,7 +636,7 @@ const cloneTagForUser = async (
   // `false`: copy only the words, with no tag (they are the recipient's own and private to them).
   keepTag = true,
   review?: { plan: ClonePlan; linkMatches: boolean },
-): Promise<{ clonedTag: TagRow | null; clonedWordCount: number; linkedCount: number; mergeCount: number; mergedCount: number }> => {
+): Promise<{ clonedTag: TagRow | null; clonedWordCount: number; linkedCount: number; mergedCount: number }> => {
   const wordIds = review ? review.plan.copyIds : await wordIdsOfTag(tx, sourceTag.id);
 
   // Only `.translations`/`.cases` off each source word are read below — the
@@ -676,14 +675,6 @@ const cloneTagForUser = async (
   const copyIds = new Map<string, string>(
     clonedWordRows.map((row: { id: string }, i: number) => [sourceWords[i].id, row.id]),
   );
-  const queued = (review?.plan.merges ?? []).flatMap(({ wordId, ownWordId }) => {
-    const copyId = copyIds.get(wordId);
-    return copyId
-      ? [{ userId: recipientId, wordId: copyId, otherWordId: ownWordId, sourceTagId: clonedTag?.id ?? null }]
-      : [];
-  });
-  if (queued.length > 0) await tx.insert(mergeQueue).values(queued);
-
   // The linked words are the recipient's own, so D10 holds.
   const linked: string[] = clonedTag && review?.linkMatches ? review.plan.skippedOwnIds : [];
   if (clonedTag && linked.length > 0) {
@@ -705,7 +696,6 @@ const cloneTagForUser = async (
     clonedTag,
     clonedWordCount: clonedWordRows.length,
     linkedCount: linked.length,
-    mergeCount: queued.length,
     mergedCount: review?.plan.resolved.length ?? 0,
   };
 };
@@ -868,8 +858,8 @@ const cloneTag = asyncHandler(async (req: any, res: any) => {
     );
     return { ...cloned, skippedCount: plan?.skippedCount ?? 0 };
   }).catch(withStatus(res));
-  const { clonedTag, clonedWordCount, skippedCount, linkedCount, mergeCount, mergedCount } = result;
-  const counts = { skippedCount, linkedCount, mergeCount, mergedCount };
+  const { clonedTag, clonedWordCount, skippedCount, linkedCount, mergedCount } = result;
+  const counts = { skippedCount, linkedCount, mergedCount };
   // With a tag: the new tag's summary. Without: only the number of words copied.
   if (!clonedTag) {
     res.status(200).json({ tag: null, clonedWordCount, ...counts });

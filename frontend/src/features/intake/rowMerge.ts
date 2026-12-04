@@ -2,8 +2,7 @@
  * The merge of a "Merge" row, chosen before the save: what the draft preview gets, and the choices of
  * "Use mine", "Use new" and the merge screen. Nothing is merged here.
  */
-import { choicesFromRequest, planMerge, type MergePlan } from '@/features/words/merge/mergeChoices';
-import { sidesOfPreference } from '@/features/words/merge/queueDecision';
+import { choicesFromRequest, planMerge, sidesOfPreference, type MergePlan } from '@/features/words/merge/mergeChoices';
 import type { DraftMergeBody, MergePreview } from '@/features/words/types';
 import type { PartOfSpeech } from '@/ts/enums';
 import { read, storageKey, write } from './intakeState';

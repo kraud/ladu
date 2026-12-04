@@ -203,7 +203,7 @@
     "description": {
       "other": "You'll know it when you see it!",
       "noun": {
-        "info":  "Nouns are essential words in language that give names to people, places, things, or ideas. They help us identify and talk about the world around us.",
+        "info": "Nouns are essential words in language that give names to people, places, things, or ideas. They help us identify and talk about the world around us.",
         "examples": [
           "*Pizza* is a popular Italian dish.",
           "A *dog* is a loyal pet.",
@@ -211,14 +211,14 @@
         ]
       },
       "pronoun": {
-        "info":  "Pronouns are words that replace specific nouns to make our sentences less repetitive. They help us refer to people, places, things, or ideas without constantly repeating the same noun.",
+        "info": "Pronouns are words that replace specific nouns to make our sentences less repetitive. They help us refer to people, places, things, or ideas without constantly repeating the same noun.",
         "examples": [
           "*She* is reading a book.",
           "*We* are going to the park."
         ]
       },
       "verb": {
-        "info":  "Verbs are action words that describe what someone or something does. They express actions, states, or occurrences. Verbs bring life and movement to our sentences.",
+        "info": "Verbs are action words that describe what someone or something does. They express actions, states, or occurrences. Verbs bring life and movement to our sentences.",
         "examples": [
           "I *eat* pizza on weekends because it's my favorite food.",
           "The cat *jumps* onto the table to explore its surroundings."
@@ -232,7 +232,7 @@
         ]
       },
       "adverb": {
-        "info":  " Adverbs are words that are used to provide more information about verbs, adjectives and other adverbs used in a sentence. There are five main types of adverbs namely, adverbs of manner, adverbs of degree, adverbs of frequency, adverbs of time and adverbs of place.",
+        "info": " Adverbs are words that are used to provide more information about verbs, adjectives and other adverbs used in a sentence. There are five main types of adverbs namely, adverbs of manner, adverbs of degree, adverbs of frequency, adverbs of time and adverbs of place.",
         "examples": [
           "Did you come *here* to buy an umbrella? (Adverb of place)",
           "I did not go to school *yesterday* as I was sick. (Adverb of time)",
@@ -258,16 +258,22 @@
         ]
       },
       "interjection": {
-        "info":  "You'll know it when you see it.",
-        "examples": [""]
+        "info": "You'll know it when you see it.",
+        "examples": [
+          ""
+        ]
       },
       "properNoun": {
-        "info":  "You'll know it when you see it.",
-        "examples": [""]
+        "info": "You'll know it when you see it.",
+        "examples": [
+          ""
+        ]
       },
       "numerals": {
-        "info":  "You'll know it when you see it.",
-        "examples": [""]
+        "info": "You'll know it when you see it.",
+        "examples": [
+          ""
+        ]
       }
     },
     "missingImplementationPoS": "This part of speech is not implemented yet, we're sorry!"
@@ -299,78 +305,6 @@
     "merge": "Save and merge",
     "more_one": "+{{count}} more",
     "more_other": "+{{count}} more"
-  },
-  "mergeQueue": {
-    "title": "Words to merge",
-    "subtitle": "Each pair is a new copy and your word.",
-    "tagWord": "Tag's version: {{word}}",
-    "myWord": "Your word: {{word}}",
-    "strength": {
-      "meaning": "Same meaning",
-      "strong": "Same words in 2 or more languages",
-      "weak": "Same word in 1 language",
-      "conflict": "Different words in a language",
-      "none": "No longer a match"
-    },
-    "keepBoth": "Keep both (no merge)",
-    "setAll": {
-      "tag": "Set all: tag's version",
-      "mine": "Set all: my version"
-    },
-    "confirm": {
-      "title": "Merge all the pairs?",
-      "history_one": "Your practice history of {{count}} translation will be deleted.",
-      "history_other": "Your practice history of {{count}} translations will be deleted.",
-      "action": "Merge all"
-    },
-    "toastMerged_one": "{{count}} pair merged",
-    "toastMerged_other": "{{count}} pairs merged",
-    "empty": "No words to merge.",
-    "backToTag": "Return to the tag",
-    "toWords": "Go to Words",
-    "banner_one": "{{count}} word to merge",
-    "banner_other": "{{count}} words to merge",
-    "rowYou": "(You)",
-    "rowTag": "(Tag)",
-    "finish": "Finish merge",
-    "tabs": {
-      "all": "All ({{count}})",
-      "todo": "To do ({{count}})",
-      "done": "Done ({{count}})"
-    },
-    "tabEmpty": {
-      "todo": "No pairs in this list.",
-      "done": "No pair is done yet."
-    },
-    "outcome": {
-      "merged": "Merged"
-    },
-    "keepYours": "Keep only yours (no merge)",
-    "badge": {
-      "keepMine": "Skipped",
-      "keepBoth": "Keep both"
-    },
-    "needChoice_one": "{{count}} pair has no choice yet",
-    "needChoice_other": "{{count}} pairs have no choice yet",
-    "rowResult": "(Result)",
-    "useMine": "Use mine",
-    "useTag": "Use tag's",
-    "manualMerge": "Manual merge",
-    "manualMerged": "Merged manually",
-    "bannerAction": "Review",
-    "yourVersion": "Your version",
-    "tagVersion": "Tag's version",
-    "openWord": "Open {{version}} in a new tab",
-    "openWordTab": "Open in a new tab",
-    "moreActions": "More actions",
-    "strengthHelpLabel": "What does this mean?",
-    "strengthHelp": {
-      "meaning": "Both words have the same meaning. Ladu is sure that they are the same concept.",
-      "strong": "The two words have the same spelling in 2 or more languages. They are very likely the same word.",
-      "weak": "The two words have the same spelling in 1 language only. They can be two different words. Check them before you merge.",
-      "conflict": "The two words share a language, but the spelling is different there. They can be two different words. Check them before you merge.",
-      "none": "The two words were edited after the clone. They do not match now. They can be two different words."
-    }
   },
   "merge": {
     "saveForQueue": "Save choices",
@@ -805,5 +739,28 @@
       "supportLabel": "Autocomplete support",
       "inputPlaceholder": "Type to autocomplete"
     }
+  },
+  "compare": {
+    "rowYou": "(You)",
+    "rowTag": "(Tag)",
+    "rowResult": "(Result)",
+    "useMine": "Use mine",
+    "useTag": "Use tag's",
+    "manualMerge": "Manual merge",
+    "manualMerged": "Merged manually",
+    "yourVersion": "Your version",
+    "tagVersion": "Tag's version",
+    "openWord": "Open {{version}} in a new tab",
+    "openWordTab": "Open in a new tab",
+    "strengthHelpLabel": "What does this mean?",
+    "strengthHelp": {
+      "meaning": "Both words have the same meaning. Ladu is sure that they are the same concept.",
+      "strong": "The two words have the same spelling in 2 or more languages. They are very likely the same word.",
+      "weak": "The two words have the same spelling in 1 language only. They can be two different words. Check them before you merge.",
+      "conflict": "The two words share a language, but the spelling is different there. They can be two different words. Check them before you merge.",
+      "none": "The two words were edited after the clone. They do not match now. They can be two different words."
+    },
+    "historyLost_one": "Your practice history of {{count}} translation will be deleted.",
+    "historyLost_other": "Your practice history of {{count}} translations will be deleted."
   }
 }
