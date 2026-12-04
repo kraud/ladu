@@ -5,11 +5,13 @@
  */
 import { useEffect, useReducer } from 'react';
 import { searchKey } from './parseList';
-import type { DraftedItem, DraftRequestItem, IntakeRow, IntakeState, ResolvedItem, SenseGroup, Stage } from './types';
+import type { DraftedItem, DraftRequestItem, IntakeRow, IntakeState, ResolvedItem, SenseGroup, Stage, TagChoice } from './types';
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const AUTO = 'Auto';
+
+const NO_TAG: TagChoice = { kind: 'none', label: '', visibility: 'Private' };
 
 /** `accountLanguages`: in the order of the account. */
 export function initialState(accountLanguages: readonly string[], rememberedLanguage?: string | null): IntakeState {
@@ -22,6 +24,9 @@ export function initialState(accountLanguages: readonly string[], rememberedLang
         listPartOfSpeech: AUTO,
         targetLanguages: accountLanguages.filter((l) => l !== language),
         rows: [],
+        tag: NO_TAG,
+        linkMatches: true,
+        dismissOpen: false,
         savedAt: 0,
     };
 }
@@ -37,6 +42,7 @@ export type IntakeAction =
     | { type: 'choose'; rowId: string; groupId: string }
     | { type: 'drafted'; sent: SentRow[]; answers: DraftedItem[] }
     | { type: 'decide'; rowId: string; decision: 'add' | 'skip' }
+    | { type: 'setSaveOptions'; options: Partial<Pick<IntakeState, 'tag' | 'linkMatches' | 'dismissOpen'>> }
     | { type: 'goTo'; stage: Stage }
     | { type: 'reset'; state: IntakeState };
 
@@ -136,6 +142,8 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
             const old = new Map(state.rows.map((row) => [row.id, row]));
             return {
                 ...state,
+                // New words must not be dismissed by an old tick.
+                dismissOpen: false,
                 stage: state.listPartOfSpeech === AUTO ? 'partOfSpeech' : 'meaning',
                 rows: action.items.map((item) => rowOf(item, state.listPartOfSpeech, old.get(searchKey(item.text)))),
             };
@@ -160,6 +168,7 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
             );
             return {
                 ...state,
+                dismissOpen: false,
                 // The summary only when every answer fits, and the user still waits for it.
                 stage: state.stage === 'meaning' && current.size === action.sent.length ? 'summary' : state.stage,
                 rows: state.rows.map((row) =>
@@ -169,6 +178,8 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
         }
         case 'decide':
             return changeRow(state, action.rowId, (row) => ({ ...row, decision: action.decision }));
+        case 'setSaveOptions':
+            return { ...state, ...action.options };
         case 'goTo':
             return { ...state, stage: action.stage };
         case 'reset':
@@ -224,7 +235,8 @@ export function rememberLanguage(language: string): void {
 function restore(key: string, accountLanguages: readonly string[]): IntakeState {
     const stored = read(key);
     if (!stored || !accountLanguages.includes(stored.language)) return initialState(accountLanguages, rememberedLanguage());
-    return { ...stored, targetLanguages: stored.targetLanguages.filter((l) => accountLanguages.includes(l)) };
+    // A list that was stored before a field existed gets the default of the field.
+    return { ...initialState(accountLanguages), ...stored, targetLanguages: stored.targetLanguages.filter((l) => accountLanguages.includes(l)) };
 }
 
 export function useIntakeState(userId: string, accountLanguages: readonly string[]) {

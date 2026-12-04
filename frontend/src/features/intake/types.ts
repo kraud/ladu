@@ -3,6 +3,8 @@
  * state of the `/add-words` wizard.
  */
 import type { DraftPick, DraftTranslation } from '@/features/autocomplete/types';
+import type { TagComboboxItem } from '@/features/tags/components/TagCombobox';
+import type { TagVisibility } from '@/features/tags/types';
 import type { TranslationInput, WordMatch } from '@/features/words/types';
 
 /** One word that comes into Ladu from outside. A part of speech or meaning is a hint, checked by the server. */
@@ -90,7 +92,15 @@ export interface BatchResult {
     tag: { id: string; label: string } | null;
 }
 
-export type Stage = 'paste' | 'partOfSpeech' | 'meaning' | 'summary' | 'todo';
+export type Stage = 'paste' | 'partOfSpeech' | 'meaning' | 'summary';
+
+/** The tag of a saved list: a new one (made by the save itself), one of the user's own, or none. */
+export interface TagChoice {
+    kind: 'new' | 'existing' | 'none';
+    label: string;
+    visibility: TagVisibility;
+    tag?: TagComboboxItem;
+}
 
 export interface IntakeRow {
     /** The search key of the word: one row for each. */
@@ -105,7 +115,6 @@ export interface IntakeRow {
     chosen?: string;
     drafted?: DraftedItem;
     decision?: 'add' | 'skip' | 'merge';
-    done?: boolean;
 }
 
 export interface IntakeState {
@@ -117,5 +126,10 @@ export interface IntakeState {
     listPartOfSpeech: string;
     targetLanguages: string[];
     rows: IntakeRow[];
+    tag: TagChoice;
+    /** Add the tag to the words that the user already has (the skipped rows). */
+    linkMatches: boolean;
+    /** "Dismiss the incomplete words": the save leaves out every incomplete and not-found word. */
+    dismissOpen: boolean;
     savedAt: number;
 }

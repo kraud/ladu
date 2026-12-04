@@ -313,9 +313,12 @@ describe('AddWordsPage — the summary and the save', () => {
     const saveButton = (count: number) => screen.getByRole('button', { name: `Save ${count} word${count === 1 ? '' : 's'}` });
     const choice = (word: string) => within(screen.getByRole('radiogroup', { name: `What to do with ${word}` }));
     const englishOf = (items: BatchBody['items']) => items.map((item) => [item.meaning.lemma, item.decision]);
+    /** Katze is incomplete and zorplate is not found: the save waits for them. */
+    const dismiss = (user: ReturnType<typeof userEvent.setup>) =>
+        user.click(screen.getByRole('checkbox', { name: 'Dismiss the incomplete words' }));
 
     it('counts each group, says why a word is not saved, and skips the sure duplicates by default', async () => {
-        const { user } = await openSummary();
+        await openSummary();
 
         expect(stat('New words')).toHaveTextContent('2');
         expect(stat('Words you already have')).toHaveTextContent('2');
@@ -326,13 +329,46 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(choice('Hund').getByRole('radio', { name: 'Skip' })).toBeChecked();
         expect(choice('Baum').getByRole('radio', { name: 'Add' })).toBeChecked();
         expect(screen.getByText('You have: mein / Dog')).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: /^Incomplete/ }));
         expect(screen.getByText('Spanish: required fields are missing')).toBeInTheDocument();
+        expect(saveButton(2)).toBeDisabled();
+        expect(screen.getByText('Complete or drop 2 words to save.')).toBeInTheDocument();
+    });
+
+    it('saves only when each incomplete and not-found word is dropped, and Undo blocks the save again', async () => {
+        const { user, fake } = await openSummary();
+
+        await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
+        expect(screen.getByText('Complete or drop 1 word to save.')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Drop zorplate' }));
+        expect(screen.getAllByText('Dropped')).toHaveLength(2);
+        expect(saveButton(2)).toBeEnabled();
+
+        await user.click(screen.getByRole('button', { name: 'Undo dropping Katze' }));
+        expect(saveButton(2)).toBeDisabled();
+        await dismiss(user);
+        await user.click(saveButton(2));
+
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        expect(englishOf(fake.batchRequests[0]!.items)).toEqual([['house', 'add'], ['dog', 'skip'], ['tree', 'add']]);
+    });
+
+    it('keeps the tag and the ticks after a reload', async () => {
+        const first = await openSummary();
+        await dismiss(first.user);
+        await first.user.click(screen.getByRole('radio', { name: 'New tag' }));
+        await first.user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
+        cleanup();
+
+        await open({ resolved: WORDS, drafted: DRAFTED });
+
+        expect(screen.getByRole('textbox', { name: 'Tag name' })).toHaveValue('Pasted');
+        expect(screen.getByRole('checkbox', { name: 'Dismiss the incomplete words' })).toBeChecked();
         expect(saveButton(2)).toBeEnabled();
     });
 
     it('saves the words to add, sends the skipped ones that the user has for the tag, and opens the new tag', async () => {
         const { user, fake, router } = await openSummary();
+        await dismiss(user);
         await user.click(screen.getByRole('radio', { name: 'New tag' }));
         expect(saveButton(2)).toBeDisabled(); // no name yet
         await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
@@ -349,6 +385,7 @@ describe('AddWordsPage — the summary and the save', () => {
 
     it('takes the choice of the user, saves with no tag, and opens the word list', async () => {
         const { user, fake, router } = await openSummary();
+        await dismiss(user);
         await user.click(choice('Hund').getByRole('radio', { name: 'Add' }));
         await user.click(choice('Baum').getByRole('radio', { name: 'Skip' }));
         await user.click(saveButton(2));
@@ -361,6 +398,7 @@ describe('AddWordsPage — the summary and the save', () => {
 
     it('puts an existing tag on the words, with no "create" row in its search', async () => {
         const { user, fake } = await openSummary();
+        await dismiss(user);
         await user.click(screen.getByRole('radio', { name: 'Existing tag' }));
         const search = screen.getByRole('combobox', { name: 'Search tags to add…' });
         await user.type(search, 'Min');
@@ -377,6 +415,7 @@ describe('AddWordsPage — the summary and the save', () => {
         const { user, router } = await openSummary({
             saveFailure: { status: 409, message: 'You already have a tag with this label.' },
         });
+        await dismiss(user);
         await user.click(screen.getByRole('radio', { name: 'New tag' }));
         await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Mine');
         await user.click(saveButton(2));

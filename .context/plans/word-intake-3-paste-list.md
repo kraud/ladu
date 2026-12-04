@@ -1,6 +1,6 @@
 # Plan: Word intake step 3, paste a word list (no LLM)
 
-Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b not started; **re-planned 2026-12-04**: one save at the end, and the merge is resolved before it (PL-20 to PL-25). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
+Status: **PR 3a built 2026-12-03** (slices 3a-1 to 3a-6; full e2e green); PR 3b: slice 3b-1 built; **re-planned 2026-12-04**: one save at the end, and the merge is resolved before it (PL-20 to PL-25). The roadmap status table links this plan (`.context/plans/word-intake-roadmap.md`, step 3 row), and `.context/README.md` lists it under "Plans in flight". This is step 3 of the roadmap ("Step 3: Paste a word list (no LLM)", `word-intake-roadmap.md:140`). It needs step 1, which is built (`.context/features/word-intake.md`, "Matcher"). It also uses the merge queue of step 2, which is built (`word-intake.md`, "Clone review and merge queue").
 
 Goal: a learner pastes a list of words in **one** language and saves them with one tag, in one action. Ladu finds the part of speech and the most likely meaning of each word. The learner corrects a row only where it is necessary.
 
@@ -572,7 +572,13 @@ The branch is `word-intake-3b-todo-merge`. Re-planned on 2026-12-04 (Review log 
 The summary of /add-words saves only when no word is left to complete or drop: Drop and Undo on each incomplete and not-found word, and the checkbox "Dismiss the incomplete words". The tag choice is part of the stored list. Strings in all five UI languages. Word intake step 3b, slice 1.
 ```
 
-**As built.** (Write after the slice.)
+**As built (2026-12-04).** As planned, with these differences:
+- A new answer of `resolve` or `drafts` removes the tick "Dismiss the incomplete words", so an old tick never leaves out new words.
+- A found word that was dropped before "Build words", or with a complete draft, does not show on the summary.
+- A group with an undropped word is open at first.
+- The e2e spec paste-word-list.spec.ts drops its not-found word before the save.
+- Checked in the browser (test account): 1280 px and 375 px, no horizontal scroll, no console error.
+- Tests: frontend 2292, e2e 158 passed.
 
 #### Slice 3b-2: Complete a word in Add word (frontend, small backend change)
 

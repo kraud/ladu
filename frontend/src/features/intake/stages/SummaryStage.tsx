@@ -1,6 +1,7 @@
 /**
- * Stage 4 of `/add-words`: what will be saved, what the user already has, and what is not saved; then
- * the tag and "Save N words" (the page makes the call). Dropped words do not show.
+ * Stage 4 of `/add-words`: what will be saved, what the user already has, and what is incomplete or not
+ * found; then the tag and "Save N words" (the page makes the call). The save waits until each of those
+ * words is dropped, or "Dismiss the incomplete words" is ticked.
  */
 import { useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -14,11 +15,13 @@ import { RadioGroup } from '@/components/ui/radio-group';
 import { StatCard } from '@/features/metrics/components/StatCard';
 import { formsLabel } from '@/features/words/formsLabel';
 import { partOfSpeechLabelKey } from '@/lib/words';
+import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
-import { IntakeTagPicker, type TagChoice } from '../components/IntakeTagPicker';
+import { IntakeTagPicker } from '../components/IntakeTagPicker';
 import type { IntakeAction } from '../intakeState';
 import type { IncompleteRow, Summary, SummaryRow } from '../summary';
+import type { IntakeRow, TagChoice } from '../types';
 
 export function SummaryStage({
     summary,
@@ -27,7 +30,7 @@ export function SummaryStage({
     onTagChange,
     labelError,
     linkMatches,
-    onLinkMatchesChange,
+    dismissOpen,
     saving,
     onSave,
 }: {
@@ -37,13 +40,15 @@ export function SummaryStage({
     onTagChange: (tag: TagChoice) => void;
     labelError?: string;
     linkMatches: boolean;
-    onLinkMatchesChange: (linkMatches: boolean) => void;
+    dismissOpen: boolean;
     saving: boolean;
     onSave: () => void;
 }) {
     const { t } = useTranslation();
     const userLanguages = useAuthStore((s) => s.user?.languages);
-    const { fresh, have, incomplete, notFound } = summary;
+    const { fresh, have, incomplete, notFound, undropped } = summary;
+    /** The words that the user must still drop before the save. */
+    const left = dismissOpen ? 0 : undropped;
 
     const decided = [...fresh, ...have];
     const saveCount = decided.filter((entry) => entry.decision === 'add').length;
@@ -121,15 +126,32 @@ export function SummaryStage({
         </li>
     );
 
-    const notSavedRow = (key: string, word: string, lines: string[]) => (
-        <li key={key} data-testid="summary-row" className="flex flex-col gap-1 px-4 py-3">
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="break-words font-medium">{word}</span>
-                {notSaved}
-            </span>
-            {lines.map((line) => (
-                <span key={line} className="text-sm text-(--muted)">{line}</span>
-            ))}
+    /** An incomplete or not-found word: Drop and Undo, as on the part-of-speech stage. */
+    const openRow = (row: IntakeRow, word: string, lines: string[]) => (
+        <li key={row.id} data-testid="summary-row" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+            <div className="flex min-w-48 flex-1 flex-col gap-1">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className={cn('break-words font-medium', row.dropped && 'text-(--muted) line-through')}>{word}</span>
+                    {!row.dropped && dismissOpen && notSaved}
+                </span>
+                {!row.dropped && lines.map((line) => (
+                    <span key={line} className="text-sm text-(--muted)">{line}</span>
+                ))}
+            </div>
+            <div className="ml-auto flex items-center gap-3">
+                {row.dropped && <span className="hint">{t('wordRelated:addWordsPage.partOfSpeech.dropped')}</span>}
+                {(row.dropped || !dismissOpen) && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t(`wordRelated:addWordsPage.partOfSpeech.${row.dropped ? 'undoWord' : 'dropWord'}`, { word })}
+                        onClick={() => dispatch({ type: 'drop', rowId: row.id })}
+                    >
+                        {t(`wordRelated:addWordsPage.partOfSpeech.${row.dropped ? 'undo' : 'drop'}`)}
+                    </Button>
+                )}
+            </div>
         </li>
     );
 
@@ -156,14 +178,32 @@ export function SummaryStage({
                     </Group>
                 )}
                 {incomplete.length > 0 && (
-                    <Group title={t('wordRelated:addWordsPage.summary.incomplete')} count={incomplete.length}>
-                        {incomplete.map((entry) => notSavedRow(entry.row.id, entry.word, reasons(entry)))}
+                    // Open when it holds the reason why "Save" is disabled.
+                    <Group
+                        title={t('wordRelated:addWordsPage.summary.incomplete')}
+                        count={incomplete.length}
+                        defaultOpen={!dismissOpen && incomplete.some((entry) => !entry.row.dropped)}
+                    >
+                        {incomplete.map((entry) => openRow(entry.row, entry.word, reasons(entry)))}
                     </Group>
                 )}
                 {notFound.length > 0 && (
-                    <Group title={t('wordRelated:addWordsPage.summary.notFound')} count={notFound.length}>
-                        {notFound.map((row) => notSavedRow(row.id, row.text, []))}
+                    <Group
+                        title={t('wordRelated:addWordsPage.summary.notFound')}
+                        count={notFound.length}
+                        defaultOpen={!dismissOpen && notFound.some((row) => !row.dropped)}
+                    >
+                        {notFound.map((row) => openRow(row, row.text, []))}
                     </Group>
+                )}
+                {undropped > 0 && (
+                    <label className="flex cursor-pointer items-center gap-2 self-start text-sm">
+                        <Checkbox
+                            checked={dismissOpen}
+                            onCheckedChange={(checked) => dispatch({ type: 'setSaveOptions', options: { dismissOpen: Boolean(checked) } })}
+                        />
+                        {t('wordRelated:addWordsPage.summary.dismiss')}
+                    </label>
                 )}
 
                 <IntakeTagPicker choice={tag} onChange={onTagChange} labelError={labelError} />
@@ -175,14 +215,21 @@ export function SummaryStage({
                 </Button>
                 {tag.kind !== 'none' && skippedOwn > 0 && (
                     <label className="flex cursor-pointer items-center gap-2 text-sm">
-                        <Checkbox checked={linkMatches} onCheckedChange={(checked) => onLinkMatchesChange(Boolean(checked))} />
+                        <Checkbox
+                            checked={linkMatches}
+                            onCheckedChange={(checked) => dispatch({ type: 'setSaveOptions', options: { linkMatches: Boolean(checked) } })}
+                        />
                         {t('wordRelated:addWordsPage.summary.link')}
                     </label>
                 )}
-                <Button type="button" className="ml-auto" disabled={saveCount === 0 || tagMissing || saving} onClick={onSave}>
-                    <FloppyDiskIcon weight="bold" />
-                    {t('wordRelated:addWordsPage.summary.save', { count: saveCount })}
-                </Button>
+                {/* One block: on a narrow screen the line and the button stay together at the right. */}
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                    {left > 0 && <span className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.summary.left', { count: left })}</span>}
+                    <Button type="button" disabled={saveCount === 0 || left > 0 || tagMissing || saving} onClick={onSave}>
+                        <FloppyDiskIcon weight="bold" />
+                        {t('wordRelated:addWordsPage.summary.save', { count: saveCount })}
+                    </Button>
+                </div>
             </StickyFooter>
         </>
     );

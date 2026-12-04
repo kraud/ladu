@@ -1,5 +1,5 @@
 /**
- * The tag of a saved list: a new one (made by the save itself), one of the user's own, or none.
+ * Chooses the tag of a saved list (`TagChoice`).
  */
 import { PlusIcon, ProhibitIcon, TagIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -7,18 +7,9 @@ import { RadioButton } from '@/components/common/RadioButton';
 import { Input } from '@/components/ui/input';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { useIsDemo } from '@/features/demo/hooks';
-import { TagCombobox, type TagComboboxItem } from '@/features/tags/components/TagCombobox';
+import { TagCombobox } from '@/features/tags/components/TagCombobox';
 import { TagVisibilityRadios } from '@/features/tags/components/TagVisibilityRadios';
-import type { TagVisibility } from '@/features/tags/types';
-
-export interface TagChoice {
-    kind: 'new' | 'existing' | 'none';
-    label: string;
-    visibility: TagVisibility;
-    tag?: TagComboboxItem;
-}
-
-export const NO_TAG: TagChoice = { kind: 'none', label: '', visibility: 'Private' };
+import type { TagChoice } from '../types';
 
 export function IntakeTagPicker({
     choice,

@@ -17,7 +17,6 @@ import { SUPPORTED_LANGUAGE_LABELS } from '@/lib/language';
 import { resolveLoadingToastError, resolveLoadingToastSuccess, startLoadingToast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/authStore';
 import { IntakeStepper } from '../components/IntakeStepper';
-import { NO_TAG, type TagChoice } from '../components/IntakeTagPicker';
 import { useBuildDrafts, useResolveIntake, useSaveBatch } from '../hooks';
 import { AUTO, draftRequest, initialState, isEmpty, useIntakeState } from '../intakeState';
 import { parseList } from '../parseList';
@@ -41,9 +40,8 @@ export function AddWordsPage() {
     const save = useSaveBatch(user?.id ?? '');
     const isDemo = useIsDemo();
     const navigate = useNavigate();
-    const [tag, setTag] = useState<TagChoice>(NO_TAG);
-    const [linkMatches, setLinkMatches] = useState(true);
     const [confirming, setConfirming] = useState(false);
+    const { tag, linkMatches, dismissOpen } = state;
     const pending = resolve.isPending || build.isPending || save.isPending;
     /** A save can end after the user left the page: do not pull them back. */
     const onPage = useRef(true);
@@ -110,7 +108,6 @@ export function AddWordsPage() {
         resolve.reset();
         build.reset();
         save.reset();
-        setTag(NO_TAG);
         dispatch({ type: 'reset', state: initialState(accountLanguages, state.language) });
         setConfirming(false);
     }
@@ -161,11 +158,11 @@ export function AddWordsPage() {
                     tag={tag}
                     onTagChange={(next) => {
                         save.reset();
-                        setTag(next);
+                        dispatch({ type: 'setSaveOptions', options: { tag: next } });
                     }}
                     labelError={getApiErrorMessage(save.error) === LABEL_USED ? t('tags:apiErrors.labelAlreadyInUse') : undefined}
                     linkMatches={linkMatches}
-                    onLinkMatchesChange={setLinkMatches}
+                    dismissOpen={dismissOpen}
                     // `isSuccess`: the page is still on the screen while the next one loads.
                     saving={save.isPending || save.isSuccess}
                     onSave={saveWords}

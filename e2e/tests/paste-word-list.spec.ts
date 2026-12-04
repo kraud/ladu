@@ -60,6 +60,10 @@ test('a user pastes a list, corrects one meaning, and saves the new words into a
     await expect(stat('Words you already have')).toHaveText('1');
     await expect(stat('Not found')).toHaveText('1');
 
+    // The save waits until the word that was not found is dropped.
+    await expect(page.getByRole('button', { name: 'Save 2 words' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Drop zzintakenothing' }).click();
+
     await page.getByRole('radio', { name: 'New tag' }).click();
     await page.getByRole('textbox', { name: 'Tag name' }).fill('Pasted words');
     await page.getByRole('button', { name: 'Save 2 words' }).click();

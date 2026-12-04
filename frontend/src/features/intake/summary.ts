@@ -1,5 +1,6 @@
 /**
- * The summary of a list: which rows will be saved, which the user already has, and which are not saved.
+ * The summary of a list: which rows will be saved, which the user already has, and which are incomplete
+ * or not found. The save waits until the user drops (or dismisses) the last two kinds (PL-20).
  * Pure functions of the wizard state.
  */
 import type { DraftTranslation } from '@/features/autocomplete/types';
@@ -33,22 +34,27 @@ export interface Summary {
     have: SummaryRow[];
     incomplete: IncompleteRow[];
     notFound: IntakeRow[];
+    /** The incomplete and not-found rows that the user did not drop. */
+    undropped: number;
 }
 
 export function summarize(state: IntakeState): Summary {
-    const summary: Summary = { fresh: [], have: [], incomplete: [], notFound: [] };
+    const summary: Summary = { fresh: [], have: [], incomplete: [], notFound: [], undropped: 0 };
     /** Meaning (group id) → the word of the first row that will save it. */
     const taken = new Map<string, string>();
 
     for (const row of state.rows) {
-        if (row.dropped) continue;
         const group = chosenGroup(row);
         if (isNotFound(row, state.listPartOfSpeech) || !group || !row.partOfSpeech) {
             summary.notFound.push(row);
+            if (!row.dropped) summary.undropped += 1;
             continue;
         }
         const drafted = row.drafted;
+        // A found word that was dropped before it was built, or with a complete draft, does not show.
+        if (row.dropped && (!drafted || drafted.complete)) continue;
         if (!drafted?.complete) {
+            if (!row.dropped) summary.undropped += 1;
             summary.incomplete.push({
                 row,
                 word: group.source.word,

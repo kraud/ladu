@@ -266,7 +266,8 @@ The page `/add-words` ("Start from a list of words" on Add word). A learner past
 | PL-11 | The target languages are fixed on the first stage. "Find words" again keeps the choice of a row whose chosen group still exists. | A change on a later stage. |
 | PL-12 | A row with the same meaning as an earlier row is marked, and skipped by default. Client only. | — |
 | PL-13 | A found word is saved with the dictionary spelling ("Haus" for "haus"). | The pasted text. |
-| PL-14 | "Save N words" is disabled when N = 0. | — |
+| PL-14 | "Save N words" is disabled when N = 0, and while an incomplete or not-found word is not dropped (PL-20). | — |
+| PL-20 | One save, at the end: every incomplete and not-found word is completed or dropped before it. Completion in Add word: `../plans/word-intake-3-paste-list.md`, slice 3b-2. | A to-do list after the save: finished words got no tag. |
 | PL-15 | The "Check" rule: 2 or more groups list the pasted word first, **and** the English rank of the second one is less than 2 times the first one's. Marks 21% to 35% of rows (an English list about 70%). | Any 2 groups (53% to 86%); only one of the two tests. |
 | PL-16 | A meaning with no word in a target language is saved without that language when 2 or more stay. | The row is incomplete. |
 | PL-17 | The tag also goes on the user's own matching words of the skipped rows: a checkbox, on (as FC-14). | Never. |
@@ -288,7 +289,7 @@ All three need a signed-in user. 1 to 50 items.
 1. **Input**: the list language, "Auto-select" or a part of speech, the target languages (`LanguagePicker`), the words (commas or new lines; one copy of each; an entry over 100 characters is named and blocks).
 2. **Part of speech** (only "Auto-select"): not-found words on top; change or drop. No call.
 3. **Meaning**: the chosen group per row; open a row for the others; "Check only (N)". "Build words" calls `drafts` only for the rows that changed since their last draft (each change of a row raises its `version`); an answer does not go to a row that changed after the request.
-4. **Summary**: New, Already have, Incomplete, Not found. Already have: Skip or Add (defaults: `meaning` and `strong` Skip, `weak` Add, as FC-13). Incomplete and not-found words are **not saved** (PR 3b adds the to-do list). Tag: new, existing or none. After the save: the tag page, or `/words`; the stored state is removed.
+4. **Summary**: New, Already have, Incomplete, Not found. Already have: Skip or Add (defaults: `meaning` and `strong` Skip, `weak` Add, as FC-13). Incomplete and not-found words are **not saved**, and "Save" waits until each one is dropped (Drop, Undo) or "Dismiss the incomplete words" is ticked. A new "Find words" or "Build words" answer removes the tick. The tag and the two ticks are part of the stored state. Tag: new, existing or none. After the save: the tag page, or `/words`; the stored state is removed.
 
 "Start over" clears the list after a confirm.
 
