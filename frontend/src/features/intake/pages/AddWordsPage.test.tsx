@@ -849,6 +849,25 @@ describe('AddWordsPage — the summary and the save', () => {
         });
     });
 
+    it.each([
+        ['My version', 'Use mine'],
+        ['New version', 'Use new'],
+    ])('merges every word the user has with "%s" from the menu of "Set all to"', async (option, pressed) => {
+        const { user, fake } = await openSummary();
+        server.use(previewHandler());
+        await dismiss(user);
+        await openTab(user, 'Existing');
+
+        await user.click(screen.getByRole('button', { name: 'More merge options' }));
+        await user.click(await screen.findByRole('menuitem', { name: option }));
+
+        for (const word of ['Hund', 'Baum']) {
+            await waitFor(() => expect(card(word).getByRole('button', { name: pressed })).toHaveAttribute('aria-pressed', 'true'));
+        }
+        expect(screen.queryByText(/^Choose how to merge/)).not.toBeInTheDocument();
+        expect(fake.batchRequests).toHaveLength(0);
+    });
+
     it('resolves a merge in the card before the save, and confirms when it deletes practice history', async () => {
         const { user, fake } = await openSummary();
         server.use(previewHandler());

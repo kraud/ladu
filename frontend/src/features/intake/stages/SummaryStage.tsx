@@ -40,6 +40,7 @@ import { IntakeTagPicker } from '../components/IntakeTagPicker';
 import { MeaningMark } from '../components/MeaningMark';
 import { NewWordsTable } from '../components/NewWordsTable';
 import { NotFoundTable } from '../components/NotFoundTable';
+import { SetAllRow } from '../components/SetAllRow';
 import type { IntakeAction } from '../intakeState';
 import type { Summary, SummaryRow } from '../summary';
 import type { SummaryTab, TagChoice } from '../types';
@@ -110,9 +111,6 @@ export function SummaryStage({
     );
     // No word of a not-found row but the pasted one: the columns are the languages of the list.
     const notFoundLanguages = columns([Object.fromEntries([language, ...targetLanguages].map((name) => [name, '']))]);
-    /** "Set all to": Merge goes to one row for each own word (`summarize` keeps it so). */
-    const setAll = (decision: 'add' | 'skip' | 'merge') =>
-        dispatch({ type: 'decide', rowIds: have.map((entry) => entry.row.id), decision });
     const skippedOwn = have.filter((entry) => entry.decision === 'skip').length;
     const tagMissing = (tag.kind === 'new' && tag.label.trim() === '') || (tag.kind === 'existing' && !tag.tag);
     /** Why "Save" waits. */
@@ -266,17 +264,12 @@ export function SummaryStage({
                     <TabsContent value="have">
                         {panel(
                             have.length,
-                            <ul className="divide-y divide-(--border)">
-                                <li className="flex flex-wrap items-center gap-2 px-4 py-2.5">
-                                    <span className="label-n">{t('tags:cloneReview.setAll')}</span>
-                                    {(['skip', 'add', 'merge'] as const).map((decision) => (
-                                        <Button key={decision} type="button" size="sm" variant="outline" onClick={() => setAll(decision)}>
-                                            {t(decision === 'merge' ? 'tags:cloneReview.choice.merge' : `wordRelated:addWordsPage.summary.${decision}`)}
-                                        </Button>
-                                    ))}
+                            <ul>
+                                <li className="border-b border-(--border)">
+                                    <SetAllRow have={have} dispatch={dispatch} />
                                 </li>
                                 {have.map((entry) => (
-                                    <li key={entry.row.id} data-testid="summary-row">
+                                    <li key={entry.row.id} data-testid="summary-row" className="border-(--border-strong) not-last:border-b-2">
                                         <HaveRow entry={entry} language={language} languages={languages} dispatch={dispatch} />
                                         {/* Only when there is something to say about the word, or to open. */}
                                         {(editable(entry) || entry.leftOut || entry.sameAs !== undefined || entry.mergeTaken) && (

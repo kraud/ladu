@@ -925,6 +925,20 @@ Checks: frontend typecheck passes, lint has no errors, 2311 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2312 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was in iteration 24); checked in the browser at 1440, 921 and 375 px.
 
+**Iteration 30 (2026-12-05): "Set all to" above its columns, a thicker line between words**
+
+- Requests, "Existing": a bolder line between two words; "Set all to" at the right, each button above its button on the cards.
+- Changes (`SummaryStage`): a 2 px line in the strong border colour between two cards; the right part of the first row is as wide as the button column. Long labels (German) take two lines, hyphenated by the page language.
+
+Checks: frontend typecheck passes, lint has no errors, 2312 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was in iteration 24); measured in the browser at 1440, 921 and 375 px: same position and width as the card buttons.
+
+**Iteration 31 (2026-12-05): the merge menu of "Set all to"**
+
+- Request: the caret of "Merge" with "mine" or "new", as on `/tag/:id/clone`.
+- Changes: `SetAllRow` (taken out of `SummaryStage`) uses `SplitButton`, which got `side`, `disabled`, `className` and `buttonClassName`. A choice sets every card to Merge and asks the draft preview of each, 4 at a time; a manual merge stays; a failed preview leaves its card without a choice, with one message. The labels exist already ("My version", "New version").
+
+Checks: frontend typecheck passes, lint has no errors, 2314 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); tried against the local server, and measured at 1440, 921 and 375 px.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
