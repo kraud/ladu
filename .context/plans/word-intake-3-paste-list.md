@@ -917,6 +917,14 @@ Checks: frontend typecheck passes, lint has no errors, 2310 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2311 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440, 921 and 375 px.
 
+**Iteration 29 (2026-12-05): "Dismiss all" in the table header**
+
+- Requests: the checkbox in the header cell of the button column on "Incomplete" and "Not found"; the label "Dismiss all".
+- Changes: `NewWordsTable` got `asideHeader`.
+- Second request: no empty button column when all words are dismissed. **User decision:** the checkbox stays at the end of the language-header row, in a narrow header cell; the last cell of each row takes the room under it. Rejected: a thin row above the table. A phone has no button column: the checkbox keeps a row above the table. One string `dismissAll` replaces the two labels.
+
+Checks: frontend typecheck passes, lint has no errors, 2312 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was in iteration 24); checked in the browser at 1440, 921 and 375 px.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.

@@ -445,9 +445,9 @@ describe('AddWordsPage — the summary and the save', () => {
     /** Katze is incomplete and zorplate is not found: the save waits for them. */
     const dismiss = async (user: ReturnType<typeof userEvent.setup>) => {
         await openTab(user, 'Incomplete');
-        await user.click(screen.getByRole('checkbox', { name: 'Dismiss the incomplete words' }));
+        await user.click(screen.getByRole('checkbox', { name: 'Dismiss all' }));
         await openTab(user, 'Not found');
-        await user.click(screen.getByRole('checkbox', { name: 'Dismiss the words not found' }));
+        await user.click(screen.getByRole('checkbox', { name: 'Dismiss all' }));
         await openTab(user, 'New');
     };
 
@@ -557,7 +557,7 @@ describe('AddWordsPage — the summary and the save', () => {
         await user.click(screen.getByRole('button', { name: 'Undo dropping Katze' }));
         expect(saveButton(2)).toBeDisabled();
         // zorplate is dropped already: only the incomplete tab still has a tick.
-        await user.click(screen.getByRole('checkbox', { name: 'Dismiss the incomplete words' }));
+        await user.click(screen.getByRole('checkbox', { name: 'Dismiss all' }));
         await user.click(saveButton(2));
 
         await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
@@ -632,13 +632,13 @@ describe('AddWordsPage — the summary and the save', () => {
         const { user } = await openSummary();
 
         await openTab(user, 'Incomplete');
-        await user.click(screen.getByRole('checkbox', { name: 'Dismiss the incomplete words' }));
+        await user.click(screen.getByRole('checkbox', { name: 'Dismiss all' }));
         expect(screen.queryByRole('button', { name: 'Drop Katze' })).not.toBeInTheDocument();
         expect(screen.getByText('Not saved')).toBeInTheDocument();
         expect(screen.getByText('Complete or drop 1 word to save.')).toBeInTheDocument();
         await openTab(user, 'Not found');
         expect(screen.getByRole('button', { name: 'Drop zorplate' })).toBeInTheDocument();
-        expect(screen.getByRole('checkbox', { name: 'Dismiss the words not found' })).not.toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Dismiss all' })).not.toBeChecked();
     });
 
     /** "Haus": the dictionary has no Estonian word for the meaning, so the draft asks Ekilex. */
@@ -712,12 +712,32 @@ describe('AddWordsPage — the summary and the save', () => {
         await openTab(user, 'Not found');
 
         const table = screen.getByRole('table');
-        expect(within(table).getAllByRole('columnheader').map((th) => th.textContent).filter(Boolean)).toEqual(['DE', 'EN', 'ES']);
+        // The header of the button column holds the tick.
+        expect(within(table).getAllByRole('columnheader').map((th) => th.textContent).filter(Boolean))
+            .toEqual(['DE', 'EN', 'ES', 'Dismiss all']);
         const row = within(screen.getByTestId('summary-row'));
         expect(row.getByRole('combobox', { name: 'Part of speech of zorplate' })).toBeInTheDocument();
         expect(row.getByRole('cell', { name: 'zorplate' })).toHaveClass('font-bold');
         expect(row.getAllByRole('cell', { name: '—' })).toHaveLength(2);
         expect(row.queryByRole('button', { name: /^Meaning of/ })).not.toBeInTheDocument();
+    });
+
+    it('keeps the tick in the header of the table, to take the dismissal back', async () => {
+        const { user } = await openSummary();
+        await openTab(user, 'Incomplete');
+        const header = () => within(screen.getAllByRole('rowgroup')[0]!);
+
+        const columns = () => screen.getByRole('table').querySelectorAll('col').length;
+        const withButtons = columns();
+        await user.click(header().getByRole('checkbox', { name: 'Dismiss all' }));
+        expect(screen.queryByRole('button', { name: 'Drop Katze' })).not.toBeInTheDocument();
+        // The button column gives its place to the narrow header: the row has no cell of its own under it.
+        expect(columns()).toBe(withButtons);
+        expect(within(screen.getByTestId('summary-row')).getByRole('button', { name: 'Meaning of Katze' }).closest('td'))
+            .toHaveAttribute('colspan', '2');
+        await user.click(header().getByRole('checkbox', { name: 'Dismiss all' }));
+
+        expect(screen.getByRole('button', { name: 'Drop Katze' })).toBeInTheDocument();
     });
 
     it('keeps the tag and the ticks after a reload', async () => {
@@ -732,7 +752,7 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(screen.getByRole('textbox', { name: 'Tag name' })).toHaveValue('Pasted');
         expect(saveButton(2)).toBeEnabled();
         await openTab(first.user, 'Incomplete');
-        expect(screen.getByRole('checkbox', { name: 'Dismiss the incomplete words' })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Dismiss all' })).toBeChecked();
     });
 
     it('says what the chosen tag option does', async () => {

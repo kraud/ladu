@@ -4,6 +4,7 @@
  * language, a dash in the others), and the actions of `WordActions` in a last column. "Complete in Add word" waits for a part of speech. On a phone the buttons are below the
  * row. A word that stays out (dropped or dismissed) is faded and struck through.
  */
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DRAFT_PARTS_OF_SPEECH } from '@/features/words/start-from-word/StartFromWord';
@@ -24,6 +25,7 @@ export function NotFoundTable({
     languages,
     choosePartOfSpeech,
     dismissed,
+    dismissAll,
     dispatch,
 }: {
     rows: IntakeRow[];
@@ -33,8 +35,10 @@ export function NotFoundTable({
     languages: Lang[];
     /** "Auto-select": the user gives each word its part of speech. */
     choosePartOfSpeech: boolean;
-    /** "Dismiss the words not found" is ticked: the words stay out, with no actions. */
+    /** "Dismiss all" is ticked: the words stay out, with no actions. */
     dismissed: boolean;
+    /** The tick itself: in the header of the button column; on a phone in a row above the table. */
+    dismissAll: ReactNode;
     dispatch: (action: IntakeAction) => void;
 }) {
     const { t } = useTranslation();
@@ -85,14 +89,19 @@ export function NotFoundTable({
         ) : null;
 
     return (
-        <NewWordsTable
-            entries={entries}
-            language={language}
-            languages={languages}
-            firstWidth={SELECT_COLUMN_WIDTH}
-            // A column beside the word would leave no room for it on a phone.
-            line={isMobile ? actions : undefined}
-            aside={!isMobile && rows.some(hasActions) ? actions : undefined}
-        />
+        <>
+            {isMobile && dismissAll && <div className="border-b border-(--border) px-4 py-2.5">{dismissAll}</div>}
+            <NewWordsTable
+                entries={entries}
+                language={language}
+                languages={languages}
+                firstWidth={SELECT_COLUMN_WIDTH}
+                // A column beside the word would leave no room for it on a phone.
+                line={isMobile ? actions : undefined}
+                // With no button in any row, only the header of the column stays, narrow, with the tick.
+                aside={!isMobile && rows.some(hasActions) ? actions : undefined}
+                asideHeader={isMobile ? undefined : dismissAll}
+            />
+        </>
     );
 }

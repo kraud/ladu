@@ -42,6 +42,8 @@ const LANGUAGE_MIN_WIDTH = 112;
 const NARROW_MIN_WIDTH = 84;
 /** The column of `aside`: three large buttons. */
 const ASIDE_WIDTH = 272;
+/** `asideHeader` with no `aside`: the room that the header takes at the end of its row. */
+const HEADER_ONLY_WIDTH = 140;
 const OUT = 'line-through opacity-50 [&>span]:line-through';
 
 export function NewWordsTable<Row extends WordTableRow>({
@@ -50,6 +52,7 @@ export function NewWordsTable<Row extends WordTableRow>({
     languages,
     line,
     aside,
+    asideHeader,
     firstWidth = FIRST_WIDTH,
 }: {
     entries: Row[];
@@ -59,6 +62,8 @@ export function NewWordsTable<Row extends WordTableRow>({
     languages: Lang[];
     line?: (entry: Row) => ReactNode;
     aside?: (entry: Row) => ReactNode;
+    /** What the header cell of the `aside` column holds. With no `aside` it stays at the end of the header row, and the rows have no column of their own for it. */
+    asideHeader?: ReactNode;
     /** The width of the part-of-speech column. */
     firstWidth?: number;
 }) {
@@ -67,9 +72,12 @@ export function NewWordsTable<Row extends WordTableRow>({
     // No column of icons when no word has a meaning (the words that were not found).
     const meanings = entries.some((entry) => entry.meaningMark);
     const menus = entries.some((entry) => entry.menu);
+    // Then the last cell of each row takes the room under the header.
+    const headerOnly = !aside && Boolean(asideHeader);
+    const headerOnlyWidth = HEADER_ONLY_WIDTH - (meanings ? MEANING_WIDTH : 0);
     return (
         <div className="@container overflow-x-auto">
-            <table className="dtable flat table-fixed" style={{ minWidth: firstWidth + (menus ? MENU_WIDTH : 0) + (meanings ? MEANING_WIDTH : 0) + languages.length * languageMinWidth + (aside ? ASIDE_WIDTH : 0) }}>
+            <table className="dtable flat table-fixed" style={{ minWidth: firstWidth + (menus ? MENU_WIDTH : 0) + (meanings ? MEANING_WIDTH : 0) + languages.length * languageMinWidth + (aside ? ASIDE_WIDTH : 0) + (headerOnly ? headerOnlyWidth : 0) }}>
                 <colgroup>
                     <col style={{ width: firstWidth }} />
                     {languages.map((name) => (
@@ -77,6 +85,7 @@ export function NewWordsTable<Row extends WordTableRow>({
                     ))}
                     {menus && <col style={{ width: MENU_WIDTH }} />}
                     {meanings && <col style={{ width: MEANING_WIDTH }} />}
+                    {headerOnly && <col style={{ width: headerOnlyWidth }} />}
                     {aside && <col style={{ width: ASIDE_WIDTH }} />}
                 </colgroup>
                 <thead>
@@ -84,8 +93,13 @@ export function NewWordsTable<Row extends WordTableRow>({
                         <th />
                         <LanguageHeadings languages={languages} />
                         {menus && <th />}
-                        {meanings && <th />}
-                        {aside && <th className="!border-l !border-(--border)" />}
+                        {meanings && !headerOnly && <th />}
+                        {headerOnly && (
+                            <th colSpan={meanings ? 2 : 1} className="text-right">
+                                {asideHeader}
+                            </th>
+                        )}
+                        {aside && <th className="!border-l !border-(--border) text-center">{asideHeader}</th>}
                     </tr>
                 </thead>
                 {entries.map((entry) => {
@@ -106,9 +120,10 @@ export function NewWordsTable<Row extends WordTableRow>({
                                         </span>
                                     )}
                                 </td>
-                                {languages.map((name) => (
+                                {languages.map((name, index) => (
                                     <td
                                         key={name}
+                                        colSpan={headerOnly && !meanings && index === languages.length - 1 ? 2 : undefined}
                                         className={cn(
                                             'word-cell cell-word !whitespace-normal wrap-anywhere',
                                             below && '!border-b-0',
@@ -134,7 +149,10 @@ export function NewWordsTable<Row extends WordTableRow>({
                                     <td className={cn('!px-1 text-center', below && '!border-b-0')}>{entry.menu}</td>
                                 )}
                                 {meanings && (
-                                    <td className={cn('!px-1 text-center', below && '!border-b-0', entry.out && 'opacity-50')}>
+                                    <td
+                                        colSpan={headerOnly ? 2 : undefined}
+                                        className={cn(headerOnly ? 'text-right' : '!px-1 text-center', below && '!border-b-0', entry.out && 'opacity-50')}
+                                    >
                                         {entry.meaningMark}
                                     </td>
                                 )}
@@ -142,7 +160,7 @@ export function NewWordsTable<Row extends WordTableRow>({
                             </tr>
                             {below && (
                                 <tr>
-                                    <td colSpan={languages.length + 1 + (menus ? 1 : 0) + (meanings ? 1 : 0) + (aside ? 1 : 0)} className="!p-0 !whitespace-normal">
+                                    <td colSpan={languages.length + 1 + (menus ? 1 : 0) + (meanings ? 1 : 0) + (headerOnly || aside ? 1 : 0)} className="!p-0 !whitespace-normal">
                                         {/* As wide as the visible part of the table. */}
                                         <div className="sticky left-0 flex w-[100cqw] flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-1 pb-2.5">
                                             {below}

@@ -4,6 +4,7 @@
  * in a last column: "Complete in Add word", "Keep as is" and "Drop". On a phone the buttons are below the row.
  * A word that stays out (dropped or dismissed) is faded and struck through.
  */
+import type { ReactNode } from 'react';
 import { PlusIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +36,7 @@ export function IncompleteTable({
     language,
     languages,
     dismissed,
+    dismissAll,
     dispatch,
 }: {
     entries: IncompleteRow[];
@@ -42,8 +44,10 @@ export function IncompleteTable({
     language: string;
     /** The columns, in the order of the account. */
     languages: Lang[];
-    /** "Dismiss the incomplete words" is ticked: the words stay out, with no actions. */
+    /** "Dismiss all" is ticked: the words stay out, with no actions. */
     dismissed: boolean;
+    /** The tick itself: in the header of the button column; on a phone in a row above the table. */
+    dismissAll: ReactNode;
     dispatch: (action: IntakeAction) => void;
 }) {
     const { t } = useTranslation();
@@ -101,13 +105,18 @@ export function IncompleteTable({
     const cell = (entry: IncompleteRow) => (hasActions(entry) ? actions(entry) : null);
 
     return (
-        <NewWordsTable
-            entries={rows}
-            language={language}
-            languages={languages}
-            // A column beside the words would be off the screen of a phone.
-            line={isMobile ? cell : undefined}
-            aside={!isMobile && entries.some(hasActions) ? cell : undefined}
-        />
+        <>
+            {isMobile && dismissAll && <div className="border-b border-(--border) px-4 py-2.5">{dismissAll}</div>}
+            <NewWordsTable
+                entries={rows}
+                language={language}
+                languages={languages}
+                // A column beside the words would be off the screen of a phone.
+                line={isMobile ? cell : undefined}
+                // With no button in any row, only the header of the column stays, narrow, with the tick.
+                aside={!isMobile && entries.some(hasActions) ? cell : undefined}
+                asideHeader={isMobile ? undefined : dismissAll}
+            />
+        </>
     );
 }

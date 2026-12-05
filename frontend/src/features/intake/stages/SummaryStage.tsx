@@ -2,7 +2,7 @@
  * Stage 4 of `/add-words`: what will be saved, what the user already has, and what is incomplete or not
  * found, in one tab each; the tag of the list is above them. "Save N words" (the page makes the call). The save
  * waits until each incomplete and not-found word is completed in Add word, kept as is (incomplete only) or
- * dropped, or the "Dismiss" tick of its tab is on.
+ * dropped, or the "Dismiss all" tick of its tab is on.
  */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -223,13 +223,13 @@ export function SummaryStage({
     };
 
     /** The tick of a tab: it leaves all words of that tab out of the save. */
-    const dismissRow = (field: 'dismissIncomplete' | 'dismissNotFound', checked: boolean) => (
-        <label className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm">
+    const dismissAll = (field: 'dismissIncomplete' | 'dismissNotFound', checked: boolean) => (
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-(--fg)">
             <Checkbox
                 checked={checked}
                 onCheckedChange={(next) => dispatch({ type: 'setSaveOptions', options: { [field]: Boolean(next) } })}
             />
-            {t(`wordRelated:addWordsPage.summary.${field}`)}
+            {t('wordRelated:addWordsPage.summary.dismissAll')}
         </label>
     );
 
@@ -295,32 +295,28 @@ export function SummaryStage({
                     <TabsContent value="incomplete">
                         {panel(
                             incomplete.length,
-                            <div className="divide-y divide-(--border)">
-                                {openIncomplete > 0 && dismissRow('dismissIncomplete', dismissIncomplete)}
-                                <IncompleteTable
-                                    entries={incomplete}
-                                    language={language}
-                                    languages={incompleteLanguages}
-                                    dismissed={dismissIncomplete}
-                                    dispatch={dispatch}
-                                />
-                            </div>,
+                            <IncompleteTable
+                                entries={incomplete}
+                                language={language}
+                                languages={incompleteLanguages}
+                                dismissed={dismissIncomplete}
+                                dismissAll={openIncomplete > 0 && dismissAll('dismissIncomplete', dismissIncomplete)}
+                                dispatch={dispatch}
+                            />,
                         )}
                     </TabsContent>
                     <TabsContent value="notFound">
                         {panel(
                             notFound.length,
-                            <div className="divide-y divide-(--border)">
-                                {openNotFound > 0 && dismissRow('dismissNotFound', dismissNotFound)}
-                                <NotFoundTable
-                                    rows={notFound}
-                                    language={language}
-                                    languages={notFoundLanguages}
-                                    choosePartOfSpeech={choosePartOfSpeech}
-                                    dismissed={dismissNotFound}
-                                    dispatch={dispatch}
-                                />
-                            </div>,
+                            <NotFoundTable
+                                rows={notFound}
+                                language={language}
+                                languages={notFoundLanguages}
+                                choosePartOfSpeech={choosePartOfSpeech}
+                                dismissed={dismissNotFound}
+                                dismissAll={openNotFound > 0 && dismissAll('dismissNotFound', dismissNotFound)}
+                                dispatch={dispatch}
+                            />,
                         )}
                     </TabsContent>
                 </Tabs>
