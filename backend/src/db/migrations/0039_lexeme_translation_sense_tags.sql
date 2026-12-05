@@ -1,0 +1,1 @@
+ALTER TABLE "lexeme_translations" ADD COLUMN "sense_tags" jsonb DEFAULT '[]'::jsonb NOT NULL;

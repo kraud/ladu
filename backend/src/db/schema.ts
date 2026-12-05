@@ -1030,6 +1030,9 @@ export const lexemeTranslations = pgTable(
         searchKey:        text('search_key').notNull(),
         gender:           varchar('gender', { length: 8 }),
         tags:             jsonb('tags').$type<string[]>().notNull().default([]),
+        // Wiktionary's register tags of the English sense (["slang"]), not of the target word; the
+        // same for every row of one sense (`senseTagsByLabel`, lib/lexicon/translations.ts).
+        senseTags:        jsonb('sense_tags').$type<string[]>().notNull().default([]),
         source:           varchar('source', { length: 32 }).notNull(),
         licence:          varchar('licence', { length: 32 }).notNull(),
         sourceVersion:    varchar('source_version', { length: 32 }).notNull(),

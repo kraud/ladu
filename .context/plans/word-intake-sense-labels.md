@@ -1,6 +1,6 @@
 # Plan: no slang or vulgar sense as the first choice of the word intake
 
-Status: **in progress** (slice 1 built 2026-12-05). It was backlog idea I-27. "Paste a list" is in production, so the fault is live.
+Status: **in progress** (slices 1 and 2 built 2026-12-05). It was backlog idea I-27. "Paste a list" is in production, so the fault is live.
 
 Branch: `word-intake-sense-labels`. One PR (4 slices). This is a fix inside step 3, not a roadmap step.
 
