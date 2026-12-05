@@ -141,6 +141,8 @@ export interface IntakeRow {
     resolved?: ResolvedItem;
     partOfSpeech?: string;
     chosen?: string;
+    /** The user confirmed the meaning of a doubtful word, or chose another one. */
+    confirmed?: boolean;
     drafted?: DraftedItem;
     /** "Keep as is": an incomplete word is saved without the languages that have a problem. */
     asIs?: boolean;

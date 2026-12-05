@@ -1,10 +1,11 @@
 /**
  * Stage 3 of `/add-words`: a card for each word with its chosen meaning (`MeaningCard`). A doubtful word is
- * marked "To confirm". Each word is in one tab: ready (no mark), to confirm, or not found. "Build words" asks for the
- * forms (the page makes the call). A word that the dictionary does not have is not saved.
+ * to be confirmed (`ConfirmMark`; "Confirm all" does all, and takes all back when all are confirmed). Each word is in one tab: ready (no mark), to confirm,
+ * or not found. "Build words" waits until each doubtful word is confirmed, then asks for the forms (the page
+ * makes the call). A word that the dictionary does not have is not saved.
  */
 import { useState } from 'react';
-import { CheckCircleIcon, MagnifyingGlassIcon, WarningIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon, ChecksIcon, MagnifyingGlassIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button } from '@/components/ui/button';
@@ -16,9 +17,10 @@ import { UI_LANGUAGES } from '@/lib/language';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import { useAuthStore } from '@/stores/authStore';
 import type { PartOfSpeech } from '@/ts/enums';
+import { ConfirmMark } from '../components/ConfirmMark';
 import { CountTabsList } from '../components/CountTabsList';
 import { MeaningCard } from '../components/MeaningCard';
-import { AUTO, chosenGroup, isNotFound, type IntakeAction } from '../intakeState';
+import { AUTO, chosenGroup, isNotFound, needsConfirm, type IntakeAction } from '../intakeState';
 import type { IntakeRow, IntakeState } from '../types';
 
 /** The tabs, in their order. */
@@ -42,8 +44,7 @@ export function MeaningStage({
     const userLanguages = useAuthStore((s) => s.user?.languages);
 
     const notFound = (row: IntakeRow) => isNotFound(row, state.listPartOfSpeech);
-    const toCheck = (row: IntakeRow) =>
-        !notFound(row) && row.resolved?.confidenceByPartOfSpeech[row.partOfSpeech ?? ''] === 'check';
+    const toCheck = (row: IntakeRow) => needsConfirm(row, state.listPartOfSpeech);
     // A word that the user completed in Add word is no longer "Not found".
     const unavailable = (row: IntakeRow) => notFound(row) && !row.completed;
     const kept = state.rows.filter((row) => !row.dropped);
@@ -52,8 +53,14 @@ export function MeaningStage({
         check: kept.filter(toCheck),
         notFound: kept.filter(unavailable),
     };
-    // First the first tab that has words.
-    const [filter, setFilter] = useState<Tab>(() => TABS.find((tab) => matching[tab].length > 0) ?? 'ready');
+    /** The doubtful words that "Build words" waits for. */
+    const unconfirmed = matching.check.filter((row) => !row.confirmed);
+    const allConfirmed = matching.check.length > 0 && unconfirmed.length === 0;
+    const confirm = (rows: IntakeRow[], confirmed: boolean) =>
+        dispatch({ type: 'confirm', rowIds: rows.map((row) => row.id), confirmed });
+    // The words to confirm first, else the first tab that has words.
+    const [filter, setFilter] = useState<Tab>(() =>
+        matching.check.length > 0 ? 'check' : (TABS.find((tab) => matching[tab].length > 0) ?? 'ready'));
     const tabs = [
         { value: 'ready', label: t('wordRelated:addWordsPage.meaning.ready'), count: matching.ready.length, icon: CheckCircleIcon },
         { value: 'check', label: t('wordRelated:addWordsPage.meaning.toConfirm'), count: matching.check.length, icon: WarningIcon },
@@ -86,7 +93,11 @@ export function MeaningStage({
                         chosen={group}
                         language={state.language}
                         languages={languages}
-                        badge={toCheck(row) && badge(t('wordRelated:addWordsPage.meaning.toConfirm'))}
+                        badge={
+                            toCheck(row) && (
+                                <ConfirmMark word={row.text} confirmed={Boolean(row.confirmed)} onChange={(confirmed) => confirm([row], confirmed)} />
+                            )
+                        }
                         onChoose={(groupId) => dispatch({ type: 'choose', rowId: row.id, groupId })}
                     />
                 ) : (
@@ -113,8 +124,25 @@ export function MeaningStage({
                     <CountTabsList tabs={tabs} label={t('wordRelated:addWordsPage.meaning.filter')} />
                     {TABS.map((value) => (
                         <TabsContent key={value} value={value} className="flex flex-col gap-3">
-                            {/* What the list of the tab holds. */}
-                            <p className="text-sm text-(--muted)">{t(`wordRelated:addWordsPage.meaning.tabHint.${value}`)}</p>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                {/* What the list of the tab holds. */}
+                                <p className="min-w-48 flex-1 text-sm text-(--muted)">{t(`wordRelated:addWordsPage.meaning.tabHint.${value}`)}</p>
+                                {value === 'check' && matching.check.length > 0 && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        // A toggle: it takes all back only when all are confirmed. A soft pressed
+                                        // look, because "Build words" is the one solid button.
+                                        aria-pressed={allConfirmed}
+                                        className="ml-auto aria-pressed:border-(--accent-soft2) aria-pressed:bg-(--accent-soft) aria-pressed:text-(--accent-strong)"
+                                        onClick={() => confirm(matching.check, !allConfirmed)}
+                                    >
+                                        <ChecksIcon weight="bold" />
+                                        {t('wordRelated:addWordsPage.meaning.confirmAll')}
+                                    </Button>
+                                )}
+                            </div>
                             {matching[value].length > 0 ? (
                                 <ul className="flex flex-col gap-2">{matching[value].map(card)}</ul>
                             ) : (
@@ -126,7 +154,7 @@ export function MeaningStage({
                 {failed && !pending && (
                     <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-(--danger)">
                         {t('wordRelated:addWordsPage.meaning.failed')}
-                        <Button type="button" variant="outline" size="sm" onClick={onBuild}>
+                        <Button type="button" variant="outline" size="sm" onClick={onBuild} disabled={unconfirmed.length > 0}>
                             {t('wordRelated:addWordsPage.paste.retry')}
                         </Button>
                     </div>
@@ -141,9 +169,17 @@ export function MeaningStage({
                 >
                     {t('wordRelated:addWordsPage.previous')}
                 </Button>
-                <Button type="button" className="ml-auto" onClick={onBuild} disabled={pending}>
-                    {pending ? t('wordRelated:addWordsPage.meaning.building') : t('wordRelated:addWordsPage.meaning.build')}
-                </Button>
+                {/* One block: on a narrow screen the line and the button stay together at the right. */}
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                    {unconfirmed.length > 0 && (
+                        <span className="text-sm text-(--muted)">
+                            {t('wordRelated:addWordsPage.meaning.left', { count: unconfirmed.length })}
+                        </span>
+                    )}
+                    <Button type="button" onClick={onBuild} disabled={pending || unconfirmed.length > 0}>
+                        {pending ? t('wordRelated:addWordsPage.meaning.building') : t('wordRelated:addWordsPage.meaning.build')}
+                    </Button>
+                </div>
             </StickyFooter>
         </>
     );

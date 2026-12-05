@@ -41,6 +41,7 @@ export type IntakeAction =
     | { type: 'drop'; rowId: string }
     | { type: 'keepAsIs'; rowId: string }
     | { type: 'choose'; rowId: string; groupId: string }
+    | { type: 'confirm'; rowIds: string[]; confirmed: boolean }
     | { type: 'drafted'; sent: SentRow[]; answers: DraftedItem[] }
     | { type: 'decide'; rowIds: string[]; decision: 'add' | 'skip' | 'merge' }
     /** `version`: the row as it was when its preview was asked; `undefined` removes the merge. */
@@ -72,6 +73,7 @@ function rowOf(answer: ResolvedItem, listPartOfSpeech: string, old: IntakeRow | 
         resolved: answer,
         partOfSpeech,
         chosen: keep ? old.chosen : bestGroup(answer, partOfSpeech),
+        ...(keep && old.confirmed ? { confirmed: true } : {}),
         ...(old?.dropped ? { dropped: true } : {}),
         ...(completed ? { completed } : {}),
     };
@@ -84,6 +86,10 @@ export function isNotFound(row: IntakeRow, listPartOfSpeech: string): boolean {
         ? row.resolved.status === 'not-found'
         : !row.resolved.groups.some((group) => group.partOfSpeech === listPartOfSpeech);
 }
+
+/** A found word whose meaning is a real choice: "Build words" waits until the user confirms it. */
+export const needsConfirm = (row: IntakeRow, listPartOfSpeech: string): boolean =>
+    !isNotFound(row, listPartOfSpeech) && row.resolved?.confidenceByPartOfSpeech[row.partOfSpeech ?? ''] === 'check';
 
 export const chosenGroup = (row: IntakeRow): SenseGroup | undefined => row.resolved?.groups.find((group) => group.id === row.chosen);
 
@@ -132,7 +138,10 @@ export const stageIndex = (stage: Stage): number => STAGES.indexOf(stage);
 
 /** What the later stages are made from: after a change of it, they are passed again with their buttons. */
 const sourceOf = ({ text, language, listPartOfSpeech, targetLanguages, rows }: IntakeState): string =>
-    JSON.stringify([text, language, listPartOfSpeech, targetLanguages, rows.map((row) => [row.partOfSpeech, row.chosen, Boolean(row.dropped)])]);
+    JSON.stringify([
+        text, language, listPartOfSpeech, targetLanguages,
+        rows.map((row) => [row.partOfSpeech, row.chosen, Boolean(row.dropped), Boolean(row.confirmed)]),
+    ]);
 
 export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeState {
     const next = apply(state, action);
@@ -180,6 +189,7 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
                 version: row.version + 1,
                 // A completed word belongs to the part of speech and meaning that it was made for (PL-23).
                 completed: row.partOfSpeech === action.partOfSpeech ? row.completed : undefined,
+                confirmed: row.partOfSpeech === action.partOfSpeech ? row.confirmed : undefined,
                 asIs: undefined,
                 merge: undefined,
             }));
@@ -190,7 +200,12 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
             return changeRow(state, action.rowId, (row) => ({ ...row, asIs: !row.asIs, decision: undefined, merge: undefined }));
         case 'choose':
             return changeRow(state, action.rowId, (row) =>
-                row.chosen === action.groupId ? row : { ...row, chosen: action.groupId, version: row.version + 1, completed: undefined, asIs: undefined, merge: undefined });
+                row.chosen === action.groupId
+                    ? row
+                    // Another meaning by hand is a confirmation too.
+                    : { ...row, chosen: action.groupId, confirmed: true, version: row.version + 1, completed: undefined, asIs: undefined, merge: undefined });
+        case 'confirm':
+            return { ...state, rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...row, confirmed: action.confirmed } : row)) };
         case 'drafted': {
             // An answer belongs to a row only while the row is as it was sent.
             const current = new Map(

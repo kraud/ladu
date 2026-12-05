@@ -229,19 +229,22 @@ describe('AddWordsPage — the meaning stage', () => {
     /** "bank" and "schloss" are in this tab; "haus" is ready, "zorplate" not found. */
     const openCheckTab = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('tab', { name: 'To confirm (2)' }));
 
+    const confirmAll = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Confirm all' }));
+
     async function pickBench(user: ReturnType<typeof userEvent.setup>) {
         await openCheckTab(user);
         await user.click(screen.getByRole('button', { name: 'Show the meanings of bank' }));
         await user.click(within(screen.getByRole('radiogroup', { name: 'Meaning of bank' })).getByRole('radio', { name: /bench/ }));
     }
 
-    it('has one tab for each kind of word, the ready ones first, each with its line', async () => {
+    it('has one tab for each kind of word, opens the ones to confirm, each tab with its line', async () => {
         const { user } = await openStage();
 
-        expect(screen.getByRole('tab', { name: 'Ready (1)' })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByRole('tab', { name: 'To confirm (2)' })).toHaveAttribute('aria-selected', 'true');
+        await user.click(screen.getByRole('tab', { name: 'Ready (1)' }));
         expect(screen.getByText(/^Nothing to confirm here/)).toBeInTheDocument();
         expect(rows()).toHaveLength(1);
-        expect(within(rowOf('Haus')).queryByText('To confirm')).not.toBeInTheDocument();
+        expect(within(rowOf('Haus')).queryByRole('button', { name: /confirmed: haus/i })).not.toBeInTheDocument();
         // One meaning: no caret.
         expect(screen.queryByRole('button', { name: 'Show the meanings of haus' })).not.toBeInTheDocument();
 
@@ -302,8 +305,36 @@ describe('AddWordsPage — the meaning stage', () => {
         expect(await screen.findByText('Ladu adds the Estonian word when you build the words.')).toBeInTheDocument();
     });
 
+    it('waits for the doubtful words: a press confirms and takes back, another meaning confirms too', async () => {
+        const { user } = await openStage();
+        expect(buildButton()).toBeDisabled();
+        expect(screen.getByText('Confirm 2 words to continue.')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Unconfirmed: schloss' }));
+        expect(screen.getByText('Confirm 1 word to continue.')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Confirmed: schloss' }));
+        expect(screen.getByText('Confirm 2 words to continue.')).toBeInTheDocument();
+
+        await pickBench(user);
+        expect(screen.getByRole('button', { name: 'Confirmed: bank' })).toBeInTheDocument();
+
+        // One of the two is confirmed: "Confirm all" confirms the other one, and takes none back.
+        const all = () => screen.getByRole('button', { name: 'Confirm all' });
+        expect(all()).toHaveAttribute('aria-pressed', 'false');
+        await confirmAll(user);
+        expect(all()).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.queryByText(/words? to continue/)).not.toBeInTheDocument();
+        expect(buildButton()).toBeEnabled();
+
+        // All are confirmed: the same button takes all back.
+        await confirmAll(user);
+        expect(all()).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByText('Confirm 2 words to continue.')).toBeInTheDocument();
+    });
+
     it('changes a meaning, and builds only the rows that changed since the last build', async () => {
         const { user, fake } = await openStage();
+        await confirmAll(user);
         await user.click(buildButton());
         await waitFor(() => expect(currentStep()).toHaveTextContent('Summary'));
         expect(fake.draftRequests[0]).toHaveLength(3);
@@ -333,6 +364,7 @@ describe('AddWordsPage — the meaning stage', () => {
 
     it('stays on the stage when a meaning changes while the words are built', async () => {
         const { user, fake } = await openStage({ draftWait: 400 });
+        await confirmAll(user);
         await user.click(buildButton());
         await pickBench(user);
 
@@ -346,6 +378,7 @@ describe('AddWordsPage — the meaning stage', () => {
 
     it('keeps the stage and offers Retry when the words cannot be checked', async () => {
         const { user } = await openStage({ draftFailures: 1 });
+        await confirmAll(user);
         await user.click(buildButton());
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Could not check your words.');

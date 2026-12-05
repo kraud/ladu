@@ -54,55 +54,60 @@ export function PasteStage({
                 <p className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.paste.hint')}</p>
                 {/* While the words are looked up, nothing changes: the answer belongs to what was sent. */}
                 <fieldset disabled={pending} className="card card-pad flex min-w-0 flex-col gap-5">
-                    <div className="flex flex-wrap gap-4">
-                        <div className="field">
-                            <span aria-hidden className="text-[12.5px] font-semibold">{t('wordRelated:addWordsPage.paste.language')}</span>
-                            <Select<string>
-                                value={state.language}
-                                onValueChange={(language) => {
-                                    if (!language) return;
-                                    dispatch({ type: 'setLanguage', language, accountLanguages });
-                                    rememberLanguage(language);
-                                }}
-                            >
-                                <SelectTrigger aria-label={t('wordRelated:addWordsPage.paste.language')} className="min-w-44">
-                                    <SelectValue>{(value: string) => languageText(value)}</SelectValue>
-                                </SelectTrigger>
-                                <SelectContent alignItemWithTrigger={false}>
-                                    {accountLanguages.map((label) => (
-                                        <SelectItem key={label} value={label}>{languageText(label)}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                    <div className="flex flex-col gap-1.5">
+                        {/* The two selects grow until the row, with the languages, is as wide as the card. */}
+                        <div className="flex flex-wrap gap-4">
+                            <div className="field min-w-34 flex-1">
+                                <span aria-hidden className="text-[12.5px] font-semibold">{t('wordRelated:addWordsPage.paste.language')}</span>
+                                <Select<string>
+                                    value={state.language}
+                                    onValueChange={(language) => {
+                                        if (!language) return;
+                                        dispatch({ type: 'setLanguage', language, accountLanguages });
+                                        rememberLanguage(language);
+                                    }}
+                                >
+                                    <SelectTrigger aria-label={t('wordRelated:addWordsPage.paste.language')} className="w-full">
+                                        <SelectValue>{(value: string) => languageText(value)}</SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent alignItemWithTrigger={false}>
+                                        {accountLanguages.map((label) => (
+                                            <SelectItem key={label} value={label}>{languageText(label)}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="field min-w-34 flex-1">
+                                <span aria-hidden className="text-[12.5px] font-semibold">{t('wordRelated:addWordsPage.paste.partOfSpeech')}</span>
+                                <Select<string>
+                                    value={state.listPartOfSpeech}
+                                    onValueChange={(value) => value && dispatch({ type: 'setListPartOfSpeech', partOfSpeech: value })}
+                                >
+                                    <SelectTrigger aria-label={t('wordRelated:addWordsPage.paste.partOfSpeech')} className="w-full">
+                                        <SelectValue>{(value: string) => partOfSpeechName(value)}</SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent alignItemWithTrigger={false}>
+                                        {[AUTO, ...DRAFT_PARTS_OF_SPEECH].map((value) => (
+                                            <SelectItem key={value} value={value}>{partOfSpeechName(value)}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            {/* The languages are as wide as their chips, and go below when they do not fit. */}
+                            <div className="field max-w-full">
+                                <span aria-hidden className="text-[12.5px] font-semibold">{t('wordRelated:addWordsPage.paste.targets')}</span>
+                                <LanguagePicker
+                                    aria-label={t('wordRelated:addWordsPage.paste.targets')}
+                                    // As high as a select, so that the chips are in line with them.
+                                    className="min-h-9 items-center"
+                                    options={accountLanguages.filter((label) => label !== state.language).flatMap((label) => languageByLabel(label) ?? [])}
+                                    value={state.targetLanguages}
+                                    onChange={(languages) => dispatch({ type: 'setTargets', languages, accountLanguages })}
+                                />
+                                {noTarget && <span className="text-xs text-(--danger)">{t('wordRelated:addWordsPage.paste.targetsRequired')}</span>}
+                            </div>
                         </div>
-                        <div className="field">
-                            <span aria-hidden className="text-[12.5px] font-semibold">{t('wordRelated:addWordsPage.paste.partOfSpeech')}</span>
-                            <Select<string>
-                                value={state.listPartOfSpeech}
-                                onValueChange={(value) => value && dispatch({ type: 'setListPartOfSpeech', partOfSpeech: value })}
-                            >
-                                <SelectTrigger aria-label={t('wordRelated:addWordsPage.paste.partOfSpeech')} className="min-w-44">
-                                    <SelectValue>{(value: string) => partOfSpeechName(value)}</SelectValue>
-                                </SelectTrigger>
-                                <SelectContent alignItemWithTrigger={false}>
-                                    {[AUTO, ...DRAFT_PARTS_OF_SPEECH].map((value) => (
-                                        <SelectItem key={value} value={value}>{partOfSpeechName(value)}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            {state.listPartOfSpeech === AUTO && <span className="hint">{t('wordRelated:addWordsPage.paste.autoHint')}</span>}
-                        </div>
-                    </div>
-
-                    <div className="field">
-                        <span aria-hidden className="text-[12.5px] font-semibold">{t('wordRelated:addWordsPage.paste.targets')}</span>
-                        <LanguagePicker
-                            aria-label={t('wordRelated:addWordsPage.paste.targets')}
-                            options={accountLanguages.filter((label) => label !== state.language).flatMap((label) => languageByLabel(label) ?? [])}
-                            value={state.targetLanguages}
-                            onChange={(languages) => dispatch({ type: 'setTargets', languages, accountLanguages })}
-                        />
-                        {noTarget && <span className="text-xs text-(--danger)">{t('wordRelated:addWordsPage.paste.targetsRequired')}</span>}
+                        {state.listPartOfSpeech === AUTO && <span className="hint">{t('wordRelated:addWordsPage.paste.autoHint')}</span>}
                     </div>
 
                     <div className="field">

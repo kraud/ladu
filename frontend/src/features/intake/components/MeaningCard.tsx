@@ -4,7 +4,7 @@
  * than one meaning has a caret on the row of the words; open, the table lists every meaning in the same form,
  * with a radio button in the first column (the part of speech then moves to the top left cell). The choice of
  * another meaning closes the list; the arrow keys, which choose as they move, leave it open.
- * The "To confirm" mark is at the top right and the caret is in the last column, which stays at the right edge.
+ * The mark of a doubtful word (`badge`) is at the top right and the caret is in the last column, which stays at the right edge.
  * On a phone the table scrolls sideways, so the mark is above it and the definitions stay in place.
  */
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
@@ -22,8 +22,8 @@ import { EstonianLater } from './EstonianLater';
 
 /**
  * The column widths: part of speech and the right column (desktop, phone), and the least width of a language.
- * The desktop right column holds the "To confirm" mark in every UI language (the widest is 119 px, plus the
- * cell padding); a narrower one makes the table scroll sideways.
+ * The desktop right column holds the confirm mark in every UI language (see `ConfirmMark`, plus the cell
+ * padding); a narrower one makes the table scroll sideways.
  */
 const FIRST_WIDTH = { desktop: 104, phone: 88 };
 const LAST_WIDTH = { desktop: 144, phone: 44 };
@@ -120,17 +120,20 @@ export function MeaningCard({
         </td>
     );
 
-    /** The definition under the words, as wide as the visible part of the table. */
+    /** The definition under the words, as wide as the visible part of the table, after a short line. */
     const definition = (group: SenseGroup, id?: string) => (
-        <p id={id} className="flex flex-wrap items-baseline justify-center gap-x-2 px-4 py-2 text-center text-[13px] text-(--muted)">
-            {/* The dictionary's own text is English. */}
-            <span lang="en" className="italic">
-                “{sense(group)}”
-            </span>
-            {expanded && group.senseCount > 1 && (
-                <span className="hint">{t('wordRelated:addWordsPage.meaning.similar', { count: group.senseCount - 1 })}</span>
-            )}
-        </p>
+        <>
+            <span aria-hidden data-testid="meaning-separator" className="mx-auto block h-px w-[30%] bg-(--border)" />
+            <p id={id} className="flex flex-wrap items-baseline justify-center gap-x-2 px-4 py-2 text-center text-[13px] text-(--muted)">
+                {/* The dictionary's own text is English. */}
+                <span lang="en" className="italic">
+                    “{sense(group)}”
+                </span>
+                {expanded && group.senseCount > 1 && (
+                    <span className="hint">{t('wordRelated:addWordsPage.meaning.similar', { count: group.senseCount - 1 })}</span>
+                )}
+            </p>
+        </>
     );
 
     const table = (

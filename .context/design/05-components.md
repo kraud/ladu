@@ -36,6 +36,7 @@ Paths are under `frontend/src/`.
 | The tag of a copy or of a saved list | `features/tags/components/TagSectionCard.tsx`: a card with a large tag icon and the choice, the visibility in a second part (used by `KeepTagSection` and `intake/components/IntakeTagPicker`) | A second tag card |
 | Big counts | `features/metrics/components/StatCard.tsx` (move it to `components/common/` at its next change) | — |
 | Pick or filter tags | `features/tags/components/TagCombobox.tsx` | A new combobox |
+| Confirm one item of a list ("Unconfirmed" / "Confirmed") | `features/intake/components/ConfirmMark.tsx`: a `.t-badge` that is a button (user request, 2026-12-05) | A checkbox in the card |
 | Show a tag, or the user's relation to a tag | `components/common/TagChip.tsx`, `features/tags/components/TagBadge.tsx` | — |
 | Confirm an action | `components/common/ConfirmDialog.tsx` | A new dialog |
 | Page title with an icon | `components/common/PageTitle.tsx` | — |

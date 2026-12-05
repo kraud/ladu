@@ -811,12 +811,33 @@ Checks: frontend typecheck passes, lint has no errors, 2300 tests (after the col
 
 Checks: frontend typecheck passes, lint has no errors, 2301 tests (after the mark fix only the intake tests ran again); e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser at 320, 375 and 1440 px.
 
+**Iteration 14 (2026-12-05): one row on the input stage, confirmation on the meaning stage**
+
+- Requests: (a) the target languages on the row of the list language and the part of speech; the selects take what they need, the languages the rest, with a wrap; (b) "To confirm" opens first; each of its words has an "Unconfirmed" mark (disabled style) that a press changes to "Confirmed", as the choice of another meaning does; "Confirm all" at the end of the hint line; "Build words" waits, with a line that says why; not-found words need nothing (PL-27).
+- Changes: `ConfirmMark`; row field `confirmed` and action `confirm`; a confirmation counts as a change for the step list. A second press takes a confirmation back (not asked). Strings in all five UI languages.
+
+Checks: frontend typecheck passes, lint has no errors, 2302 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser at 375, 960 and 1440 px; no scroll bar from the marks in the five languages at 921 and 1440 px.
+
+**Iteration 15 (2026-12-05): a line above each meaning description, the input row as wide as the card**
+
+- Requests: (a) a soft separator above the meaning description, 30% wide and centred; (b) the two selects of the input stage grow until the row, with the languages, fills the card (this replaces "as much space as they need" of iteration 14); the hint of "Auto-select" on its own row.
+- Changes: `MeaningCard` (closed and open lists); `PasteStage`.
+
+Checks: frontend typecheck passes, lint has no errors, 2302 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser: the input row ends at the card edge at 320, 375, 960 and 1440 px; the line shows on the closed card and in the open list.
+
+**Iteration 16 (2026-12-05): "Confirm all" is a toggle; a research of the separator**
+
+- Requests: (a) a second press of "Confirm all" takes the confirmations back, only when all are confirmed; (b) is there a finer separator than a flat line above the meaning description? Explore and suggest.
+- Changes: (a) `aria-pressed` on the button, with a soft pressed look. (b) No change yet. In typography the finer form of such a line is the swelled (tapered, "French") rule; dinkus, asterism and fleuron mark section breaks, which is another job.
+
+Checks: frontend typecheck passes, lint has no errors, 2302 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated). Five separators were drawn on a real card for the user to compare (no code change).
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
 
 **Steps.**
-- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-26 as a table, with their rejected options).
+- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-27 as a table, with their rejected options).
 - Write `.context/archive/2026-12-word-intake-3-paste-list.md` (30 lines or fewer; see `archive/README.md`).
 - Roadmap: step 3 Built in the status table; update the step 3 section.
 - Point code comments that cite this plan to the feature file.
