@@ -19,7 +19,7 @@ An early note of this work said that "Start from a word" had the same order. Tha
 
 ## The problem
 
-The key was, in this order:
+The key was, in this order (the "Sense labels" rule below now comes before all of it):
 1. the place of the pasted word in the sense (`word_order`; 0 = listed first);
 2. the frequency rank of the **English** word (`lexemes.frequency_rank`; lower is more frequent; no rank = last);
 3. the entry order, then the sense order.
@@ -92,6 +92,60 @@ With D the second group can be **more** frequent (raw rank) than the first one. 
 ## Decision
 
 **User decision 2026-12-03: rule D**, for every caller of `senseSortKey`.
+
+## Sense labels (added 2026-12-05)
+
+**Fault.** German "Gurke" gave "lemon: defective item" (slang) before "cucumber": rule D gave 3885 × 3 = 11655 against 12880 × 1.
+
+**Data.** Wiktionary tags the English sense (`slang`), not the translation table, and a table is not linked to its sense. The ingest links a table label to the gloss with the most shared words. 87% of all labels get a link. A random 30 links to a slang or vulgar sense were all correct. Only the first gloss line is used, so a sub-sense is linked by its parent text, and one shared word can be enough ("dog: animal" gets `rare` from the meat sense). The last gloss line and a stricter match changed only a few results, some better and some worse, so the simple link stays.
+
+**Measurement.** 200 words for each language (the sample above), rule D. First choice that has one of the tags:
+
+| Tags that count | German | Spanish | French | Estonian |
+|---|---|---|---|---|
+| slang, vulgar, derogatory, offensive, slur | 2 (1.0%) | 3 (1.5%) | 3 (1.5%) | 1 (0.5%) |
+| the above, informal, colloquial, figuratively, archaic, obsolete, rare and the like | 21 (10.5%) | 7 (3.5%) | 18 (9.0%) | 4 (2.0%) |
+
+All frequent words with a translation (about 5900), the narrow set, "marked last": 72 first choices change (German 26, Spanish 18, French 28, Estonian 0). In a sample of 40 most changes were better or no worse. The weak cases are pasted words that are vulgar themselves (French "pute" gives "bike", Spanish "mierda" gives "puke").
+
+The "Check" mark (PL-15) changes for at most 3 of 200 words per language.
+
+**User decision 2026-12-05:** the narrow set, after every other sense (PL-33 of `../features/word-intake.md`).
+
+**Built check** (2026-12-05, the real `resolve` code and the rebuilt full file, 413 356 rows): the chosen meaning changes for 2, 3, 3 and 0 words of the samples (German, Spanish, French, Estonian), and for 26, 19, 28 and 0 of all frequent words. "Check" changes by at most 2 words of a language. "Gurke" gives cucumber, "basura" trash, "herbe" grass. The reload left the meaning check at 0 missing keys.
+
+To measure again, save this as `labels.ts` in a scratch folder and run it as the script under "How to measure again". It runs `resolve` with the rule off and on.
+
+```ts
+const B = process.cwd() + '/backend';
+require(B + '/../node_modules/dotenv').config({ path: B + '/../.env', quiet: true });
+const { pool } = require(B + '/src/db');
+const { MARKED_SENSE_TAGS } = require(B + '/lib/lexicon/translations');
+const { resolveItems } = require(B + '/services/intake/resolve');
+const ALL = ['English', 'German', 'Spanish', 'French', 'Estonian'];
+const tags = [...MARKED_SENSE_TAGS];
+(async () => {
+    for (const language of ['German', 'Spanish', 'French', 'Estonian']) {
+        const ranked = (await pool.query(`SELECT lemma FROM lexemes l WHERE language=$1 AND frequency_rank BETWEEN 100 AND 3000
+            AND EXISTS (SELECT 1 FROM lexeme_translations t WHERE t.language=l.language AND t.search_key=l.search_key)
+            GROUP BY lemma ORDER BY min(frequency_rank), lemma`, [language])).rows.map((r: any) => r.lemma);
+        const sample = new Set(Array.from({ length: 200 }, (_, i) => ranked[Math.floor((i * ranked.length) / 200)]));
+        const run = async (on: boolean) => {
+            MARKED_SENSE_TAGS.splice(0, MARKED_SENSE_TAGS.length, ...(on ? tags : []));
+            const out: any[] = [];
+            for (let i = 0; i < ranked.length; i += 50)
+                out.push(...await resolveItems(language, ALL.filter((l) => l !== language), ranked.slice(i, i + 50).map((text: string) => ({ text }))));
+            return out;
+        };
+        const before = await run(false);
+        const after = await run(true);
+        const changed = ranked.filter((_: string, i: number) => before[i].chosen !== after[i].chosen);
+        const check = (list: any[]) => list.filter((item) => item.confidence === 'check').length;
+        console.log(language, `${ranked.length} words, chosen changes ${changed.length} (sample ${changed.filter((w: string) => sample.has(w)).length}), check ${check(before)} -> ${check(after)}`);
+    }
+    await pool.end();
+})();
+```
 
 ## If this needs a change later
 

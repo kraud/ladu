@@ -263,12 +263,13 @@ The page `/add-words` ("Start from a list of words" on Add word). A learner past
 | PL-16 | A meaning with no word in a target language is saved without that language when 2 or more stay. | The row is incomplete. |
 | PL-17 | The tag also goes on the user's own matching words of the skipped rows: a checkbox, on (as FC-14). | Never. |
 | PL-18 | The save sends the cases that Add word would save from the same lookup: the two form functions run on an empty form; cases with no field (a Spanish conditional) stay. | The raw lookup (54 of 1040 tested words differ); the form rules written again on the server. |
-| PL-19 | The sense order weights the English frequency rank by the position of the sense. Evidence: `../research/word-intake-sense-order.md`. | The raw rank ("Bank" gave "bed"). |
+| PL-19 | The sense order weights the English frequency rank by the position of the sense (PL-33 comes before it). Evidence: `../research/word-intake-sense-order.md`. | The raw rank ("Bank" gave "bed"). |
 | PL-28 | The tag clone also resolves its merges before the clone, and the merge queue is removed (FC-30). The table `merge_queue` stays for one release. | Keep the queue page for old pairs; drop the table in the same PR. |
 | PL-29 | An Estonian word from Ekilex has a mark on the summary and an "Edit" link; "Save" does not wait. Ekilex selects it by the English word of the meaning, not by the meaning, so it can be a word of another meaning ("bank" as a money box gave "jõekallas", a river bank). | "Save" waits until each one is confirmed; only a backlog record. |
 | PL-30 | A corrected word stays in "Incomplete" or "Not found", marked as ready, and is not listed on "New". One that the user already has moves to "Existing", with a toast. | Show it on "New" too; leave a kept word as before; keep a duplicate in its first tab with its own choice. |
 | PL-31 | The buttons of an incomplete or not-found word keep their places, and the active one is selected, "Drop" too. "Keep original" asks for a confirm, then discards what the user wrote in Add word. | Discard at once; remember the text unsaved; one "Undo" button for a dropped word. |
 | PL-32 | The words of "Input" are boxes that behave as normal text: a word opens at once with the arrows, Backspace or a click (it stays a box, dotted); each box has a ×; a repeated word stays, marked. | Select a box first, then open it; × only on a selected box; do not add a repeated word. |
+| PL-33 | A slang, vulgar, derogatory, offensive or slur sense goes after every other sense ("Gurke" gave "lemon", a bad car, before "cucumber"). The tag is that of the English sense, found by the words that the translation table label and the gloss share (`senseTagsByLabel`, `lib/lexicon/translations.ts`). When every sense has such a tag, the order does not change. The review screen does not show the tag. Evidence: `../research/word-intake-sense-order.md`, "Sense labels". | Also informal and colloquial ("Papa" would give "pope"); archaic, rare and the like (changes about 10% of German and French words, many doubtful); a penalty factor in rule D; the same rule in "Start from a word". |
 
 PL-1 is WI-29 of the roadmap, and PL-5 is WI-30.
 
@@ -306,7 +307,7 @@ The stages are listed at the top (`IntakeStepper`; on a desktop the full width, 
 
 - The `ladu.intake.<user id>` list is not removed at sign-out. A list older than 7 days is not used, and is deleted when that user opens the page again. The Privacy Policy says so (`landing/privacy.html`, storage table): a change of a storage key or its life changes that table.
 - The word box is a textarea of one row: an `input` drops the new lines of a list that comes with no paste event, and two words become one.
-- The best guess can be a slang or vulgar sense ("Gurke" gives "lemon"). The fix is planned: `../plans/word-intake-sense-labels.md`.
+- A pasted word that is vulgar itself can get an odd meaning first, because its own meanings go after the others (PL-33): French "pute" gives "bike". The user chooses another meaning. The review screen does not show the labels (idea I-28).
 - An English noun has no rule-based fallback: a pick that is not in the lexicon makes the row incomplete. Other languages can give a `partial` guess, which counts as complete, as in Add word.
 - With a fixed part of speech, `resolve` still answers its best guess when the word has no such part of speech; the page marks the row not found.
 - A case value is at most 500 characters in the database; a longer one answers 500 (also `POST /api/words`).

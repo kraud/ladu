@@ -22,6 +22,6 @@
 - Ekilex selects the Estonian word by the English word, not by the meaning (PL-29).
 - The local and the CI dictionaries differ: a paste spec must not use real words.
 - A batch of 50 rows must keep the limit of 4 lookups at the same time.
-- Open (in the live spec): strings not reviewed by a native speaker; the word box not tried on a real phone. The "Gurke" fault has its own plan: `plans/word-intake-sense-labels.md`.
+- Open (in the live spec): strings not reviewed by a native speaker; the word box not tried on a real phone. The "Gurke" fault was fixed on 2026-12-05: `2026-12-word-intake-sense-labels.md`.
 
 **Old text:** `git log -- .context/plans/word-intake-3-paste-list.md`

@@ -109,10 +109,10 @@ describe('loadLexiconFile', () => {
 
 describe('loadLexiconFile with a translation file (Slice F)', () => {
     const TRANSLATIONS = path.join(__dirname, '../scripts/lexicon/fixtures/translations-en-fixture.jsonl');
-    const translationHeader = { format: 'ladu-translations/1', language: 'English', source: 'test', licence: 'CC BY-SA 4.0', sourceVersion: '2026-01-01' };
+    const translationHeader = { format: 'ladu-translations/2', language: 'English', source: 'test', licence: 'CC BY-SA 4.0', sourceVersion: '2026-01-01' };
     const row = (word, overrides = {}) => ({
         englishLemma: 'lake', partOfSpeech: 'Noun', entryOrder: 0, sense: 'body of water', senseOrder: 0,
-        language: 'German', word, gender: 'der', tags: ['masculine'], ...overrides,
+        language: 'German', word, gender: 'der', tags: ['masculine'], senseTags: [], ...overrides,
     });
     const countTranslations = async () => Number((await pool.query('SELECT count(*) FROM lexeme_translations')).rows[0].count);
 
@@ -127,6 +127,17 @@ describe('loadLexiconFile with a translation file (Slice F)', () => {
         );
         expect(rows.map((r) => [r.english_lemma, r.gender])).toEqual([['lake', 'der'], ['sea', 'die']]);
         expect(rows[0]).toMatchObject({ english_search_key: 'lake', word: 'See', tags: ['masculine'], source: 'kaikki', licence: 'CC BY-SA 4.0' });
+    });
+
+    it('stores the register tags of the sense; a file of the older format has none', async () => {
+        const storedTags = async () => (await pool.query('SELECT sense_tags FROM lexeme_translations')).rows.map((r) => r.sense_tags);
+
+        await loadLexiconFile(pool, writeFile('tr-slang.jsonl', [translationHeader, row('See', { senseTags: ['slang'] })]));
+        expect(await storedTags()).toEqual([['slang']]);
+
+        const old = { ...translationHeader, format: 'ladu-translations/1' };
+        await loadLexiconFile(pool, writeFile('tr-old.jsonl', [old, row('See', { senseTags: undefined })]));
+        expect(await storedTags()).toEqual([[]]);
     });
 
     it('does not touch the lexemes table, and a lexicon load does not touch the translations', async () => {
@@ -154,6 +165,8 @@ describe('loadLexiconFile with a translation file (Slice F)', () => {
         await expect(loadLexiconFile(pool, broken)).rejects.toThrow(/line 3: unknown target language "Klingon"/);
         const noTags = writeFile('tr-no-tags.jsonl', [translationHeader, row('See', { tags: 'masculine' })]);
         await expect(loadLexiconFile(pool, noTags)).rejects.toThrow(/line 2: tags must be an array of strings/);
+        const noSenseTags = writeFile('tr-no-sense-tags.jsonl', [translationHeader, row('See', { senseTags: undefined })]);
+        await expect(loadLexiconFile(pool, noSenseTags)).rejects.toThrow(/line 2: senseTags must be an array of strings/);
         expect(await countTranslations()).toBe(before);
     });
 });

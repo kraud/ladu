@@ -27,6 +27,8 @@ interface Sense {
     sense: string;
     entryOrder: number;
     senseOrder: number;
+    /** The register tags of the English sense ("slang"). */
+    senseTags: string[];
     /** The place of the pasted word in the sense (0 = listed first); 0 for an English list. */
     ownOrder: number;
     source: TranslationWord;
@@ -63,7 +65,7 @@ async function listedSenses(language: LanguageName, keys: string[]) {
     const partsOfSpeech = [...TRANSLATE_PARTS_OF_SPEECH];
     const sense = {
         partOfSpeech: t.partOfSpeech, lemma: t.englishLemma, englishKey: t.englishSearchKey,
-        entryOrder: t.entryOrder, sense: t.sense, senseOrder: t.senseOrder,
+        entryOrder: t.entryOrder, sense: t.sense, senseOrder: t.senseOrder, senseTags: t.senseTags,
     };
     const order = [asc(t.entryOrder), asc(t.senseOrder), asc(t.englishLemma)];
 
@@ -193,7 +195,7 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
             const known = senses.get(id);
             if (!known || row.wordOrder < known.ownOrder) {
                 senses.set(id, {
-                    lemma: row.lemma, sense: row.sense, entryOrder: row.entryOrder, senseOrder: row.senseOrder, ownOrder: row.wordOrder,
+                    lemma: row.lemma, sense: row.sense, entryOrder: row.entryOrder, senseOrder: row.senseOrder, senseTags: row.senseTags, ownOrder: row.wordOrder,
                     source: row.gender ? { word: row.word, gender: row.gender } : { word: row.word },
                 });
             }
@@ -211,6 +213,7 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
                         } as Words,
                         // As translate(): from English, the order is Wiktionary's own.
                         order: senseSortKey(
+                            sense.senseTags,
                             sense.ownOrder,
                             language === HUB_LANGUAGE ? undefined : rankOf(HUB_LANGUAGE, partOfSpeech, searchKey(sense.lemma)),
                             sense.entryOrder,
