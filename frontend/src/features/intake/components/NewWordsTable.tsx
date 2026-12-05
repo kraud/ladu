@@ -5,10 +5,10 @@
  * The new words use `line` (Edit, or "Same meaning as" with Skip and Add). The incomplete words
  * (`IncompleteTable`) mark the languages that have a problem (`flags`: a warning icon with the reason in a
  * tooltip) and put their actions in `aside`. So do the not-found words (`NotFoundTable`), with a select of the
- * part of speech.
+ * part of speech. In both, a corrected word is marked as ready (`done`): a green tint and a check icon.
  */
 import type { ReactNode } from 'react';
-import { WarningIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconTooltip } from '@/components/common/IconTooltip';
 import { LanguageHeadings } from '@/features/words/components/LanguageHeadings';
@@ -31,6 +31,8 @@ export type WordTableRow = Pick<SummaryRow, 'row' | 'partOfSpeech' | 'forms'> & 
     notes?: Partial<Record<string, ReactNode>>;
     /** The word stays out of the save: faded and struck through, with this text for a screen reader. */
     out?: string;
+    /** The word was corrected and will be saved: a green tint, and a check icon with this text. */
+    done?: string;
 };
 
 /** The width of the part-of-speech column, and the least width of a language column. */
@@ -109,11 +111,19 @@ export function NewWordsTable<Row extends WordTableRow>({
                         <tbody
                             key={entry.row.id}
                             data-testid="summary-row"
-                            className="[&>tr:last-child>td]:!border-b [&>tr:last-child>td]:!border-(--border) [&:last-child>tr:last-child>td]:!border-b-0"
+                            className={cn(
+                                '[&>tr:last-child>td]:!border-b [&>tr:last-child>td]:!border-(--border) [&:last-child>tr:last-child>td]:!border-b-0',
+                                entry.done && 'bg-(--success-soft)',
+                            )}
                         >
                             <tr>
                                 <td className={cn('!whitespace-normal', below && '!border-b-0', entry.out && OUT)}>
                                     {entry.out && <span className="sr-only">{entry.out}</span>}
+                                    {entry.done && (
+                                        <IconTooltip label={entry.done} text={entry.done} className="-m-1.5 mr-0 p-1.5 align-middle text-(--success)">
+                                            <CheckCircleIcon size={15} weight="fill" aria-hidden />
+                                        </IconTooltip>
+                                    )}
                                     {entry.partOfSpeechCell ?? (
                                         <span className="hint text-xs">
                                             {entry.partOfSpeech ? t(partOfSpeechLabelKey(entry.partOfSpeech as PartOfSpeech)) : '—'}
@@ -156,11 +166,16 @@ export function NewWordsTable<Row extends WordTableRow>({
                                         {entry.meaningMark}
                                     </td>
                                 )}
-                                {aside && <td className="!border-l !border-(--border) !p-3 !whitespace-normal">{aside(entry)}</td>}
+                                {/* Beside the line below too, so that no border stops at the buttons. */}
+                                {aside && (
+                                    <td rowSpan={below ? 2 : undefined} className="!border-l !border-(--border) !p-3 !whitespace-normal">
+                                        {aside(entry)}
+                                    </td>
+                                )}
                             </tr>
                             {below && (
                                 <tr>
-                                    <td colSpan={languages.length + 1 + (menus ? 1 : 0) + (meanings ? 1 : 0) + (headerOnly || aside ? 1 : 0)} className="!p-0 !whitespace-normal">
+                                    <td colSpan={languages.length + 1 + (menus ? 1 : 0) + (meanings ? 1 : 0) + (headerOnly ? 1 : 0)} className="!p-0 !whitespace-normal">
                                         {/* As wide as the visible part of the table. */}
                                         <div className="sticky left-0 flex w-[100cqw] flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-1 pb-2.5">
                                             {below}

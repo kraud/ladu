@@ -522,16 +522,29 @@ describe('AddWordsPage — the summary and the save', () => {
 
         await openTab(user, 'Incomplete');
         await user.click(screen.getByRole('button', { name: 'Keep Katze as is' }));
-        expect(screen.getByText('No words here.')).toBeInTheDocument();
-        expect(tabOf('New', 3)).toBeInTheDocument();
-        expect(tabOf('Incomplete', 0)).toBeInTheDocument();
-        await openTab(user, 'New');
-        expect(screen.getByText('Will be saved without Spanish')).toBeInTheDocument();
-
-        await user.click(screen.getByRole('button', { name: 'Undo keeping Katze as is' }));
+        // The word stays in its tab, marked as ready; "New" does not get it.
+        expect(tabOf('New', 2)).toBeInTheDocument();
         expect(tabOf('Incomplete', 1)).toBeInTheDocument();
-        await openTab(user, 'Incomplete');
-        await user.click(screen.getByRole('button', { name: 'Keep Katze as is' }));
+        expect(screen.getByRole('button', { name: 'Ready to save' })).toBeInTheDocument();
+        expect(screen.getByText('Will be saved without Spanish')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Complete in Add word: Katze' })).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: 'Dismiss all' })).not.toBeInTheDocument();
+        // The buttons stay; "Keep as is" is selected and takes the choice back.
+        const keep = () => screen.getByRole('button', { name: 'Keep Katze as is' });
+        expect(keep()).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'Drop Katze' })).toHaveAttribute('aria-pressed', 'false');
+
+        await user.click(keep());
+        expect(keep()).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.queryByRole('button', { name: 'Ready to save' })).not.toBeInTheDocument();
+        await user.click(keep());
+
+        // A drop leaves only "Drop" usable, and a second press brings the kept word back.
+        await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
+        expect(keep()).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Complete in Add word: Katze' })).toBeDisabled();
+        await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
+        expect(keep()).toHaveAttribute('aria-pressed', 'true');
         await openTab(user, 'Not found');
         await user.click(screen.getByRole('button', { name: 'Drop zorplate' }));
         await user.click(saveButton(3));
@@ -539,6 +552,49 @@ describe('AddWordsPage — the summary and the save', () => {
         await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
         const kept = fake.batchRequests[0]!.items.find((item) => item.meaning?.lemma === 'cat')!;
         expect(kept.translations.map(({ language }) => language)).toEqual(['German', 'English']);
+    });
+
+    it('goes from a completed word back to the kept original, after a confirm', async () => {
+        const { user } = await openSummary();
+        const stored = JSON.parse(localStorage.getItem('ladu.intake.user-me')!) as { rows: { id: string; completed?: unknown }[] };
+        stored.rows.find((row) => row.id === 'katze')!.completed = {
+            partOfSpeech: 'Noun', matches: [],
+            translations: [
+                { language: 'German', cases: [{ caseName: 'singularNominativDE', word: 'Mieze' }] },
+                { language: 'English', cases: [{ caseName: 'singularEN', word: 'kitty' }] },
+            ],
+        };
+        cleanup();
+        localStorage.setItem('ladu.intake.user-me', JSON.stringify(stored));
+        await open({ resolved: WORDS, drafted: DRAFTED });
+        await openTab(user, 'Incomplete');
+        expect(screen.getByRole('link', { name: 'Edit: Mieze' })).toBeInTheDocument();
+        const original = () => screen.getByRole('button', { name: 'Keep original: Mieze' });
+
+        await user.click(original());
+        await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+        expect(screen.getByRole('cell', { name: 'kitty' })).toBeInTheDocument();
+
+        await user.click(original());
+        await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Keep original' }));
+        expect(screen.queryByRole('cell', { name: 'kitty' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Keep Katze as is' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('Will be saved without Spanish')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Complete in Add word: Katze' })).toBeInTheDocument();
+    });
+
+    it('moves a corrected word that the user has to "Existing", and a toast opens that tab', async () => {
+        const Katze = { ...DRAFTED!.Katze, matches: [owned('own-cat', 'Cat', 'strong')] };
+        const { user } = await openSummary({ drafted: { ...DRAFTED, Katze } });
+        await openTab(user, 'Incomplete');
+        await user.click(screen.getByRole('button', { name: 'Keep Katze as is' }));
+
+        expect(tabOf('Incomplete', 0)).toBeInTheDocument();
+        expect(tabOf('Existing', 3)).toBeInTheDocument();
+        expect(await screen.findByText('You already have "Katze". It is now on "Existing".')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Show "Existing"' }));
+        expect(tabOf('Existing', 3)).toHaveAttribute('aria-selected', 'true');
+        expect(choice('Katze').getByRole('radio', { name: 'Skip' })).toBeChecked();
     });
 
     it('saves only when each incomplete and not-found word is dropped, and Undo blocks the save again', async () => {
@@ -554,7 +610,7 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(saveButton(2)).toBeEnabled();
 
         await openTab(user, 'Incomplete');
-        await user.click(screen.getByRole('button', { name: 'Undo dropping Katze' }));
+        await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
         expect(saveButton(2)).toBeDisabled();
         // zorplate is dropped already: only the incomplete tab still has a tick.
         await user.click(screen.getByRole('checkbox', { name: 'Dismiss all' }));
@@ -584,10 +640,22 @@ describe('AddWordsPage — the summary and the save', () => {
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/add-words'));
         expect(fake.batchRequests).toHaveLength(0);
-        // The form writes a German noun with a capital letter.
-        expect(await screen.findByRole('button', { name: 'Actions for Zorplate' })).toBeInTheDocument();
-        expect(tabOf('New', 3)).toBeInTheDocument();
-        expect(tabOf('Not found', 0)).toBeInTheDocument();
+        // Back on the same tab. The form writes a German noun with a capital letter.
+        expect(await screen.findByRole('link', { name: 'Edit: Zorplate' })).toBeInTheDocument();
+        expect(tabOf('Not found', 1)).toHaveAttribute('aria-selected', 'true');
+        expect(tabOf('New', 2)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Ready to save' })).toBeInTheDocument();
+        expect(screen.getByRole('cell', { name: 'zorp' })).toBeInTheDocument();
+        expect(screen.queryByRole('combobox', { name: 'Part of speech of zorplate' })).not.toBeInTheDocument();
+
+        // A drop keeps what the user wrote, and Undo makes the word ready again.
+        await user.click(screen.getByRole('button', { name: 'Drop Zorplate' }));
+        expect(screen.getByRole('cell', { name: 'zorp' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Ready to save' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Edit: zorplate' })).toBeDisabled();
+        expect(screen.queryByRole('button', { name: /^Keep original/ })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Drop zorplate' }));
+        expect(screen.getByRole('button', { name: 'Ready to save' })).toBeInTheDocument();
 
         await openTab(user, 'Incomplete');
         await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
@@ -613,17 +681,19 @@ describe('AddWordsPage — the summary and the save', () => {
         localStorage.setItem('ladu.intake.user-me', JSON.stringify(stored));
         await open({ resolved: WORDS, drafted: DRAFTED });
 
-        await edit(user, 'Katze');
+        await openTab(user, 'Incomplete');
+        const editKatze = async () => user.click(await screen.findByRole('link', { name: 'Edit: Katze' }));
+        await editKatze();
         expect(await screen.findByRole('textbox', { name: 'Clue' })).toHaveValue('purrs');
         expect(screen.getByLabelText(/^Singular nominative/, { selector: 'input' })).toHaveValue('Katze');
         // No change: back at once.
         await user.click(screen.getByRole('button', { name: 'Back to the list' }));
-        await edit(user, 'Katze');
+        await editKatze();
 
         await user.type(await screen.findByRole('textbox', { name: 'Clue' }), ' a lot');
         await user.click(screen.getByRole('button', { name: 'Back to the list' }));
         await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Leave' }));
-        await edit(user, 'Katze');
+        await editKatze();
 
         expect(await screen.findByRole('textbox', { name: 'Clue' })).toHaveValue('purrs');
     });

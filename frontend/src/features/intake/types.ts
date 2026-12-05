@@ -146,6 +146,8 @@ export interface IntakeRow {
     drafted?: DraftedItem;
     /** "Keep as is": an incomplete word is saved without the languages that have a problem. */
     asIs?: boolean;
+    /** The toast of a corrected word that is on "Existing" was shown. */
+    movedSeen?: boolean;
     completed?: CompletedWord;
     decision?: 'add' | 'skip' | 'merge';
     merge?: RowMerge;

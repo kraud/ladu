@@ -2,9 +2,10 @@
  * Stage 4 of `/add-words`: what will be saved, what the user already has, and what is incomplete or not
  * found, in one tab each; the tag of the list is above them. "Save N words" (the page makes the call). The save
  * waits until each incomplete and not-found word is completed in Add word, kept as is (incomplete only) or
- * dropped, or the "Dismiss all" tick of its tab is on.
+ * dropped, or the "Dismiss all" tick of its tab is on. A corrected word stays in its tab, marked as ready;
+ * one that the user already has goes to "Existing", with a toast that says so.
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
     BooksIcon,
@@ -28,6 +29,7 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { initialOrder } from '@/features/words/review/languageOrder';
 import { accountLanguageOrder } from '@/features/words/review/search';
 import { UI_LANGUAGES } from '@/lib/language';
+import { toastWithAction } from '@/lib/toast';
 import { partOfSpeechToRouteParam } from '@/lib/words';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
@@ -42,7 +44,7 @@ import { NewWordsTable } from '../components/NewWordsTable';
 import { NotFoundTable } from '../components/NotFoundTable';
 import { SetAllRow } from '../components/SetAllRow';
 import type { IntakeAction } from '../intakeState';
-import type { Summary, SummaryRow } from '../summary';
+import { completedForms, type Summary, type SummaryRow } from '../summary';
 import type { SummaryTab, TagChoice } from '../types';
 
 /** The icon of each group, on its tab. */
@@ -85,7 +87,16 @@ export function SummaryStage({
     const { t } = useTranslation();
     const navigate = useNavigate();
     const userLanguages = useAuthStore((s) => s.user?.languages);
-    const { fresh, have, incomplete, notFound } = summary;
+    const { fresh, have, incomplete, notFound, rowIds } = summary;
+    /** A corrected word stays in its first tab: "New" has the words that were ready at once. */
+    const added = fresh.filter((entry) => !entry.origin);
+    const inOrder = <Entry,>(entries: Entry[], idOf: (entry: Entry) => string) =>
+        [...entries].sort((a, b) => rowIds.indexOf(idOf(a)) - rowIds.indexOf(idOf(b)));
+    const incompleteEntries = inOrder([...incomplete, ...fresh.filter((entry) => entry.origin === 'incomplete')], (entry) => entry.row.id);
+    const notFoundEntries = inOrder(
+        [...notFound, ...fresh.filter((entry) => entry.origin === 'notFound')],
+        (entry) => ('forms' in entry ? entry.row.id : entry.id),
+    );
     /** The words of each of those tabs that the user did not drop. */
     const openIncomplete = incomplete.filter((entry) => !entry.row.dropped).length;
     const openNotFound = notFound.filter((row) => !row.dropped).length;
@@ -103,14 +114,22 @@ export function SummaryStage({
             .map((key) => UI_LANGUAGES.find((language) => language.key === key)!.label as Lang)
             .filter((language) => used.has(language));
     };
-    const freshLanguages = columns(fresh.map((entry) => entry.forms));
+    const freshLanguages = columns(added.map((entry) => entry.forms));
     const languages = columns(have.flatMap((entry) => [entry.forms, entry.match!.word.forms]));
     // A language with a problem has a column too, also with no word.
     const incompleteLanguages = columns(
-        incomplete.map((entry) => ({ ...(entry.problems as Partial<Record<Lang, string>>), ...incompleteForms(entry, language) })),
+        incompleteEntries.map((entry) => {
+            if ('forms' in entry) return entry.forms;
+            if (entry.row.completed) return completedForms(entry.row.completed);
+            return { ...(entry.problems as Partial<Record<Lang, string>>), ...incompleteForms(entry, language) };
+        }),
     );
-    // No word of a not-found row but the pasted one: the columns are the languages of the list.
-    const notFoundLanguages = columns([Object.fromEntries([language, ...targetLanguages].map((name) => [name, '']))]);
+    // A not-found row has the pasted word only: the columns are the languages of the list, and those of a
+    // completed word.
+    const notFoundLanguages = columns([
+        Object.fromEntries([language, ...targetLanguages].map((name) => [name, ''])),
+        ...notFoundEntries.map((entry) => ('forms' in entry ? entry.forms : entry.completed ? completedForms(entry.completed) : {})),
+    ]);
     const skippedOwn = have.filter((entry) => entry.decision === 'skip').length;
     const tagMissing = (tag.kind === 'new' && tag.label.trim() === '') || (tag.kind === 'existing' && !tag.tag);
     /** Why "Save" waits. */
@@ -122,10 +141,10 @@ export function SummaryStage({
 
     /** The tabs, in their order. */
     const tabs = [
-        { value: 'new', label: t('wordRelated:addWordsPage.summary.new'), count: fresh.length },
+        { value: 'new', label: t('wordRelated:addWordsPage.summary.new'), count: added.length },
         { value: 'have', label: t('wordRelated:addWordsPage.summary.existing'), count: have.length },
-        { value: 'incomplete', label: t('wordRelated:addWordsPage.summary.incomplete'), count: incomplete.length },
-        { value: 'notFound', label: t('wordRelated:addWordsPage.summary.notFound'), count: notFound.length },
+        { value: 'incomplete', label: t('wordRelated:addWordsPage.summary.incomplete'), count: incompleteEntries.length },
+        { value: 'notFound', label: t('wordRelated:addWordsPage.summary.notFound'), count: notFoundEntries.length },
     ] as const;
     // The stored tab while it has words, else the first tab with words. The tab then stays when its words move.
     const [tab, setTab] = useState<SummaryTab>(
@@ -135,6 +154,20 @@ export function SummaryStage({
         setTab(next);
         dispatch({ type: 'setSaveOptions', options: { summaryTab: next } });
     }
+
+    /** The corrected words that went to "Existing", and that no toast named yet. */
+    const moved = have.filter((entry) => entry.origin && !entry.row.movedSeen);
+    useEffect(() => {
+        if (moved.length === 0) return;
+        for (const entry of moved) {
+            // The id: React runs an effect twice in development, and one toast is enough.
+            toastWithAction(`moved-${entry.row.id}`, t('wordRelated:addWordsPage.summary.moved', { word: entry.word }), {
+                label: t('wordRelated:addWordsPage.summary.showExisting'),
+                onClick: () => openTab('have'),
+            });
+        }
+        dispatch({ type: 'sawMoves', rowIds: moved.map((entry) => entry.row.id) });
+    });
 
     const sameAsLine = (entry: SummaryRow) =>
         entry.sameAs !== undefined && (
@@ -160,22 +193,24 @@ export function SummaryStage({
             </Link>
         );
 
-    /** Of a word kept as is: what is not saved, and Undo. */
-    const keptLine = (entry: SummaryRow) =>
+    /** Of a word kept as is: what is not saved. `undo`: where no button of the word takes the choice back. */
+    const keptLine = (entry: SummaryRow, undo = true) =>
         entry.leftOut && (
             <span className="flex flex-wrap items-center gap-x-3 text-sm text-(--warning)">
                 {t('wordRelated:addWordsPage.summary.without', {
                     languages: entry.leftOut.map((language) => t(`common:languages.${language.toLowerCase()}`)).join(', '),
                 })}
-                <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto p-0"
-                    aria-label={t('wordRelated:addWordsPage.summary.undoKeep', { word: entry.word })}
-                    onClick={() => dispatch({ type: 'keepAsIs', rowId: entry.row.id })}
-                >
-                    {t('wordRelated:addWordsPage.partOfSpeech.undo')}
-                </Button>
+                {undo && (
+                    <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto p-0"
+                        aria-label={t('wordRelated:addWordsPage.summary.undoKeep', { word: entry.word })}
+                        onClick={() => dispatch({ type: 'keepAsIs', rowId: entry.row.id })}
+                    >
+                        {t('wordRelated:addWordsPage.partOfSpeech.undo')}
+                    </Button>
+                )}
             </span>
         );
 
@@ -197,13 +232,16 @@ export function SummaryStage({
             />
         ) : undefined;
 
-    /** The line below a new word: what a word kept as is leaves out, or "Same meaning as" with Skip and Add. */
+    /**
+     * The line below a new or corrected word: "Same meaning as" with Skip and Add, or what a word kept as is
+     * leaves out (no "Undo": its "Keep as is" button takes the choice back).
+     */
     const newWordLine = (entry: SummaryRow) => {
         const choose = entry.sameAs !== undefined;
         if (!choose && !entry.leftOut) return null;
         return (
             <>
-                {keptLine(entry)}
+                {keptLine(entry, false)}
                 {sameAsLine(entry)}
                 {choose && (
                     <RadioGroup
@@ -245,9 +283,9 @@ export function SummaryStage({
                     <CountTabsList tabs={tabs.map((entry) => ({ ...entry, icon: GROUP_ICONS[entry.value] }))} />
                     <TabsContent value="new">
                         {panel(
-                            fresh.length,
+                            added.length,
                             <NewWordsTable
-                                entries={fresh.map((entry) => ({
+                                entries={added.map((entry) => ({
                                     ...entry,
                                     meaningMark: entry.meaning && (
                                         <MeaningMark word={entry.word} meanings={[entry.meaning]} language={language} />
@@ -287,27 +325,29 @@ export function SummaryStage({
                     </TabsContent>
                     <TabsContent value="incomplete">
                         {panel(
-                            incomplete.length,
+                            incompleteEntries.length,
                             <IncompleteTable
-                                entries={incomplete}
+                                entries={incompleteEntries}
                                 language={language}
                                 languages={incompleteLanguages}
                                 dismissed={dismissIncomplete}
                                 dismissAll={openIncomplete > 0 && dismissAll('dismissIncomplete', dismissIncomplete)}
+                                note={newWordLine}
                                 dispatch={dispatch}
                             />,
                         )}
                     </TabsContent>
                     <TabsContent value="notFound">
                         {panel(
-                            notFound.length,
+                            notFoundEntries.length,
                             <NotFoundTable
-                                rows={notFound}
+                                entries={notFoundEntries}
                                 language={language}
                                 languages={notFoundLanguages}
                                 choosePartOfSpeech={choosePartOfSpeech}
                                 dismissed={dismissNotFound}
                                 dismissAll={openNotFound > 0 && dismissAll('dismissNotFound', dismissNotFound)}
+                                note={newWordLine}
                                 dispatch={dispatch}
                             />,
                         )}

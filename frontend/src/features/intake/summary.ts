@@ -2,14 +2,15 @@
  * The summary of a list: which rows will be saved, which the user already has, and which are incomplete
  * or not found. The save waits until the user drops (or dismisses) the words of the last two kinds (PL-20).
  * A word that the user completed in Add word counts as complete. So does an incomplete word that the user
- * keeps as is: it goes without the languages that have a problem. Pure functions of the wizard state.
+ * keeps as is: it goes without the languages that have a problem. Such a corrected word has its first tab
+ * in `origin`. Pure functions of the wizard state.
  */
 import type { DraftTranslation } from '@/features/autocomplete/types';
 import type { WordMatch } from '@/features/words/types';
 import { primaryCaseWord } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { chosenGroup, isNotFound } from './intakeState';
-import type { DraftedItem, IntakeRow, IntakeState, RowMerge } from './types';
+import type { CompletedWord, DraftedItem, IntakeRow, IntakeState, RowMerge } from './types';
 
 export interface SummaryRow {
     row: IntakeRow;
@@ -27,6 +28,10 @@ export interface SummaryRow {
     fromEkilex?: boolean;
     /** Of a word kept as is: the languages that are not saved. */
     leftOut?: string[];
+    /** Of a corrected word: the tab where it was not ready. It stays there while the user has no such word. */
+    origin?: 'incomplete' | 'notFound';
+    /** Of a corrected word of "Incomplete": as `IncompleteRow.canKeep`. */
+    canKeep?: boolean;
     /** The best of the user's own words that the row duplicates. */
     match?: WordMatch;
     /** The word of an earlier row with the same meaning (PL-12). */
@@ -54,13 +59,25 @@ export interface Summary {
     have: SummaryRow[];
     incomplete: IncompleteRow[];
     notFound: IntakeRow[];
+    /** The rows in the order of the list. */
+    rowIds: string[];
 }
 
 /** A word needs this many languages (the rule of the server, `lib/wordRules.ts`). */
 const MIN_LANGUAGES = 2;
 
+/** The languages of a draft that have no problem, and if they are enough to keep the word as is. */
+function goodLanguages(drafted: DraftedItem | undefined) {
+    const good = (drafted?.translations ?? []).filter(({ language }) => !drafted!.problems[language]);
+    return { good, canKeep: good.length >= MIN_LANGUAGES };
+}
+
+/** One display word for each language of a completed word. */
+export const completedForms = ({ partOfSpeech, translations }: CompletedWord): Partial<Record<Lang, string>> =>
+    Object.fromEntries(translations.map((translation) => [translation.language, primaryCaseWord(partOfSpeech as PartOfSpeech, translation)]));
+
 export function summarize(state: IntakeState): Summary {
-    const summary: Summary = { fresh: [], have: [], incomplete: [], notFound: [] };
+    const summary: Summary = { fresh: [], have: [], incomplete: [], notFound: [], rowIds: state.rows.map((row) => row.id) };
     /** Meaning (group id) → the word of the first row that will save it. */
     const taken = new Map<string, string>();
     /** The own words that a row merges into. */
@@ -83,17 +100,20 @@ export function summarize(state: IntakeState): Summary {
     for (const row of state.rows) {
         const group = chosenGroup(row);
         const completed = row.completed;
-        if (completed) {
-            if (row.dropped) continue;
-            const words = completed.translations.map((translation) =>
-                [translation.language, primaryCaseWord(completed.partOfSpeech as PartOfSpeech, translation)] as const);
+        // A dropped word shows with the others that are not ready, until Undo.
+        if (completed && !row.dropped) {
+            const forms = completedForms(completed);
+            const unknown = isNotFound(row, state.listPartOfSpeech) || !group;
+            const origin = unknown ? 'notFound' : row.drafted && !row.drafted.complete ? 'incomplete' : undefined;
             ready({
                 row,
-                word: words.find(([language]) => language === state.language)?.[1] || row.text,
+                word: forms[state.language as Lang] || row.text,
                 partOfSpeech: completed.partOfSpeech,
-                forms: Object.fromEntries(words) as Partial<Record<Lang, string>>,
+                forms,
                 meaningId: group?.id,
                 meaning: completed.meaning,
+                origin,
+                canKeep: origin === 'incomplete' ? goodLanguages(row.drafted).canKeep : undefined,
             }, completed.matches[0]);
             continue;
         }
@@ -108,8 +128,7 @@ export function summarize(state: IntakeState): Summary {
         if (!drafted?.complete) {
             const translations = drafted?.translations ?? [];
             const problems: IncompleteRow['problems'] = drafted?.problems ?? {};
-            const good = translations.filter(({ language }) => !problems[language]);
-            const canKeep = good.length >= MIN_LANGUAGES;
+            const { good, canKeep } = goodLanguages(drafted);
             if (!drafted || !row.asIs || !canKeep || row.dropped) {
                 summary.incomplete.push({ row, word: group.source.word, translations, problems, canKeep });
                 continue;
@@ -127,6 +146,8 @@ export function summarize(state: IntakeState): Summary {
             drafted,
             fromEkilex: group.ekilexNeeded && drafted.translations.some(({ language, word }) => language === 'Estonian' && word),
             leftOut,
+            origin: leftOut && 'incomplete',
+            canKeep: leftOut && true,
         }, drafted.matches[0]);
     }
     for (const entry of summary.have) entry.mergeTaken = entry.decision !== 'merge' && mergedInto.has(entry.match!.word.id);

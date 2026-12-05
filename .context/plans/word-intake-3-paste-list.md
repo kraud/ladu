@@ -939,12 +939,31 @@ Checks: frontend typecheck passes, lint has no errors, 2312 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2314 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); tried against the local server, and measured at 1440, 921 and 375 px.
 
+**Iteration 32 (2026-12-05): a corrected word stays in its tab**
+
+- Requests: (a) a word of "Incomplete" or "Not found" stays in that tab after it is corrected, with a green tint or another mark; (b) the label of "Complete in Add word" is "Complete".
+- **User decisions (PL-30):** the word shows only in its first tab, not also on "New"; a word kept as is stays too, green; a corrected word that matches a word of the user moves to "Existing", with a toast that has a text button to that tab. Rejected: show it on "New" too; an amber mark for a kept word; a line in the first tab for a duplicate.
+- Changes: `SummaryRow.origin` is the first tab of a corrected word (derived: the stored row keeps its first draft). `NewWordsTable` got `done` (green tint and a check icon with "Ready to save"); the button column goes over the line below a row. A corrected row has "Edit" ("Complete" when kept as is) and "Drop" (`components/correctedWord.tsx`). `movedSeen` on a row: one toast for each move. `toastWithAction` in `lib/toast.tsx`. The aria label of "Complete" still says "Complete in Add word: …".
+- Applied with no question: "Dismiss all" does not touch corrected words; a dropped corrected word stays, faded, with what the user wrote, until Undo; a corrected word that is "Same meaning as" an earlier one has Skip and Add below its row, and no green while it is skipped.
+
+Checks: frontend typecheck passes, lint has no errors, 2315 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440, 921 and 375 px, and in the dark theme (the incomplete words and the match there were made in the stored list).
+
+**Iteration 33 (2026-12-05): the buttons keep their places, the active one is selected**
+
+- Requests: "Keep as is" shows as selected, with no change of the button area; on a completed word "Complete" shows as selected with the label "Edit", and "Keep as is" is "Keep original", which goes back to the kept word without what Add word added.
+- **User decisions (PL-31):** "Keep original" asks for a confirm, then discards what the user wrote. "Drop" stays in place too and shows as selected. Rejected: discard at once; remember the text unsaved; a single "Undo" button for a dropped word.
+- Changes: `WordActions` is one part for all states and both tabs (it replaces `CompleteAction`, `DropAction` and `wordAction.ts`). The selected look is the one of the choice buttons (dark fill, check mark). A second press takes back "Keep as is" or "Drop"; the other buttons of a dropped word are off. New action `keepOriginal`. `SummaryRow.canKeep`: "Keep original" is off, with its reason, with fewer than 2 good languages. A completed "Not found" word has "Edit" and "Drop".
+- Applied with no question: the line below a kept word has no "Undo" link on "Incomplete" (the button takes it back); "Existing" keeps the link.
+- Found in the browser check: the German label of iteration 32 ("Vervollständigen") made its button wider and the table scrolled sideways. The buttons have equal widths now, with hyphenation and a smaller German text, as "Set all to".
+
+Checks: frontend typecheck passes, lint has no errors, 2316 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser in English and German at 1440, 921 and 375 px (the states were made in the stored list).
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
 
 **Steps.**
-- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-29 as a table, with their rejected options).
+- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-31 as a table, with their rejected options).
 - Write `.context/archive/2026-12-word-intake-3-paste-list.md` (30 lines or fewer; see `archive/README.md`).
 - Roadmap: step 3 Built in the status table; update the step 3 section.
 - Point code comments that cite this plan to the feature file.
@@ -1036,3 +1055,5 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | PL-27 | 2026-12-05 | "Build words" waits until the user confirms each doubtful word (polish iteration 14). A word that was not found needs nothing. | Only the "To confirm" tab and the mark. |
 | PL-28 | 2026-12-04 | The tag clone resolves its merges before the clone, as PL-24, and the merge queue is removed (polish iteration 1; `features/word-intake.md`, FC-30). The table `merge_queue` stays for one release. | Keep the queue page for old pairs; drop the table in the same PR. |
 | PL-29 | 2026-12-05 | An Estonian word from Ekilex has a mark on the summary and an "Edit" link; "Save" does not wait for it (polish iteration 20). Reason: Ekilex selects the word by the English word, not by the meaning. | "Save" waits until the user confirms each one; record it in the backlog only. |
+| PL-30 | 2026-12-05 | A corrected word stays in "Incomplete" or "Not found", marked as ready, and is not listed on "New". One that the user already has moves to "Existing", with a toast (polish iteration 32). | Show it on "New" too; leave a kept word as before; keep a duplicate in its first tab with its own choice. |
+| PL-31 | 2026-12-05 | The buttons of an incomplete or not-found word keep their places, and the active one is selected, "Drop" too. "Keep original" asks for a confirm, then discards what the user wrote in Add word (polish iteration 33). | Discard at once; remember the text unsaved; one "Undo" button for a dropped word. |

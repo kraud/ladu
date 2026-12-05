@@ -41,6 +41,8 @@ export type IntakeAction =
     | { type: 'setPartOfSpeech'; rowId: string; partOfSpeech: string }
     | { type: 'drop'; rowId: string }
     | { type: 'keepAsIs'; rowId: string }
+    | { type: 'keepOriginal'; rowId: string }
+    | { type: 'sawMoves'; rowIds: string[] }
     | { type: 'choose'; rowId: string; groupId: string }
     | { type: 'confirm'; rowIds: string[]; confirmed: boolean }
     | { type: 'drafted'; sent: SentRow[]; answers: DraftedItem[] }
@@ -199,13 +201,20 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
             return changeRow(state, action.rowId, (row) => ({ ...row, dropped: !row.dropped }));
         case 'keepAsIs':
             // Keep and Undo: the choice about a duplicate starts again.
-            return changeRow(state, action.rowId, (row) => ({ ...row, asIs: !row.asIs, decision: undefined, merge: undefined }));
+            return changeRow(state, action.rowId, (row) => ({ ...row, asIs: !row.asIs, decision: undefined, merge: undefined, movedSeen: undefined }));
+        case 'keepOriginal':
+            // The completed word goes: the row is as after "Keep as is".
+            return changeRow(state, action.rowId, (row) => ({
+                ...row, completed: undefined, asIs: true, decision: undefined, merge: undefined, movedSeen: undefined,
+            }));
         case 'choose':
             return changeRow(state, action.rowId, (row) =>
                 row.chosen === action.groupId
                     ? row
                     // Another meaning by hand is a confirmation too.
                     : { ...row, chosen: action.groupId, confirmed: true, version: row.version + 1, completed: undefined, asIs: undefined, merge: undefined });
+        case 'sawMoves':
+            return { ...state, rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...row, movedSeen: true } : row)) };
         case 'confirm':
             return { ...state, rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...row, confirmed: action.confirmed } : row)) };
         case 'drafted': {
@@ -224,7 +233,7 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
                 rows: state.rows.map((row) =>
                     // A new draft can have other matches and problems: the choices about them start again.
                     current.has(row.id)
-                        ? { ...row, drafted: current.get(row.id), draftedVersion: row.version, asIs: undefined, decision: undefined, merge: undefined }
+                        ? { ...row, drafted: current.get(row.id), draftedVersion: row.version, asIs: undefined, decision: undefined, merge: undefined, movedSeen: undefined }
                         : row),
             };
         }

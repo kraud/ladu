@@ -66,10 +66,12 @@ test('a user completes one pasted word and merges another, and one save stores b
     await page.getByRole('textbox', { name: 'Clue' }).fill('an e2e thing');
     await page.getByRole('button', { name: 'Add to list' }).click();
 
-    // Back on the summary: the word is new now, and the tag choice is still there.
+    // Back on the summary: the word stays in its tab, marked as ready, and the tag choice is still there.
     await expect(page).toHaveURL(/\/add-words$/);
-    await expect(tab('New', 1)).toBeVisible();
-    await expect(tab('Incomplete', 0)).toBeVisible();
+    await expect(tab('Incomplete', 1)).toBeVisible();
+    await expect(tab('New', 0)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ready to save' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Edit: zzcompletething' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Tag name' })).toHaveValue('Completed words');
     await page.getByRole('tab', { name: 'Not found (1)' }).click();
     await page.getByRole('button', { name: 'Drop zzcompletenothing' }).click();
