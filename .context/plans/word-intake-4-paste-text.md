@@ -287,6 +287,13 @@ Added the table lexeme_forms (migration 0040): one row for each form and base fo
 POST /api/dictionary/intake/resolve now finds the base form of an inflected word through lexeme_forms ("wrote" gives the meanings of "write"), in one more query for the whole list. A form counts only for the part of speech of its form row. A group that came through a form has fromForm. A base form keeps its old answer: direct senses come first. Word intake step 4a, slice 3.
 ```
 
+**As built (2026-12-05).**
+- OP-2 closed: the word itself first, with the German capital rule (Review log, #5). Four queries for the batch (`formLemmas` is query 0).
+- Different from the plan: for a part of speech with a direct sense, the rank and the sense count use the direct senses only (Review log, #4). The direct senses also decide for themselves which senses have no target word, so a form never removes them. A form sense with the same target words as a direct group joins that group (it then adds to "+N similar senses").
+- Test on the dev database with the test account: about 100 ms for a list. "wrote", "ging", "Häuser" and "fue" find their base forms. "saw" and "como" keep the word first.
+- With the capital rule, "schrieb" opens as the verb "schreiben". The OP-2 test pastes its German word with a capital for this reason.
+- Tests: `intakeResolve` and `intakeDrafts` 52 pass (7 new); full backend suite 3,310 pass; frontend `features/intake` 80 pass. Typecheck passes in both. Lint: 0 errors.
+
 #### Slice 4a-4: "wrote → write" on the Meaning and Summary stages
 
 **Overview for the user (say this first).** The screens show where a word came from: on the Meaning stage and on the Summary, the list-language word reads "wrote → write" when it came through a form. This is only text in two existing parts (`MeaningCard`, `NewWordsTable`); no new part. Show the strings first.
@@ -523,6 +530,9 @@ Folded word intake step 4 into features/word-intake.md, set step 4 to Built in t
 |---|---|---|---|
 | 1 | Moderate | OP-1: which list filters the SQL of the form index. | `FORM_CASES`, an include list (user, 2026-12-05). |
 | 2 | Minor | The plan named the branch `word-intake-4a-form-index`, but the plan commit was not in `main`. | PR 4a uses the current branch `word-intake-4-paste-text` (user, 2026-12-05). |
+| 3 | Moderate | OP-2: the order in `resolve` when a pasted word is a base form and a form of another word. | The word itself first (user, 2026-12-05). |
+| 4 | Moderate | Slice 4a-3 let the rank of a lemma pair count for a part of speech that has its own sense. English "saw": the verb (own rank 22,658; "see" 69) would move before the noun (270), against OP-2. More senses through a form would also change the tie-break. | A part of speech with a direct sense uses only its own rank and the number of its direct senses. The lemma ranks count only for a part of speech with no direct sense. |
+| 5 | Moderate | Found on the dev database: German "schrieb" in lower case opened as the rare noun "Schrieb", marked "sure", because the word itself is first (OP-2). Up to 830 German noun spellings are also a form of a word that is not a noun. | German only: a word in lower case that is also a form of a word that is not a noun puts the noun after that meaning (user, 2026-12-05). Rejected: mark it "To confirm"; leave it. |
 
 ## Decisions log
 
