@@ -83,6 +83,40 @@ describe('WordListInput', () => {
         expect(stored).toBe('Haus, Bank, laufen');
     });
 
+    /** The text of the opened box, or null while the field holds a new word. */
+    const opened = () => (field().closest('[data-editing]') ? field().value : null);
+
+    it('shows an opened word as a box, and only a new word as normal text', async () => {
+        const user = setup('Haus, Bank');
+        await user.click(field());
+        expect(opened()).toBeNull();
+
+        await user.keyboard('{ArrowLeft}');
+        expect(opened()).toBe('Bank');
+        // → past the last word goes on to a new one.
+        await user.keyboard('{ArrowRight}');
+        expect(opened()).toBeNull();
+        expect(boxes()).toEqual(['Haus', 'Bank']);
+
+        // A comma at the end of an opened word starts a new word at that place.
+        await user.click(screen.getByRole('button', { name: 'Edit: Haus' }));
+        expect(opened()).toBe('Haus');
+        await user.keyboard(',');
+        expect(opened()).toBeNull();
+        await user.keyboard('neu');
+        expect(opened()).toBeNull();
+    });
+
+    it('removes the opened word with its ×', async () => {
+        const user = setup('Haus, Bank, laufen');
+        await user.click(screen.getByRole('button', { name: 'Edit: Bank' }));
+
+        await user.click(screen.getByRole('button', { name: 'Remove: Bank' }));
+
+        expect(stored).toBe('Haus, laufen');
+        expect(field()).toHaveValue('');
+    });
+
     it('removes a word with its ×', async () => {
         const user = setup('Haus, Bank, laufen');
 

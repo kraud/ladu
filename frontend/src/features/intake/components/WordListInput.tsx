@@ -1,6 +1,7 @@
 /**
  * The words of a list, typed or pasted: a box for each finished word, and the text field where the cursor
- * is. A comma or Enter finishes a word. The boxes behave as normal text: ← at the start of the field (or
+ * is. A new word is normal text; an opened word of the list stays a box, with a dotted border and a lighter
+ * background, and the field inside it. A comma or Enter finishes a word. The boxes behave as normal text: ← at the start of the field (or
  * Backspace there) opens the word before as text, → at its end the word after, and a click opens a word.
  * Enter then goes back to the end; a comma starts a new word at that place. × removes a word. A word that
  * is not looked up as it is (a repeated one, one over the limit, a too long one) has a mark.
@@ -23,6 +24,8 @@ interface Editor {
     at: number;
     /** The text of the field. */
     draft: string;
+    /** The field holds a word of the list that was opened, not a new one. */
+    editing: boolean;
     /** The `value` that this state stands for. */
     value: string;
 }
@@ -30,19 +33,20 @@ interface Editor {
 const clean = (parts: string[]) => parts.map((part) => part.trim()).filter(Boolean);
 
 /** All entries, with the one in the field at its place. */
-const entriesOf = ({ words, at, draft }: Omit<Editor, 'value'>) => clean([...words.slice(0, at), draft, ...words.slice(at)]);
+const entriesOf = ({ words, at, draft }: Pick<Editor, 'words' | 'at' | 'draft'>) => clean([...words.slice(0, at), draft, ...words.slice(at)]);
 
-const editorOf = (words: string[], at: number, draft: string): Editor => ({
+const editorOf = (words: string[], at: number, draft: string, editing = false): Editor => ({
     words,
     at,
     draft,
+    editing,
     value: entriesOf({ words, at, draft }).join(', '),
 });
 
 /** A new value from outside (a stored list, "Start over"): all words finished, the field at the end. */
 function fromValue(value: string): Editor {
     const words = clean(value.split(SEPARATOR));
-    return { words, at: words.length, draft: '', value };
+    return { words, at: words.length, draft: '', editing: false, value };
 }
 
 /** The field and the text that sizes it must have the same letters. */
@@ -63,7 +67,7 @@ export function WordListInput({
     const [stored, setEditor] = useState(() => fromValue(value));
     const editor = stored.value === value ? stored : fromValue(value);
     if (editor !== stored) setEditor(editor);
-    const { words, at, draft } = editor;
+    const { words, at, draft, editing } = editor;
 
     const input = useRef<HTMLTextAreaElement>(null);
     /** Where the cursor must be after the next render: the field moves among the boxes. */
@@ -85,7 +89,7 @@ export function WordListInput({
     function open(index: number, side: 'start' | 'end') {
         const entries = entriesOf(editor);
         const word = entries[index]!;
-        update(editorOf(entries.filter((_, i) => i !== index), index, word), side === 'start' ? 0 : word.length);
+        update(editorOf(entries.filter((_, i) => i !== index), index, word, true), side === 'start' ? 0 : word.length);
     }
 
     /** The index among the entries of the box at `index` of `words`. */
@@ -100,12 +104,13 @@ export function WordListInput({
     /** Finishes the parts at the place of the field; `rest` stays in it. */
     function insert(parts: string[], rest: string, cursorAt: number) {
         const added = clean(parts);
-        update(editorOf([...words.slice(0, at), ...added, ...words.slice(at)], at + added.length, rest), cursorAt);
+        // What is left of an opened word that a comma cut is still that word.
+        update(editorOf([...words.slice(0, at), ...added, ...words.slice(at)], at + added.length, rest, editing && rest !== ''), cursorAt);
     }
 
     function type(text: string) {
         const parts = text.split(SEPARATOR);
-        if (parts.length === 1) update(editorOf(words, at, text));
+        if (parts.length === 1) update(editorOf(words, at, text, editing));
         // A comma in the text (a phone keyboard sends no key for it).
         else insert(parts.slice(0, -1), parts.at(-1)!.trimStart(), 0);
     }
@@ -132,12 +137,14 @@ export function WordListInput({
         if (event.key === 'Enter') finish();
         else if ((event.key === 'ArrowLeft' || event.key === 'Backspace') && atStart && at > 0) open(before, 'end');
         else if (event.key === 'ArrowRight' && atEnd && at < words.length) open(after, 'start');
+        // Past the last word: on to a new one.
+        else if (event.key === 'ArrowRight' && atEnd && editing) finish();
         else return;
         event.preventDefault();
     }
 
     function remove(index: number) {
-        update(editorOf(words.filter((_, i) => i !== index), index < at ? at - 1 : at, draft), draft.length);
+        update(editorOf(words.filter((_, i) => i !== index), index < at ? at - 1 : at, draft, editing), draft.length);
     }
 
     const entries = entriesOf(editor);
@@ -148,6 +155,32 @@ export function WordListInput({
         tooLong: t('wordRelated:addWordsPage.paste.entryTooLong', { max: MAX_WORD_LENGTH }),
     };
 
+    /** The classes of a box and of its mark and × button, finished or opened. */
+    const boxClasses = (mark: (typeof marks)[number]) =>
+        cn('flex max-w-full items-center rounded-md border text-sm', mark === 'tooLong' && 'border-(--danger)');
+
+    const markIcon = (word: string, mark: (typeof marks)[number]) =>
+        mark && (
+            <IconTooltip
+                label={`${word}: ${markText[mark]}`}
+                text={markText[mark]}
+                className={cn('py-1 pl-2', mark === 'tooLong' ? 'text-(--danger)' : 'text-(--warning)')}
+            >
+                <WarningIcon size={13} weight="bold" aria-hidden />
+            </IconTooltip>
+        );
+
+    const removeButton = (word: string, onClick: () => void) => (
+        <button
+            type="button"
+            className="cursor-pointer self-stretch rounded-r-md px-1.5 text-(--muted) hover:bg-muted hover:text-(--fg)"
+            aria-label={t('wordRelated:addWordsPage.paste.removeWord', { word })}
+            onClick={onClick}
+        >
+            <XIcon size={12} weight="bold" aria-hidden />
+        </button>
+    );
+
     const box = (word: string, index: number) => {
         const mark = marks[entryIndex(index)];
         return (
@@ -155,20 +188,13 @@ export function WordListInput({
                 // The place is the identity: two boxes can have the same word.
                 key={index}
                 className={cn(
-                    'flex max-w-full items-center rounded-md border border-(--border) bg-(--fg-soft) text-sm',
+                    boxClasses(mark),
+                    'bg-(--fg-soft)',
+                    mark !== 'tooLong' && 'border-(--border)',
                     (mark === 'repeated' || mark === 'overLimit') && 'border-dashed text-(--muted)',
-                    mark === 'tooLong' && 'border-(--danger)',
                 )}
             >
-                {mark && (
-                    <IconTooltip
-                        label={`${word}: ${markText[mark]}`}
-                        text={markText[mark]}
-                        className={cn('py-1 pl-2', mark === 'tooLong' ? 'text-(--danger)' : 'text-(--warning)')}
-                    >
-                        <WarningIcon size={13} weight="bold" aria-hidden />
-                    </IconTooltip>
-                )}
+                {markIcon(word, mark)}
                 <button
                     type="button"
                     className="min-w-0 cursor-text truncate py-1 pr-1 pl-2"
@@ -177,46 +203,53 @@ export function WordListInput({
                 >
                     {word}
                 </button>
-                <button
-                    type="button"
-                    className="cursor-pointer self-stretch rounded-r-md px-1.5 text-(--muted) hover:bg-muted hover:text-(--fg)"
-                    aria-label={t('wordRelated:addWordsPage.paste.removeWord', { word })}
-                    onClick={() => remove(index)}
-                >
-                    <XIcon size={12} weight="bold" aria-hidden />
-                </button>
+                {removeButton(word, () => remove(index))}
             </li>
         );
     };
 
-    const middle = at < words.length;
+    /** The mark of the word in the field; a new word shows none until it is finished. */
+    const openedMark = editing && draft.trim() !== '' ? marks[at] : undefined;
+    /** The field is as wide as its text; a new word at the end of the list takes the rest of the line instead. */
+    const fitted = editing || at < words.length;
     const field = (
-        <li key="field" className={cn('grid max-w-full overflow-hidden', !middle && 'min-w-24 flex-1')}>
-            {/* Among the boxes the field is as wide as its word: an unseen copy of the text gives the width. */}
-            {middle && (
-                <span aria-hidden="true" className={cn('invisible col-start-1 row-start-1 pr-1', FIELD_TEXT)}>
-                    {draft}
-                </span>
+        <li
+            key="field"
+            data-editing={editing || undefined}
+            className={cn(
+                editing ? cn(boxClasses(openedMark), 'border-dotted bg-card', openedMark !== 'tooLong' && 'border-(--accent)') : 'flex max-w-full',
+                !fitted && 'min-w-24 flex-1',
             )}
-            <textarea
-                rows={1}
-                wrap="off"
-                ref={input}
-                id={id}
-                value={draft}
-                placeholder={words.length === 0 ? placeholder : undefined}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                enterKeyHint="enter"
-                className={cn(
-                    'col-start-1 row-start-1 w-0 min-w-full resize-none overflow-hidden bg-transparent outline-none placeholder:text-muted-foreground',
-                    FIELD_TEXT,
+        >
+            {editing && markIcon(draft.trim(), openedMark)}
+            <span className={cn('grid min-w-0 overflow-hidden', editing && 'pr-1 pl-2', !fitted && 'flex-1')}>
+                {/* An unseen copy of the text gives the width. */}
+                {fitted && (
+                    <span aria-hidden="true" className={cn('invisible col-start-1 row-start-1 min-w-2 pr-0.5', FIELD_TEXT)}>
+                        {draft}
+                    </span>
                 )}
-                onChange={(event) => type(event.target.value)}
-                onKeyDown={keyDown}
-                onPaste={paste}
-            />
+                <textarea
+                    rows={1}
+                    wrap="off"
+                    ref={input}
+                    id={id}
+                    value={draft}
+                    placeholder={words.length === 0 && !editing ? placeholder : undefined}
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    enterKeyHint="enter"
+                    className={cn(
+                        'col-start-1 row-start-1 w-0 min-w-full resize-none overflow-hidden bg-transparent outline-none placeholder:text-muted-foreground',
+                        FIELD_TEXT,
+                    )}
+                    onChange={(event) => type(event.target.value)}
+                    onKeyDown={keyDown}
+                    onPaste={paste}
+                />
+            </span>
+            {editing && removeButton(draft.trim(), () => update(editorOf(words, words.length, ''), 0))}
         </li>
     );
 

@@ -980,6 +980,13 @@ Checks: frontend typecheck passes, lint has no errors, 2316 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2324 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440 and 375 px, with a paste from the clipboard. Not tried on a real phone keyboard.
 
+**Iteration 37 (2026-12-05): an opened word stays a box**
+
+- Request: a middle state between normal text and a finished box for a word of the list that is edited; only a new word is normal text.
+- Changes (`WordListInput`): an opened word is a box with a dotted border in the accent colour and a lighter background, with the cursor inside it. It keeps its × and its mark. → past the last word leaves the box and goes on to a new word. This changes PL-32 in the look only.
+
+Checks: frontend typecheck passes, lint has no errors, 2326 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440 px in both themes.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
