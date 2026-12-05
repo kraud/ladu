@@ -44,10 +44,10 @@ async function resolve(texts, { language = 'German', targetLanguages = TARGETS }
 }
 
 /** One dictionary sense: `words` is { language: word }. */
-const seedSense = (partOfSpeech, englishLemma, sense, words, senseOrder = 0) =>
+const seedSense = (partOfSpeech, englishLemma, sense, words, senseOrder = 0, senseTags = []) =>
     database.insert(lexemeTranslations).values(Object.entries(words).map(([language, word]) => ({
         englishLemma, englishSearchKey: englishLemma, partOfSpeech, entryOrder: 0, sense, senseOrder,
-        language, word, wordOrder: 0, searchKey: word.toLowerCase(), source: 'test', licence: 'test', sourceVersion: 'test',
+        language, word, wordOrder: 0, searchKey: word.toLowerCase(), senseTags, source: 'test', licence: 'test', sourceVersion: 'test',
     })));
 
 /** The frequency rank of an invented English word. */
@@ -124,6 +124,35 @@ describe('the order of the senses', () => {
 
         expect(item.groups.map((group) => group.lemma)).toEqual(['bank', 'bed']);
         expect(item.chosen).toBe('Noun|bank|institution');
+    });
+
+    it('puts a slang sense after the others, also when rule D would put it first', async () => {
+        // As German "Gurke": "lemon" (rank 3885, third sense, slang) against "cucumber" (rank 12880).
+        await seedSense('Noun', 'lemon', 'defective item', { German: 'blam', Spanish: 'cacharro' }, 2, ['slang']);
+        await seedSense('Noun', 'cucumber', 'plant', { German: 'blam', Spanish: 'pepino' }, 0);
+        await seedRank('Noun', 'lemon', 3885);
+        await seedRank('Noun', 'cucumber', 12880);
+
+        const [item] = await resolve(['blam']);
+
+        expect(item.groups.map((group) => group.lemma)).toEqual(['cucumber', 'lemon']);
+        expect(item.chosen).toBe('Noun|cucumber|plant');
+    });
+
+    it('keeps the usual order when every sense is marked, and ignores other register tags', async () => {
+        await seedSense('Noun', 'wanker', 'idiot', { German: 'blam', Spanish: 'idiota' }, 1, ['vulgar']);
+        await seedSense('Noun', 'jerk', 'person', { German: 'blam', Spanish: 'cretino' }, 0, ['derogatory']);
+        await seedRank('Noun', 'wanker', 100);
+        await seedRank('Noun', 'jerk', 5000);
+        await seedSense('Noun', 'dad', 'father', { German: 'plim', Spanish: 'papa' }, 0, ['informal']);
+        await seedSense('Noun', 'pope', 'bishop of Rome', { German: 'plim', Spanish: 'pontifice' }, 0);
+        await seedRank('Noun', 'dad', 100);
+        await seedRank('Noun', 'pope', 5000);
+
+        const [allMarked, informal] = await resolve(['blam', 'plim']);
+
+        expect(allMarked.groups.map((group) => group.lemma)).toEqual(['wanker', 'jerk']);
+        expect(informal.groups.map((group) => group.lemma)).toEqual(['dad', 'pope']);
     });
 });
 

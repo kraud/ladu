@@ -19,7 +19,7 @@ An early note of this work said that "Start from a word" had the same order. Tha
 
 ## The problem
 
-The key was, in this order:
+The key was, in this order (the "Sense labels" rule below now comes before all of it):
 1. the place of the pasted word in the sense (`word_order`; 0 = listed first);
 2. the frequency rank of the **English** word (`lexemes.frequency_rank`; lower is more frequent; no rank = last);
 3. the entry order, then the sense order.
@@ -92,6 +92,25 @@ With D the second group can be **more** frequent (raw rank) than the first one. 
 ## Decision
 
 **User decision 2026-12-03: rule D**, for every caller of `senseSortKey`.
+
+## Sense labels (added 2026-12-05)
+
+**Fault.** German "Gurke" gave "lemon: defective item" (slang) before "cucumber": rule D gave 3885 × 3 = 11655 against 12880 × 1.
+
+**Data.** Wiktionary tags the English sense (`slang`), not the translation table, and a table is not linked to its sense. The ingest links a table label to the gloss with the most shared words. 87% of all labels get a link. A random 30 links to a slang or vulgar sense were all correct. Only the first gloss line is used, so a sub-sense is linked by its parent text, and one shared word can be enough ("dog: animal" gets `rare` from the meat sense). The last gloss line and a stricter match changed only a few results, some better and some worse, so the simple link stays.
+
+**Measurement.** 200 words for each language (the sample above), rule D. First choice that has one of the tags:
+
+| Tags that count | German | Spanish | French | Estonian |
+|---|---|---|---|---|
+| slang, vulgar, derogatory, offensive, slur | 2 (1.0%) | 3 (1.5%) | 3 (1.5%) | 1 (0.5%) |
+| the above, informal, colloquial, figuratively, archaic, obsolete, rare and the like | 21 (10.5%) | 7 (3.5%) | 18 (9.0%) | 4 (2.0%) |
+
+All frequent words with a translation (about 5900), the narrow set, "marked last": 72 first choices change (German 26, Spanish 18, French 28, Estonian 0). In a sample of 40 most changes were better or no worse. The weak cases are pasted words that are vulgar themselves (French "pute" gives "bike", Spanish "mierda" gives "puke").
+
+The "Check" mark (PL-15) changes for at most 3 of 200 words per language.
+
+**User decision 2026-12-05:** the narrow set, after every other sense (PL-33 of `../features/word-intake.md`).
 
 ## If this needs a change later
 

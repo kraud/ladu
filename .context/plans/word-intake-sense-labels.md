@@ -1,6 +1,6 @@
 # Plan: no slang or vulgar sense as the first choice of the word intake
 
-Status: **in progress** (slices 1 and 2 built 2026-12-05). It was backlog idea I-27. "Paste a list" is in production, so the fault is live.
+Status: **in progress** (slices 1 to 3 built 2026-12-05). It was backlog idea I-27. "Paste a list" is in production, so the fault is live.
 
 Branch: `word-intake-sense-labels`. One PR (4 slices). This is a fix inside step 3, not a roadmap step.
 
@@ -94,10 +94,10 @@ Overview: the sense order puts a slang, vulgar, derogatory, offensive or slur se
 - `senseSortKey` gets a first item: 1 when the sense has a tag of `MARKED_SENSE_TAGS`, else 0. Its comment and the file header.
 - `services/intake/resolve.ts` (query 1, `listedSenses`) and `translate()` select `sense_tags` and pass the mark.
 - Tests (`backend/tests/intakeResolve.test.js`, "the order of the senses"): the Gurke case (lemon rank 3885 sense 2 slang; cucumber rank 12880 sense 0) gives cucumber first and `chosen` = cucumber; when all senses are marked, the order is rule D. `seedSense` gets an optional `senseTags`.
-- Docs: `../features/word-intake.md` gets PL-2x (the rule, its evidence and the rejected wide set); PL-19 points to it. `../research/word-intake-sense-order.md` gets a section "Sense labels" with the measurement above and the measure script (as TypeScript, reading the stored column).
+- Docs: `../features/word-intake.md` gets PL-33 (the rule, its evidence and the rejected wide set); PL-19 points to it. `../research/word-intake-sense-order.md` gets a section "Sense labels" with the measurement above. The measure script goes in with slice 4, which measures with the stored column.
 - Runnable: the backend tests; on the local full lexicon after slice 4, `/add-words` with "Gurke".
 
-Commit: `Word intake sense labels, slice 3: senseSortKey puts a slang, vulgar, derogatory, offensive or slur sense after the other senses (PL-2x). Gurke now gives cucumber. Research and feature docs updated.`
+Commit: `Word intake sense labels, slice 3: senseSortKey puts a slang, vulgar, derogatory, offensive or slur sense after the other senses (PL-33). Gurke now gives cucumber. Research and feature docs updated.`
 
 ### Slice 4: rebuild the full translation file and measure
 
@@ -105,7 +105,7 @@ Overview: build the real translation file with the tags, load it locally, and me
 
 - On the Mac: `npx tsx scripts/lexicon/ingest-translations.ts`, then `node scripts/lexicon/load.js <file>`. Compare the row count with the current file (about the same; only the field is new).
 - Run the meaning key count check after the reload (WI-7, `backend/scripts/meaning/`). The labels do not change, so the count must not change.
-- Measure again with the real `resolve` code on the 200-word samples. Write the numbers into the research file.
+- Measure again with the real `resolve` code on the 200-word samples. Write the numbers and the measure script into the research file.
 - Check by hand on `/add-words` (test account of `.dev-accounts.json`): German "Gurke", Spanish "basura", French "herbe".
 - Run `npm run test:e2e` (the word intake specs must stay green). No new e2e spec: the fixture lexicon has no English ranks, so the order of "Gurke" is the same with and without the fix there. The functional test of slice 3 covers the rule.
 - Deploy notes in `.context/guides/infrastructure-guide/02-environments-and-databases.md`: the new format and the load order (below).

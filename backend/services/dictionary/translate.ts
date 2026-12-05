@@ -9,6 +9,8 @@
  * none: no language is "primary" (design commandment 4).
  *
  * Order of the senses:
+ * - In both directions, a slang, vulgar, derogatory, offensive or slur sense (`MARKED_SENSE_TAGS`)
+ *   goes after every other sense (PL-33 of .context/features/word-intake.md).
  * - From English: Wiktionary's own order (entry, then sense: the main sense first).
  * - Reverse: first the senses where the word is listed first (the common translation), then the
  *   English word's frequency rank (`lexemes`; many words have none) weighted by the position of the
@@ -28,6 +30,7 @@ const { lexemes, lexemeTranslations }: typeof import('../../src/db/schema') = re
 const { searchKey }: typeof import('../../lib/lexicon/searchKey') = require('../../lib/lexicon/searchKey');
 const { estonianEquivalents }: typeof import('./eki') = require('./eki');
 const { escapeLike }: typeof import('./lexicon') = require('./lexicon');
+const { MARKED_SENSE_TAGS }: typeof import('../../lib/lexicon/translations') = require('../../lib/lexicon/translations');
 
 const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../lib/languages');
 
@@ -63,13 +66,14 @@ export const senseId = (row: { englishLemma: string; entryOrder: number; senseOr
     `${row.englishLemma}\u0000${row.entryOrder}\u0000${row.senseOrder}`;
 
 /**
- * The sort key of a sense (see the file header): own word order, weighted English rank (unranked
+ * The sort key of a sense (see the file header): marked last (a tag of `MARKED_SENSE_TAGS`), own word order, weighted English rank (unranked
  * last), entry, sense. The rank is multiplied by the sense's place in its entry (1 for the main sense,
  * 5 for the fifth): a minor sense of a frequent word ("bed" of shellfish, rank 524) must not pass the
  * main sense of a less frequent one ("bank", rank 917).
  */
-export function senseSortKey(ownOrder: number, rank: number | undefined, entryOrder: number, senseOrder: number): number[] {
-    return [ownOrder, rank === undefined ? Number.MAX_SAFE_INTEGER : rank * (1 + senseOrder), entryOrder, senseOrder];
+export function senseSortKey(senseTags: string[], ownOrder: number, rank: number | undefined, entryOrder: number, senseOrder: number): number[] {
+    const marked = senseTags.some((tag) => MARKED_SENSE_TAGS.includes(tag)) ? 1 : 0;
+    return [marked, ownOrder, rank === undefined ? Number.MAX_SAFE_INTEGER : rank * (1 + senseOrder), entryOrder, senseOrder];
 }
 
 /** Compares two sort keys of equal length, item by item. */
@@ -108,7 +112,7 @@ export async function translate(fromLanguage: Language, partOfSpeech: string, qu
         const englishKeys = [...new Set(matches.map((match) => match.englishSearchKey))];
         const rows = await db
             .select({
-                englishLemma: t.englishLemma, entryOrder: t.entryOrder, sense: t.sense, senseOrder: t.senseOrder,
+                englishLemma: t.englishLemma, entryOrder: t.entryOrder, sense: t.sense, senseOrder: t.senseOrder, senseTags: t.senseTags,
                 language: t.language, word: t.word, gender: t.gender,
             })
             .from(t)
@@ -135,7 +139,7 @@ export async function translate(fromLanguage: Language, partOfSpeech: string, qu
             if (!sense) {
                 const words = emptyWords();
                 words.English.push({ word: row.englishLemma });
-                const order = senseSortKey(ownOrder, ranks.get(searchKey(row.englishLemma)), row.entryOrder, row.senseOrder);
+                const order = senseSortKey(row.senseTags, ownOrder, ranks.get(searchKey(row.englishLemma)), row.entryOrder, row.senseOrder);
                 sense = { english: row.englishLemma, sense: row.sense, words, order };
                 byId.set(id, sense);
                 senses.push(sense);
