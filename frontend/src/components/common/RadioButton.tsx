@@ -52,7 +52,7 @@ export function RadioButton({ value, label, description, icon, layout = 'inline'
                         {marks}
                         <span id={`${id}-label`}>{label}</span>
                     </span>
-                    <span id={`${id}-description`} className="text-xs font-normal text-(--muted) in-data-checked:text-primary-foreground">
+                    <span id={`${id}-description`} className="text-xs font-normal text-(--muted) italic in-data-checked:text-primary-foreground">
                         {description}
                     </span>
                 </>

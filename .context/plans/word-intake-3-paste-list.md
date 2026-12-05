@@ -782,6 +782,13 @@ Checks: frontend typecheck passes, lint has no errors, 2299 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2300 tests; e2e `paste-word-list`, `paste-word-list-complete`, `tag-clone-review` and `phase-3-5-dashboard` pass (the full run was not repeated); checked at desktop and phone width on the list summary and on the clone review page. The clone dialog was not looked at in the browser (unit tests only).
 
+**Iteration 11 (2026-12-05): meaning stage tabs and texts, steps forward, tag line**
+
+- Requests: (a) the meaning description in italics, then also in quote marks; (b) forward again to reached steps while nothing changed; (c) the visibility texts in italics; (d) next to "Save", a line for a tag that is not ready, in place of the words line; (e) the filters of the meaning stage as tabs; (f) the hint of the meaning stage under the tabs, one for each tab.
+- Changes: `reached` in the stored state: the reducer compares what the later stages are made from, and a change brings it back to the current stage. `CountTabsList` is shared by the meaning stage and the summary; the meaning stage always shows its three tabs. Strings in all five UI languages.
+
+Checks: frontend typecheck passes, lint has no errors, 2301 tests (after the quote marks only the 55 intake tests ran again); e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was not repeated); checked in the browser at desktop and phone width.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.

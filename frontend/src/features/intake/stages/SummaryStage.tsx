@@ -23,7 +23,7 @@ import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup } from '@/components/ui/radio-group';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { initialOrder } from '@/features/words/review/languageOrder';
 import { accountLanguageOrder } from '@/features/words/review/search';
@@ -33,6 +33,7 @@ import { partOfSpeechLabelKey, partOfSpeechToRouteParam } from '@/lib/words';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
+import { CountTabsList } from '../components/CountTabsList';
 import { HaveRow } from '../components/HaveRow';
 import { IntakeTagPicker } from '../components/IntakeTagPicker';
 import { NewWordsTable } from '../components/NewWordsTable';
@@ -97,6 +98,12 @@ export function SummaryStage({
         dispatch({ type: 'decide', rowIds: have.map((entry) => entry.row.id), decision });
     const skippedOwn = have.filter((entry) => entry.decision === 'skip').length;
     const tagMissing = (tag.kind === 'new' && tag.label.trim() === '') || (tag.kind === 'existing' && !tag.tag);
+    /** Why "Save" waits. */
+    const waits = tagMissing
+        ? t(`wordRelated:addWordsPage.summary.${tag.kind === 'new' ? 'nameTag' : 'chooseTag'}`)
+        : left > 0
+          ? t('wordRelated:addWordsPage.summary.left', { count: left })
+          : unresolved > 0 && t('wordRelated:addWordsPage.merge.left', { count: unresolved });
 
     const partOfSpeech = (value: string) => t(partOfSpeechLabelKey(value as PartOfSpeech));
     const reasons = ({ translations, problems }: IncompleteRow) =>
@@ -286,18 +293,7 @@ export function SummaryStage({
                 <IntakeTagPicker choice={tag} onChange={onTagChange} labelError={labelError} />
 
                 <Tabs value={tab} onValueChange={(next) => openTab(next as SummaryTab)}>
-                    {/* On a phone the four tabs scroll sideways. */}
-                    <TabsList className="overflow-x-auto overflow-y-hidden">
-                        {tabs.map(({ value, label, count }) => {
-                            const GroupIcon = GROUP_ICONS[value];
-                            return (
-                                <TabsTrigger key={value} value={value} className="shrink-0 whitespace-nowrap">
-                                    <GroupIcon size={16} className="text-(--accent)" aria-hidden />
-                                    {label} ({count})
-                                </TabsTrigger>
-                            );
-                        })}
-                    </TabsList>
+                    <CountTabsList tabs={tabs.map((entry) => ({ ...entry, icon: GROUP_ICONS[entry.value] }))} />
                     <TabsContent value="new">
                         {panel(
                             fresh.length,
@@ -375,10 +371,8 @@ export function SummaryStage({
                 )}
                 {/* One block: on a narrow screen the line and the button stay together at the right. */}
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                    {left > 0 && <span className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.summary.left', { count: left })}</span>}
-                    {left === 0 && unresolved > 0 && (
-                        <span className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.merge.left', { count: unresolved })}</span>
-                    )}
+                    {/* One line at a time: first what the tag needs, then the words. */}
+                    {waits && <span className="text-sm text-(--muted)">{waits}</span>}
                     <Button type="button" disabled={saveCount === 0 || left > 0 || unresolved > 0 || tagMissing || saving} onClick={onSave}>
                         <FloppyDiskIcon weight="bold" />
                         {t('wordRelated:addWordsPage.summary.save', { count: saveCount })}

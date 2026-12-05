@@ -120,7 +120,9 @@ export function MeaningCard({
     const definition = (group: SenseGroup, id?: string) => (
         <p id={id} className="flex flex-wrap items-baseline justify-center gap-x-2 px-4 py-2 text-center text-[13px] text-(--muted)">
             {/* The dictionary's own text is English. */}
-            <span lang="en">{sense(group)}</span>
+            <span lang="en" className="italic">
+                “{sense(group)}”
+            </span>
             {expanded && group.senseCount > 1 && (
                 <span className="hint">{t('wordRelated:addWordsPage.meaning.similar', { count: group.senseCount - 1 })}</span>
             )}

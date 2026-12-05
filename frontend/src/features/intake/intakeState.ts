@@ -127,7 +127,23 @@ const changeRow = (state: IntakeState, rowId: string, change: (row: IntakeRow) =
     rows: state.rows.map((row) => (row.id === rowId ? change(row) : row)),
 });
 
+const STAGES: Stage[] = ['paste', 'partOfSpeech', 'meaning', 'summary'];
+export const stageIndex = (stage: Stage): number => STAGES.indexOf(stage);
+
+/** What the later stages are made from: after a change of it, they are passed again with their buttons. */
+const sourceOf = ({ text, language, listPartOfSpeech, targetLanguages, rows }: IntakeState): string =>
+    JSON.stringify([text, language, listPartOfSpeech, targetLanguages, rows.map((row) => [row.partOfSpeech, row.chosen, Boolean(row.dropped)])]);
+
 export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeState {
+    const next = apply(state, action);
+    if (action.type === 'reset') return next;
+    // New answers of the lookup: nothing after their stage is reached.
+    if (action.type === 'resolved') return { ...next, reached: next.stage };
+    const reached = sourceOf(next) === sourceOf(state) ? (state.reached ?? state.stage) : state.stage;
+    return { ...next, reached: stageIndex(next.stage) > stageIndex(reached) ? next.stage : reached };
+}
+
+function apply(state: IntakeState, action: IntakeAction): IntakeState {
     switch (action.type) {
         case 'setText':
             return { ...state, text: action.text };

@@ -154,6 +154,8 @@ export type SummaryTab = 'new' | 'have' | 'incomplete' | 'notFound';
 export interface IntakeState {
     v: 1;
     stage: Stage;
+    /** The furthest stage that the step list can open: a change on a stage brings it back to that stage. */
+    reached?: Stage;
     text: string;
     language: string;
     /** `Auto`, or one part of speech for the whole list. */

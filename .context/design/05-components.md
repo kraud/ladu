@@ -27,6 +27,7 @@ Paths are under `frontend/src/`.
 | Tick one option in a form | `components/ui/checkbox.tsx` | — |
 | A setting that applies at once | `components/ui/switch.tsx` | — |
 | Switch between two views of one thing | `components/ui/segmented-toggle.tsx`, `components/ui/tabs.tsx` | — |
+| Tabs that split one list into groups, each with an icon and a count | `features/intake/components/CountTabsList.tsx` (meaning stage and summary of `/add-words`; move it to `components/common/` when another feature uses it) | Filter chips for the same job |
 | Choose between 2 or 3 actions for one item (Skip / Add) | `components/common/RadioButton.tsx` in a `RadioGroup` (clone review, list summary) | Two plain buttons |
 | A word of the user next to a word that comes in, with Skip / Add / Merge | `features/tags/components/CloneMatchCard.tsx` (clone review, list summary: `texts`, `secondUnsaved`, `resolution`). On a phone the buttons go under the words, the merge buttons too (one row of three below the table; the icon above the label; a long label takes two lines or more). Rows: `WordRow`, `ResultRow`, `ChoiceToggle` of `features/words/components/CompareRows.tsx` | A second comparison card |
 | The heading of the language columns of a word table | `features/words/components/LanguageHeadings.tsx` (flag and code) | A new heading row |
@@ -42,7 +43,7 @@ Paths are under `frontend/src/`.
 | Empty, page error, loading | `components/common/EmptyState.tsx`, `ErrorState.tsx`, `LoadingScreen.tsx`, `components/ui/skeleton.tsx` | — |
 | Pages of a table | `components/common/TablePagination.tsx` | — |
 | Progress of a word or item | `components/common/CompletionRing.tsx` | — |
-| Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx` (a done step is a button back to it). Full screen: the onboarding rail. | — |
+| Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx` (a reached step is a button, back or forward). Full screen: the onboarding rail. | — |
 
 ## 1. Buttons
 

@@ -209,24 +209,26 @@ describe('AddWordsPage — the meaning stage', () => {
 
         expect(rows()[0]).toHaveTextContent('zorplate');
         expect(within(rows()[0]).getByText('Not saved')).toBeInTheDocument();
-        expect(rowOf('Bank')).toHaveTextContent('bank — institution');
+        expect(rowOf('Bank')).toHaveTextContent('“bank — institution”');
         expect(rowOf('Bank')).toHaveTextContent('la banca');
         expect(within(rowOf('Haus')).queryByText('Check')).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole('button', { name: 'Check only (2)' }));
+        await user.click(screen.getByRole('tab', { name: 'Check only (2)' }));
 
         expect(rows()).toHaveLength(2);
     });
 
-    it('has no caret for a word with one meaning, and filters the words that were not found', async () => {
+    it('has no caret for a word with one meaning, and has a tab for the words that were not found', async () => {
         const { user } = await openStage();
         expect(screen.queryByRole('button', { name: 'Show the meanings of haus' })).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole('button', { name: 'Not found (1)' }));
+        expect(screen.getByText(/^Ladu chose the most likely meaning/)).toBeInTheDocument();
+        await user.click(screen.getByRole('tab', { name: 'Not found (1)' }));
+        expect(screen.getByText(/^The dictionary does not have these words/)).toBeInTheDocument();
         expect(rows()).toHaveLength(1);
         expect(rows()[0]).toHaveTextContent('zorplate');
 
-        await user.click(screen.getByRole('button', { name: 'All' }));
+        await user.click(screen.getByRole('tab', { name: 'All (4)' }));
         expect(rows()).toHaveLength(4);
     });
 
@@ -699,17 +701,35 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(fake.batchRequests[0]!.items[1]).toMatchObject({ decision: 'merge', mergeWith: 'own-dog' });
     });
 
-    it('goes back to an earlier stage from the list of steps, not forward', async () => {
-        const { user } = await openSummary();
+    it('goes back and forward from the list of steps while nothing changed', async () => {
+        const { user, fake } = await openSummary();
         const steps = within(screen.getByRole('list', { name: 'Steps' }));
 
-        await user.click(steps.getByRole('button', { name: 'Meaning' }));
-        expect(screen.getByRole('heading', { name: 'Check the meaning' })).toBeInTheDocument();
-        expect(steps.queryByRole('button', { name: 'Summary' })).not.toBeInTheDocument();
         await user.click(steps.getByRole('button', { name: 'Input' }));
-
         expect(textBox()).toHaveValue('haus, heim, hund, baum, katze, zorplate');
+        await user.click(steps.getByRole('button', { name: 'Summary' }));
+        expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
+        expect(fake.draftRequests).toHaveLength(1);
+
+        // A change on the first stage: the later ones are passed with their buttons again.
+        await user.click(steps.getByRole('button', { name: 'Input' }));
+        await user.type(textBox(), ', maus');
         expect(steps.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('says what the tag needs before it says what the words need', async () => {
+        const { user } = await openSummary();
+        expect(screen.getByText('Complete or drop 2 words to save.')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('radio', { name: 'Existing tag' }));
+        expect(screen.getByText('Choose a tag to save.')).toBeInTheDocument();
+        await user.click(screen.getByRole('radio', { name: 'New tag' }));
+        expect(screen.getByText('Name the new tag to save.')).toBeInTheDocument();
+        expect(screen.queryByText('Complete or drop 2 words to save.')).not.toBeInTheDocument();
+        await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
+
+        expect(screen.queryByText('Name the new tag to save.')).not.toBeInTheDocument();
+        expect(screen.getByText('Complete or drop 2 words to save.')).toBeInTheDocument();
     });
 
     it('cannot save when no word is left to add', async () => {

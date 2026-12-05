@@ -151,6 +151,7 @@ export function AddWordsPage() {
 
             <IntakeStepper
                 stage={state.stage}
+                reached={state.reached ?? state.stage}
                 listPartOfSpeech={state.listPartOfSpeech}
                 // `isSuccess`: the save is done and the next page is not there yet.
                 disabled={pending || save.isSuccess}
