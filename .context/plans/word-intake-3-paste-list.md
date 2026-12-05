@@ -972,12 +972,20 @@ Checks: frontend typecheck passes, lint has no errors, 2316 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2316 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440 and 375 px.
 
+**Iteration 36 (2026-12-05): a word box in place of the text area**
+
+- Request: a new part for the words of "Input", like a tag field with a comma as separator (`codemyui.com/tag-like-text-field-input-separator-using-comma`), where an earlier word can be corrected without the removal of the words after it.
+- **User decisions (PL-32):** a word turns into text at once (← or Backspace at the start of the field, → at its end, or a click); each box has a ×; a repeated word stays, marked. Rejected: select a box first; × on a selected box only or no ×; do not add a repeated word.
+- Changes: new part `components/WordListInput.tsx` (comma, Enter and paste finish a word; a space does not; capital letters stay; marks for a repeated word, one over 50 and one over 100 characters). Enter on an opened word goes to the end; a comma there starts a new word at that place. `parseList.markWords`. The stored text stays plain text, now with ", " between the words. The field is a textarea of one row: an input drops new lines that come with no paste event (found by e2e `paste-word-list`).
+
+Checks: frontend typecheck passes, lint has no errors, 2324 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440 and 375 px, with a paste from the clipboard. Not tried on a real phone keyboard.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
 
 **Steps.**
-- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-31 as a table, with their rejected options).
+- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-32 as a table, with their rejected options).
 - Write `.context/archive/2026-12-word-intake-3-paste-list.md` (30 lines or fewer; see `archive/README.md`).
 - Roadmap: step 3 Built in the status table; update the step 3 section.
 - Point code comments that cite this plan to the feature file.
@@ -1071,3 +1079,4 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | PL-29 | 2026-12-05 | An Estonian word from Ekilex has a mark on the summary and an "Edit" link; "Save" does not wait for it (polish iteration 20). Reason: Ekilex selects the word by the English word, not by the meaning. | "Save" waits until the user confirms each one; record it in the backlog only. |
 | PL-30 | 2026-12-05 | A corrected word stays in "Incomplete" or "Not found", marked as ready, and is not listed on "New". One that the user already has moves to "Existing", with a toast (polish iteration 32). | Show it on "New" too; leave a kept word as before; keep a duplicate in its first tab with its own choice. |
 | PL-31 | 2026-12-05 | The buttons of an incomplete or not-found word keep their places, and the active one is selected, "Drop" too. "Keep original" asks for a confirm, then discards what the user wrote in Add word (polish iteration 33). | Discard at once; remember the text unsaved; one "Undo" button for a dropped word. |
+| PL-32 | 2026-12-05 | The words of "Input" are boxes that behave as normal text: a word opens at once with the arrows, Backspace or a click; each box has a ×; a repeated word stays, marked (polish iteration 36). | Select a box first, then open it; × only on a selected box; do not add a repeated word. |

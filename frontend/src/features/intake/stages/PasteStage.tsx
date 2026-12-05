@@ -9,11 +9,11 @@ import { LanguagePicker } from '@/components/common/LanguagePicker';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { DRAFT_PARTS_OF_SPEECH } from '@/features/words/start-from-word/StartFromWord';
 import { languageByLabel } from '@/lib/language';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { PartOfSpeech } from '@/ts/enums';
+import { WordListInput } from '../components/WordListInput';
 import { AUTO, rememberLanguage, type IntakeAction } from '../intakeState';
 import { MAX_LIST_ITEMS, MAX_WORD_LENGTH, parseList } from '../parseList';
 import type { IntakeState } from '../types';
@@ -112,12 +112,11 @@ export function PasteStage({
 
                     <div className="field">
                         <label htmlFor="intake-words" className="text-[12.5px] font-semibold">{t('wordRelated:addWordsPage.paste.words')}</label>
-                        <Textarea
+                        <WordListInput
                             id="intake-words"
-                            rows={10}
                             value={state.text}
                             placeholder={t('wordRelated:addWordsPage.paste.placeholder')}
-                            onChange={(event) => dispatch({ type: 'setText', text: event.target.value })}
+                            onChange={(text) => dispatch({ type: 'setText', text })}
                         />
                         <span className="hint font-mono">{t('wordRelated:addWordsPage.paste.count', { count: words.length + overLimit })}</span>
                         {overLimit > 0 && (

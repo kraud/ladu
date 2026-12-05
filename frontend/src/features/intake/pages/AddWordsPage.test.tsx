@@ -29,6 +29,8 @@ async function open(options: IntakeFakeOptions = {}, session = SESSION) {
 }
 
 const textBox = () => screen.getByRole('textbox', { name: 'Words' });
+/** The finished words of the input stage. */
+const wordBoxes = () => screen.queryAllByRole('button', { name: /^Edit: / }).map((box) => box.textContent);
 const findButton = () => screen.getByRole('button', { name: 'Find words' });
 const rows = () => screen.getAllByTestId('intake-row');
 const currentStep = () => within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')
@@ -178,7 +180,7 @@ describe('AddWordsPage — the part-of-speech stage', () => {
         expect(currentStep()).toHaveTextContent('Meaning');
         await user.click(screen.getByRole('button', { name: 'Back' }));
         await user.click(screen.getByRole('button', { name: 'Back' }));
-        expect(textBox()).toHaveValue('Haus, schnell, zorplate');
+        expect(wordBoxes()).toEqual(['Haus', 'schnell', 'zorplate']);
     });
 
     it('clears the list with "Start over", after a confirm', async () => {
@@ -1020,7 +1022,7 @@ describe('AddWordsPage — the summary and the save', () => {
         const steps = within(screen.getByRole('list', { name: 'Steps' }));
 
         await user.click(steps.getByRole('button', { name: 'Input' }));
-        expect(textBox()).toHaveValue('haus, heim, hund, baum, katze, zorplate');
+        expect(wordBoxes()).toEqual(['haus', 'heim', 'hund', 'baum', 'katze', 'zorplate']);
         await user.click(steps.getByRole('button', { name: 'Summary' }));
         expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
         expect(fake.draftRequests).toHaveLength(1);
