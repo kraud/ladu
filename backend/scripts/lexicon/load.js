@@ -23,6 +23,9 @@
  * sees a half-loaded language. Other languages are not touched. `search_key` (and for translations
  * `english_search_key`) is computed here (lib/lexicon/searchKey.ts).
  *
+ * A lexicon file also fills the language's rows of the form index `lexeme_forms` again, in the same
+ * transaction (lib/lexicon/lexemeForms.ts), so the two tables never differ.
+ *
  *   node scripts/lexicon/load.js <file>... [--if-empty]   (several files: one after the other)
  *     --if-empty  do nothing when the language already has rows (for test and e2e databases:
  *                 the committed fixture never replaces a full local load)
@@ -177,6 +180,11 @@ async function loadLexiconFile(pool, file, options = {}) {
                 return `(${columns.map((_, c) => `$${i * columns.length + c + 1}`).join(', ')})`;
             });
             await client.query(`INSERT INTO ${table} (${columns.join(', ')}) VALUES ${placeholders.join(', ')}`, values);
+        }
+        if (kind === 'lexemes') {
+            // Required here for the same reason as searchKey in `target`.
+            const { refillLexemeForms } = require('../../lib/lexicon/lexemeForms');
+            await refillLexemeForms(client, header.language);
         }
         await client.query('COMMIT');
         return result(rows.length, false);

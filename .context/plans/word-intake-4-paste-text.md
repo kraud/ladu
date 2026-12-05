@@ -248,6 +248,14 @@ Added lib/lexicon/formKeys.ts: the cases of lexemes.forms that hold a word form,
 Added the table lexeme_forms (migration 0040): one row for each form and base form of the lexicon, with an index on the form, so that an inflected word finds its base form in one query. load.js fills it in the same transaction as the lexemes of a language, and the migration fills it from the existing rows; a test checks that both give the same rows. Metadata cases, values with a space and paired conjunctions are not indexed. The nightly backup skips its rows. Word intake step 4a, slice 2.
 ```
 
+**As built (2026-12-05).**
+- As the plan, with these differences. The migration was generated with `npm run db:generate -- --name lexeme_forms` and its INSERT was written from `FORM_ROWS_SQL` by a script (without the language filter, with the case list as a literal array).
+- The "form_key equals searchKey(form)" check compares each indexed key with `searchKey` of all fixture values and lemma keys. One more test checks that homographs give one row with the best rank.
+- The guide section "The autocomplete lexicon" has `lexeme_forms` in its title now; the two links to it changed too. Its "Space" paragraph has the new sizes of a full local load.
+- Dev database: 1,898,709 rows, as the size check. Migration about 17 s. Table 142 MB, index 69 MB, 211 MB in total (less than the estimate). A lookup of three forms takes under 0.1 ms.
+- Tests: `lexiconLoad`, `intakeResolve` and `dictionary` 179 pass; full backend suite 3,303 tests in 95 files pass. Typecheck passes. Lint: 0 errors.
+- Still to do after the merge: run the `backup` Ansible role (slice 4a-5, "After the merge").
+
 #### Slice 4a-3: `resolve` finds the base form of an inflected word
 
 **Overview for the user (say this first).** This slice changes `POST /api/dictionary/intake/resolve`. For each pasted word it also asks `lexeme_forms` for its base forms, in one more query for the whole list. "wrote" then gives the meanings of "write". Each meaning group that came through a form gets `fromForm: "wrote"`, so the screens can show "wrote → write". A base form gives the same answer as before (a regression test checks it). At the start, present OP-2.

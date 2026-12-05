@@ -998,6 +998,34 @@ export const lexemes = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// LEXEME FORMS
+// The reverse index of `lexemes.forms` (word intake step 4, decisions PT-11 and
+// PT-12): one row for each different (language, form, base form, part of
+// speech), so that "wrote" finds "write" in one indexed query. The base form is
+// also a row of itself. Only the cases of lib/lexicon/formKeys.ts are indexed.
+// Reference data like `lexemes`: filled by `scripts/lexicon/load.js` in the same
+// transaction as the lexemes, and by migration `0040`; skipped by the nightly
+// backup; no primary key, and nothing refers to it.
+// ---------------------------------------------------------------------------
+export const lexemeForms = pgTable(
+    'lexeme_forms',
+    {
+        language:      varchar('language', { length: 16 }).notNull(),
+        // The search key of the form (lib/lexicon/searchKey.ts).
+        formKey:       text('form_key').notNull(),
+        // The base form: `lexemes.lemma` and `lexemes.search_key`.
+        lemma:         text('lemma').notNull(),
+        lemmaKey:      text('lemma_key').notNull(),
+        partOfSpeech:  varchar('part_of_speech', { length: 16 }).notNull(),
+        // The best (lowest) rank of the lexemes with this lemma and part of speech.
+        frequencyRank: integer('frequency_rank'),
+    },
+    (table) => [
+        index('lexeme_forms_lookup_idx').on(table.language, table.formKey),
+    ],
+);
+
+// ---------------------------------------------------------------------------
 // Lexeme translations (autocomplete-data-source-strategy.md Slice F, decision D22).
 // The `translations[]` of the English Wiktionary entries: one row per (English
 // entry, sense, target word). English is the hub: a lookup from Spanish finds the
