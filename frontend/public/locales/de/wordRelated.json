@@ -9,6 +9,7 @@
     "startOverConfirm": "Liste löschen",
     "stepsLabel": "Schritte",
     "paste": {
+      "separator": "Trenne die Wörter mit einem Komma.",
       "title": "Beginnen",
       "hint": "Wähle eine Sprache, gib die Wörter ein und Ladu erledigt den Rest.",
       "language": "Sprache der Liste",
@@ -18,7 +19,7 @@
       "targets": "Diese Sprachen hinzufügen",
       "targetsRequired": "Behalte mindestens eine Sprache.",
       "words": "Wörter",
-      "placeholder": "Gib ein Wort ein, dann Komma oder Enter. Du kannst eine Liste einfügen.",
+      "placeholder": "Wörter tippen oder einfügen",
       "editWord": "Bearbeiten: {{word}}",
       "removeWord": "Entfernen: {{word}}",
       "repeated": "Doppelt: wird nur einmal gesucht",

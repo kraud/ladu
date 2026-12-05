@@ -9,6 +9,7 @@
     "startOverConfirm": "Tühjenda loend",
     "stepsLabel": "Sammud",
     "paste": {
+      "separator": "Eralda sõnad komaga.",
       "title": "Alusta",
       "hint": "Vali keel, sisesta sõnad ja Ladu teeb ülejäänu.",
       "language": "Loendi keel",
@@ -18,7 +19,7 @@
       "targets": "Lisa need keeled",
       "targetsRequired": "Jäta vähemalt üks keel.",
       "words": "Sõnad",
-      "placeholder": "Kirjuta sõna, siis koma või Enter. Võid kleepida ka loendi.",
+      "placeholder": "Kirjuta või kleebi sõnad",
       "editWord": "Muuda: {{word}}",
       "removeWord": "Eemalda: {{word}}",
       "repeated": "Korduv: otsitakse ainult üks kord",

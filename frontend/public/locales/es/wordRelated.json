@@ -9,6 +9,7 @@
     "startOverConfirm": "Borrar la lista",
     "stepsLabel": "Pasos",
     "paste": {
+      "separator": "Separa las palabras con una coma.",
       "title": "Empezar",
       "hint": "Elige un idioma, escribe las palabras y Ladu hará el resto.",
       "language": "Idioma de la lista",
@@ -18,7 +19,7 @@
       "targets": "Añadir estos idiomas",
       "targetsRequired": "Deja al menos un idioma.",
       "words": "Palabras",
-      "placeholder": "Escribe una palabra y pulsa coma o Intro. Puedes pegar una lista.",
+      "placeholder": "Escribe o pega tus palabras",
       "editWord": "Editar: {{word}}",
       "removeWord": "Quitar: {{word}}",
       "repeated": "Repetida: se busca una sola vez",

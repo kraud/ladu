@@ -54,11 +54,14 @@ const FIELD_TEXT = 'py-1 text-base whitespace-pre md:text-sm';
 
 export function WordListInput({
     id,
+    describedBy,
     value,
     placeholder,
     onChange,
 }: {
     id: string;
+    /** The id of the hint of the field. */
+    describedBy?: string;
     value: string;
     placeholder: string;
     onChange: (value: string) => void;
@@ -234,6 +237,7 @@ export function WordListInput({
                     wrap="off"
                     ref={input}
                     id={id}
+                    aria-describedby={describedBy}
                     value={draft}
                     placeholder={words.length === 0 && !editing ? placeholder : undefined}
                     autoComplete="off"

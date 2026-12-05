@@ -987,6 +987,14 @@ Checks: frontend typecheck passes, lint has no errors, 2324 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2326 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440 px in both themes.
 
+**Iteration 38 (2026-12-05): the separator hint**
+
+- Request: a hint next to the title "Words" that says that a comma separates the words.
+- Changes: "Separate the words with a comma." next to the title, in five languages; it is the accessible description of the field.
+- Found in the browser check: the placeholder of iteration 36 was cut off on a phone (the field does not wrap). It is shorter now ("Type or paste your words").
+
+Checks: frontend typecheck passes, lint has no errors, 2326 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 375 px.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.

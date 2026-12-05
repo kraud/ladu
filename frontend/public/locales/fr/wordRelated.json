@@ -9,6 +9,7 @@
     "startOverConfirm": "Effacer la liste",
     "stepsLabel": "Étapes",
     "paste": {
+      "separator": "Séparez les mots par une virgule.",
       "title": "Commencer",
       "hint": "Choisis une langue, saisis les mots et Ladu fait le reste.",
       "language": "Langue de la liste",
@@ -18,7 +19,7 @@
       "targets": "Ajouter ces langues",
       "targetsRequired": "Garde au moins une langue.",
       "words": "Mots",
-      "placeholder": "Saisissez un mot, puis une virgule ou Entrée. Vous pouvez coller une liste.",
+      "placeholder": "Saisissez ou collez vos mots",
       "editWord": "Modifier : {{word}}",
       "removeWord": "Retirer : {{word}}",
       "repeated": "Répété : cherché une seule fois",

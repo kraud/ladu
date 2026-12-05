@@ -111,9 +111,13 @@ export function PasteStage({
                     </div>
 
                     <div className="field">
-                        <label htmlFor="intake-words" className="text-[12.5px] font-semibold">{t('wordRelated:addWordsPage.paste.words')}</label>
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                            <label htmlFor="intake-words" className="text-[12.5px] font-semibold">{t('wordRelated:addWordsPage.paste.words')}</label>
+                            <span id="intake-words-hint" className="hint text-xs">{t('wordRelated:addWordsPage.paste.separator')}</span>
+                        </div>
                         <WordListInput
                             id="intake-words"
+                            describedBy="intake-words-hint"
                             value={state.text}
                             placeholder={t('wordRelated:addWordsPage.paste.placeholder')}
                             onChange={(text) => dispatch({ type: 'setText', text })}

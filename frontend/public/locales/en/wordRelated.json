@@ -9,6 +9,7 @@
     "startOverConfirm": "Clear the list",
     "stepsLabel": "Steps",
     "paste": {
+      "separator": "Separate the words with a comma.",
       "title": "Begin",
       "hint": "Select a language, input the words and Ladu will do the rest.",
       "language": "Language of the list",
@@ -18,7 +19,7 @@
       "targets": "Add these languages",
       "targetsRequired": "Keep at least one language.",
       "words": "Words",
-      "placeholder": "Type a word, then a comma or Enter. You can paste a list.",
+      "placeholder": "Type or paste your words",
       "editWord": "Edit: {{word}}",
       "removeWord": "Remove: {{word}}",
       "repeated": "Repeated: looked up one time only",
