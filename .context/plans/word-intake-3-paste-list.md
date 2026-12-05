@@ -746,12 +746,48 @@ Checks: frontend typecheck and lint pass, 2295 tests; e2e `paste-word-list` and 
 
 Checks: frontend typecheck passes, lint has no errors, 2296 tests; both `paste-word-list` e2e specs pass; keyboard and 1440 px and 375 px checked in the browser. The full e2e run was not repeated.
 
-#### Slice 3b-6: The docs fold
+**Iteration 6 (2026-12-04): the new words on the summary**
+
+- Request: the new words as tables, as the other sections, not as one line of translations.
+- Changes: `components/NewWordTable.tsx` (part of speech and one column for each language, the list language in bold); "Edit" and "Same meaning as" with Skip and Add are in a line below. The three word tables share `LanguageHeadings`.
+
+Checks: frontend typecheck passes, lint has no errors, 2297 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass; checked in the browser at 1440 px and 375 px. The full e2e run was not repeated.
+
+**Iteration 7 (2026-12-05): one header for the new words**
+
+- Request: one table with a single header, not a header on each new word. And a note to review the wrong best guess of "Gurke" later (backlog I-27).
+- Changes: `components/NewWordsTable.tsx` replaces `NewWordTable.tsx`: one row (one `tbody`) for each word; the line of "Edit" and "Same meaning as" is below the row of its word and stays in place when a phone scrolls the table sideways.
+
+Checks: frontend typecheck passes, lint has no errors, 2297 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass; checked in the browser at 1440 px and 375 px, with a "Same meaning as" line. The check found dark lines between the words; fixed. The "Edit" line was not seen in the browser (unit tests only). The full e2e run was not repeated.
+
+**Iteration 8 (2026-12-05): group icons and "Keep as is"**
+
+- Requests: (a) an icon in the accent colour next to the number of each counter card, and the same icon next to the title of its list; (b) a button next to Drop that saves an incomplete word as it is.
+- **User decision (PL-26):** the button saves the good languages only. Rejected: save the empty required fields (a change of the server rules).
+- Changes: `StatCard` got the prop `icon` and moved to `components/common/`. Row field `asIs` and action `keepAsIs`; `summary.ts` treats a kept word as ready, without the languages with a problem. Strings in all five UI languages. No server change.
+
+Checks: frontend typecheck passes, lint has no errors, 2298 tests; e2e `paste-word-list`, `paste-word-list-complete`, `tag-clone-review` and `phase-3-5-dashboard` pass (the full run was not repeated); checked in the browser at 1440 px and 375 px, with a real save of 2 kept words (200; the two test words were deleted).
+
+**Iteration 9 (2026-12-05): tag card, tabs, clickable steps**
+
+- Requests: (a) the tag of the summary as the tag card of `/tag/:id/clone`, under the "Summary" title; (b) the four lists as tabs (as "Words" and "Hidden" of a followed tag), with icons and counts, with no header on their card and not collapsible; (c) the second tab is "Existing words"; (d) the steps are clickable.
+- Changes: `TagSectionCard` (new, taken out of `KeepTagSection`; both use it). The tag choice keeps its three buttons in that card. Tabs from `components/ui/tabs.tsx`; the open tab is stored (`summaryTab`), because a return from the merge screen opened the first tab again. `IntakeStepper`: a done step goes back; a later step is not a button. The counter cards stay, between the tag card and the tabs. Only the tab has the new name; the counter card still says "Words you already have". Strings in all five UI languages.
+
+Checks: frontend typecheck passes, lint has no errors, 2299 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was not repeated); checked in the browser at 1440 px and 375 px. The clone review page was not looked at in the browser.
+
+**Iteration 10 (2026-12-05): visibility texts in the buttons, tag hint, no counter cards**
+
+- Requests: (a) each visibility button holds its text under its title, everywhere the block is used; the title stands out; (b) no "Tag" title on `/add-words`: a hint that changes with the option; (c) remove the counter cards.
+- Changes: `RadioButton` got the prop `description` (name = title, description = text); `TagVisibilityRadios` uses it (clone review, clone dialog, list summary). `IntakeTagPicker` has the hint in the place of the title. The counter cards and the count per part of speech are gone; `StatCard` is as before iteration 6 (its icon and move are no longer needed).
+
+Checks: frontend typecheck passes, lint has no errors, 2300 tests; e2e `paste-word-list`, `paste-word-list-complete`, `tag-clone-review` and `phase-3-5-dashboard` pass (the full run was not repeated); checked at desktop and phone width on the list summary and on the clone review page. The clone dialog was not looked at in the browser (unit tests only).
+
+#### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
 
 **Steps.**
-- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-25 as a table, with their rejected options).
+- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-26 as a table, with their rejected options).
 - Write `.context/archive/2026-12-word-intake-3-paste-list.md` (30 lines or fewer; see `archive/README.md`).
 - Roadmap: step 3 Built in the status table; update the step 3 section.
 - Point code comments that cite this plan to the feature file.

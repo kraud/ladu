@@ -149,7 +149,13 @@ export function AddWordsPage() {
                 <p className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.subtitle')}</p>
             </header>
 
-            <IntakeStepper stage={state.stage} listPartOfSpeech={state.listPartOfSpeech} />
+            <IntakeStepper
+                stage={state.stage}
+                listPartOfSpeech={state.listPartOfSpeech}
+                // `isSuccess`: the save is done and the next page is not there yet.
+                disabled={pending || save.isSuccess}
+                onGo={(stage) => dispatch({ type: 'goTo', stage })}
+            />
 
             {state.stage === 'paste' && (
                 <PasteStage
@@ -168,6 +174,7 @@ export function AddWordsPage() {
             {summary && (
                 <SummaryStage
                     summary={summary}
+                    language={state.language}
                     dispatch={dispatch}
                     tag={tag}
                     onTagChange={(next) => {
@@ -177,6 +184,7 @@ export function AddWordsPage() {
                     labelError={getApiErrorMessage(save.error) === LABEL_USED ? t('tags:apiErrors.labelAlreadyInUse') : undefined}
                     linkMatches={linkMatches}
                     dismissOpen={dismissOpen}
+                    summaryTab={state.summaryTab}
                     choosePartOfSpeech={state.listPartOfSpeech === AUTO}
                     // `isSuccess`: the page is still on the screen while the next one loads.
                     saving={save.isPending || save.isSuccess}

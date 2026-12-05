@@ -234,10 +234,12 @@ describe('CloneReviewPage', () => {
         const visibility = within(screen.getByRole('radiogroup', { name: 'Visibility of your copy' }));
 
         expect(visibility.getByRole('radio', { name: 'Private' })).toBeChecked();
-        expect(screen.getByText('Only you can see this tag and its words.')).toBeInTheDocument();
+        // Each button says what it means.
+        expect(visibility.getByRole('radio', { name: 'Private' })).toHaveAccessibleDescription('Only you can see this tag and its words.');
+        expect(visibility.getByRole('radio', { name: 'Public' })).toHaveAccessibleDescription(
+            'Other users can find this tag, follow it and clone its words.',
+        );
         await user.click(visibility.getByRole('radio', { name: 'Public' }));
-        expect(screen.getByText('Other users can find this tag, follow it and clone its words.')).toBeInTheDocument();
-        expect(screen.queryByText('Only you can see this tag and its words.')).not.toBeInTheDocument();
         expect(visibility.getByRole('radio', { name: 'Private' })).not.toBeChecked();
         await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
 

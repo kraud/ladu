@@ -6,9 +6,9 @@
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TagIcon } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { TagVisibility } from '../types';
+import { TagSectionCard } from './TagSectionCard';
 import { TagVisibilityRadios } from './TagVisibilityRadios';
 
 interface Props {
@@ -33,39 +33,24 @@ export function KeepTagSection({
     note,
 }: Props) {
     const { t } = useTranslation();
-    const columns = layout === 'columns';
     return (
-        <section className="card overflow-hidden" data-testid="keep-tag-section">
-            <div className={columns ? 'flex flex-col sm:flex-row' : 'flex flex-col'}>
-                <div className="flex min-w-0 flex-1 items-center gap-4 p-4">
-                    <TagIcon
-                        size={56}
-                        weight="duotone"
-                        aria-hidden="true"
-                        data-testid="keep-tag-icon"
-                        className={`shrink-0 transition-colors ${keepTag ? 'text-primary' : 'text-(--muted)'}`}
-                    />
-                    <div className="flex min-w-0 flex-col gap-1">
-                        <label className="flex cursor-pointer items-center gap-2 text-sm">
-                            <Checkbox checked={keepTag} onCheckedChange={(checked) => onKeepTagChange(Boolean(checked))} />
-                            {t('tags:clone.keepTag')}
-                        </label>
-                        <span className="text-xs text-(--muted)">
-                            {t(keepTag ? 'tags:clone.keepTagHintOn' : 'tags:clone.keepTagHintOff')}
-                        </span>
-                    </div>
-                </div>
-                {keepTag && canChooseVisibility && (
-                    <div
-                        className={`flex shrink-0 flex-col gap-2 border-t border-(--border) p-3 ${
-                            columns ? 'sm:w-1/2 sm:border-t-0 sm:border-l' : ''
-                        }`}
-                    >
-                        <TagVisibilityRadios visibility={visibility} onVisibilityChange={onVisibilityChange} />
-                    </div>
-                )}
+        <TagSectionCard
+            testId="keep-tag"
+            active={keepTag}
+            layout={layout}
+            note={note}
+            side={
+                keepTag &&
+                canChooseVisibility && <TagVisibilityRadios visibility={visibility} onVisibilityChange={onVisibilityChange} />
+            }
+        >
+            <div className="flex min-w-0 flex-col gap-1">
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <Checkbox checked={keepTag} onCheckedChange={(checked) => onKeepTagChange(Boolean(checked))} />
+                    {t('tags:clone.keepTag')}
+                </label>
+                <span className="text-xs text-(--muted)">{t(keepTag ? 'tags:clone.keepTagHintOn' : 'tags:clone.keepTagHintOff')}</span>
             </div>
-            {note}
-        </section>
+        </TagSectionCard>
     );
 }

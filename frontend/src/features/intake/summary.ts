@@ -1,7 +1,8 @@
 /**
  * The summary of a list: which rows will be saved, which the user already has, and which are incomplete
  * or not found. The save waits until the user drops (or dismisses) the last two kinds (PL-20).
- * A word that the user completed in Add word counts as complete. Pure functions of the wizard state.
+ * A word that the user completed in Add word counts as complete. So does an incomplete word that the user
+ * keeps as is: it goes without the languages that have a problem. Pure functions of the wizard state.
  */
 import type { DraftTranslation } from '@/features/autocomplete/types';
 import type { WordMatch } from '@/features/words/types';
@@ -22,6 +23,8 @@ export interface SummaryRow {
     meaning?: { lemma: string; sense: string };
     /** Set unless the user completed the word. */
     drafted?: DraftedItem;
+    /** Of a word kept as is: the languages that are not saved. */
+    leftOut?: string[];
     /** The best of the user's own words that the row duplicates. */
     match?: WordMatch;
     /** The word of an earlier row with the same meaning (PL-12). */
@@ -38,6 +41,8 @@ export interface IncompleteRow {
     word: string;
     translations: DraftTranslation[];
     problems: Partial<Record<string, string[]>>;
+    /** Enough languages have no problem to save the word without the others. */
+    canKeep: boolean;
 }
 
 export interface Summary {
@@ -50,6 +55,9 @@ export interface Summary {
     /** The incomplete and not-found rows that the user did not drop. */
     undropped: number;
 }
+
+/** A word needs this many languages (the rule of the server, `lib/wordRules.ts`). */
+const MIN_LANGUAGES = 2;
 
 export function summarize(state: IntakeState): Summary {
     const summary: Summary = { fresh: [], have: [], incomplete: [], notFound: [], undropped: 0 };
@@ -94,18 +102,22 @@ export function summarize(state: IntakeState): Summary {
             if (!row.dropped) summary.undropped += 1;
             continue;
         }
-        const drafted = row.drafted;
+        let drafted = row.drafted;
+        let leftOut: string[] | undefined;
         // A found word that was dropped before it was built, or with a complete draft, does not show.
         if (row.dropped && (!drafted || drafted.complete)) continue;
         if (!drafted?.complete) {
-            if (!row.dropped) summary.undropped += 1;
-            summary.incomplete.push({
-                row,
-                word: group.source.word,
-                translations: drafted?.translations ?? [],
-                problems: drafted?.problems ?? {},
-            });
-            continue;
+            const translations = drafted?.translations ?? [];
+            const problems: IncompleteRow['problems'] = drafted?.problems ?? {};
+            const good = translations.filter(({ language }) => !problems[language]);
+            const canKeep = good.length >= MIN_LANGUAGES;
+            if (!drafted || !row.asIs || !canKeep || row.dropped) {
+                if (!row.dropped) summary.undropped += 1;
+                summary.incomplete.push({ row, word: group.source.word, translations, problems, canKeep });
+                continue;
+            }
+            leftOut = translations.filter(({ language }) => problems[language]).map(({ language }) => language);
+            drafted = { ...drafted, translations: good };
         }
         ready({
             row,
@@ -115,6 +127,7 @@ export function summarize(state: IntakeState): Summary {
             meaningId: group.id,
             meaning: { lemma: group.lemma, sense: group.sense },
             drafted,
+            leftOut,
         }, drafted.matches[0]);
     }
     for (const entry of summary.have) entry.mergeTaken = entry.decision !== 'merge' && mergedInto.has(entry.match!.word.id);

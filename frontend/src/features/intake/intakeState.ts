@@ -39,12 +39,13 @@ export type IntakeAction =
     | { type: 'resolved'; items: ResolvedItem[] }
     | { type: 'setPartOfSpeech'; rowId: string; partOfSpeech: string }
     | { type: 'drop'; rowId: string }
+    | { type: 'keepAsIs'; rowId: string }
     | { type: 'choose'; rowId: string; groupId: string }
     | { type: 'drafted'; sent: SentRow[]; answers: DraftedItem[] }
     | { type: 'decide'; rowIds: string[]; decision: 'add' | 'skip' | 'merge' }
     /** `version`: the row as it was when its preview was asked; `undefined` removes the merge. */
     | { type: 'setMerge'; rowId: string; version: number; merge: RowMerge | undefined }
-    | { type: 'setSaveOptions'; options: Partial<Pick<IntakeState, 'tag' | 'linkMatches' | 'dismissOpen'>> }
+    | { type: 'setSaveOptions'; options: Partial<Pick<IntakeState, 'tag' | 'linkMatches' | 'dismissOpen' | 'summaryTab'>> }
     | { type: 'goTo'; stage: Stage }
     | { type: 'reset'; state: IntakeState };
 
@@ -148,8 +149,9 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
             const old = new Map(state.rows.map((row) => [row.id, row]));
             return {
                 ...state,
-                // New words must not be dismissed by an old tick.
+                // New words must not be dismissed by an old tick, and a new summary opens its first tab.
                 dismissOpen: false,
+                summaryTab: undefined,
                 stage: state.listPartOfSpeech === AUTO ? 'partOfSpeech' : 'meaning',
                 rows: action.items.map((item) => rowOf(item, state.listPartOfSpeech, old.get(searchKey(item.text)))),
             };
@@ -162,13 +164,17 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
                 version: row.version + 1,
                 // A completed word belongs to the part of speech and meaning that it was made for (PL-23).
                 completed: row.partOfSpeech === action.partOfSpeech ? row.completed : undefined,
+                asIs: undefined,
                 merge: undefined,
             }));
         case 'drop':
             return changeRow(state, action.rowId, (row) => ({ ...row, dropped: !row.dropped }));
+        case 'keepAsIs':
+            // Keep and Undo: the choice about a duplicate starts again.
+            return changeRow(state, action.rowId, (row) => ({ ...row, asIs: !row.asIs, decision: undefined, merge: undefined }));
         case 'choose':
             return changeRow(state, action.rowId, (row) =>
-                row.chosen === action.groupId ? row : { ...row, chosen: action.groupId, version: row.version + 1, completed: undefined, merge: undefined });
+                row.chosen === action.groupId ? row : { ...row, chosen: action.groupId, version: row.version + 1, completed: undefined, asIs: undefined, merge: undefined });
         case 'drafted': {
             // An answer belongs to a row only while the row is as it was sent.
             const current = new Map(
@@ -178,11 +184,14 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
             return {
                 ...state,
                 dismissOpen: false,
+                summaryTab: undefined,
                 // The summary only when every answer fits, and the user still waits for it.
                 stage: state.stage === 'meaning' && current.size === action.sent.length ? 'summary' : state.stage,
                 rows: state.rows.map((row) =>
-                    // A new draft can have other matches: the choice about them starts again.
-                    current.has(row.id) ? { ...row, drafted: current.get(row.id), draftedVersion: row.version, decision: undefined, merge: undefined } : row),
+                    // A new draft can have other matches and problems: the choices about them start again.
+                    current.has(row.id)
+                        ? { ...row, drafted: current.get(row.id), draftedVersion: row.version, asIs: undefined, decision: undefined, merge: undefined }
+                        : row),
             };
         }
         case 'decide':

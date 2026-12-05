@@ -55,13 +55,15 @@ test('a user pastes a list, corrects one meaning, and saves the new words into a
 
     // Summary: 2 new, 1 that the user has, 1 not found.
     await expect(page.getByRole('heading', { name: 'Summary' })).toBeVisible();
-    const stat = (label: string) => page.locator('.stat-card', { hasText: label }).locator('.s-num');
-    await expect(stat('New words')).toHaveText('2');
-    await expect(stat('Words you already have')).toHaveText('1');
-    await expect(stat('Not found')).toHaveText('1');
+    // A tab of the summary with its count.
+    const tab = (label: string, count: number) => page.getByRole('tab', { name: `${label} (${count})` });
+    await expect(tab('New words', 2)).toBeVisible();
+    await expect(tab('Existing words', 1)).toBeVisible();
+    await expect(tab('Not found', 1)).toBeVisible();
 
     // The save waits until the word that was not found is dropped.
     await expect(page.getByRole('button', { name: 'Save 2 words' })).toBeDisabled();
+    await page.getByRole('tab', { name: 'Not found (1)' }).click();
     await page.getByRole('button', { name: 'Drop zzintakenothing' }).click();
 
     await page.getByRole('radio', { name: 'New tag' }).click();

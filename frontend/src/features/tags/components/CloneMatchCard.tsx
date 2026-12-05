@@ -10,12 +10,11 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowsMergeIcon, CopyIcon, InfoIcon, ProhibitIcon } from '@phosphor-icons/react';
-import { FlagIcon } from '@/components/common/FlagIcon';
 import { RadioButton } from '@/components/common/RadioButton';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { languageByLabel } from '@/lib/language';
 import { useIsMobile } from '@/lib/useMediaQuery';
+import { LanguageHeadings } from '@/features/words/components/LanguageHeadings';
 import { ChoiceToggle, ResultRow, WordRow } from '@/features/words/components/CompareRows';
 import type { LanguageSide } from '@/features/words/merge/mergeChoices';
 import type { Lang } from '@/ts/enums';
@@ -111,14 +110,7 @@ export function CloneMatchCard({
                             <tr>
                                 <th className="shrink-col" />
                                 <th className="shrink-col" />
-                                {languages.map((language) => (
-                                    <th key={language} className="lang-col">
-                                        <span className="flex items-center gap-1.5">
-                                            <FlagIcon lang={languageByLabel(language)?.key ?? language} />
-                                            {languageByLabel(language)?.key}
-                                        </span>
-                                    </th>
-                                ))}
+                                <LanguageHeadings languages={languages} />
                                 <th className="shrink-col" />
                                 {inTable && <th className="shrink-col" />}
                             </tr>

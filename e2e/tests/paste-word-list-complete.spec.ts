@@ -40,10 +40,11 @@ test('a user completes one pasted word and merges another, and one save stores b
     await page.getByRole('button', { name: 'Build words' }).click();
 
     await expect(page.getByRole('heading', { name: 'Summary' })).toBeVisible();
-    const stat = (label: string) => page.locator('.stat-card', { hasText: label }).locator('.s-num');
-    await expect(stat('Incomplete')).toHaveText('1');
-    await expect(stat('Not found')).toHaveText('1');
-    await expect(stat('Words you already have')).toHaveText('1');
+    // A tab of the summary with its count.
+    const tab = (label: string, count: number) => page.getByRole('tab', { name: `${label} (${count})` });
+    await expect(tab('Incomplete', 1)).toBeVisible();
+    await expect(tab('Not found', 1)).toBeVisible();
+    await expect(tab('Existing words', 1)).toBeVisible();
 
     // Merge: nothing can be saved until the user says how.
     const have = page.getByRole('radiogroup', { name: 'What to do with zzcompletecity' });
@@ -56,6 +57,7 @@ test('a user completes one pasted word and merges another, and one save stores b
     await page.getByRole('textbox', { name: 'Tag name' }).fill('Completed words');
 
     // Add word, list mode: the form is filled; only the German gender is missing.
+    await page.getByRole('tab', { name: 'Incomplete (1)' }).click();
     await page.getByRole('link', { name: 'Complete in Add word: zzcompletething' }).click();
     await expect(page.getByText('This word goes back to your list.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add to list' })).toBeDisabled();
@@ -66,9 +68,10 @@ test('a user completes one pasted word and merges another, and one save stores b
 
     // Back on the summary: the word is new now, and the tag choice is still there.
     await expect(page).toHaveURL(/\/add-words$/);
-    await expect(stat('New words')).toHaveText('1');
-    await expect(stat('Incomplete')).toHaveText('0');
+    await expect(tab('New words', 1)).toBeVisible();
+    await expect(tab('Incomplete', 0)).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Tag name' })).toHaveValue('Completed words');
+    await page.getByRole('tab', { name: 'Not found (1)' }).click();
     await page.getByRole('button', { name: 'Drop zzcompletenothing' }).click();
     // One new word and one merge.
     await page.getByRole('button', { name: 'Save 2 words' }).click();

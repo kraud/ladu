@@ -20,7 +20,7 @@ Paths are under `frontend/src/`.
 | Mark one of the selected languages (the native language) | `features/account/components/NativeLanguagePicker.tsx`: chips | — |
 | Show flags only | `components/common/FlagIcon.tsx`; a small grid: `features/practice/components/FlagGrid.tsx` | Emoji flags |
 | One of a few short choices | `features/practice/components/ChipGroup.tsx` (move it to `components/common/` when another feature uses it) | A new button row |
-| One choice that needs a longer text each | `components/ui/radio-group.tsx`, `components/common/RadioButton.tsx`; in practice settings `OptionRow` | — |
+| One choice that needs a longer text each | `components/ui/radio-group.tsx`, `components/common/RadioButton.tsx` (`description`: the text is in the button, under its title); in practice settings `OptionRow` | — |
 | Choose a dictionary meaning of a word | An expandable row with radio buttons: `features/words/start-from-word/SensePreview.tsx`; with the words of several languages, the table of `features/intake/components/MeaningCard.tsx` (approved exception, 2026-12-04). The text of a sense: `start-from-word/senseText.ts` | A dialog, a dropdown |
 | One choice from a long list | `components/ui/select.tsx` | — |
 | Pick one part of speech as the first step of a new word | `components/common/PartOfSpeechSelector.tsx` | — |
@@ -29,7 +29,9 @@ Paths are under `frontend/src/`.
 | Switch between two views of one thing | `components/ui/segmented-toggle.tsx`, `components/ui/tabs.tsx` | — |
 | Choose between 2 or 3 actions for one item (Skip / Add) | `components/common/RadioButton.tsx` in a `RadioGroup` (clone review, list summary) | Two plain buttons |
 | A word of the user next to a word that comes in, with Skip / Add / Merge | `features/tags/components/CloneMatchCard.tsx` (clone review, list summary: `texts`, `secondUnsaved`, `resolution`). On a phone the buttons go under the words, the merge buttons too (one row of three below the table; the icon above the label; a long label takes two lines or more). Rows: `WordRow`, `ResultRow`, `ChoiceToggle` of `features/words/components/CompareRows.tsx` | A second comparison card |
-| Visibility of a new tag | `features/tags/components/TagVisibilityRadios.tsx` | — |
+| The heading of the language columns of a word table | `features/words/components/LanguageHeadings.tsx` (flag and code) | A new heading row |
+| Visibility of a new tag | `features/tags/components/TagVisibilityRadios.tsx` (`RadioButton` with `description`: each button says what it means) | A hint line under the buttons |
+| The tag of a copy or of a saved list | `features/tags/components/TagSectionCard.tsx`: a card with a large tag icon and the choice, the visibility in a second part (used by `KeepTagSection` and `intake/components/IntakeTagPicker`) | A second tag card |
 | Big counts | `features/metrics/components/StatCard.tsx` (move it to `components/common/` at its next change) | — |
 | Pick or filter tags | `features/tags/components/TagCombobox.tsx` | A new combobox |
 | Show a tag, or the user's relation to a tag | `components/common/TagChip.tsx`, `features/tags/components/TagBadge.tsx` | — |
@@ -40,7 +42,7 @@ Paths are under `frontend/src/`.
 | Empty, page error, loading | `components/common/EmptyState.tsx`, `ErrorState.tsx`, `LoadingScreen.tsx`, `components/ui/skeleton.tsx` | — |
 | Pages of a table | `components/common/TablePagination.tsx` | — |
 | Progress of a word or item | `components/common/CompletionRing.tsx` | — |
-| Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx`. Full screen: the onboarding rail. | — |
+| Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx` (a done step is a button back to it). Full screen: the onboarding rail. | — |
 
 ## 1. Buttons
 

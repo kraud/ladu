@@ -117,15 +117,16 @@ describe('CloneTagDialog', () => {
             return { fake, onCloned };
         }
 
-        it('is checked by default, with the visibility choice shown, a blue tag icon and a hint for the choice', async () => {
+        it('is checked by default, with the visibility choice shown, a blue tag icon and a text in each choice', async () => {
             open();
             expect(screen.getByRole('checkbox', { name: 'Keep the tag' })).toBeChecked();
             expect(screen.getByRole('radiogroup', { name: 'Visibility of your copy' })).toBeInTheDocument();
             expect(screen.getByRole('button', { name: 'Create copy' })).toBeInTheDocument();
             expect(screen.getByTestId('keep-tag-icon')).toHaveClass('text-primary');
-            expect(screen.getByText('Only you can see this tag and its words.')).toBeInTheDocument();
-            await userEvent.setup().click(screen.getByRole('radio', { name: 'Public' }));
-            expect(screen.getByText('Other users can find this tag, follow it and clone its words.')).toBeInTheDocument();
+            expect(screen.getByRole('radio', { name: 'Private' })).toHaveAccessibleDescription('Only you can see this tag and its words.');
+            expect(screen.getByRole('radio', { name: 'Public' })).toHaveAccessibleDescription(
+                'Other users can find this tag, follow it and clone its words.',
+            );
         });
 
         it('hides the visibility choice when unchecked, and copies only the words', async () => {

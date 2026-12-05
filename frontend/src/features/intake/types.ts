@@ -142,10 +142,14 @@ export interface IntakeRow {
     partOfSpeech?: string;
     chosen?: string;
     drafted?: DraftedItem;
+    /** "Keep as is": an incomplete word is saved without the languages that have a problem. */
+    asIs?: boolean;
     completed?: CompletedWord;
     decision?: 'add' | 'skip' | 'merge';
     merge?: RowMerge;
 }
+
+export type SummaryTab = 'new' | 'have' | 'incomplete' | 'notFound';
 
 export interface IntakeState {
     v: 1;
@@ -161,5 +165,7 @@ export interface IntakeState {
     linkMatches: boolean;
     /** "Dismiss the incomplete words": the save leaves out every incomplete and not-found word. */
     dismissOpen: boolean;
+    /** The tab of the summary, so that a return from Add word or the merge screen opens it again. */
+    summaryTab?: SummaryTab;
     savedAt: number;
 }

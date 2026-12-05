@@ -10,10 +10,9 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { FlagIcon } from '@/components/common/FlagIcon';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { LanguageHeadings } from '@/features/words/components/LanguageHeadings';
 import { senseLine, wordWithGender } from '@/features/words/start-from-word/senseText';
-import { languageByLabel } from '@/lib/language';
 import { useIsMobile } from '@/lib/useMediaQuery';
 import { cn } from '@/lib/utils';
 import { partOfSpeechLabelKey } from '@/lib/words';
@@ -144,14 +143,7 @@ export function MeaningCard({
                 <thead>
                     <tr>
                         <th className="!whitespace-normal">{expanded && partOfSpeechName}</th>
-                        {languages.map((name) => (
-                            <th key={name} className="lang-col">
-                                <span className="flex items-center gap-1.5">
-                                    <FlagIcon lang={languageByLabel(name)?.key ?? name} title={languageByLabel(name)?.native ?? name} />
-                                    {languageByLabel(name)?.key}
-                                </span>
-                            </th>
-                        ))}
+                        <LanguageHeadings languages={languages} />
                         <th className="right-0 !z-[2] !px-2 !text-right">{!isMobile && badge}</th>
                     </tr>
                 </thead>
