@@ -96,6 +96,12 @@ export const needsConfirm = (row: IntakeRow, listPartOfSpeech: string): boolean 
 
 export const chosenGroup = (row: IntakeRow): SenseGroup | undefined => row.resolved?.groups.find((group) => group.id === row.chosen);
 
+/**
+ * The pasted form that the word of a row came from, when it is not the word itself: the screens show
+ * "wrote → write". `group` is a meaning of the row; without it, the chosen one.
+ */
+export const formOrigin = (row: IntakeRow, group: SenseGroup | undefined = chosenGroup(row)): string | undefined => group?.fromForm;
+
 /** A row as it was when it was sent to `drafts`. */
 export interface SentRow {
     rowId: string;

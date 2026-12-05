@@ -316,6 +316,13 @@ POST /api/dictionary/intake/resolve now finds the base form of an inflected word
 The Meaning and Summary stages of /add-words show "wrote → write" when a pasted word came through one of its forms. One rule (formOrigin) for both tables; strings in the five UI languages. Word intake step 4a, slice 4.
 ```
 
+**As built (2026-12-05).**
+- `formOrigin(row, group = chosenGroup(row))`: `MeaningCard` gets the prop `origin`, so each meaning of an open card shows its own form; `NewWordsTable` uses the chosen meaning. Strings approved by the user.
+- The cards of the words that the user has ("Existing", `CloneMatchCard`) show no "form → word"; the plan did not list them.
+- Browser check with the test account, English list "wrote, houses, saw": light and dark, 1440 px and 375 px, no console error. No word was saved.
+- Found and fixed: on the summary at 375 px the page was 524 px wide. The cause was older than this slice: the absolute, hidden "(0)" of `CountTabsList` escaped the scroll area of the tabs. The list is `relative` now.
+- Tests: frontend `features/intake` 81 pass (1 new); full frontend suite 2,327 pass. Typecheck passes. Lint: 0 errors.
+
 #### Slice 4a-5: e2e for forms in a list, docs, PR 4a
 
 **Overview for the user (say this first).** This slice adds the e2e spec of PR 4a. It pastes a list with an inflected form of an invented word, sees "form → base", and saves it into a tag. The spec seeds its own dictionary rows, form rows too, because a local e2e database and CI have different dictionaries (step 3 trap). Then the docs of PR 4a, and the full gate.

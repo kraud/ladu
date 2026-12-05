@@ -1058,3 +1058,42 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(await screen.findByRole('button', { name: 'Save 0 words' })).toBeDisabled();
     });
 });
+
+describe('AddWordsPage — a word that came through a form', () => {
+    const HOUSE: IntakeFakeOptions['resolved'] = {
+        'häuser': {
+            status: 'found', partsOfSpeech: ['Noun'], partOfSpeech: 'Noun', chosen: 'Noun|house|abode',
+            confidence: 'sure', confidenceByPartOfSpeech: { Noun: 'sure' },
+            groups: [{
+                id: 'Noun|house|abode', partOfSpeech: 'Noun', lemma: 'house', sense: 'abode', senseCount: 1,
+                source: { word: 'Haus', gender: 'das' }, fromForm: 'Häuser',
+                words: { English: [{ word: 'house' }], Spanish: [{ word: 'casa', gender: 'la' }] },
+            }],
+        },
+    };
+
+    /** The list-language cell reads the form (grey, not for a screen reader), the word and "from …". */
+    const expectOrigin = (cell: HTMLElement) => {
+        expect(cell).toHaveTextContent(/Häuser →.*Haus from “Häuser”/);
+        expect(within(cell).getByText('Häuser →')).toHaveAttribute('aria-hidden', 'true');
+    };
+
+    it('shows "form → word" on the meaning and summary stages, and saves the base form', async () => {
+        const { user, fake } = await open({ resolved: HOUSE });
+        await user.type(textBox(), 'Häuser');
+        await user.click(findButton());
+        await user.click(await screen.findByRole('button', { name: 'Next' }));
+        await screen.findByRole('heading', { name: 'Check the meaning' });
+        expectOrigin(screen.getByRole('cell', { name: /Haus ?from/ }));
+
+        await user.click(screen.getByRole('button', { name: 'Build words' }));
+        await screen.findByRole('heading', { name: 'Summary' });
+        expectOrigin(screen.getByRole('cell', { name: /Haus ?from/ }));
+        expect(screen.getByRole('cell', { name: 'house' })).not.toHaveTextContent('→');
+
+        await user.click(screen.getByRole('button', { name: 'Save 1 word' }));
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        expect(fake.draftRequests[0]![0]!.picks[0]).toMatchObject({ language: 'German', word: 'Haus' });
+        expect(JSON.stringify(fake.batchRequests[0])).not.toContain('Häuser');
+    });
+});

@@ -20,7 +20,7 @@ import type { PartOfSpeech } from '@/ts/enums';
 import { ConfirmMark } from '../components/ConfirmMark';
 import { CountTabsList } from '../components/CountTabsList';
 import { MeaningCard } from '../components/MeaningCard';
-import { AUTO, chosenGroup, isNotFound, needsConfirm, type IntakeAction } from '../intakeState';
+import { AUTO, chosenGroup, formOrigin, isNotFound, needsConfirm, type IntakeAction } from '../intakeState';
 import type { IntakeRow, IntakeState } from '../types';
 
 /** The tabs, in their order. */
@@ -98,6 +98,7 @@ export function MeaningStage({
                                 <ConfirmMark word={row.text} confirmed={Boolean(row.confirmed)} onChange={(confirmed) => confirm([row], confirmed)} />
                             )
                         }
+                        origin={(meaning) => formOrigin(row, meaning)}
                         onChoose={(groupId) => dispatch({ type: 'choose', rowId: row.id, groupId })}
                     />
                 ) : (

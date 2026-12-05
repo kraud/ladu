@@ -8,6 +8,7 @@
     "startOverText": "Deine Auswahl geht verloren.",
     "startOverConfirm": "Liste löschen",
     "stepsLabel": "Schritte",
+    "fromForm": "von „{{form}}“",
     "paste": {
       "separator": "Trenne die Wörter mit einem Komma.",
       "title": "Beginnen",

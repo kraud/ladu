@@ -8,6 +8,7 @@
     "startOverText": "Your choices will be lost.",
     "startOverConfirm": "Clear the list",
     "stepsLabel": "Steps",
+    "fromForm": "from “{{form}}”",
     "paste": {
       "separator": "Separate the words with a comma.",
       "title": "Begin",

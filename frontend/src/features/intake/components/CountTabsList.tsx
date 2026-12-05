@@ -15,7 +15,8 @@ export interface CountTab {
 
 export function CountTabsList({ tabs, label, checkAtZero }: { tabs: CountTab[]; label?: string; checkAtZero?: boolean }) {
     return (
-        <TabsList aria-label={label} className="overflow-x-auto overflow-y-hidden">
+        // `relative`: the hidden "(0)" is absolute, and without it the page gets as wide as the tabs.
+        <TabsList aria-label={label} className="relative overflow-x-auto overflow-y-hidden">
             {tabs.map(({ value, label: name, count, icon: TabIcon }) => (
                 <TabsTrigger key={value} value={value} className="shrink-0 whitespace-nowrap">
                     <TabIcon size={16} className="text-(--accent)" aria-hidden />
