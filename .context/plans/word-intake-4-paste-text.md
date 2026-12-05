@@ -1,6 +1,6 @@
 # Plan: Word intake step 4, paste a text (no LLM)
 
-Status: **planned on 2026-12-05, not started.** This is step 4 of the roadmap ("Step 4: Paste text (no LLM)", `.context/plans/word-intake-roadmap.md`). It needs step 3, which is built (`.context/features/word-intake.md`, "Paste a list"). In slice 4a-1, link this plan in the roadmap status table (row 4: "In progress", link to this file). The row in `.context/README.md`, "Plans in flight", was added on 2026-12-05.
+Status: **in progress (PR 4a). Planned on 2026-12-05.** This is step 4 of the roadmap ("Step 4: Paste text (no LLM)", `.context/plans/word-intake-roadmap.md`). It needs step 3, which is built (`.context/features/word-intake.md`, "Paste a list"). In slice 4a-1, link this plan in the roadmap status table (row 4: "In progress", link to this file). The row in `.context/README.md`, "Plans in flight", was added on 2026-12-05.
 
 Goal: a learner pastes a paragraph (a book page, a poster, song lyrics) in one language. Ladu finds the useful words in it, with their base forms. The learner chooses the words and saves them with a tag, in the same review-and-save flow as step 3 on `/add-words`. The list mode of step 3 also maps an inflected form to its base form ("wrote" → "write"). Today such a word shows "Not found".
 
@@ -16,7 +16,7 @@ Step 4 has two PRs (roadmap "Branches and PRs"; WI-28; PT-2).
 
 | PR | Branch | Slices | Useful alone because |
 |---|---|---|---|
-| 4a: form index and list mode | `word-intake-4a-form-index` (made from `main`) | 4a-1 to 4a-5 | A pasted list finds the base form of an inflected word ("wrote" → "write"). |
+| 4a: form index and list mode | `word-intake-4-paste-text` (the branch of the plan; user decision, 2026-12-05) | 4a-1 to 4a-5 | A pasted list finds the base form of an inflected word ("wrote" → "write"). |
 | 4b: paste a text | `word-intake-4b-paste-text` (made after PR 4a is merged and on staging) | 4b-1 to 4b-6 | The user pastes a text, chooses the words and saves them with a tag. |
 
 - Each slice is one commit. The user makes all branches and all commits. Never commit yourself.
@@ -171,7 +171,7 @@ answer { rows: [{
 
 ### PR 4a: form index and list mode
 
-The branch is `word-intake-4a-form-index`, made by the user from `main`.
+The branch is `word-intake-4-paste-text`, the branch that holds the plan commit (Review log, #2).
 
 #### Slice 4a-1: The list of form cases, and the size check
 
@@ -203,6 +203,12 @@ The branch is `word-intake-4a-form-index`, made by the user from `main`.
 ```
 Added lib/lexicon/formKeys.ts: the cases of lexemes.forms that hold a word form, and the metadata cases (gender, auxiliary verb, separable prefix, second part of a pair) that a form index must not hold. A unit test fails on a case key of the fixtures that is in neither list. Measured the future form table on the full local lexicon. Linked the step 4 plan in the roadmap and the README. Word intake step 4a, slice 1.
 ```
+
+**As built (2026-12-05).**
+- `formKeys.ts`: 185 form cases and 36 metadata cases, 221 in total, the same keys as the full local lexicon. The fixtures have no key that the lexicon does not have. The metadata list is the list in "Facts from the code", with no change.
+- Size check on the full local lexicon: 1,898,709 rows (English 827,728; Spanish 437,830; French 279,077; German 256,647; Estonian 97,427). Estimate: about 230 to 260 MB with the index (about 41 bytes of text in a row). Below both limits. `lexemes` is 594 MB and the dev database is 885 MB.
+- Tests: 2 new unit tests pass. Typecheck passes. Lint: 0 errors.
+- VPS disk (user, 2026-12-05): 125 GB, 67 GB used, 54 GB free (56%). The table is not a disk problem.
 
 #### Slice 4a-2: The table `lexeme_forms`, its load and its migration
 
@@ -507,14 +513,15 @@ Folded word intake step 4 into features/word-intake.md, set step 4 to Built in t
 
 | # | Severity | Finding | Resolution |
 |---|---|---|---|
-| | | | |
+| 1 | Moderate | OP-1: which list filters the SQL of the form index. | `FORM_CASES`, an include list (user, 2026-12-05). |
+| 2 | Minor | The plan named the branch `word-intake-4a-form-index`, but the plan commit was not in `main`. | PR 4a uses the current branch `word-intake-4-paste-text` (user, 2026-12-05). |
 
 ## Decisions log
 
 | # | Date | Decision | Rejected |
 |---|---|---|---|
 | PT-1 | 2026-12-05 | Approach A: a new server endpoint `extract` splits the text and classifies the words; the browser then calls the existing `resolve` for the chosen words. Steps 6 and 7 reuse `extract`. | Split in the browser with stop lists in the frontend (rules in two places; steps 6 and 7 would repeat them); send the whole text to `resolve` (meaning groups for hundreds of unwanted words; breaks the limit of 50). |
-| PT-2 | 2026-12-05 | Two PRs: 4a (form index and list mode), 4b (text mode). Branches `word-intake-4a-form-index` and `word-intake-4b-paste-text`. | One PR (a larger review). 4a is useful alone. |
+| PT-2 | 2026-12-05 | Two PRs: 4a (form index and list mode), 4b (text mode). Branches `word-intake-4-paste-text` (4a; changed on 2026-12-05) and `word-intake-4b-paste-text`. | One PR (a larger review). 4a is useful alone. |
 | PT-3 | 2026-12-05 | A new stage "Choose words" in text mode, between Input and Part of speech. | Convert the text into the word box (no forms, counts or owned words); no choice stage (cannot pass the limit of 50). |
 | PT-4 | 2026-12-05 | Stop words: a written JSON list for each language, function words only (articles, pronouns, auxiliary verbs, common prepositions and conjunctions; about 100 to 200 each), in `backend/lib/lexicon/stopwords/`, written by us. | A frequency-rank cutoff (hides content words such as "time"); a part-of-speech rule (articles are not in the lexicon; loses wanted prepositions); a personal ignore list now (a new table and API; backlog). |
 | PT-5 | 2026-12-05 | Default ticks: every "New" word. Over 50: the 50 most relevant: higher count in the text, then the less frequent word in the dictionary (larger rank), then no rank, then text order. The list stays in text order. | None ticked; rarity only; count only. |
