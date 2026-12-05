@@ -1,32 +1,56 @@
 /**
- * The new words of the list summary in one table with one header: one row for each word, with its part of
- * speech and the word of each language, the list language in bold. `line` gives the line below the row of a
- * word (Edit, or "Same meaning as" with Skip and Add). On a phone the table scrolls sideways and that line
- * stays in place. An incomplete word (`IncompleteCard`) uses it for its one row, with the languages that
- * have a problem marked (`flags`).
+ * Words of the list summary in one table with one header: one row for each word, with its part of speech, the
+ * word of each language (the list language in bold), a menu of the row (`menu`) and an icon for its meaning. `line` gives the line below the row of a word, and
+ * `aside` a last column beside it. On a phone the table scrolls sideways and the line stays in place.
+ * The new words use `line` (Edit, or "Same meaning as" with Skip and Add). The incomplete words
+ * (`IncompleteTable`) mark the languages that have a problem (`flags`: a warning icon with the reason in a
+ * tooltip) and put their actions in `aside`. So do the not-found words (`NotFoundTable`), with a select of the
+ * part of speech.
  */
 import type { ReactNode } from 'react';
 import { WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { IconTooltip } from '@/components/common/IconTooltip';
 import { LanguageHeadings } from '@/features/words/components/LanguageHeadings';
 import { cn } from '@/lib/utils';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import type { SummaryRow } from '../summary';
 
-/** One row of the table. `flags`: the languages with a problem, with the text of each. */
-export type WordTableRow = Pick<SummaryRow, 'row' | 'partOfSpeech' | 'forms'> & { flags?: Partial<Record<string, string>> };
+/** One row of the table. */
+export type WordTableRow = Pick<SummaryRow, 'row' | 'partOfSpeech' | 'forms'> & {
+    /** In place of the name of the part of speech (a select). */
+    partOfSpeechCell?: ReactNode;
+    /** The menu of the actions of the row (`RowMenu`). */
+    menu?: ReactNode;
+    /** The icon of the meaning (`MeaningMark`); none for a word with no meaning. */
+    meaningMark?: ReactNode;
+    /** The languages with a problem, with the text of each. */
+    flags?: Partial<Record<string, string>>;
+    /** A mark after the word of a language. */
+    notes?: Partial<Record<string, ReactNode>>;
+    /** The word stays out of the save: faded and struck through, with this text for a screen reader. */
+    out?: string;
+};
 
 /** The width of the part-of-speech column, and the least width of a language column. */
 const FIRST_WIDTH = 104;
+const MEANING_WIDTH = 40;
+const MENU_WIDTH = 44;
 const LANGUAGE_MIN_WIDTH = 112;
+/** With `aside`: five languages, the other columns and the buttons then fit from 921 px (long words wrap). */
+const NARROW_MIN_WIDTH = 84;
+/** The column of `aside`: three large buttons. */
+const ASIDE_WIDTH = 272;
+const OUT = 'line-through opacity-50 [&>span]:line-through';
 
 export function NewWordsTable<Row extends WordTableRow>({
     entries,
     language,
     languages,
     line,
-    languageMinWidth = LANGUAGE_MIN_WIDTH,
+    aside,
+    firstWidth = FIRST_WIDTH,
 }: {
     entries: Row[];
     /** The list language. */
@@ -34,23 +58,34 @@ export function NewWordsTable<Row extends WordTableRow>({
     /** The columns, in the order of the account. */
     languages: Lang[];
     line?: (entry: Row) => ReactNode;
-    /** The least width of a language column; a table with a column of buttons beside it needs less. */
-    languageMinWidth?: number;
+    aside?: (entry: Row) => ReactNode;
+    /** The width of the part-of-speech column. */
+    firstWidth?: number;
 }) {
     const { t } = useTranslation();
+    const languageMinWidth = aside ? NARROW_MIN_WIDTH : LANGUAGE_MIN_WIDTH;
+    // No column of icons when no word has a meaning (the words that were not found).
+    const meanings = entries.some((entry) => entry.meaningMark);
+    const menus = entries.some((entry) => entry.menu);
     return (
         <div className="@container overflow-x-auto">
-            <table className="dtable flat table-fixed" style={{ minWidth: FIRST_WIDTH + languages.length * languageMinWidth }}>
+            <table className="dtable flat table-fixed" style={{ minWidth: firstWidth + (menus ? MENU_WIDTH : 0) + (meanings ? MEANING_WIDTH : 0) + languages.length * languageMinWidth + (aside ? ASIDE_WIDTH : 0) }}>
                 <colgroup>
-                    <col style={{ width: FIRST_WIDTH }} />
+                    <col style={{ width: firstWidth }} />
                     {languages.map((name) => (
                         <col key={name} />
                     ))}
+                    {menus && <col style={{ width: MENU_WIDTH }} />}
+                    {meanings && <col style={{ width: MEANING_WIDTH }} />}
+                    {aside && <col style={{ width: ASIDE_WIDTH }} />}
                 </colgroup>
                 <thead>
                     <tr>
                         <th />
                         <LanguageHeadings languages={languages} />
+                        {menus && <th />}
+                        {meanings && <th />}
+                        {aside && <th className="!border-l !border-(--border)" />}
                     </tr>
                 </thead>
                 {entries.map((entry) => {
@@ -59,13 +94,17 @@ export function NewWordsTable<Row extends WordTableRow>({
                         // One section for each word, with a border between two words.
                         <tbody
                             key={entry.row.id}
-                            // Its own row of the summary; a card with one table has the mark on itself.
-                            data-testid={line ? 'summary-row' : undefined}
+                            data-testid="summary-row"
                             className="[&>tr:last-child>td]:!border-b [&>tr:last-child>td]:!border-(--border) [&:last-child>tr:last-child>td]:!border-b-0"
                         >
                             <tr>
-                                <td className={cn('!whitespace-normal', below && '!border-b-0')}>
-                                    <span className="hint text-xs">{t(partOfSpeechLabelKey(entry.partOfSpeech as PartOfSpeech))}</span>
+                                <td className={cn('!whitespace-normal', below && '!border-b-0', entry.out && OUT)}>
+                                    {entry.out && <span className="sr-only">{entry.out}</span>}
+                                    {entry.partOfSpeechCell ?? (
+                                        <span className="hint text-xs">
+                                            {entry.partOfSpeech ? t(partOfSpeechLabelKey(entry.partOfSpeech as PartOfSpeech)) : '—'}
+                                        </span>
+                                    )}
                                 </td>
                                 {languages.map((name) => (
                                     <td
@@ -74,22 +113,36 @@ export function NewWordsTable<Row extends WordTableRow>({
                                             'word-cell cell-word !whitespace-normal wrap-anywhere',
                                             below && '!border-b-0',
                                             name === language && 'font-bold',
+                                            entry.out && OUT,
                                         )}
                                     >
                                         {entry.flags?.[name] ? (
                                             <span className="inline-flex items-center gap-1.5 text-(--warning)">
-                                                <WarningIcon size={13} weight="bold" role="img" aria-label={entry.flags[name]} />
+                                                {/* The padding makes the target of a finger larger than the icon. */}
+                                                <IconTooltip label={entry.flags[name]} text={entry.flags[name]} className="-m-1.5 p-1.5">
+                                                    <WarningIcon size={13} weight="bold" aria-hidden />
+                                                </IconTooltip>
                                                 {entry.forms[name] || '—'}
                                             </span>
                                         ) : (
                                             entry.forms[name] || <span className="hint">—</span>
                                         )}
+                                        {entry.notes?.[name]}
                                     </td>
                                 ))}
+                                {menus && (
+                                    <td className={cn('!px-1 text-center', below && '!border-b-0')}>{entry.menu}</td>
+                                )}
+                                {meanings && (
+                                    <td className={cn('!px-1 text-center', below && '!border-b-0', entry.out && 'opacity-50')}>
+                                        {entry.meaningMark}
+                                    </td>
+                                )}
+                                {aside && <td className="!border-l !border-(--border) !p-3 !whitespace-normal">{aside(entry)}</td>}
                             </tr>
                             {below && (
                                 <tr>
-                                    <td colSpan={languages.length + 1} className="!p-0 !whitespace-normal">
+                                    <td colSpan={languages.length + 1 + (menus ? 1 : 0) + (meanings ? 1 : 0) + (aside ? 1 : 0)} className="!p-0 !whitespace-normal">
                                         {/* As wide as the visible part of the table. */}
                                         <div className="sticky left-0 flex w-[100cqw] flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-1 pb-2.5">
                                             {below}

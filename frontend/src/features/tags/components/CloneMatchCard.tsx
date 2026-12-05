@@ -14,6 +14,7 @@ import { RadioButton } from '@/components/common/RadioButton';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsMobile } from '@/lib/useMediaQuery';
+import { partOfSpeechLabelKey } from '@/lib/words';
 import { LanguageHeadings } from '@/features/words/components/LanguageHeadings';
 import { ChoiceToggle, ResultRow, WordRow } from '@/features/words/components/CompareRows';
 import type { LanguageSide } from '@/features/words/merge/mergeChoices';
@@ -48,6 +49,12 @@ interface Props {
     };
     /** The second word is not saved yet: no "Open" button. */
     secondUnsaved?: boolean;
+    /** The part of speech (the same for both words) in the top left cell, and no column for it (the list summary). */
+    partOfSpeechInHeader?: boolean;
+    /** With `partOfSpeechInHeader`: an icon next to the part of speech (the meanings, on the list summary). */
+    headerMark?: ReactNode;
+    /** A mark after a word of the second row. */
+    secondMarks?: Partial<Record<Lang, ReactNode>>;
     disabledChoices?: readonly CloneChoice[];
     /** With `choice` "merge": the result row and its buttons. */
     resolution?: {
@@ -73,6 +80,9 @@ export function CloneMatchCard({
     onChoose,
     texts,
     secondUnsaved,
+    secondMarks,
+    headerMark,
+    partOfSpeechInHeader,
     disabledChoices,
     resolution,
 }: Props) {
@@ -105,11 +115,19 @@ export function CloneMatchCard({
         <div className="flex overflow-hidden rounded-[calc(var(--radius-lg)-1px)] max-[920px]:flex-col">
             <div className="flex min-w-0 flex-1 flex-col">
                 <div className="overflow-x-auto">
-                    <table className="dtable flat">
+                    {/* No least width on a desktop: the card has a column of buttons beside the table. */}
+                    <table className="dtable flat min-[921px]:min-w-0">
                         <thead>
                             <tr>
-                                <th className="shrink-col" />
-                                <th className="shrink-col" />
+                                <th className="shrink-col">
+                                    {partOfSpeechInHeader && (
+                                        <span className="inline-flex items-center gap-2">
+                                            {t(partOfSpeechLabelKey(match.ownWord.partOfSpeech))}
+                                            {headerMark}
+                                        </span>
+                                    )}
+                                </th>
+                                {!partOfSpeechInHeader && <th className="shrink-col" />}
                                 <LanguageHeadings languages={languages} />
                                 <th className="shrink-col" />
                                 {inTable && <th className="shrink-col" />}
@@ -124,6 +142,7 @@ export function CloneMatchCard({
                                 fullLabel={t('wordRelated:compare.yourVersion')}
                                 own
                                 linked
+                                hidePartOfSpeech={partOfSpeechInHeader}
                                 bold={choice === 'skip' || choice === 'clone'}
                                 used={merged ? all : from('a', true)}
                                 struck={from('a', false)}
@@ -131,6 +150,7 @@ export function CloneMatchCard({
                             />
                             {resolving && (
                                 <ResultRow
+                                    hidePartOfSpeech={partOfSpeechInHeader}
                                     pair={{ word: match.word, otherWord: match.ownWord }}
                                     languages={languages}
                                     sides={sides}
@@ -147,6 +167,8 @@ export function CloneMatchCard({
                                 fullLabel={texts?.secondFullLabel ?? t('wordRelated:compare.tagVersion')}
                                 own={false}
                                 linked={!secondUnsaved}
+                                marks={secondMarks}
+                                hidePartOfSpeech={partOfSpeechInHeader}
                                 bold={choice === 'clone'}
                                 struck={choice === 'skip' ? all : from('b', false)}
                                 crossed={choice === 'skip'}

@@ -42,7 +42,7 @@ export function AddWordsPage() {
     const navigate = useNavigate();
     const [confirming, setConfirming] = useState(false);
     const [confirmingMerge, setConfirmingMerge] = useState(false);
-    const { tag, linkMatches, dismissOpen } = state;
+    const { tag, linkMatches, dismissIncomplete, dismissNotFound } = state;
     const pending = resolve.isPending || build.isPending || save.isPending;
     /** A save can end after the user left the page: do not pull them back. */
     const onPage = useRef(true);
@@ -175,6 +175,7 @@ export function AddWordsPage() {
                 <SummaryStage
                     summary={summary}
                     language={state.language}
+                    targetLanguages={state.targetLanguages}
                     dispatch={dispatch}
                     tag={tag}
                     onTagChange={(next) => {
@@ -183,7 +184,8 @@ export function AddWordsPage() {
                     }}
                     labelError={getApiErrorMessage(save.error) === LABEL_USED ? t('tags:apiErrors.labelAlreadyInUse') : undefined}
                     linkMatches={linkMatches}
-                    dismissOpen={dismissOpen}
+                    dismissIncomplete={dismissIncomplete}
+                    dismissNotFound={dismissNotFound}
                     summaryTab={state.summaryTab}
                     choosePartOfSpeech={state.listPartOfSpeech === AUTO}
                     // `isSuccess`: the page is still on the screen while the next one loads.

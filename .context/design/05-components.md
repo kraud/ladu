@@ -31,7 +31,10 @@ Paths are under `frontend/src/`.
 | Tabs that split one list into groups, each with an icon and a count | `features/intake/components/CountTabsList.tsx` (meaning stage and summary of `/add-words`; move it to `components/common/` when another feature uses it) | Filter chips for the same job |
 | Choose between 2 or 3 actions for one item (Skip / Add) | `components/common/RadioButton.tsx` in a `RadioGroup` (clone review, list summary) | Two plain buttons |
 | A word of the user next to a word that comes in, with Skip / Add / Merge | `features/tags/components/CloneMatchCard.tsx` (clone review, list summary: `texts`, `secondUnsaved`, `resolution`). On a phone the buttons go under the words, the merge buttons too (one row of three below the table; the icon above the label; a long label takes two lines or more). Rows: `WordRow`, `ResultRow`, `ChoiceToggle` of `features/words/components/CompareRows.tsx` | A second comparison card |
-| An incomplete word of a list, with its actions | `features/intake/components/IncompleteCard.tsx`: the table of `NewWordsTable` (`flags` marks a language) and large buttons at the side, as on `CloneMatchCard` (user request, 2026-12-05) | A line of small buttons |
+| The incomplete words of a list, with their actions | `features/intake/components/IncompleteTable.tsx`: one table of `NewWordsTable` (`flags` marks a language) with large buttons in a last column (`aside`), as on `CloneMatchCard` (user request, 2026-12-05) | A card with its own header for each word; a line of small buttons |
+| The not-found words of a list | `features/intake/components/NotFoundTable.tsx`: the table of `NewWordsTable` with a select of the part of speech in the first column (user request, 2026-12-05) | A list of rows |
+| "Complete in Add word" and "Drop" of a word that is not ready | `features/intake/components/WordActions.tsx`: large buttons with the icon above the label | Small buttons |
+| The meaning of a word in a table | `features/intake/components/MeaningMark.tsx`: an icon with a tooltip, in a column after the words (`NewWordsTable`) or next to the part of speech in the header (`CloneMatchCard`) (user request, 2026-12-05) | A column with the text |
 | The heading of the language columns of a word table | `features/words/components/LanguageHeadings.tsx` (flag and code) | A new heading row |
 | Visibility of a new tag | `features/tags/components/TagVisibilityRadios.tsx` (`RadioButton` with `description`: each button says what it means) | A hint line under the buttons |
 | The tag of a copy or of a saved list | `features/tags/components/TagSectionCard.tsx`: a card with a large tag icon and the choice, the visibility in a second part (used by `KeepTagSection` and `intake/components/IntakeTagPicker`) | A second tag card |
@@ -39,6 +42,8 @@ Paths are under `frontend/src/`.
 | Pick or filter tags | `features/tags/components/TagCombobox.tsx` | A new combobox |
 | Confirm one item of a list ("Unconfirmed" / "Confirmed") | `features/intake/components/ConfirmMark.tsx`: a `.t-badge` that is a button (user request, 2026-12-05) | A checkbox in the card |
 | Show a tag, or the user's relation to a tag | `components/common/TagChip.tsx`, `features/tags/components/TagBadge.tsx` | — |
+| An icon that explains something (the reason of a warning, an information mark) | `components/common/IconTooltip.tsx`: a button with a tooltip on hover, focus and tap | A tooltip that a tap does not open; a native `title` |
+| The actions of one row of a table | `components/common/RowMenu.tsx`: a three-dots button with a menu (user request, 2026-12-05) | A text button below the row |
 | Confirm an action | `components/common/ConfirmDialog.tsx` | A new dialog |
 | Page title with an icon | `components/common/PageTitle.tsx` | — |
 | One action with variants of it ("Merge", with "My version" or "Tag's version") | `components/common/SplitButton.tsx` (a button with a joined caret that opens a menu) | Two separate buttons for each variant |
@@ -46,7 +51,7 @@ Paths are under `frontend/src/`.
 | Empty, page error, loading | `components/common/EmptyState.tsx`, `ErrorState.tsx`, `LoadingScreen.tsx`, `components/ui/skeleton.tsx` | — |
 | Pages of a table | `components/common/TablePagination.tsx` | — |
 | Progress of a word or item | `components/common/CompletionRing.tsx` | — |
-| Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx` (a reached step is a button, back or forward). Full screen: the onboarding rail. | — |
+| Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx` (a reached step is a button, back or forward; on a desktop, the full width with a line between two steps). Full screen: the onboarding rail. | — |
 
 ## 1. Buttons
 

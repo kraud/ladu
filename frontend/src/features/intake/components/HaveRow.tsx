@@ -17,13 +17,18 @@ import type { Lang, PartOfSpeech } from '@/ts/enums';
 import type { IntakeAction } from '../intakeState';
 import { draftMergeBody, preferredMerge } from '../rowMerge';
 import type { SummaryRow } from '../summary';
+import { EkilexMark } from './EkilexMark';
+import { MeaningMark, type MarkedMeaning } from './MeaningMark';
 
 export function HaveRow({
     entry,
+    language,
     languages,
     dispatch,
 }: {
     entry: SummaryRow;
+    /** The list language. */
+    language: string;
     languages: Lang[];
     dispatch: (action: IntakeAction) => void;
 }) {
@@ -31,6 +36,17 @@ export function HaveRow({
     const user = useAuthStore((s) => s.user);
     const match = entry.match!;
     const { merge } = entry;
+    // A meaning that the server only guessed between two equal senses is not shown as the meaning of the word.
+    const ownMeaning = match.word.meaning?.status === 'inferred_tie' ? null : match.word.meaning;
+    const newMeaning = entry.meaning;
+    // One text when both words have the same meaning, else each with whose it is.
+    const same = ownMeaning && newMeaning && ownMeaning.lemma === newMeaning.lemma && ownMeaning.sense === newMeaning.sense;
+    const meanings: MarkedMeaning[] = same
+        ? [newMeaning]
+        : [
+              ...(ownMeaning ? [{ ...ownMeaning, of: t('wordRelated:compare.rowYou') }] : []),
+              ...(newMeaning ? [{ ...newMeaning, of: t('wordRelated:addWordsPage.merge.rowNew') }] : []),
+          ];
     const preview = useMutation({
         mutationFn: async (prefer: 'mine' | 'tag') =>
             preferredMerge(match.word.id, await previewDraftMerge(draftMergeBody(entry)), prefer, user?.languages ?? []),
@@ -53,6 +69,9 @@ export function HaveRow({
             choice={entry.decision === 'add' ? 'clone' : entry.decision}
             onChoose={(next) => dispatch({ type: 'decide', rowIds: [entry.row.id], decision: next === 'clone' ? 'add' : next })}
             secondUnsaved
+            partOfSpeechInHeader
+            headerMark={meanings.length > 0 && <MeaningMark word={entry.word} meanings={meanings} language={language} />}
+            secondMarks={entry.fromEkilex ? { Estonian: <EkilexMark /> } : undefined}
             disabledChoices={entry.mergeTaken ? ['merge'] : undefined}
             texts={{
                 choice: {

@@ -44,7 +44,7 @@ test('a user completes one pasted word and merges another, and one save stores b
     const tab = (label: string, count: number) => page.getByRole('tab', { name: `${label} (${count})` });
     await expect(tab('Incomplete', 1)).toBeVisible();
     await expect(tab('Not found', 1)).toBeVisible();
-    await expect(tab('Existing words', 1)).toBeVisible();
+    await expect(tab('Existing', 1)).toBeVisible();
 
     // Merge: nothing can be saved until the user says how.
     const have = page.getByRole('radiogroup', { name: 'What to do with zzcompletecity' });
@@ -68,7 +68,7 @@ test('a user completes one pasted word and merges another, and one save stores b
 
     // Back on the summary: the word is new now, and the tag choice is still there.
     await expect(page).toHaveURL(/\/add-words$/);
-    await expect(tab('New words', 1)).toBeVisible();
+    await expect(tab('New', 1)).toBeVisible();
     await expect(tab('Incomplete', 0)).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Tag name' })).toHaveValue('Completed words');
     await page.getByRole('tab', { name: 'Not found (1)' }).click();

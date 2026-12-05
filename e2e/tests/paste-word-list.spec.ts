@@ -57,8 +57,8 @@ test('a user pastes a list, corrects one meaning, and saves the new words into a
     await expect(page.getByRole('heading', { name: 'Summary' })).toBeVisible();
     // A tab of the summary with its count.
     const tab = (label: string, count: number) => page.getByRole('tab', { name: `${label} (${count})` });
-    await expect(tab('New words', 2)).toBeVisible();
-    await expect(tab('Existing words', 1)).toBeVisible();
+    await expect(tab('New', 2)).toBeVisible();
+    await expect(tab('Existing', 1)).toBeVisible();
     await expect(tab('Not found', 1)).toBeVisible();
 
     // The save waits until the word that was not found is dropped.

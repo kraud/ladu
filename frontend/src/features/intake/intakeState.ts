@@ -26,7 +26,8 @@ export function initialState(accountLanguages: readonly string[], rememberedLang
         rows: [],
         tag: NO_TAG,
         linkMatches: true,
-        dismissOpen: false,
+        dismissIncomplete: false,
+        dismissNotFound: false,
         savedAt: 0,
     };
 }
@@ -46,7 +47,7 @@ export type IntakeAction =
     | { type: 'decide'; rowIds: string[]; decision: 'add' | 'skip' | 'merge' }
     /** `version`: the row as it was when its preview was asked; `undefined` removes the merge. */
     | { type: 'setMerge'; rowId: string; version: number; merge: RowMerge | undefined }
-    | { type: 'setSaveOptions'; options: Partial<Pick<IntakeState, 'tag' | 'linkMatches' | 'dismissOpen' | 'summaryTab'>> }
+    | { type: 'setSaveOptions'; options: Partial<Pick<IntakeState, 'tag' | 'linkMatches' | 'dismissIncomplete' | 'dismissNotFound' | 'summaryTab'>> }
     | { type: 'goTo'; stage: Stage }
     | { type: 'reset'; state: IntakeState };
 
@@ -175,7 +176,8 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
             return {
                 ...state,
                 // New words must not be dismissed by an old tick, and a new summary opens its first tab.
-                dismissOpen: false,
+                dismissIncomplete: false,
+                dismissNotFound: false,
                 summaryTab: undefined,
                 stage: state.listPartOfSpeech === AUTO ? 'partOfSpeech' : 'meaning',
                 rows: action.items.map((item) => rowOf(item, state.listPartOfSpeech, old.get(searchKey(item.text)))),
@@ -214,7 +216,8 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
             );
             return {
                 ...state,
-                dismissOpen: false,
+                dismissIncomplete: false,
+                dismissNotFound: false,
                 summaryTab: undefined,
                 // The summary only when every answer fits, and the user still waits for it.
                 stage: state.stage === 'meaning' && current.size === action.sent.length ? 'summary' : state.stage,

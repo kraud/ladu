@@ -1,6 +1,6 @@
 /**
  * The summary of a list: which rows will be saved, which the user already has, and which are incomplete
- * or not found. The save waits until the user drops (or dismisses) the last two kinds (PL-20).
+ * or not found. The save waits until the user drops (or dismisses) the words of the last two kinds (PL-20).
  * A word that the user completed in Add word counts as complete. So does an incomplete word that the user
  * keeps as is: it goes without the languages that have a problem. Pure functions of the wizard state.
  */
@@ -23,6 +23,8 @@ export interface SummaryRow {
     meaning?: { lemma: string; sense: string };
     /** Set unless the user completed the word. */
     drafted?: DraftedItem;
+    /** The Estonian word came from Ekilex, which selects it by the English word, not by the meaning. */
+    fromEkilex?: boolean;
     /** Of a word kept as is: the languages that are not saved. */
     leftOut?: string[];
     /** The best of the user's own words that the row duplicates. */
@@ -52,15 +54,13 @@ export interface Summary {
     have: SummaryRow[];
     incomplete: IncompleteRow[];
     notFound: IntakeRow[];
-    /** The incomplete and not-found rows that the user did not drop. */
-    undropped: number;
 }
 
 /** A word needs this many languages (the rule of the server, `lib/wordRules.ts`). */
 const MIN_LANGUAGES = 2;
 
 export function summarize(state: IntakeState): Summary {
-    const summary: Summary = { fresh: [], have: [], incomplete: [], notFound: [], undropped: 0 };
+    const summary: Summary = { fresh: [], have: [], incomplete: [], notFound: [] };
     /** Meaning (group id) → the word of the first row that will save it. */
     const taken = new Map<string, string>();
     /** The own words that a row merges into. */
@@ -99,7 +99,6 @@ export function summarize(state: IntakeState): Summary {
         }
         if (isNotFound(row, state.listPartOfSpeech) || !group || !row.partOfSpeech) {
             summary.notFound.push(row);
-            if (!row.dropped) summary.undropped += 1;
             continue;
         }
         let drafted = row.drafted;
@@ -112,7 +111,6 @@ export function summarize(state: IntakeState): Summary {
             const good = translations.filter(({ language }) => !problems[language]);
             const canKeep = good.length >= MIN_LANGUAGES;
             if (!drafted || !row.asIs || !canKeep || row.dropped) {
-                if (!row.dropped) summary.undropped += 1;
                 summary.incomplete.push({ row, word: group.source.word, translations, problems, canKeep });
                 continue;
             }
@@ -127,6 +125,7 @@ export function summarize(state: IntakeState): Summary {
             meaningId: group.id,
             meaning: { lemma: group.lemma, sense: group.sense },
             drafted,
+            fromEkilex: group.ekilexNeeded && drafted.translations.some(({ language, word }) => language === 'Estonian' && word),
             leftOut,
         }, drafted.matches[0]);
     }

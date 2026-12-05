@@ -15,7 +15,10 @@ export interface Handoff {
     completed?: CompletedWord;
 }
 
-/** undefined: no such row, or a row that the user cannot complete (dropped, complete, no part of speech). */
+/**
+ * undefined: no such row, or a row that the user cannot complete (dropped, no part of speech, or complete by
+ * its draft). A complete draft with a word from Ekilex can open, so that the user can correct that word.
+ */
 export function handoffOf(userId: string, rowId: string): Handoff | undefined {
     const state = read(storageKey(userId));
     const row = state?.rows.find((candidate) => candidate.id === rowId);
@@ -29,7 +32,7 @@ export function handoffOf(userId: string, rowId: string): Handoff | undefined {
         return { rowId, partOfSpeech, draft: { partOfSpeech, translations } };
     }
     const group = chosenGroup(row);
-    if (!group || !drafted || drafted.complete) return undefined;
+    if (!group || !drafted || (drafted.complete && !group.ekilexNeeded)) return undefined;
     const meaning = { lemma: group.lemma, sense: group.sense };
     return { rowId, partOfSpeech, draft: { partOfSpeech, translations: drafted.translations, meaning } };
 }

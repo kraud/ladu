@@ -167,8 +167,10 @@ export interface IntakeState {
     tag: TagChoice;
     /** Add the tag to the words that the user already has (the skipped rows). */
     linkMatches: boolean;
-    /** "Dismiss the incomplete words": the save leaves out every incomplete and not-found word. */
-    dismissOpen: boolean;
+    /** "Dismiss the incomplete words": the save leaves out every incomplete word. */
+    dismissIncomplete: boolean;
+    /** "Dismiss the words not found": the save leaves out every not-found word. */
+    dismissNotFound: boolean;
     /** The tab of the summary, so that a return from Add word or the merge screen opens it again. */
     summaryTab?: SummaryTab;
     savedAt: number;

@@ -1,46 +1,48 @@
 /**
  * Stage 4 of `/add-words`: what will be saved, what the user already has, and what is incomplete or not
- * found, in one tab each; the tag of the list is above them. "Save N words" (the page makes the call). The save waits until each of those
- * words is completed in Add word, kept as is (incomplete only) or dropped, or "Dismiss the incomplete
- * words" is ticked.
+ * found, in one tab each; the tag of the list is above them. "Save N words" (the page makes the call). The save
+ * waits until each incomplete and not-found word is completed in Add word, kept as is (incomplete only) or
+ * dropped, or the "Dismiss" tick of its tab is on.
  */
 import { useState, type ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import {
     BooksIcon,
     CircleDashedIcon,
     FloppyDiskIcon,
     MagnifyingGlassIcon,
+    PencilSimpleIcon,
     PlusCircleIcon,
     PlusIcon,
     ProhibitIcon,
-    WarningIcon,
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/common/EmptyState';
 import { RadioButton } from '@/components/common/RadioButton';
+import { RowMenu } from '@/components/common/RowMenu';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { initialOrder } from '@/features/words/review/languageOrder';
 import { accountLanguageOrder } from '@/features/words/review/search';
-import { DRAFT_PARTS_OF_SPEECH } from '@/features/words/start-from-word/StartFromWord';
 import { UI_LANGUAGES } from '@/lib/language';
-import { partOfSpeechLabelKey, partOfSpeechToRouteParam } from '@/lib/words';
+import { partOfSpeechToRouteParam } from '@/lib/words';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { CountTabsList } from '../components/CountTabsList';
+import { EkilexMark } from '../components/EkilexMark';
 import { HaveRow } from '../components/HaveRow';
-import { IncompleteCard, incompleteForms } from '../components/IncompleteCard';
+import { IncompleteTable, incompleteForms } from '../components/IncompleteTable';
 import { IntakeTagPicker } from '../components/IntakeTagPicker';
+import { MeaningMark } from '../components/MeaningMark';
 import { NewWordsTable } from '../components/NewWordsTable';
+import { NotFoundTable } from '../components/NotFoundTable';
 import type { IntakeAction } from '../intakeState';
 import type { Summary, SummaryRow } from '../summary';
-import type { IntakeRow, SummaryTab, TagChoice } from '../types';
+import type { SummaryTab, TagChoice } from '../types';
 
 /** The icon of each group, on its tab. */
 const GROUP_ICONS = { new: PlusCircleIcon, have: BooksIcon, incomplete: CircleDashedIcon, notFound: MagnifyingGlassIcon };
@@ -48,12 +50,14 @@ const GROUP_ICONS = { new: PlusCircleIcon, have: BooksIcon, incomplete: CircleDa
 export function SummaryStage({
     summary,
     language,
+    targetLanguages,
     dispatch,
     tag,
     onTagChange,
     labelError,
     linkMatches,
-    dismissOpen,
+    dismissIncomplete,
+    dismissNotFound,
     summaryTab: storedTab,
     choosePartOfSpeech,
     saving,
@@ -62,12 +66,14 @@ export function SummaryStage({
     summary: Summary;
     /** The list language. */
     language: string;
+    targetLanguages: string[];
     dispatch: (action: IntakeAction) => void;
     tag: TagChoice;
     onTagChange: (tag: TagChoice) => void;
     labelError?: string;
     linkMatches: boolean;
-    dismissOpen: boolean;
+    dismissIncomplete: boolean;
+    dismissNotFound: boolean;
     /** The tab that the user last opened. */
     summaryTab?: SummaryTab;
     /** "Auto-select": the user can give a not-found word its part of speech. */
@@ -76,10 +82,14 @@ export function SummaryStage({
     onSave: () => void;
 }) {
     const { t } = useTranslation();
+    const navigate = useNavigate();
     const userLanguages = useAuthStore((s) => s.user?.languages);
-    const { fresh, have, incomplete, notFound, undropped } = summary;
-    /** The words that the user must still drop before the save. */
-    const left = dismissOpen ? 0 : undropped;
+    const { fresh, have, incomplete, notFound } = summary;
+    /** The words of each of those tabs that the user did not drop. */
+    const openIncomplete = incomplete.filter((entry) => !entry.row.dropped).length;
+    const openNotFound = notFound.filter((row) => !row.dropped).length;
+    /** The words that the user must still drop (or dismiss) before the save. */
+    const left = (dismissIncomplete ? 0 : openIncomplete) + (dismissNotFound ? 0 : openNotFound);
 
     const decided = [...fresh, ...have];
     // A merge saves too: its word goes into one of the user's.
@@ -98,6 +108,8 @@ export function SummaryStage({
     const incompleteLanguages = columns(
         incomplete.map((entry) => ({ ...(entry.problems as Partial<Record<Lang, string>>), ...incompleteForms(entry, language) })),
     );
+    // No word of a not-found row but the pasted one: the columns are the languages of the list.
+    const notFoundLanguages = columns([Object.fromEntries([language, ...targetLanguages].map((name) => [name, '']))]);
     /** "Set all to": Merge goes to one row for each own word (`summarize` keeps it so). */
     const setAll = (decision: 'add' | 'skip' | 'merge') =>
         dispatch({ type: 'decide', rowIds: have.map((entry) => entry.row.id), decision });
@@ -109,14 +121,6 @@ export function SummaryStage({
         : left > 0
           ? t('wordRelated:addWordsPage.summary.left', { count: left })
           : unresolved > 0 && t('wordRelated:addWordsPage.merge.left', { count: unresolved });
-
-    const partOfSpeech = (value: string) => t(partOfSpeechLabelKey(value as PartOfSpeech));
-    const notSaved = (
-        <span className="t-badge b-unavail">
-            <WarningIcon size={11} weight="bold" aria-hidden />
-            {t('wordRelated:addWordsPage.meaning.notSaved')}
-        </span>
-    );
 
     /** The tabs, in their order. */
     const tabs = [
@@ -143,9 +147,10 @@ export function SummaryStage({
                 </Button>
             </span>
         );
-    /** "Edit" of a word that the user completed in Add word. */
+    /** "Edit": a word that the user completed in Add word, or one with an Estonian word from Ekilex to check. */
+    const editable = (entry: SummaryRow) => Boolean(entry.row.completed || entry.fromEkilex);
     const editLink = (entry: SummaryRow) =>
-        entry.row.completed && (
+        editable(entry) && (
             <Link
                 to="/addWord/{-$partOfSpeech}"
                 params={{ partOfSpeech: partOfSpeechToRouteParam(entry.partOfSpeech as PartOfSpeech) }}
@@ -176,19 +181,36 @@ export function SummaryStage({
             </span>
         );
 
-    /** The line below a new word: what a word kept as is leaves out, "Edit", or "Same meaning as" with Skip and Add. */
+    /** "Edit" of a new word is in the menu of its row, so that the word keeps one line. */
+    const editMenu = (entry: SummaryRow) =>
+        editable(entry) ? (
+            <RowMenu
+                label={t('wordRelated:addWordsPage.summary.actions', { word: entry.word })}
+                items={[{
+                    label: t('wordRelated:addWordsPage.complete.edit'),
+                    icon: <PencilSimpleIcon size={16} aria-hidden />,
+                    onSelect: () =>
+                        void navigate({
+                            to: '/addWord/{-$partOfSpeech}',
+                            params: { partOfSpeech: partOfSpeechToRouteParam(entry.partOfSpeech as PartOfSpeech) },
+                            search: { intake: entry.row.id },
+                        }),
+                }]}
+            />
+        ) : undefined;
+
+    /** The line below a new word: what a word kept as is leaves out, or "Same meaning as" with Skip and Add. */
     const newWordLine = (entry: SummaryRow) => {
         const choose = entry.sameAs !== undefined;
-        if (!choose && !entry.row.completed && !entry.leftOut) return null;
+        if (!choose && !entry.leftOut) return null;
         return (
             <>
                 {keptLine(entry)}
                 {sameAsLine(entry)}
-                {editLink(entry)}
                 {choose && (
                     <RadioGroup
                         aria-label={t('wordRelated:addWordsPage.summary.choice', { word: entry.word })}
-                        className={cn('flex-nowrap gap-2', !entry.row.completed && 'ml-auto')}
+                        className="ml-auto flex-nowrap gap-2"
                         value={entry.decision}
                         onValueChange={(decision) => dispatch({ type: 'decide', rowIds: [entry.row.id], decision: decision as 'add' | 'skip' })}
                     >
@@ -200,69 +222,15 @@ export function SummaryStage({
         );
     };
 
-    /** "Complete in Add word"; disabled while a not-found word has no part of speech. */
-    const completeAction = (row: IntakeRow, word: string) => {
-        const label = t('wordRelated:addWordsPage.complete.completeWord', { word });
-        const text = t('wordRelated:addWordsPage.complete.button');
-        return row.partOfSpeech ? (
-            <Link
-                to="/addWord/{-$partOfSpeech}"
-                params={{ partOfSpeech: partOfSpeechToRouteParam(row.partOfSpeech as PartOfSpeech) }}
-                search={{ intake: row.id }}
-                aria-label={label}
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            >
-                {text}
-            </Link>
-        ) : (
-            <Button type="button" variant="outline" size="sm" disabled aria-label={label}>
-                {text}
-            </Button>
-        );
-    };
-
-    /** A word that was not found: complete it, or Drop and Undo as on the part-of-speech stage. */
-    const openRow = (row: IntakeRow, word: string) => (
-        <li key={row.id} data-testid="summary-row" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-            <div className="flex min-w-48 flex-1 flex-col gap-1">
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className={cn('break-words font-medium', row.dropped && 'text-(--muted) line-through')}>{word}</span>
-                    {!row.dropped && dismissOpen && notSaved}
-                </span>
-            </div>
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                {choosePartOfSpeech && !row.dropped && !dismissOpen && (
-                    <Select<string>
-                        value={row.partOfSpeech ?? null}
-                        onValueChange={(value) => value && dispatch({ type: 'setPartOfSpeech', rowId: row.id, partOfSpeech: value })}
-                    >
-                        <SelectTrigger aria-label={t('wordRelated:addWordsPage.partOfSpeech.select', { word })} className="min-w-40">
-                            <SelectValue>
-                                {(value: string | null) => (value ? partOfSpeech(value) : t('wordRelated:addWordsPage.partOfSpeech.choose'))}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent alignItemWithTrigger={false}>
-                            {DRAFT_PARTS_OF_SPEECH.map((value) => (
-                                <SelectItem key={value} value={value}>{partOfSpeech(value)}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                )}
-                {!row.dropped && !dismissOpen && completeAction(row, word)}
-                {row.dropped && <span className="hint">{t('wordRelated:addWordsPage.partOfSpeech.dropped')}</span>}
-                {(row.dropped || !dismissOpen) && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label={t(`wordRelated:addWordsPage.partOfSpeech.${row.dropped ? 'undoWord' : 'dropWord'}`, { word })}
-                        onClick={() => dispatch({ type: 'drop', rowId: row.id })}
-                    >
-                        {t(`wordRelated:addWordsPage.partOfSpeech.${row.dropped ? 'undo' : 'drop'}`)}
-                    </Button>
-                )}
-            </div>
-        </li>
+    /** The tick of a tab: it leaves all words of that tab out of the save. */
+    const dismissRow = (field: 'dismissIncomplete' | 'dismissNotFound', checked: boolean) => (
+        <label className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm">
+            <Checkbox
+                checked={checked}
+                onCheckedChange={(next) => dispatch({ type: 'setSaveOptions', options: { [field]: Boolean(next) } })}
+            />
+            {t(`wordRelated:addWordsPage.summary.${field}`)}
+        </label>
     );
 
     /** The card of a tab, or its empty text. */
@@ -280,7 +248,19 @@ export function SummaryStage({
                     <TabsContent value="new">
                         {panel(
                             fresh.length,
-                            <NewWordsTable entries={fresh} language={language} languages={freshLanguages} line={newWordLine} />,
+                            <NewWordsTable
+                                entries={fresh.map((entry) => ({
+                                    ...entry,
+                                    meaningMark: entry.meaning && (
+                                        <MeaningMark word={entry.word} meanings={[entry.meaning]} language={language} />
+                                    ),
+                                    menu: editMenu(entry),
+                                    notes: entry.fromEkilex ? { Estonian: <EkilexMark /> } : undefined,
+                                }))}
+                                language={language}
+                                languages={freshLanguages}
+                                line={newWordLine}
+                            />,
                         )}
                     </TabsContent>
                     <TabsContent value="have">
@@ -297,15 +277,16 @@ export function SummaryStage({
                                 </li>
                                 {have.map((entry) => (
                                     <li key={entry.row.id} data-testid="summary-row">
-                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-3">
-                                            <span className="break-words font-medium">{entry.word}</span>
-                                            <span className="hint">{partOfSpeech(entry.partOfSpeech)}</span>
-                                            {keptLine(entry)}
-                                            {sameAsLine(entry)}
-                                            {entry.mergeTaken && <span className="hint">{t('wordRelated:addWordsPage.merge.taken')}</span>}
-                                            {editLink(entry)}
-                                        </div>
-                                        <HaveRow entry={entry} languages={languages} dispatch={dispatch} />
+                                        <HaveRow entry={entry} language={language} languages={languages} dispatch={dispatch} />
+                                        {/* Only when there is something to say about the word, or to open. */}
+                                        {(editable(entry) || entry.leftOut || entry.sameAs !== undefined || entry.mergeTaken) && (
+                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-(--border) px-4 py-2">
+                                                {keptLine(entry)}
+                                                {sameAsLine(entry)}
+                                                {entry.mergeTaken && <span className="hint">{t('wordRelated:addWordsPage.merge.taken')}</span>}
+                                                {editLink(entry)}
+                                            </div>
+                                        )}
                                     </li>
                                 ))}
                             </ul>,
@@ -314,38 +295,35 @@ export function SummaryStage({
                     <TabsContent value="incomplete">
                         {panel(
                             incomplete.length,
-                            <ul className="divide-y divide-(--border)">
-                                {incomplete.map((entry) => (
-                                    <IncompleteCard
-                                        key={entry.row.id}
-                                        entry={entry}
-                                        language={language}
-                                        languages={incompleteLanguages}
-                                        dismissed={dismissOpen}
-                                        dispatch={dispatch}
-                                    />
-                                ))}
-                            </ul>,
+                            <div className="divide-y divide-(--border)">
+                                {openIncomplete > 0 && dismissRow('dismissIncomplete', dismissIncomplete)}
+                                <IncompleteTable
+                                    entries={incomplete}
+                                    language={language}
+                                    languages={incompleteLanguages}
+                                    dismissed={dismissIncomplete}
+                                    dispatch={dispatch}
+                                />
+                            </div>,
                         )}
                     </TabsContent>
                     <TabsContent value="notFound">
                         {panel(
                             notFound.length,
-                            <ul className="divide-y divide-(--border)">
-                                {notFound.map((row) => openRow(row, row.text))}
-                            </ul>,
+                            <div className="divide-y divide-(--border)">
+                                {openNotFound > 0 && dismissRow('dismissNotFound', dismissNotFound)}
+                                <NotFoundTable
+                                    rows={notFound}
+                                    language={language}
+                                    languages={notFoundLanguages}
+                                    choosePartOfSpeech={choosePartOfSpeech}
+                                    dismissed={dismissNotFound}
+                                    dispatch={dispatch}
+                                />
+                            </div>,
                         )}
                     </TabsContent>
                 </Tabs>
-                {undropped > 0 && (
-                    <label className="flex cursor-pointer items-center gap-2 self-start text-sm">
-                        <Checkbox
-                            checked={dismissOpen}
-                            onCheckedChange={(checked) => dispatch({ type: 'setSaveOptions', options: { dismissOpen: Boolean(checked) } })}
-                        />
-                        {t('wordRelated:addWordsPage.summary.dismiss')}
-                    </label>
-                )}
             </fieldset>
 
             <StickyFooter>

@@ -845,17 +845,84 @@ Checks: frontend typecheck passes, lint has no errors, 2303 tests (after the wid
 
 - Requests: on the "Incomplete" tab, remove the header of each card (the table has the word and the part of speech), and the line with the problems (the table marks them).
 - Changes (`IncompleteCard`): both removed. A dropped or dismissed card is faded and struck through, with "Dropped" or "Not saved" for a screen reader only. "A word needs 2 or more languages" was partly only in the removed line: it is now under the buttons each time "Keep as is" is off. No change of the strings.
-- The reason of a mark ("no entry found", "the lookup failed", "required fields are missing") is now only the accessible name of its icon: a user with a pointer does not see it.
+- The reason of a mark ("no entry found", "the lookup failed", "required fields are missing") was then only the accessible name of its icon (iteration 19).
 - Found with "resume": `ekilexEstonian` selects the Estonian word by the English word and the part of speech, not by the meaning. For "to take back possession of something" it gave "uuesti alustama" (to start again), which has no Ekilex forms.
 
 Checks: frontend typecheck passes, lint has no errors, 2304 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser at 375, 960 and 1440 px.
+
+**Iteration 19 (2026-12-05): the reason of a warning icon**
+
+- **User decision:** a tooltip on the icon gives the reason, on hover, focus and tap. Rejected: the colour and the icon only.
+- Changes: the tooltip of `EstonianLater` moved to `components/common/IconTooltip.tsx` (listed in `05-components.md`); it and the marks of `NewWordsTable` use it.
+- The browser check found the flags of the table header on top of the tooltip: the positioner of `components/ui/tooltip.tsx` has a z-index now, as the combobox. This is true for each tooltip of the app.
+- **User decision, for the finding of iteration 18 (Major):** an Ekilex word that has forms but another meaning would be saved with no mark. Mark an Estonian word from Ekilex on the summary, in this polish phase; the design comes first. Rejected: backlog only; research of the match first.
+
+Checks: frontend typecheck passes, lint has no errors, 2305 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser: hover at 1440 px and tap at 375 px.
+
+**Iteration 20 (2026-12-05): the mark of an Estonian word from Ekilex**
+
+- Design approved by the user (PL-29). No server change: the client knows that the chosen meaning had no Estonian word (`ekilexNeeded`), so the Estonian word of its draft is from Ekilex.
+- Changes: `EkilexMark` on "New" and "Existing"; "Edit" on such a word opens Add word in list mode (`handoffOf` now opens a complete draft with `ekilexNeeded`). "Save" does not wait.
+- Seen in the browser check: for "bank" as "device used to store coins", Ekilex gave "jõekallas" (a river bank); "light" as "having light" shows the mark.
+
+**Iteration 21 (2026-12-05): the tables of the summary**
+
+- Requests: (a) no header with word and part of speech on the cards of "Existing words"; (b) "Dismiss" in the first row of "Incomplete" and of "Not found", each for its own tab; (c) one table header for all incomplete words.
+- Changes: the notes of an "Existing" word ("Edit", "Same meaning as" and the like) are in a line below its card, only when there is one. The stored state has `dismissIncomplete` and `dismissNotFound` in place of `dismissOpen`. `IncompleteTable` replaces `IncompleteCard`; `NewWordsTable` got a column of actions (`aside`; below the row on a phone).
+
+**Iteration 22 (2026-12-05): short tab names and the meaning of each word**
+
+- Requests: "New" and "Existing" as tab names; in each table of the summary, an icon after the part of speech that shows the meaning in a tooltip.
+- Changes: `MeaningMark`; `CloneMatchCard` got `meaningMarks`. A word with no stored meaning (or a guess between two equal senses) has no icon.
+
+**Iteration 23 (2026-12-05): the step list on a desktop**
+
+- Request: the full width, with something between the steps; research what is usual.
+- Research (web): other design systems use a connector line, coloured for the part that is passed and grey for the rest. Dotted lines and arrows were not used.
+- Changes: `IntakeStepper`, from 921 px. A phone is as before.
+
+**Iteration 24 (2026-12-05): the not-found words as a table**
+
+- Request: the part-of-speech select first, one column for the list language, "Complete in Add word" (off with no part of speech) and Drop at the right, as on "Incomplete".
+- Changes: `NotFoundTable`; the two buttons are shared with `IncompleteTable` (`WordActions`).
+- The browser check found a sideways scroll of the "Existing" cards at 921 px, which hid the "open word" button. It was older: `.dtable` has a least width of 640 px. The card tables have none on a desktop now (the clone review page too).
+
+Checks for iterations 20 to 24: frontend typecheck passes, lint has no errors, 2310 tests; full e2e 159 passed; checked in the browser at 1440, 921 and 375 px.
+
+**Iteration 25 (2026-12-05): all languages of the list on "Not found"**
+
+- Request: the other languages in the table header of "Not found", with a dash in their cells, as the other tables.
+- Changes: the columns are the list language and the target languages of "Input". The least width of a language column of a table with actions (84 px) is now in `NewWordsTable`, for "Incomplete" and "Not found".
+
+Checks: frontend typecheck passes, lint has no errors, 2310 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was in iteration 24); checked in the browser at 1440, 921 and 375 px.
+
+**Iteration 26 (2026-12-05): the part of speech in the tables**
+
+- Requests: (a) "Existing": keep the row of flags of each card, remove the column of the part of speech and show the label in the top left cell; (b) "New": the space between the label and the meaning icon as the space between the icon and the first language.
+- Changes: `CloneMatchCard` got `partOfSpeechInHeader` (the clone review does not change). `NewWordsTable` uses an automatic layout when it has icons of meaning: the column is as wide as its longest label, the labels are at its right, and the languages share the rest. "Incomplete" uses the same table. The question about one header on "Existing" is closed: the cards keep theirs.
+
+Checks: frontend typecheck passes, lint has no errors, 2310 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); measured in the browser: 24 px on both sides of the icon at 1440, 921 and 375 px.
+
+**Iteration 27 (2026-12-05): the meaning icon at the end, a narrower select**
+
+- Requests: (a) "Not found": a narrower part-of-speech select; (b) "New": the labels of the part of speech at the left again, and the meaning icon at the end of the row.
+- Changes: the select is small and 120 px wide (was 144). `NewWordsTable` has the column of the meaning after the languages and a fixed layout again; this replaces item (b) of iteration 26. "Incomplete" uses the same table, so its icon moved too (before the buttons).
+
+Checks: frontend typecheck passes, lint has no errors, 2310 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440, 921 and 375 px.
+
+**Iteration 28 (2026-12-05): one icon on "Existing", a row menu on "New"**
+
+- Requests: (a) "Existing": the meaning icon next to the part of speech on the header row; "Incomplete" stays; (b) "New": "Edit" in a three-dots menu left of the meaning icon, with no second line.
+- Changes: `CloneMatchCard` got `headerMark` in place of the column of meanings. `MeaningMark` takes one or two meanings: with two different ones it says whose each is ("(You)", "(New)"). New part `components/common/RowMenu.tsx`. "Same meaning as" and the note of a kept word still have a line below the row. "Edit" on "Existing" is as before.
+
+Checks: frontend typecheck passes, lint has no errors, 2311 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440, 921 and 375 px.
 
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
 
 **Steps.**
-- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-28 as a table, with their rejected options).
+- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-29 as a table, with their rejected options).
 - Write `.context/archive/2026-12-word-intake-3-paste-list.md` (30 lines or fewer; see `archive/README.md`).
 - Roadmap: step 3 Built in the status table; update the step 3 section.
 - Point code comments that cite this plan to the feature file.
@@ -946,3 +1013,4 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | PL-26 | 2026-12-05 | "Keep as is" saves an incomplete word without the languages that have a problem (polish iteration 8). The server rules do not change. | Save the languages with empty required fields. |
 | PL-27 | 2026-12-05 | "Build words" waits until the user confirms each doubtful word (polish iteration 14). A word that was not found needs nothing. | Only the "To confirm" tab and the mark. |
 | PL-28 | 2026-12-04 | The tag clone resolves its merges before the clone, as PL-24, and the merge queue is removed (polish iteration 1; `features/word-intake.md`, FC-30). The table `merge_queue` stays for one release. | Keep the queue page for old pairs; drop the table in the same PR. |
+| PL-29 | 2026-12-05 | An Estonian word from Ekilex has a mark on the summary and an "Edit" link; "Save" does not wait for it (polish iteration 20). Reason: Ekilex selects the word by the English word, not by the meaning. | "Save" waits until the user confirms each one; record it in the backlog only. |

@@ -27,6 +27,10 @@ interface RowProps {
     action?: ReactNode;
     /** A word that is not saved yet has no link. */
     linked: boolean;
+    /** No column of the part of speech: the card shows it in its header. */
+    hidePartOfSpeech?: boolean;
+    /** A mark after the word of a language. */
+    marks?: Partial<Record<Lang, ReactNode>>;
     /** The languages whose translation of this word is not in the result: shown struck through. */
     struck?: ReadonlySet<Lang>;
     /** The languages whose translation of this word is in the result: shown in italics. */
@@ -122,6 +126,8 @@ export function WordRow({
     highlighted,
     crossed,
     actionCell,
+    marks,
+    hidePartOfSpeech,
 }: RowProps) {
     const { t } = useTranslation();
     return (
@@ -134,9 +140,11 @@ export function WordRow({
                     <span className="hint text-xs">{label}</span>
                 </span>
             </td>
-            <td className="shrink-col">
-                <span className="hint text-xs">{t(partOfSpeechLabelKey(word.partOfSpeech))}</span>
-            </td>
+            {!hidePartOfSpeech && (
+                <td className="shrink-col">
+                    <span className="hint text-xs">{t(partOfSpeechLabelKey(word.partOfSpeech))}</span>
+                </td>
+            )}
             {languages.map((language) => (
                 <td
                     key={language}
@@ -145,6 +153,7 @@ export function WordRow({
                     }${bold ? ' font-bold' : ''}`}
                 >
                     {word.forms[language] ?? <Empty cross={!!crossed} />}
+                    {marks?.[language]}
                 </td>
             ))}
             <td className="shrink-col">
@@ -186,7 +195,9 @@ export function ResultRow({
     struck,
     highlighted,
     action,
+    hidePartOfSpeech,
 }: {
+    hidePartOfSpeech?: boolean;
     /** `otherWord` is the user's own word (side `a`), `word` the one that comes in (side `b`). */
     pair: { word: HiddenWordForms; otherWord: HiddenWordForms };
     languages: Lang[];
@@ -207,9 +218,11 @@ export function ResultRow({
                     <span className="hint text-xs">{t('wordRelated:compare.rowResult')}</span>
                 </span>
             </td>
-            <td className="shrink-col">
-                <span className="hint text-xs">{t(partOfSpeechLabelKey(pair.word.partOfSpeech))}</span>
-            </td>
+            {!hidePartOfSpeech && (
+                <td className="shrink-col">
+                    <span className="hint text-xs">{t(partOfSpeechLabelKey(pair.word.partOfSpeech))}</span>
+                </td>
+            )}
             {languages.map((language) => {
                 const side = sides?.[language];
                 const word =
