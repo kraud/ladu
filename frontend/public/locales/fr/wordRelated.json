@@ -2,7 +2,6 @@
   "addWordsPage": {
     "link": "Partir d’une liste de mots",
     "title": "Ajouter tous les mots d’une liste",
-    "subtitle": "Choisis une langue, saisis les mots et Ladu fait le reste.",
     "back": "Retour à l’ajout d’un mot",
     "startOver": "Recommencer",
     "startOverTitle": "Effacer cette liste ?",
@@ -10,6 +9,8 @@
     "startOverConfirm": "Effacer la liste",
     "stepsLabel": "Étapes",
     "paste": {
+      "title": "Commencer",
+      "hint": "Choisis une langue, saisis les mots et Ladu fait le reste.",
       "language": "Langue de la liste",
       "partOfSpeech": "Classe grammaticale",
       "auto": "Sélection automatique",
@@ -131,6 +132,7 @@
       "title": "Vérifie la classe grammaticale",
       "notFound": "Introuvable",
       "notFoundHint": "Le dictionnaire n’a pas ce mot. Choisis sa classe grammaticale, ou écarte-le.",
+      "unassigned": "Sans classe grammaticale",
       "choose": "Choisir",
       "select": "Classe grammaticale de {{word}}",
       "drop": "Écarter",

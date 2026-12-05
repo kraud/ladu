@@ -2,7 +2,6 @@
   "addWordsPage": {
     "link": "Empezar desde una lista de palabras",
     "title": "Añadir todas las palabras de una lista",
-    "subtitle": "Elige un idioma, escribe las palabras y Ladu hará el resto.",
     "back": "Volver a Añadir palabra",
     "startOver": "Empezar de nuevo",
     "startOverTitle": "¿Borrar esta lista?",
@@ -10,6 +9,8 @@
     "startOverConfirm": "Borrar la lista",
     "stepsLabel": "Pasos",
     "paste": {
+      "title": "Empezar",
+      "hint": "Elige un idioma, escribe las palabras y Ladu hará el resto.",
       "language": "Idioma de la lista",
       "partOfSpeech": "Categoría gramatical",
       "auto": "Selección automática",
@@ -131,6 +132,7 @@
       "title": "Revisa la categoría gramatical",
       "notFound": "No encontrada",
       "notFoundHint": "El diccionario no tiene esta palabra. Elige su categoría gramatical o descártala.",
+      "unassigned": "Sin categoría gramatical",
       "choose": "Elegir",
       "select": "Categoría gramatical de {{word}}",
       "drop": "Descartar",

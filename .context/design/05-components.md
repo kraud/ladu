@@ -23,6 +23,7 @@ Paths are under `frontend/src/`.
 | One choice that needs a longer text each | `components/ui/radio-group.tsx`, `components/common/RadioButton.tsx` (`description`: the text is in the button, under its title); in practice settings `OptionRow` | — |
 | Choose a dictionary meaning of a word | An expandable row with radio buttons: `features/words/start-from-word/SensePreview.tsx`; with the words of several languages, the table of `features/intake/components/MeaningCard.tsx` (approved exception, 2026-12-04). The text of a sense: `start-from-word/senseText.ts` | A dialog, a dropdown |
 | One choice from a long list | `components/ui/select.tsx` | — |
+| Change the part of speech of a word in a list that is grouped by part of speech | `components/ui/select.tsx` with no value in its trigger, only the caret (`features/intake/stages/PartOfSpeechStage.tsx`; user request, 2026-12-05) | The value next to its own group title |
 | Pick one part of speech as the first step of a new word | `components/common/PartOfSpeechSelector.tsx` | — |
 | Tick one option in a form | `components/ui/checkbox.tsx` | — |
 | A setting that applies at once | `components/ui/switch.tsx` | — |

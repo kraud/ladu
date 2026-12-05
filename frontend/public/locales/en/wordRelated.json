@@ -2,7 +2,6 @@
   "addWordsPage": {
     "link": "Start from a list of words",
     "title": "Add all words from a list",
-    "subtitle": "Select a language, input the words and Ladu will do the rest.",
     "back": "Back to Add word",
     "startOver": "Start over",
     "startOverTitle": "Clear this list?",
@@ -10,6 +9,8 @@
     "startOverConfirm": "Clear the list",
     "stepsLabel": "Steps",
     "paste": {
+      "title": "Begin",
+      "hint": "Select a language, input the words and Ladu will do the rest.",
       "language": "Language of the list",
       "partOfSpeech": "Part of speech",
       "auto": "Auto-select",
@@ -126,6 +127,7 @@
       "title": "Check the part of speech",
       "notFound": "Not found",
       "notFoundHint": "The dictionary does not have this word. Choose its part of speech, or drop it.",
+      "unassigned": "No part of speech",
       "choose": "Choose",
       "select": "Part of speech of {{word}}",
       "drop": "Drop",

@@ -105,6 +105,21 @@ describe('AddWordsPage — the input stage', () => {
     });
 });
 
+describe('AddWordsPage — the first stage', () => {
+    it('has its title and hint, which the later stages do not show', async () => {
+        const { user } = await open();
+        const hint = 'Select a language, input the words and Ladu will do the rest.';
+        expect(screen.getByRole('heading', { name: 'Begin' })).toBeInTheDocument();
+        expect(screen.getByText(hint)).toBeInTheDocument();
+
+        await user.type(textBox(), 'Haus');
+        await user.click(findButton());
+        await screen.findByRole('heading', { name: 'Check the part of speech' });
+
+        expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    });
+});
+
 describe('AddWordsPage — the part-of-speech stage', () => {
     async function openStage() {
         const opened = await open();
@@ -114,29 +129,41 @@ describe('AddWordsPage — the part-of-speech stage', () => {
         return opened;
     }
 
-    it('shows the not-found word on top, and changes a part of speech to one that the dictionary has', async () => {
-        const { user } = await openStage();
-        expect(rows().map((row) => row.textContent)).toEqual([
-            expect.stringContaining('zorplate'), expect.stringContaining('Haus'), expect.stringContaining('schnell'),
-        ]);
-        expect(within(rows()[0]).getByText('Not found')).toBeInTheDocument();
-        expect(screen.getByRole('combobox', { name: 'Part of speech of zorplate' })).toHaveTextContent('Choose');
+    /** The words under the title of a group, such as "Adverb (1)". */
+    const group = (title: string) => within(screen.getByRole('list', { name: title }));
+    const caretOf = (word: string) => screen.queryByRole('combobox', { name: `Part of speech of ${word}` });
 
-        await user.click(screen.getByRole('combobox', { name: 'Part of speech of schnell' }));
+    it('groups the words by part of speech, the ones with none first, and moves a word to another group', async () => {
+        const { user } = await openStage();
+        expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+            'No part of speech (1)', 'Noun (1)', 'Adjective (1)',
+        ]);
+        expect(group('No part of speech (1)').getByText('zorplate')).toBeInTheDocument();
+        expect(within(rows()[0]).getByText('Not found')).toBeInTheDocument();
+        // One possible part of speech: no caret.
+        expect(caretOf('Haus')).not.toBeInTheDocument();
+
+        await user.click(caretOf('schnell')!);
         expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Adjective', 'Adverb']);
         await user.click(screen.getByRole('option', { name: 'Adverb' }));
-        expect(screen.getByRole('combobox', { name: 'Part of speech of schnell' })).toHaveTextContent('Adverb');
+
+        expect(group('Adverb (1)').getByText('schnell')).toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: /^Adjective/ })).not.toBeInTheDocument();
+        await waitFor(() => expect(caretOf('schnell')).toHaveFocus());
+
+        await choose(user, 'Part of speech of zorplate', 'Noun');
+        expect(group('Noun (2)').getByText('zorplate')).toBeInTheDocument();
     });
 
     it('drops a word and takes it back', async () => {
         const { user } = await openStage();
 
-        await user.click(screen.getByRole('button', { name: 'Drop Haus' }));
+        await user.click(screen.getByRole('button', { name: 'Drop schnell' }));
         expect(screen.getByText('Dropped')).toBeInTheDocument();
-        expect(screen.queryByRole('combobox', { name: 'Part of speech of Haus' })).not.toBeInTheDocument();
+        expect(caretOf('schnell')).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole('button', { name: 'Undo dropping Haus' }));
-        expect(screen.getByRole('combobox', { name: 'Part of speech of Haus' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Undo dropping schnell' }));
+        expect(caretOf('schnell')).toBeInTheDocument();
     });
 
     it('is still there after a reload, and Next and Back move between the stages', async () => {
@@ -145,7 +172,7 @@ describe('AddWordsPage — the part-of-speech stage', () => {
         cleanup();
 
         const { user } = await open();
-        expect(screen.getByRole('combobox', { name: 'Part of speech of schnell' })).toHaveTextContent('Adverb');
+        expect(within(screen.getByRole('list', { name: 'Adverb (1)' })).getByText('schnell')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Next' }));
         expect(currentStep()).toHaveTextContent('Meaning');
         await user.click(screen.getByRole('button', { name: 'Back' }));

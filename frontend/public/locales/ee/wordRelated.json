@@ -2,7 +2,6 @@
   "addWordsPage": {
     "link": "Alusta sõnade loendist",
     "title": "Lisa kõik sõnad loendist",
-    "subtitle": "Vali keel, sisesta sõnad ja Ladu teeb ülejäänu.",
     "back": "Tagasi sõna lisamise juurde",
     "startOver": "Alusta uuesti",
     "startOverTitle": "Kas tühjendada see loend?",
@@ -10,6 +9,8 @@
     "startOverConfirm": "Tühjenda loend",
     "stepsLabel": "Sammud",
     "paste": {
+      "title": "Alusta",
+      "hint": "Vali keel, sisesta sõnad ja Ladu teeb ülejäänu.",
       "language": "Loendi keel",
       "partOfSpeech": "Sõnaliik",
       "auto": "Vali automaatselt",
@@ -126,6 +127,7 @@
       "title": "Kontrolli sõnaliiki",
       "notFound": "Ei leitud",
       "notFoundHint": "Sõnastikus seda sõna pole. Vali selle sõnaliik või jäta see välja.",
+      "unassigned": "Sõnaliik puudub",
       "choose": "Vali",
       "select": "Sõna {{word}} sõnaliik",
       "drop": "Jäta välja",

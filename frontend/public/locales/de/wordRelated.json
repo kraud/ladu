@@ -2,7 +2,6 @@
   "addWordsPage": {
     "link": "Mit einer Wortliste beginnen",
     "title": "Alle Wörter aus einer Liste hinzufügen",
-    "subtitle": "Wähle eine Sprache, gib die Wörter ein und Ladu erledigt den Rest.",
     "back": "Zurück zu „Neues Wort“",
     "startOver": "Neu beginnen",
     "startOverTitle": "Diese Liste löschen?",
@@ -10,6 +9,8 @@
     "startOverConfirm": "Liste löschen",
     "stepsLabel": "Schritte",
     "paste": {
+      "title": "Beginnen",
+      "hint": "Wähle eine Sprache, gib die Wörter ein und Ladu erledigt den Rest.",
       "language": "Sprache der Liste",
       "partOfSpeech": "Wortart",
       "auto": "Automatisch wählen",
@@ -126,6 +127,7 @@
       "title": "Prüfe die Wortart",
       "notFound": "Nicht gefunden",
       "notFoundHint": "Das Wörterbuch hat dieses Wort nicht. Wähle seine Wortart oder verwirf es.",
+      "unassigned": "Ohne Wortart",
       "choose": "Wählen",
       "select": "Wortart von {{word}}",
       "drop": "Verwerfen",

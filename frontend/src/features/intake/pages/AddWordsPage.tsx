@@ -146,7 +146,6 @@ export function AddWordsPage() {
                         </Button>
                     )}
                 </div>
-                <p className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.subtitle')}</p>
             </header>
 
             <IntakeStepper

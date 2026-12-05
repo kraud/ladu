@@ -800,6 +800,17 @@ Checks: frontend typecheck passes, lint has no errors, 2301 tests (after the quo
 
 Checks: frontend typecheck passes, lint has no errors, 2300 tests (after the column fix only the intake tests ran again); e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser: no scroll bar on the "To confirm" card in the five languages at 921, 960 and 1440 px.
 
+**Iteration 13 (2026-12-05): the part-of-speech stage in groups**
+
+- Request: the words grouped by part of speech under a title, the columns kept; each word has only a caret/select button to change its part of speech, or to give one to a word with none.
+- Changes: one grid for each group, "No part of speech" first; the select trigger is only the caret; a word with one possible part of speech has no caret (as a word with one meaning on the meaning stage); Drop stays; the focus follows a moved word. `useWordColumns` measures all grids. Strings in all five UI languages.
+
+- Second request: the page subtitle becomes the hint of the first step, with the title "Begin"; the other steps do not show it.
+
+- The browser check found the "Not found" mark broken into two lines in 2 columns on a phone; it has a line of its own now.
+
+Checks: frontend typecheck passes, lint has no errors, 2301 tests (after the mark fix only the intake tests ran again); e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser at 320, 375 and 1440 px.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
