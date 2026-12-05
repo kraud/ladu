@@ -80,7 +80,7 @@ Judged by one reader (Claude), about 10 changed words for each language and rule
 
 ## Effect on the "Check" mark
 
-The mark (plan OP-1) is: 2 or more groups list the pasted word first, and the raw English rank of the second one is less than 2 times the first one's. It was not changed. With D the order of the groups changes, so the share moves a little:
+The mark (PL-15 of `../features/word-intake.md`) is: 2 or more groups list the pasted word first, and the raw English rank of the second one is less than 2 times the first one's. It was not changed. With D the order of the groups changes, so the share moves a little:
 
 | List language | German | Spanish | Estonian | French | English |
 |---|---|---|---|---|---|

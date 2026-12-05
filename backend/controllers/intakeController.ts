@@ -83,7 +83,7 @@ async function batchTag(tx: MeaningExecutor, userId: string, tag: Batch['tag']):
 }
 
 /**
- * Adds the tag to the best matching own word of each skipped row (OP-2, as FC-14) and answers how many
+ * Adds the tag to the best matching own word of each skipped row (PL-17, as FC-14) and answers how many
  * words got it. Call it before the inserts, so that it never finds a word of this batch.
  */
 async function linkMatchedWords(tx: MeaningExecutor, userId: string, tagId: string, skipped: Batch['items']): Promise<number> {

@@ -550,10 +550,8 @@ export const followedWordReveals = pgTable(
 
 // ---------------------------------------------------------------------------
 // MERGE_QUEUE (not used by any code: it stays for one release, so that a rollback is safe)
-// "Clone and merge": the pairs (a new copy, the user's matching word) that the user wants to merge
-// later. A tag clone writes the rows (services/words/cloneReview.ts). The delete of either word, also
-// by a merge, removes the row. Stored, because a live computation cannot tell "Clone and merge" from
-// "Clone anyway" (.context/features/word-intake.md, FC-17).
+// It held the pairs of the removed merge queue (.context/features/word-intake.md, FC-30). Its removal is
+// .context/backlog/deferred-ideas.md, I-26.
 // ---------------------------------------------------------------------------
 export const mergeQueue = pgTable(
     'merge_queue',

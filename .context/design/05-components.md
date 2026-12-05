@@ -170,7 +170,7 @@ Files: `components/ui/form.tsx`, `input.tsx`, `textarea.tsx`, `select.tsx`, `com
 - `app-add-word-typeahead.png`. File: `features/words/start-from-word/`, `features/autocomplete/`.
 
 ### Step indicator (a wizard inside a page)
-- A row of steps above the stage: a 26px round number, then the name. Done: a green check on `--success-soft`. Current: an `--accent` circle and bold text, `aria-current="step"`. Next: an outline circle and `--muted` text. It wraps on a phone.
+- A row of steps above the stage: a 26px round number, then the name. Done: a green check on `--success-soft`. Current: an `--accent` circle and bold text, `aria-current="step"`. Next: an outline circle and `--muted` text. A reached step is a button, back or forward. From 921 px the row has the full width, with a line between two steps (coloured for the part that is passed, grey for the rest). It wraps on a phone.
 - `app-add-words.png` (the local test account). File: `features/intake/components/IntakeStepper.tsx`. The onboarding rail is the vertical form of it.
 
 ## 7. Dialogs, sheets, menus, tooltips

@@ -1,6 +1,6 @@
 # Roadmap: Word intake (add many words fast)
 
-Status: in progress. Written on 2026-11-28. Step 0 is built (2026-11-29). This is a roadmap for a feature category, not an implementation plan. Each step gets its own brainstorm and its own plan file in `.context/plans/`.
+Status: in progress. Written on 2026-11-28. Steps 0 to 3 are built (2026-11-29 to 2026-12-05). This is a roadmap for a feature category, not an implementation plan. Each step gets its own brainstorm and its own plan file in `.context/plans/`.
 
 Goal: a learner reads a poster, a book page or song lyrics, or hears a conversation, and gets all the useful words into Ladu at once. Ladu picks the right words and meanings and shows a short overview. The learner saves the words with a tag. Pasting text is as important as a photo or speech.
 
@@ -44,7 +44,7 @@ Estimated split (each step plan confirms it):
 | 0 | Medium: migration, the 4 places that create words, backfill script, rebuild check, a sidebar line and a dialog. | 1 |
 | 1 | Large: matcher, warning, merge screen, merge transaction. | 2: 1a matcher and warning, 1b merge |
 | 2 | Large: hiding SQL, index, speed check, Hidden tab, clone review. | 2: 2a follow and Hidden tab, 2b clone review |
-| 3 | Large: batch draft endpoint, the shared review screen. | 1 |
+| 3 | Large: batch draft endpoint, the shared review screen. | 2 (as built): 3a paste, review, save, 3b complete and merge |
 | 4 | Medium: form index, word split, stop words. | 1 |
 | 5 | Research document, then the service and the admin grant, then the first use. | 2 to 3 |
 | 6, 7 | Research and build, each. | 1 each |
@@ -56,7 +56,7 @@ Estimated split (each step plan confirms it):
 | 0 | Store the meaning | — | Built 2026-11-29 ([record](../archive/2026-11-word-intake-0-meaning-key.md)) |
 | 1 | Duplicate warning and merge | 0 | Built 2026-11-30 ([record](../archive/2026-11-word-intake-1-duplicates-merge.md)) |
 | 2 | Duplicates in tags (follow and clone) | 1 | Built 2026-12-02 ([record](../archive/2026-12-word-intake-2-follow-clone.md)). PR 2a (follow hiding) and PR 2b (clone review and merge queue) |
-| 3 | Paste a word list (no LLM) | 1 | PR 3a (paste, review, save) built 2026-12-03; PR 3b (complete before the save, merge) open ([plan](word-intake-3-paste-list.md)) |
+| 3 | Paste a word list (no LLM) | 1 | Built 2026-12-05 ([record](../archive/2026-12-word-intake-3-paste-list.md)). PR 3a (paste, review, save) and PR 3b (complete before the save, merge) |
 | 4 | Paste text (no LLM) | 3 | Not started |
 | 5 | LLM foundation and meaning choice | 4 | Not started |
 | 6 | Photo to text | 4 | Not started |
@@ -135,26 +135,11 @@ These rules apply to every step.
 
 ## Step 2: Duplicates in tags (follow and clone)
 
-**Built 2026-12-02.** A followed word that the user already has is hidden from the user's lists, and the Hidden tab of the tag shows it again ("Show anyway"). Before a tag clone, a review page lists the words that the user already has: skip, clone, or merge each one. (The merge queue of that step was removed on 2026-12-04: the clone now does the merges, `word-intake-3-paste-list.md`, slice 3b-P.) The rules, the API contracts and the decisions: `../features/word-intake.md`, "Follow and clone". Record: `../archive/2026-12-word-intake-2-follow-clone.md`.
+**Built 2026-12-02.** A followed word that the user already has is hidden from the user's lists, and the Hidden tab of the tag shows it again ("Show anyway"). Before a tag clone, a review page lists the words that the user already has: skip, clone, or merge each one. (The merge queue of that step was removed on 2026-12-04: the clone now does the merges, `../features/word-intake.md`, FC-30.) The rules, the API contracts and the decisions: `../features/word-intake.md`, "Follow and clone". Record: `../archive/2026-12-word-intake-2-follow-clone.md`.
 
 ## Step 3: Paste a word list (no LLM)
 
-**Value on its own:** the user adds many single words in one action.
-
-Scope:
-- The user pastes words, separated by commas or new lines, in **one** language. The user chooses the language.
-- Ladu looks up each word in the lexicon:
-  - One meaning: Ladu chooses it.
-  - More than one meaning: the user picks on a review screen.
-  - Not found: the user fills it in or drops it.
-- The step 1 matcher flags duplicates. Merge is available.
-- The user saves all words with one tag (new or existing).
-- This step builds the **review-and-save screen**. Steps 4, 5, 6 and 7 use it again.
-
-Notes:
-- The user said that most words have one meaning. The data does not agree: only 17% to 18% of frequent German, Spanish and French words have one sense (measured 2026-12-03). So Ladu preselects the best sense for every word and asks only about a real choice (WI-29).
-
-Decided in the step plan (`word-intake-3-paste-list.md`): the batch limit (50), the endpoints (`intake/resolve`, `intake/drafts`, `POST /api/words/batch`), the target languages (the account languages), and the intake item shape (WI-30).
+**Built 2026-12-05.** The user pastes up to 50 words in one language, on the page `/add-words`. Ladu finds the part of speech and the most likely meaning of each, and asks only about a real choice (WI-29). The user completes or drops the words that are not ready, merges or skips the ones that they have, and saves all with one tag in one action. Steps 4 to 7 use this review-and-save screen again, through the intake items (WI-30). The rules, the API contracts and the decisions: `../features/word-intake.md`, "Paste a list".
 
 ## Step 4: Paste text (no LLM)
 

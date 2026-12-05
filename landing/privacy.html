@@ -42,7 +42,7 @@
     <main class="legal">
         <article class="prose" lang="en">
             <h1>Privacy Policy</h1>
-            <p class="note">Last updated 2026-11-27.</p>
+            <p class="note">Last updated 2026-12-05.</p>
 
             <p>
                 Ladu is a vocabulary manager built and run by a single developer.
@@ -196,6 +196,42 @@
                         <td>Session storage, app</td>
                         <td>The practice session that is running, so a page reload does not lose it.</td>
                         <td>Until you close the tab or sign out.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ladu.intake.&lt;your account id&gt;</code></td>
+                        <td>Local storage, app</td>
+                        <td>A word list that you did not save yet: the words that you typed or pasted and your choices, so a reload does not lose them.</td>
+                        <td>Until you save the list or start over. A list older than 7 days is not used, and is deleted when you next open that page. Signing out does not delete it.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ladu.cloneReview.&lt;your account id&gt;.&lt;tag id&gt;</code></td>
+                        <td>Local storage, app</td>
+                        <td>Your choices while you review a tag before you clone it.</td>
+                        <td>Until you clone or cancel. Choices older than 7 days are not used. They stay until you clear your browser data.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ladu.intake.language</code></td>
+                        <td>Local storage, app</td>
+                        <td>The language of your last word list.</td>
+                        <td>Until you clear your browser data.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ladu.startFromWord.language</code></td>
+                        <td>Local storage, app</td>
+                        <td>The language that you last used to start a new word.</td>
+                        <td>Until you clear your browser data.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ladu.pageSize</code></td>
+                        <td>Local storage, app</td>
+                        <td>How many words you show on one page.</td>
+                        <td>Until you clear your browser data.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ladu.onboardingResult</code></td>
+                        <td>Local storage, app</td>
+                        <td>The result of your first setup (your account id, the number of words and the tags), for a card on the dashboard.</td>
+                        <td>Until you close the card or clear your browser data.</td>
                     </tr>
                     <tr>
                         <td><code>ladu.notice.v1</code></td>

@@ -119,7 +119,7 @@ export function draftRequest(state: IntakeState): { sent: SentRow[]; items: Draf
             meaning: { lemma: group.lemma, sense: group.sense },
             picks: [
                 { language: state.language, ...group.source },
-                // A language with no word for this meaning is left out (OP-3).
+                // A language with no word for this meaning is left out (PL-16).
                 ...state.targetLanguages.flatMap((language) => {
                     const word = group.words[language]?.[0];
                     return word ? [{ language, ...word }] : [];

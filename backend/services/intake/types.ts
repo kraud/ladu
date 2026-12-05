@@ -1,5 +1,5 @@
 /**
- * Word intake: the contract of the intake endpoints (.context/plans/word-intake-3-paste-list.md).
+ * Word intake: the contract of the intake endpoints (.context/features/word-intake.md, "Paste a list").
  *
  * An **intake item** is one word that comes into Ladu from outside. A pasted list gives only `text`.
  * The later intake steps (pasted text, the LLM, photo, speech; roadmap steps 4 to 7) send the same

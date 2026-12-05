@@ -18,7 +18,7 @@ router.get('/simple', protect, getWordsSimplified)
 
 router.get('/searchWord', protect, filterWordByAnyTranslation)
 
-// Before '/:id': else Express reads "merge-preview" and "merge-queue" as a word id.
+// Before '/:id': else Express reads "merge-preview" as a word id.
 router.get('/merge-preview', protect, getMergePreview)
 // A merge with a word that is not saved yet (a word of a pasted list).
 router.post('/merge-preview', protect, previewDraftMerge)

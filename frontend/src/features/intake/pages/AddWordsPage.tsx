@@ -1,5 +1,5 @@
 /**
- * `/add-words`, "Add all words from a list" (.context/plans/word-intake-3-paste-list.md): a wizard with
+ * `/add-words`, "Add all words from a list" (.context/features/word-intake.md, "Paste a list"): a wizard with
  * one stage on the screen. Its state is in the browser (`intakeState.ts`).
  */
 import { useEffect, useRef, useState } from 'react';
