@@ -44,18 +44,23 @@ export function IntakeTagPicker({
             }
         >
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-                {/* What the chosen option does. */}
-                <p className="text-xs text-(--muted)">{t(`wordRelated:addWordsPage.summary.tagHint.${choice.kind}`)}</p>
-                <RadioGroup
-                    aria-label={t('wordRelated:addWordsPage.summary.tag')}
-                    className="gap-2"
-                    value={choice.kind}
-                    onValueChange={(kind) => onChange({ ...choice, kind: kind as TagChoice['kind'] })}
-                >
-                    <RadioButton value="new" label={t('wordRelated:addWordsPage.summary.newTag')} icon={<PlusIcon size={16} />} />
-                    <RadioButton value="existing" label={t('wordRelated:addWordsPage.summary.existingTag')} icon={<TagIcon size={16} />} />
-                    <RadioButton value="none" label={t('wordRelated:addWordsPage.summary.noTag')} icon={<ProhibitIcon size={16} />} />
-                </RadioGroup>
+                {/* From 921 px the hint is beside the buttons; on a phone it is under them. */}
+                <div className="flex flex-col gap-2 min-[921px]:flex-row min-[921px]:items-center min-[921px]:gap-4">
+                    <RadioGroup
+                        aria-label={t('wordRelated:addWordsPage.summary.tag')}
+                        className="gap-2 min-[921px]:w-auto min-[921px]:shrink-0"
+                        value={choice.kind}
+                        onValueChange={(kind) => onChange({ ...choice, kind: kind as TagChoice['kind'] })}
+                    >
+                        <RadioButton value="new" label={t('wordRelated:addWordsPage.summary.newTag')} icon={<PlusIcon size={16} />} />
+                        <RadioButton value="existing" label={t('wordRelated:addWordsPage.summary.existingTag')} icon={<TagIcon size={16} />} />
+                        <RadioButton value="none" label={t('wordRelated:addWordsPage.summary.noTag')} icon={<ProhibitIcon size={16} />} />
+                    </RadioGroup>
+                    {/* What the chosen option does. A new tag needs no hint: its fields say it. */}
+                    {choice.kind !== 'new' && (
+                        <p className="min-w-0 text-xs text-(--muted)">{t(`wordRelated:addWordsPage.summary.tagHint.${choice.kind}`)}</p>
+                    )}
+                </div>
 
                 {choice.kind === 'new' && (
                     <div className="field">

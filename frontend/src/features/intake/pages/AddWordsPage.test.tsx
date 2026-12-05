@@ -139,7 +139,8 @@ describe('AddWordsPage — the part-of-speech stage', () => {
             'No part of speech (1)', 'Noun (1)', 'Adjective (1)',
         ]);
         expect(group('No part of speech (1)').getByText('zorplate')).toBeInTheDocument();
-        expect(within(rows()[0]).getByText('Not found')).toBeInTheDocument();
+        // An icon marks it; its name and tooltip say why.
+        expect(within(rows()[0]).getByRole('button', { name: 'Not found' })).toBeInTheDocument();
         // One possible part of speech: no caret.
         expect(caretOf('Haus')).not.toBeInTheDocument();
 
@@ -348,7 +349,8 @@ describe('AddWordsPage — the meaning stage', () => {
             ],
         });
 
-        await user.click(screen.getByRole('button', { name: 'Back' }));
+        expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+        await user.click(within(screen.getByRole('list', { name: 'Steps' })).getByRole('button', { name: /Meaning/ }));
         await pickBench(user);
         expect(rowOf('Bank')).toHaveTextContent('bench — seat');
         expect(rowOf('Bank')).toHaveTextContent('No Spanish word');
@@ -524,7 +526,7 @@ describe('AddWordsPage — the summary and the save', () => {
         await user.click(screen.getByRole('button', { name: 'Keep Katze as is' }));
         // The word stays in its tab, marked as ready; "New" does not get it.
         expect(tabOf('New', 2)).toBeInTheDocument();
-        expect(tabOf('Incomplete', 1)).toBeInTheDocument();
+        expect(tabOf('Incomplete', 0)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Ready to save' })).toBeInTheDocument();
         expect(screen.getByText('Will be saved without Spanish')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Complete in Add word: Katze' })).toBeInTheDocument();
@@ -604,6 +606,8 @@ describe('AddWordsPage — the summary and the save', () => {
         await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
         expect(screen.getByText('Complete or drop 1 word to save.')).toBeInTheDocument();
         expect(screen.getByText('Dropped')).toBeInTheDocument();
+        expect(tabOf('Incomplete', 0)).toBeInTheDocument();
+        expect(tabOf('Not found', 1)).toBeInTheDocument();
         await openTab(user, 'Not found');
         await user.click(screen.getByRole('button', { name: 'Drop zorplate' }));
         expect(screen.getByText('Dropped')).toBeInTheDocument();
@@ -642,7 +646,7 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(fake.batchRequests).toHaveLength(0);
         // Back on the same tab. The form writes a German noun with a capital letter.
         expect(await screen.findByRole('link', { name: 'Edit: Zorplate' })).toBeInTheDocument();
-        expect(tabOf('Not found', 1)).toHaveAttribute('aria-selected', 'true');
+        expect(tabOf('Not found', 0)).toHaveAttribute('aria-selected', 'true');
         expect(tabOf('New', 2)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Ready to save' })).toBeInTheDocument();
         expect(screen.getByRole('cell', { name: 'zorp' })).toBeInTheDocument();
@@ -705,6 +709,7 @@ describe('AddWordsPage — the summary and the save', () => {
         await user.click(screen.getByRole('checkbox', { name: 'Dismiss all' }));
         expect(screen.queryByRole('button', { name: 'Drop Katze' })).not.toBeInTheDocument();
         expect(screen.getByText('Not saved')).toBeInTheDocument();
+        expect(tabOf('Incomplete', 0)).toBeInTheDocument();
         expect(screen.getByText('Complete or drop 1 word to save.')).toBeInTheDocument();
         await openTab(user, 'Not found');
         expect(screen.getByRole('button', { name: 'Drop zorplate' })).toBeInTheDocument();
@@ -829,8 +834,9 @@ describe('AddWordsPage — the summary and the save', () => {
         const { user } = await openSummary();
 
         expect(screen.getByText('The words are saved with no tag.')).toBeInTheDocument();
+        // A new tag has no hint: its name field and visibility say it.
         await user.click(screen.getByRole('radio', { name: 'New tag' }));
-        expect(screen.getByText('The words are saved in a new tag.')).toBeInTheDocument();
+        expect(screen.queryByText(/^The words are/)).not.toBeInTheDocument();
         await user.click(screen.getByRole('radio', { name: 'Existing tag' }));
         expect(screen.getByText('The words are added to one of your tags.')).toBeInTheDocument();
     });

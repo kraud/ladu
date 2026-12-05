@@ -73,7 +73,7 @@
       "needTwo": "Una palabra necesita 2 o más idiomas",
       "nameTag": "Pon nombre al Tag nuevo para guardar.",
       "chooseTag": "Elige un Tag para guardar.",
-      "tagHint": { "new": "Las palabras se guardan en un Tag nuevo.", "existing": "Las palabras se añaden a uno de tus Tags.", "none": "Las palabras se guardan sin Tag." },
+      "tagHint": { "existing": "Las palabras se añaden a uno de tus Tags.", "none": "Las palabras se guardan sin Tag." },
       "existing": "Existentes",
       "empty": "Aquí no hay palabras.",
       "keep": "Dejar así",

@@ -70,7 +70,7 @@
       "needTwo": "Sõna vajab vähemalt 2 keelt",
       "nameTag": "Salvestamiseks anna uuele Tagile nimi.",
       "chooseTag": "Salvestamiseks vali Tag.",
-      "tagHint": { "new": "Sõnad salvestatakse uude Tagi.", "existing": "Sõnad lisatakse ühele sinu Tagidest.", "none": "Sõnad salvestatakse ilma Tagita." },
+      "tagHint": { "existing": "Sõnad lisatakse ühele sinu Tagidest.", "none": "Sõnad salvestatakse ilma Tagita." },
       "existing": "Olemas",
       "empty": "Siin pole sõnu.",
       "keep": "Jäta nii",

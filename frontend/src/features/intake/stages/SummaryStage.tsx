@@ -100,8 +100,11 @@ export function SummaryStage({
     /** The words of each of those tabs that the user did not drop. */
     const openIncomplete = incomplete.filter((entry) => !entry.row.dropped).length;
     const openNotFound = notFound.filter((row) => !row.dropped).length;
-    /** The words that the user must still drop (or dismiss) before the save. */
-    const left = (dismissIncomplete ? 0 : openIncomplete) + (dismissNotFound ? 0 : openNotFound);
+    /** The words that are not finished: not corrected, dropped or dismissed. Their tabs count them. */
+    const unfinishedIncomplete = dismissIncomplete ? 0 : openIncomplete;
+    const unfinishedNotFound = dismissNotFound ? 0 : openNotFound;
+    /** The save waits for them. */
+    const left = unfinishedIncomplete + unfinishedNotFound;
 
     const decided = [...fresh, ...have];
     // A merge saves too: its word goes into one of the user's.
@@ -139,16 +142,16 @@ export function SummaryStage({
           ? t('wordRelated:addWordsPage.summary.left', { count: left })
           : unresolved > 0 && t('wordRelated:addWordsPage.merge.left', { count: unresolved });
 
-    /** The tabs, in their order. */
+    /** The tabs, in their order. `words`: what the tab shows; `count`: the number on it. */
     const tabs = [
-        { value: 'new', label: t('wordRelated:addWordsPage.summary.new'), count: added.length },
-        { value: 'have', label: t('wordRelated:addWordsPage.summary.existing'), count: have.length },
-        { value: 'incomplete', label: t('wordRelated:addWordsPage.summary.incomplete'), count: incompleteEntries.length },
-        { value: 'notFound', label: t('wordRelated:addWordsPage.summary.notFound'), count: notFoundEntries.length },
+        { value: 'new', label: t('wordRelated:addWordsPage.summary.new'), words: added.length, count: added.length },
+        { value: 'have', label: t('wordRelated:addWordsPage.summary.existing'), words: have.length, count: have.length },
+        { value: 'incomplete', label: t('wordRelated:addWordsPage.summary.incomplete'), words: incompleteEntries.length, count: unfinishedIncomplete },
+        { value: 'notFound', label: t('wordRelated:addWordsPage.summary.notFound'), words: notFoundEntries.length, count: unfinishedNotFound },
     ] as const;
     // The stored tab while it has words, else the first tab with words. The tab then stays when its words move.
     const [tab, setTab] = useState<SummaryTab>(
-        () => (tabs.find((entry) => entry.value === storedTab && entry.count > 0) ?? tabs.find((entry) => entry.count > 0))?.value ?? 'new',
+        () => (tabs.find((entry) => entry.value === storedTab && entry.words > 0) ?? tabs.find((entry) => entry.words > 0))?.value ?? 'new',
     );
     function openTab(next: SummaryTab) {
         setTab(next);
@@ -280,7 +283,7 @@ export function SummaryStage({
                 <IntakeTagPicker choice={tag} onChange={onTagChange} labelError={labelError} />
 
                 <Tabs value={tab} onValueChange={(next) => openTab(next as SummaryTab)}>
-                    <CountTabsList tabs={tabs.map((entry) => ({ ...entry, icon: GROUP_ICONS[entry.value] }))} />
+                    <CountTabsList checkAtZero tabs={tabs.map((entry) => ({ ...entry, icon: GROUP_ICONS[entry.value] }))} />
                     <TabsContent value="new">
                         {panel(
                             added.length,
@@ -356,9 +359,6 @@ export function SummaryStage({
             </fieldset>
 
             <StickyFooter>
-                <Button type="button" variant="outline" disabled={saving} onClick={() => dispatch({ type: 'goTo', stage: 'meaning' })}>
-                    {t('wordRelated:addWordsPage.previous')}
-                </Button>
                 {tag.kind !== 'none' && skippedOwn > 0 && (
                     <label className="flex cursor-pointer items-center gap-2 text-sm">
                         <Checkbox

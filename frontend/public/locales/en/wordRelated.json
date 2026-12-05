@@ -70,7 +70,7 @@
       "needTwo": "A word needs 2 or more languages",
       "nameTag": "Name the new tag to save.",
       "chooseTag": "Choose a tag to save.",
-      "tagHint": { "new": "The words are saved in a new tag.", "existing": "The words are added to one of your tags.", "none": "The words are saved with no tag." },
+      "tagHint": { "existing": "The words are added to one of your tags.", "none": "The words are saved with no tag." },
       "existing": "Existing",
       "empty": "No words here.",
       "keep": "Keep as is",

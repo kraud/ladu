@@ -958,6 +958,20 @@ Checks: frontend typecheck passes, lint has no errors, 2315 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2316 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser in English and German at 1440, 921 and 375 px (the states were made in the stored list).
 
+**Iteration 34 (2026-12-05): open words in the tab counts, no "Back", the tag hint**
+
+- Requests: (a) the counts of "Incomplete" and "Not found" show only the words that are not finished; (b) no "Back" in the footer of the summary (the step list does it); (c) the hint of "No tag" and "Existing tag" on the row of the buttons on a desktop and under them on a phone, and no hint for "New tag".
+- Changes: the count of the two tabs is the number that the footer waits for (not corrected, not dropped, not dismissed), so a tab with words can show 0; the tab that opens first still counts all its words. The hint is beside the buttons from 921 px (`IntakeTagPicker`; the clone review does not change). The string `tagHint.new` is gone in five languages.
+
+Checks: frontend typecheck passes, lint has no errors, 2316 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440, 921 and 375 px.
+
+**Iteration 35 (2026-12-05): a check mark for a count of 0, an icon for a word that was not found**
+
+- Requests: (a) on the summary, a tab count of 0 shows as a check mark between the parentheses; (b) on the part-of-speech stage, the "Not found" mark is only an icon with its label on hover and tap, on the same row as the word.
+- Changes: `CountTabsList` got `checkAtZero` (all four tabs of the summary; the meaning stage does not change; a screen reader still gets "(0)"). `PartOfSpeechStage` uses `IconTooltip` with the warning icon in place of the badge line.
+
+Checks: frontend typecheck passes, lint has no errors, 2316 tests; e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was in iteration 24); checked in the browser at 1440 and 375 px.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.

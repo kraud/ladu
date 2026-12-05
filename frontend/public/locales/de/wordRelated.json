@@ -70,7 +70,7 @@
       "needTwo": "Ein Wort braucht 2 oder mehr Sprachen",
       "nameTag": "Gib dem neuen Tag einen Namen, um zu speichern.",
       "chooseTag": "Wähle einen Tag, um zu speichern.",
-      "tagHint": { "new": "Die Wörter werden in einem neuen Tag gespeichert.", "existing": "Die Wörter kommen in einen deiner Tags.", "none": "Die Wörter werden ohne Tag gespeichert." },
+      "tagHint": { "existing": "Die Wörter kommen in einen deiner Tags.", "none": "Die Wörter werden ohne Tag gespeichert." },
       "existing": "Vorhanden",
       "empty": "Hier sind keine Wörter.",
       "keep": "So lassen",

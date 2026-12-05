@@ -73,7 +73,7 @@
       "needTwo": "Un mot a besoin de 2 langues ou plus",
       "nameTag": "Nommez la nouvelle étiquette pour enregistrer.",
       "chooseTag": "Choisissez une étiquette pour enregistrer.",
-      "tagHint": { "new": "Les mots sont enregistrés dans une nouvelle étiquette.", "existing": "Les mots sont ajoutés à une de vos étiquettes.", "none": "Les mots sont enregistrés sans étiquette." },
+      "tagHint": { "existing": "Les mots sont ajoutés à une de vos étiquettes.", "none": "Les mots sont enregistrés sans étiquette." },
       "existing": "Existants",
       "empty": "Aucun mot ici.",
       "keep": "Garder tel quel",

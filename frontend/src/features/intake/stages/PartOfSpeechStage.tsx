@@ -9,6 +9,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { ArrowCounterClockwiseIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { IconTooltip } from '@/components/common/IconTooltip';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
@@ -61,6 +62,16 @@ export function PartOfSpeechStage({ state, dispatch }: { state: IntakeState; dis
                         <span data-word>{row.text}</span>
                     </span>
                 </div>
+                {/* An icon, so that the word and its buttons keep one line. */}
+                {notFound(row) && (
+                    <IconTooltip
+                        label={t('wordRelated:addWordsPage.partOfSpeech.notFound')}
+                        text={t('wordRelated:addWordsPage.partOfSpeech.notFound')}
+                        className="size-8 shrink-0 text-(--warning)"
+                    >
+                        <WarningIcon size={16} weight="bold" aria-hidden />
+                    </IconTooltip>
+                )}
                 {row.dropped && <span className="hint shrink-0">{t('wordRelated:addWordsPage.partOfSpeech.dropped')}</span>}
                 {/* One possible part of speech: nothing to change. */}
                 {!row.dropped && (choices.length > 1 || !row.partOfSpeech) && (
@@ -100,15 +111,6 @@ export function PartOfSpeechStage({ state, dispatch }: { state: IntakeState; dis
                     />
                     <TooltipContent>{drop}</TooltipContent>
                 </Tooltip>
-                {/* A line of its own: the mark has the whole width of a narrow card. */}
-                {notFound(row) && (
-                    <div className="basis-full">
-                        <span className="t-badge b-unavail">
-                            <WarningIcon size={11} weight="bold" aria-hidden />
-                            {t('wordRelated:addWordsPage.partOfSpeech.notFound')}
-                        </span>
-                    </div>
-                )}
             </li>
         );
     };

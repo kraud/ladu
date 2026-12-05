@@ -68,7 +68,8 @@ test('a user completes one pasted word and merges another, and one save stores b
 
     // Back on the summary: the word stays in its tab, marked as ready, and the tag choice is still there.
     await expect(page).toHaveURL(/\/add-words$/);
-    await expect(tab('Incomplete', 1)).toBeVisible();
+    // Its tab counts only the words that are not finished.
+    await expect(tab('Incomplete', 0)).toBeVisible();
     await expect(tab('New', 0)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ready to save' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Edit: zzcompletething' })).toBeVisible();
