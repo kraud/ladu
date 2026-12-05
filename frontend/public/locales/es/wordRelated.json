@@ -8,6 +8,7 @@
     "startOverText": "Se perderán tus elecciones.",
     "startOverConfirm": "Borrar la lista",
     "stepsLabel": "Pasos",
+    "fromForm": "de «{{form}}»",
     "paste": {
       "separator": "Separa las palabras con una coma.",
       "title": "Empezar",

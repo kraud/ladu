@@ -8,6 +8,7 @@
     "startOverText": "Tes choix seront perdus.",
     "startOverConfirm": "Effacer la liste",
     "stepsLabel": "Étapes",
+    "fromForm": "de « {{form}} »",
     "paste": {
       "separator": "Séparez les mots par une virgule.",
       "title": "Commencer",

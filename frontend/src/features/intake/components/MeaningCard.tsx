@@ -37,6 +37,7 @@ export function MeaningCard({
     language,
     languages,
     badge,
+    origin,
     onChoose,
 }: {
     /** The pasted word, for the names of the controls. */
@@ -50,6 +51,8 @@ export function MeaningCard({
     /** The list language and the target languages, in the order of the account. */
     languages: string[];
     badge?: ReactNode;
+    /** The pasted form that a meaning came from (`formOrigin`): shown before its word of the list language. */
+    origin?: (group: SenseGroup) => string | undefined;
     onChoose: (groupId: string) => void;
 }) {
     const { t } = useTranslation();
@@ -71,8 +74,15 @@ export function MeaningCard({
     const cells = (group: SenseGroup) =>
         languages.map((name) => {
             const found = name === language ? group.source : group.words[name]?.[0];
+            const from = name === language ? origin?.(group) : undefined;
             return (
                 <td key={name} className={cn('word-cell cell-word !whitespace-normal wrap-anywhere', name === language && 'font-bold')}>
+                    {/* The grey form and the arrow are for the eyes; a screen reader hears the text after the word. */}
+                    {from && (
+                        <span aria-hidden className="mr-1 font-normal text-(--muted)">
+                            {from} →
+                        </span>
+                    )}
                     {found ? (
                         wordWithGender(found)
                     ) : name === 'Estonian' && group.ekilexNeeded ? (
@@ -82,6 +92,7 @@ export function MeaningCard({
                             {t('wordRelated:addWordsPage.meaning.noWord', { language: t(`common:languages.${name.toLowerCase()}`) })}
                         </span>
                     )}
+                    {from && <span className="sr-only"> {t('wordRelated:addWordsPage.fromForm', { form: from })}</span>}
                 </td>
             );
         });

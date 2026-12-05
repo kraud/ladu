@@ -9,7 +9,8 @@ const request = require('./request');
 const app = require('../app');
 const db = require('./db');
 const { pool, db: database } = require('../src/db');
-const { lexemes, lexemeTranslations } = require('../src/db/schema');
+const { lexemeForms, lexemes, lexemeTranslations } = require('../src/db/schema');
+const { searchKey } = require('../lib/lexicon/searchKey');
 const { loadLexiconFile } = require('../scripts/lexicon/load');
 
 const fixture = (name) => path.join(__dirname, '../scripts/lexicon/fixtures', name);
@@ -56,6 +57,10 @@ const seedRank = (partOfSpeech, word, frequencyRank) =>
         language: 'English', partOfSpeech, lemma: word, searchKey: word, forms: {}, frequencyRank,
         source: 'test', licence: 'test', sourceVersion: 'test',
     });
+
+/** One invented row of the form index. */
+const seedForm = (language, form, lemma, partOfSpeech, frequencyRank = null) =>
+    database.insert(lexemeForms).values({ language, formKey: searchKey(form), lemma, lemmaKey: searchKey(lemma), partOfSpeech, frequencyRank });
 
 describe('sense groups and the best guess', () => {
     it('answers one group, sure, for a word with one sense', async () => {
@@ -260,5 +265,89 @@ describe('validation', () => {
         const res = await request(app).post('/api/dictionary/intake/resolve').send(valid);
 
         expect(res.statusCode).toBe(401);
+    });
+});
+
+describe('an inflected word', () => {
+    it('gives the meanings of its base form, with fromForm and the base form as the source', async () => {
+        const [item] = await resolve(['Häuser']);
+
+        expect(item).toMatchObject({ text: 'Häuser', status: 'found', partOfSpeech: 'Noun', chosen: 'Noun|house|human abode' });
+        expect(item.groups[0]).toMatchObject({ fromForm: 'Häuser', source: { word: 'Haus', gender: 'das' } });
+        expect(item.groups.every((group) => group.fromForm === 'Häuser')).toBe(true);
+    });
+
+    it('gives the meanings of both base forms of an ambiguous form', async () => {
+        await seedSense('Verb', 'alpha', 'first', { German: 'blam', Spanish: 'uno' });
+        await seedSense('Verb', 'beta', 'second', { German: 'blim', Spanish: 'dos' });
+        await seedForm('German', 'blum', 'blam', 'Verb', 10);
+        await seedForm('German', 'blum', 'blim', 'Verb', 20);
+
+        const [item] = await resolve(['blum']);
+
+        expect(item.groups.map((group) => [group.source.word, group.fromForm])).toEqual([['blam', 'blum'], ['blim', 'blum']]);
+    });
+
+    it('counts a form only for the part of speech of its form row', async () => {
+        await seedSense('Verb', 'alpha', 'to do', { German: 'blam', Spanish: 'hacer' });
+        await seedSense('Noun', 'beta', 'a thing', { German: 'blam', Spanish: 'cosa' });
+        await seedForm('German', 'blammst', 'blam', 'Verb');
+
+        const [item] = await resolve(['blammst']);
+
+        expect(item.partsOfSpeech).toEqual(['Verb']);
+        expect(item.groups.map((group) => group.lemma)).toEqual(['alpha']);
+    });
+
+    it('puts the word itself first, also when the other base form is more frequent', async () => {
+        // As English "saw": the noun and the verb "saw", and the past of "see".
+        await seedSense('Noun', 'sawtool', 'tool', { German: 'blum', Spanish: 'sierra' });
+        await seedSense('Verb', 'sawcut', 'to cut', { German: 'blum', Spanish: 'serrar' });
+        await seedSense('Verb', 'see', 'to look', { German: 'blam', Spanish: 'ver' });
+        await seedRank('Verb', 'see', 1);
+        await database.insert(lexemes).values([['Noun', 270], ['Verb', 22658]].map(([partOfSpeech, frequencyRank]) => ({
+            language: 'German', partOfSpeech, lemma: 'blum', searchKey: 'blum', forms: {}, frequencyRank,
+            source: 'test', licence: 'test', sourceVersion: 'test',
+        })));
+        await seedForm('German', 'blum', 'blam', 'Verb', 1);
+
+        const [item] = await resolve(['Blum']); // with a capital: the German lower case rule is below
+
+        // The rank of "blam" does not move the verb before the noun.
+        expect(item.partsOfSpeech).toEqual(['Noun', 'Verb']);
+        expect(item.partOfSpeech).toBe('Noun');
+        const verbs = item.groups.filter((group) => group.partOfSpeech === 'Verb');
+        expect(verbs.map((group) => [group.lemma, group.fromForm])).toEqual([['sawcut', undefined], ['see', 'Blum']]);
+        expect(item.confidenceByPartOfSpeech).toEqual({ Noun: 'sure', Verb: 'sure' });
+    });
+
+    it('puts a German noun after the base form when the word is in lower case', async () => {
+        // As German "schrieb": the past of "schreiben", and the rare noun "Schrieb".
+        await seedSense('Noun', 'missive', 'a letter', { German: 'Blum', Spanish: 'carta' });
+        await seedSense('Verb', 'write', 'to write', { German: 'blam', Spanish: 'escribir' });
+        await seedForm('German', 'blum', 'blam', 'Verb');
+
+        const [lower, capital] = await resolve(['blum', 'Blum']);
+
+        expect([lower.partsOfSpeech, lower.partOfSpeech, lower.chosen]).toEqual([['Verb', 'Noun'], 'Verb', 'Verb|write|to write']);
+        expect([capital.partsOfSpeech, capital.chosen]).toEqual([['Noun', 'Verb'], 'Noun|missive|a letter']);
+    });
+
+    it('maps an English form to the English base form', async () => {
+        const [item] = await resolve(['houses'], { language: 'English', targetLanguages: ['German'] });
+
+        expect(item.groups[0]).toMatchObject({ lemma: 'house', fromForm: 'houses', source: { word: 'house' } });
+        expect(item.groups[0].words.German[0]).toEqual({ word: 'Haus', gender: 'das' });
+    });
+
+    it('answers a base form as it does with an empty form index', async () => {
+        await seedRank('Noun', 'bank', 500);
+        const german = () => resolve(['haus', 'Bank', 'schnell']);
+        const english = () => resolve(['house'], { language: 'English', targetLanguages: ['German', 'Spanish'] });
+        const withForms = [await german(), await english()];
+
+        await pool.query('TRUNCATE lexeme_forms');
+
+        expect([await german(), await english()]).toEqual(withForms);
     });
 });

@@ -281,6 +281,13 @@
       "when": 1796483527968,
       "tag": "0039_lexeme_translation_sense_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796491681517,
+      "tag": "0040_lexeme_forms",
+      "breakpoints": true
     }
   ]
 }

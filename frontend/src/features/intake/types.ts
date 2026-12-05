@@ -34,8 +34,10 @@ export interface SenseGroup {
     lemma: string;
     sense: string;
     senseCount: number;
-    /** The dictionary spelling of the pasted word. */
+    /** The dictionary spelling of the pasted word; its base form when the group came through a form. */
     source: SenseWord;
+    /** The pasted text, when the group came through a form ("wrote" for "write"). */
+    fromForm?: string;
     words: Partial<Record<string, SenseWord[]>>;
     ekilexNeeded?: true;
 }

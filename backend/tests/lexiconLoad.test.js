@@ -1,5 +1,6 @@
 // scripts/lexicon/load.js against the test database (autocomplete Slice B1).
 // Uses the committed German fixture (scripts/lexicon/fixtures/lexicon-de-fixture.jsonl).
+// The load also fills the form index `lexeme_forms`; migration 0040 must give the same rows.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -9,6 +10,10 @@ const { loadLexiconFile } = require('../scripts/lexicon/load');
 const { searchKey } = require('../lib/lexicon/searchKey');
 
 const FIXTURE = path.join(__dirname, '../scripts/lexicon/fixtures/lexicon-de-fixture.jsonl');
+const MIGRATION = path.join(__dirname, '../src/db/migrations/0040_lexeme_forms.sql');
+const LEXICON_FIXTURES = ['de', 'en', 'es', 'et', 'fr'].map((code) =>
+    path.join(__dirname, `../scripts/lexicon/fixtures/lexicon-${code}-fixture.jsonl`),
+);
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lexicon-load-'));
 
 beforeAll(() => db.connectDB());
@@ -27,6 +32,14 @@ function writeFile(name, lines) {
 }
 const count = async (language) =>
     Number((await pool.query('SELECT count(*) FROM lexemes WHERE language = $1', [language])).rows[0].count);
+
+const allFormRows = async () =>
+    (await pool.query(
+        `SELECT language, form_key, lemma, lemma_key, part_of_speech, frequency_rank FROM lexeme_forms
+         ORDER BY language, form_key, lemma, part_of_speech`,
+    )).rows;
+const formRows = async (language) => (await allFormRows()).filter((row) => row.language === language);
+const rowsOfForm = async (formKey) => (await formRows('German')).filter((row) => row.form_key === formKey);
 
 describe('loadLexiconFile', () => {
     it('loads the German fixture with source, licence, version and search keys', async () => {
@@ -89,6 +102,7 @@ describe('loadLexiconFile', () => {
     it('a database error rolls the whole load back', async () => {
         await loadLexiconFile(pool, FIXTURE);
         const before = await count('German');
+        const formsBefore = await formRows('German');
         // The file check accepts any non-empty source; the source column is varchar(32), so the INSERT fails
         // after the DELETE has already run inside the transaction.
         const tooLong = writeFile('too-long.jsonl', [
@@ -97,6 +111,7 @@ describe('loadLexiconFile', () => {
         ]);
         await expect(loadLexiconFile(pool, tooLong)).rejects.toThrow(/too long/);
         expect(await count('German')).toBe(before);
+        expect(await formRows('German')).toEqual(formsBefore);
     });
 
     it('refuses a file with a wrong header', async () => {
@@ -104,6 +119,72 @@ describe('loadLexiconFile', () => {
         await expect(loadLexiconFile(pool, noFormat)).rejects.toThrow(/header format/);
         const unknownLanguage = writeFile('unknown.jsonl', [header('Klingon')]);
         await expect(loadLexiconFile(pool, unknownLanguage)).rejects.toThrow(/unknown language/);
+    });
+});
+
+describe('loadLexiconFile fills the form index (lexeme_forms)', () => {
+    it('indexes the word forms to their base form, and the base form itself', async () => {
+        await loadLexiconFile(pool, FIXTURE);
+
+        expect(await rowsOfForm('vorstellte')).toEqual([
+            { language: 'German', form_key: 'vorstellte', lemma: 'vorstellen', lemma_key: 'vorstellen', part_of_speech: 'Verb', frequency_rank: 801 },
+        ]);
+        // Six cases hold this form: one row.
+        expect(await rowsOfForm('vorgestellt')).toHaveLength(1);
+        expect(await rowsOfForm('häuser')).toMatchObject([{ lemma: 'Haus', lemma_key: 'haus', part_of_speech: 'Noun' }]);
+        expect(await rowsOfForm('haus')).toMatchObject([{ lemma: 'Haus', lemma_key: 'haus' }]);
+    });
+
+    it('indexes no metadata value, no value with a space and no paired conjunction', async () => {
+        await loadLexiconFile(pool, FIXTURE);
+
+        // "haben" is a verb of the fixture: only its own forms point to it, not each verb that uses it.
+        expect(new Set((await rowsOfForm('haben')).map((row) => row.lemma))).toEqual(new Set(['haben']));
+        expect(await rowsOfForm('vor')).toEqual([]);
+        expect(await rowsOfForm('das')).toEqual([]);
+        expect((await formRows('German')).filter((row) => /\s/.test(row.form_key))).toEqual([]);
+        expect(await rowsOfForm('sowohl')).toEqual([]);
+    });
+
+    it('a second load replaces the rows of the language only; --if-empty writes none', async () => {
+        const estonian = writeFile('et-forms.jsonl', [header('Estonian'), { partOfSpeech: 'Noun', lemma: 'maja', forms: { pluralNimetavEE: 'majad' } }]);
+        await loadLexiconFile(pool, estonian);
+        await loadLexiconFile(pool, FIXTURE);
+        const estonianRows = await formRows('Estonian');
+        expect(estonianRows.map((row) => row.form_key)).toEqual(['maja', 'majad']);
+
+        const small = writeFile('de-forms.jsonl', [header('German'), { partOfSpeech: 'Noun', lemma: 'Tisch', forms: { pluralNominativDE: 'Tische' } }]);
+        const before = await formRows('German');
+        await loadLexiconFile(pool, small, { ifEmpty: true });
+        expect(await formRows('German')).toEqual(before);
+
+        await loadLexiconFile(pool, small);
+        expect((await formRows('German')).map((row) => row.form_key)).toEqual(['tisch', 'tische']);
+        expect(await formRows('Estonian')).toEqual(estonianRows);
+    });
+
+    it('keeps the best rank of the homographs of one base form', async () => {
+        const homographs = writeFile('de-rank.jsonl', [
+            header('German'),
+            { partOfSpeech: 'Noun', lemma: 'See', frequencyRank: 900, forms: { singularGenitivDE: 'Sees' } },
+            { partOfSpeech: 'Noun', lemma: 'See', frequencyRank: 300, entryOrder: 1, forms: { singularGenitivDE: 'Sees' } },
+        ]);
+        await loadLexiconFile(pool, homographs);
+        expect(await rowsOfForm('sees')).toMatchObject([{ frequency_rank: 300 }]);
+    });
+
+    it('migration 0040 gives the same rows as the load, with the same form keys as searchKey', async () => {
+        for (const fixture of LEXICON_FIXTURES) await loadLexiconFile(pool, fixture);
+        const loaded = await allFormRows();
+
+        await pool.query('TRUNCATE lexeme_forms');
+        await pool.query(fs.readFileSync(MIGRATION, 'utf8').split('--> statement-breakpoint').at(-1));
+        expect(await allFormRows()).toEqual(loaded);
+
+        const { rows } = await pool.query('SELECT forms FROM lexemes');
+        const keys = new Set(rows.flatMap((row) => Object.values(row.forms)).map(searchKey));
+        const lemmaKeys = new Set(loaded.map((row) => row.lemma_key));
+        expect(loaded.filter((row) => !keys.has(row.form_key) && !lemmaKeys.has(row.form_key))).toEqual([]);
     });
 });
 

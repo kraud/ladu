@@ -1,19 +1,26 @@
 /**
  * Word intake, "resolve": for each pasted word, the parts of speech, the sense groups, the best
- * guess and its confidence (contract in ./types.ts). Reads `lexeme_translations` and `lexemes`;
- * it never asks Ekilex.
+ * guess and its confidence (contract in ./types.ts). Reads `lexeme_forms`, `lexeme_translations`
+ * and `lexemes`; it never asks Ekilex.
  *
- * Set-based: three queries for the whole batch, not one `translate()` per word. The senses are in
+ * Set-based: four queries for the whole batch, not one `translate()` per word. The senses are in
  * the order of `translate()` (the same `senseSortKey`).
+ *
+ * A pasted word is looked up as itself and as the base forms that `lexeme_forms` gives for it
+ * ("wrote" → "write"), each base form only for the part of speech of its form row. The word itself
+ * comes first: its senses and parts of speech keep the order and the confidence that they have
+ * without the forms, and the meanings through a form follow them. One exception, for German, which
+ * writes each noun with a capital: a word pasted in lower case that is also a form of a word that is
+ * not a noun ("schrieb") puts the noun ("Schrieb") after that meaning.
  */
 
 import type { LanguageName } from '../../lib/languages';
 import type { TranslationWord } from '../dictionary/translate';
 import type { Confidence, IntakeItem, ResolvedItem, SenseGroup } from './types';
 
-const { and, asc, eq, inArray, min, or }: typeof import('drizzle-orm') = require('drizzle-orm');
+const { and, asc, eq, inArray, min, ne, or }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../../src/db') = require('../../src/db');
-const { lexemes, lexemeTranslations }: typeof import('../../src/db/schema') = require('../../src/db/schema');
+const { lexemeForms, lexemes, lexemeTranslations }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { searchKey }: typeof import('../../lib/lexicon/searchKey') = require('../../lib/lexicon/searchKey');
 const { HUB_LANGUAGE }: typeof import('../../lib/languages') = require('../../lib/languages');
 const { TRANSLATE_PARTS_OF_SPEECH, compareOrder, senseId, senseSortKey }: typeof import('../dictionary/translate') = require('../dictionary/translate');
@@ -32,6 +39,15 @@ interface Sense {
     /** The place of the pasted word in the sense (0 = listed first); 0 for an English list. */
     ownOrder: number;
     source: TranslationWord;
+    /** The sense lists a base form of the pasted word, not the pasted word. */
+    viaForm: boolean;
+}
+
+/** One base form of a pasted word, in one part of speech. */
+interface FormPair {
+    lemmaKey: string;
+    partOfSpeech: string;
+    rank: number | null;
 }
 
 interface Group {
@@ -40,6 +56,8 @@ interface Group {
     members: Set<string>;
     /** The first sense lists the pasted word first. */
     firstListed: boolean;
+    /** The first sense came through a form. */
+    viaForm: boolean;
 }
 
 /**
@@ -57,7 +75,31 @@ export function confidenceOf(groups: SenseGroup[], firstListed: Set<string>, ran
     return secondRank < 2 * (rankOf(first) ?? Number.MAX_SAFE_INTEGER) ? 'check' : 'sure';
 }
 
+/** The word starts with a lower case letter. */
+const startsLowerCase = (text: string): boolean => {
+    const first = text.trim().charAt(0);
+    return first !== first.toUpperCase();
+};
+
 const join = (...parts: string[]): string => parts.join('\u0000');
+
+/** Query 0: the base forms of the pasted words, by the key of the pasted word. */
+async function formLemmas(language: LanguageName, keys: string[]): Promise<Map<string, FormPair[]>> {
+    const t = lexemeForms;
+    const rows = await db
+        .select({ formKey: t.formKey, lemmaKey: t.lemmaKey, partOfSpeech: t.partOfSpeech, rank: min(t.frequencyRank) })
+        .from(t)
+        .where(and(eq(t.language, language), inArray(t.formKey, keys), ne(t.lemmaKey, t.formKey)))
+        .groupBy(t.formKey, t.lemmaKey, t.partOfSpeech);
+
+    const pairs = new Map<string, FormPair[]>();
+    for (const { formKey, ...pair } of rows) {
+        const list = pairs.get(formKey);
+        if (list) list.push(pair);
+        else pairs.set(formKey, [pair]);
+    }
+    return pairs;
+}
 
 /** Query 1: the senses that list the pasted words, for every part of speech at once. */
 async function listedSenses(language: LanguageName, keys: string[]) {
@@ -139,11 +181,15 @@ function groupSenses(
     targetLanguages: LanguageName[],
 ): Group[] {
     // A sense with no word in any target language gives nothing to choose. It stays only when no sense has one.
-    const withWords = senses.filter((sense) => targetLanguages.some((language) => sense.words[language]?.length));
+    // The senses of the word itself decide this for themselves, so that a form never removes them.
+    const hasWords = (sense: { words: Words }) => targetLanguages.some((language) => sense.words[language]?.length);
+    const usable = (list: typeof senses) => (list.some(hasWords) ? list.filter(hasWords) : list.slice(0, 1));
+    const direct = senses.filter((sense) => !sense.viaForm);
+    const kept = direct.length > 0 ? [...usable(direct), ...senses.filter((sense) => sense.viaForm && hasWords(sense))] : usable(senses);
     const groups: Group[] = [];
     const seen = new Set<string>();
 
-    for (const sense of withWords.length > 0 ? withWords : senses.slice(0, 1)) {
+    for (const sense of kept) {
         const id = meaningId(partOfSpeech, sense.lemma, sense.sense);
         if (seen.has(id)) continue; // M-2: two senses with one meaning key are one candidate.
         seen.add(id);
@@ -162,13 +208,16 @@ function groupSenses(
             },
             members: new Set([id]),
             firstListed: sense.ownOrder === 0,
+            viaForm: sense.viaForm,
         });
     }
     return groups;
 }
 
 export async function resolveItems(language: LanguageName, targetLanguages: LanguageName[], items: IntakeItem[]): Promise<ResolvedItem[]> {
-    const keys = [...new Set(items.map((item) => searchKey(item.text)))];
+    const ownKeys = [...new Set(items.map((item) => searchKey(item.text)))];
+    const formsByKey = await formLemmas(language, ownKeys);
+    const keys = [...new Set([...ownKeys, ...[...formsByKey.values()].flat().map((pair) => pair.lemmaKey)])];
     const rows = await listedSenses(language, keys);
 
     const englishKeys = [...new Set(rows.map((row) => row.englishKey))];
@@ -186,21 +235,36 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
         else rowsByKey.set(row.key, [row]);
     }
 
-    /** The parts of speech of one word, best first, each with its groups. */
-    const candidatesOf = (key: string) => {
+    /** The parts of speech of one pasted word, best first, each with its groups. */
+    const candidatesOf = (text: string) => {
+        const key = searchKey(text);
+        const forms = formsByKey.get(key) ?? [];
+        const listed = [
+            ...(rowsByKey.get(key) ?? []).map((row) => ({ row, viaForm: false })),
+            ...forms.flatMap((pair) => (rowsByKey.get(pair.lemmaKey) ?? [])
+                .filter((row) => row.partOfSpeech === pair.partOfSpeech)
+                .map((row) => ({ row, viaForm: true }))),
+        ];
+
         const byPartOfSpeech = new Map<string, Map<string, Sense>>();
-        for (const row of rowsByKey.get(key) ?? []) {
+        for (const { row, viaForm } of listed) {
             const senses = byPartOfSpeech.get(row.partOfSpeech) ?? new Map<string, Sense>();
             const id = senseId({ englishLemma: row.lemma, entryOrder: row.entryOrder, senseOrder: row.senseOrder });
             const known = senses.get(id);
-            if (!known || row.wordOrder < known.ownOrder) {
+            // The direct rows come first, so a sense that comes both ways stays direct.
+            if (!known || (known.viaForm === viaForm && row.wordOrder < known.ownOrder)) {
                 senses.set(id, {
                     lemma: row.lemma, sense: row.sense, entryOrder: row.entryOrder, senseOrder: row.senseOrder, senseTags: row.senseTags, ownOrder: row.wordOrder,
                     source: row.gender ? { word: row.word, gender: row.gender } : { word: row.word },
+                    viaForm,
                 });
             }
             byPartOfSpeech.set(row.partOfSpeech, senses);
         }
+
+        // German writes a noun with a capital, so "schrieb" is not first the noun "Schrieb".
+        const nounGoesLast = language === 'German' && startsLowerCase(text)
+            && [...byPartOfSpeech].some(([partOfSpeech, senses]) => partOfSpeech !== 'Noun' && [...senses.values()].some((sense) => sense.viaForm));
 
         return [...byPartOfSpeech]
             .map(([partOfSpeech, senses]) => {
@@ -211,23 +275,36 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
                             ...wordsBySense.get(join(partOfSpeech, id)),
                             ...(targetLanguages.includes(HUB_LANGUAGE) ? { [HUB_LANGUAGE]: [{ word: sense.lemma }] } : {}),
                         } as Words,
-                        // As translate(): from English, the order is Wiktionary's own.
-                        order: senseSortKey(
+                        // The word itself first; then as translate(): from English, the order is Wiktionary's own.
+                        order: [Number(sense.viaForm), ...senseSortKey(
                             sense.senseTags,
                             sense.ownOrder,
                             language === HUB_LANGUAGE ? undefined : rankOf(HUB_LANGUAGE, partOfSpeech, searchKey(sense.lemma)),
                             sense.entryOrder,
                             sense.senseOrder,
-                        ),
+                        )],
                     }))
                     .sort((a, b) => compareOrder(a.order, b.order));
+                const groups = groupSenses(partOfSpeech, ordered, targetLanguages);
+                for (const { group, viaForm } of groups) if (viaForm) group.fromForm = text;
+
+                // A part of speech of the word itself is ordered by the word alone, as without the forms.
+                const directSenses = ordered.filter((sense) => !sense.viaForm).length;
+                const ranks = [
+                    rankOf(language, partOfSpeech, key),
+                    ...(directSenses > 0 ? [] : forms.filter((pair) => pair.partOfSpeech === partOfSpeech).map((pair) => pair.rank)),
+                ].filter((rank): rank is number => typeof rank === 'number');
                 return {
                     partOfSpeech,
-                    groups: groupSenses(partOfSpeech, ordered, targetLanguages),
-                    // Best first: the more frequent use of the pasted word, then more senses, then the fixed order.
+                    groups,
+                    // The groups that decide "check": the word's own, when it has one.
+                    deciding: directSenses > 0 ? groups.filter((g) => !g.viaForm) : groups,
+                    // Best first: the word itself, then a base form (then a German noun that the lower case speaks
+                    // against), then the more frequent use, more senses and the fixed order.
                     order: [
-                        rankOf(language, partOfSpeech, key) ?? Number.MAX_SAFE_INTEGER,
-                        -senses.size,
+                        nounGoesLast && partOfSpeech === 'Noun' ? 2 : Number(directSenses === 0),
+                        Math.min(Number.MAX_SAFE_INTEGER, ...ranks),
+                        -(directSenses || ordered.length),
                         (TRANSLATE_PARTS_OF_SPEECH as readonly string[]).indexOf(partOfSpeech),
                     ],
                 };
@@ -236,7 +313,7 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
     };
 
     return items.map((item) => {
-        const candidates = candidatesOf(searchKey(item.text));
+        const candidates = candidatesOf(item.text);
         if (candidates.length === 0) {
             return {
                 text: item.text, status: 'not-found', partsOfSpeech: [], partOfSpeech: item.partOfSpeech ?? null,
@@ -245,11 +322,11 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
         }
 
         const chosenPart = candidates.find((candidate) => candidate.partOfSpeech === item.partOfSpeech) ?? candidates[0];
-        const confidenceByPartOfSpeech: Record<string, Confidence> = Object.fromEntries(candidates.map(({ partOfSpeech, groups }) => [
+        const confidenceByPartOfSpeech: Record<string, Confidence> = Object.fromEntries(candidates.map(({ partOfSpeech, deciding }) => [
             partOfSpeech,
             confidenceOf(
-                groups.map(({ group }) => group),
-                new Set(groups.filter((g) => g.firstListed).map((g) => g.group.id)),
+                deciding.map(({ group }) => group),
+                new Set(deciding.filter((g) => g.firstListed).map((g) => g.group.id)),
                 (group) => rankOf(HUB_LANGUAGE, partOfSpeech, searchKey(group.lemma)),
             ),
         ]));

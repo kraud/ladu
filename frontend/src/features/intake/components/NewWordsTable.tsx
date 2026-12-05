@@ -6,6 +6,7 @@
  * (`IncompleteTable`) mark the languages that have a problem (`flags`: a warning icon with the reason in a
  * tooltip) and put their actions in `aside`. So do the not-found words (`NotFoundTable`), with a select of the
  * part of speech. In both, a corrected word is marked as ready (`done`): a green tint and a check icon.
+ * A word that came through a form shows it before the word of the list language ("wrote → write").
  */
 import type { ReactNode } from 'react';
 import { CheckCircleIcon, WarningIcon } from '@phosphor-icons/react';
@@ -15,6 +16,7 @@ import { LanguageHeadings } from '@/features/words/components/LanguageHeadings';
 import { cn } from '@/lib/utils';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
+import { formOrigin } from '../intakeState';
 import type { SummaryRow } from '../summary';
 
 /** One row of the table. */
@@ -130,31 +132,40 @@ export function NewWordsTable<Row extends WordTableRow>({
                                         </span>
                                     )}
                                 </td>
-                                {languages.map((name, index) => (
-                                    <td
-                                        key={name}
-                                        colSpan={headerOnly && !meanings && index === languages.length - 1 ? 2 : undefined}
-                                        className={cn(
-                                            'word-cell cell-word !whitespace-normal wrap-anywhere',
-                                            below && '!border-b-0',
-                                            name === language && 'font-bold',
-                                            entry.out && OUT,
-                                        )}
-                                    >
-                                        {entry.flags?.[name] ? (
-                                            <span className="inline-flex items-center gap-1.5 text-(--warning)">
-                                                {/* The padding makes the target of a finger larger than the icon. */}
-                                                <IconTooltip label={entry.flags[name]} text={entry.flags[name]} className="-m-1.5 p-1.5">
-                                                    <WarningIcon size={13} weight="bold" aria-hidden />
-                                                </IconTooltip>
-                                                {entry.forms[name] || '—'}
-                                            </span>
-                                        ) : (
-                                            entry.forms[name] || <span className="hint">—</span>
-                                        )}
-                                        {entry.notes?.[name]}
-                                    </td>
-                                ))}
+                                {languages.map((name, index) => {
+                                    const from = name === language && entry.forms[name] ? formOrigin(entry.row) : undefined;
+                                    return (
+                                        <td
+                                            key={name}
+                                            colSpan={headerOnly && !meanings && index === languages.length - 1 ? 2 : undefined}
+                                            className={cn(
+                                                'word-cell cell-word !whitespace-normal wrap-anywhere',
+                                                below && '!border-b-0',
+                                                name === language && 'font-bold',
+                                                entry.out && OUT,
+                                            )}
+                                        >
+                                            {from && (
+                                                <span aria-hidden className="mr-1 font-normal text-(--muted)">
+                                                    {from} →
+                                                </span>
+                                            )}
+                                            {entry.flags?.[name] ? (
+                                                <span className="inline-flex items-center gap-1.5 text-(--warning)">
+                                                    {/* The padding makes the target of a finger larger than the icon. */}
+                                                    <IconTooltip label={entry.flags[name]} text={entry.flags[name]} className="-m-1.5 p-1.5">
+                                                        <WarningIcon size={13} weight="bold" aria-hidden />
+                                                    </IconTooltip>
+                                                    {entry.forms[name] || '—'}
+                                                </span>
+                                            ) : (
+                                                entry.forms[name] || <span className="hint">—</span>
+                                            )}
+                                            {from && <span className="sr-only"> {t('wordRelated:addWordsPage.fromForm', { form: from })}</span>}
+                                            {entry.notes?.[name]}
+                                        </td>
+                                    );
+                                })}
                                 {menus && (
                                     <td className={cn('!px-1 text-center', below && '!border-b-0')}>{entry.menu}</td>
                                 )}

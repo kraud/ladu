@@ -243,7 +243,7 @@ SELECT language, count(*) FROM lexeme_translations GROUP BY 1;
 senses.)
 
 **Fix:** reload from the copy kept on the VPS — see "After a database restore" in
-[`02-environments-and-databases.md`](02-environments-and-databases.md#the-autocomplete-lexicon-tables-lexemes-and-lexeme_translations).
+[`02-environments-and-databases.md`](02-environments-and-databases.md#the-autocomplete-lexicon-tables-lexemes-lexeme_forms-and-lexeme_translations).
 
 ---
 

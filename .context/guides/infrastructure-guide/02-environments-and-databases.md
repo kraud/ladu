@@ -182,21 +182,27 @@ expand/contract discipline is what keeps that combination safe rather than
 catastrophic — never edit a migration file that has already run against any
 shared environment; write a new one instead.
 
-## The autocomplete lexicon (tables `lexemes` and `lexeme_translations`)
+## The autocomplete lexicon (tables `lexemes`, `lexeme_forms` and `lexeme_translations`)
 
 Autocomplete reads the word forms of a language from the `lexemes` table: one row per dictionary
 entry, built from Wiktionary data (CC BY-SA 4.0). The `lexeme_translations` table holds the
 translations between the languages (from the English Wiktionary entries, about 300k rows), built
 by `ingest-translations.ts` into one file, `translations-en-<date>.jsonl.gz`, and loaded by the
-same playbook and script. Both tables are **reference data, not user data**:
+same playbook and script. The `lexeme_forms` table is the reverse index of `lexemes` (from a form to
+its base form, "wrote" to "write", about 1.9 million rows and 210 MB on a full load). All three
+tables are **reference data, not user data**:
 
 - It is rebuilt from a **versioned file** (`lexicon-<lang>-<date>.jsonl.gz`, a few MB), made on a
   developer machine by `backend/scripts/lexicon/ingest.ts` (see that folder's README).
 - The **nightly backup skips their rows** (`pg_dump --exclude-table-data=public.lexemes
-  --exclude-table-data=public.lexeme_translations`); the table definitions are still backed up.
-  So a restored database has the tables, but **empty**.
+  --exclude-table-data=public.lexeme_forms --exclude-table-data=public.lexeme_translations`); the
+  table definitions are still backed up. So a restored database has the tables, but **empty**.
 - A load replaces **one language** (a translation file: **all** translations) in **one
   transaction**: a failed load changes nothing.
+- A load of a lexicon file also fills the language's rows of `lexeme_forms`, in the same
+  transaction. Migration `0040` filled it one time from the words that each database had.
+- **Trap:** load a lexicon file only into a release that has migration `0040`. An older loader does
+  not fill `lexeme_forms`, and the index of that language then keeps its old rows.
 - Refreshing it is manual, about once per quarter (plan decision D14).
 
 **Load or refresh** (from `deploy/ansible/`, after building the file):
@@ -226,7 +232,7 @@ list at `/add-words` gives "cucumber", run the meaning check, then load it into 
 same command without `lexicon_environments`. Until then the labels are empty and the order of the
 meanings is the old one.
 
-**After a database restore** the lexicon is empty; autocomplete then falls back to the old
+**After a database restore** the lexicon is empty (the load below fills `lexeme_forms` too); autocomplete then falls back to the old
 libraries or answers "not found". Reload from the copy on the VPS, no laptop needed:
 
 ```bash
@@ -238,8 +244,8 @@ docker exec backend-prod node scripts/lexicon/load.js /tmp/lexicon-de-2026-10-03
 docker exec --user root backend-prod rm -f /tmp/lexicon-de-2026-10-03.jsonl.gz
 ```
 
-**Space:** all three Wiktionary languages (English, German, Spanish) take about 220 MB per
-database; the translations about 90 MB more. A reload deletes and re-inserts a language, so for a while the old rows still take
+**Space** (full local load, December 2026): `lexemes` takes about 590 MB per database, with
+`lexeme_forms` about 210 MB more and the translations about 260 MB more. A reload deletes and re-inserts a language, so for a while the old rows still take
 space; Postgres's autovacuum frees it for reuse on its own, nothing to do.
 
 **Check what is loaded:**
@@ -247,6 +253,7 @@ space; Postgres's autovacuum frees it for reuse on its own, nothing to do.
 ```sql
 SELECT language, part_of_speech, source_version, count(*) FROM lexemes GROUP BY 1, 2, 3;
 SELECT language, source_version, count(*) FROM lexeme_translations GROUP BY 1, 2;
+SELECT language, count(*) FROM lexeme_forms GROUP BY 1;
 ```
 
 Local dev and test databases load the same way (`node scripts/lexicon/load.js <file>` from

@@ -8,6 +8,7 @@
     "startOverText": "Sinu valikud lähevad kaduma.",
     "startOverConfirm": "Tühjenda loend",
     "stepsLabel": "Sammud",
+    "fromForm": "vormist „{{form}}“",
     "paste": {
       "separator": "Eralda sõnad komaga.",
       "title": "Alusta",

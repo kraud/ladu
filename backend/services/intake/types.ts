@@ -43,8 +43,10 @@ export interface SenseGroup {
     sense: string;
     /** Senses in the group ("+N similar senses" is `senseCount - 1`). */
     senseCount: number;
-    /** The dictionary spelling of the pasted word in the first sense. */
+    /** The dictionary spelling of the pasted word in the first sense; its base form when it came through a form. */
     source: TranslationWord;
+    /** The pasted text, when the group came through a form of its base form ("wrote" for "write"). */
+    fromForm?: string;
     /** The words of the first sense; an empty list when it has none in that language. */
     words: Partial<Record<LanguageName, TranslationWord[]>>;
     ekilexNeeded?: true;

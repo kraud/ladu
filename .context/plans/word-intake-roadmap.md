@@ -57,7 +57,7 @@ Estimated split (each step plan confirms it):
 | 1 | Duplicate warning and merge | 0 | Built 2026-11-30 ([record](../archive/2026-11-word-intake-1-duplicates-merge.md)) |
 | 2 | Duplicates in tags (follow and clone) | 1 | Built 2026-12-02 ([record](../archive/2026-12-word-intake-2-follow-clone.md)). PR 2a (follow hiding) and PR 2b (clone review and merge queue) |
 | 3 | Paste a word list (no LLM) | 1 | Built 2026-12-05 ([record](../archive/2026-12-word-intake-3-paste-list.md)). PR 3a (paste, review, save) and PR 3b (complete before the save, merge) |
-| 4 | Paste text (no LLM) | 3 | Not started |
+| 4 | Paste text (no LLM) | 3 | In progress: PR 4a built 2026-12-05 ([plan](word-intake-4-paste-text.md)) |
 | 5 | LLM foundation and meaning choice | 4 | Not started |
 | 6 | Photo to text | 4 | Not started |
 | 7 | Speech to text | 4 | Not started |
