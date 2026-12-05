@@ -307,7 +307,7 @@ The stages are listed at the top (`IntakeStepper`; on a desktop the full width, 
 
 - The `ladu.intake.<user id>` list is not removed at sign-out. A list older than 7 days is not used, and is deleted when that user opens the page again. The Privacy Policy says so (`landing/privacy.html`, storage table): a change of a storage key or its life changes that table.
 - The word box is a textarea of one row: an `input` drops the new lines of a list that comes with no paste event, and two words become one.
-- The best guess can be a slang or vulgar sense ("Gurke" gives "lemon"). The fix is planned: `../plans/word-intake-sense-labels.md`.
+- A pasted word that is vulgar itself can get an odd meaning first, because its own meanings go after the others (PL-33): French "pute" gives "bike". The user chooses another meaning. The review screen does not show the labels (idea I-28).
 - An English noun has no rule-based fallback: a pick that is not in the lexicon makes the row incomplete. Other languages can give a `partial` guess, which counts as complete, as in Add word.
 - With a fixed part of speech, `resolve` still answers its best guess when the word has no such part of speech; the page marks the row not found.
 - A case value is at most 500 characters in the database; a longer one answers 500 (also `POST /api/words`).

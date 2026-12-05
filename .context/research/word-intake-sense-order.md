@@ -112,6 +112,41 @@ The "Check" mark (PL-15) changes for at most 3 of 200 words per language.
 
 **User decision 2026-12-05:** the narrow set, after every other sense (PL-33 of `../features/word-intake.md`).
 
+**Built check** (2026-12-05, the real `resolve` code and the rebuilt full file, 413 356 rows): the chosen meaning changes for 2, 3, 3 and 0 words of the samples (German, Spanish, French, Estonian), and for 26, 19, 28 and 0 of all frequent words. "Check" changes by at most 2 words of a language. "Gurke" gives cucumber, "basura" trash, "herbe" grass. The reload left the meaning check at 0 missing keys.
+
+To measure again, save this as `labels.ts` in a scratch folder and run it as the script under "How to measure again". It runs `resolve` with the rule off and on.
+
+```ts
+const B = process.cwd() + '/backend';
+require(B + '/../node_modules/dotenv').config({ path: B + '/../.env', quiet: true });
+const { pool } = require(B + '/src/db');
+const { MARKED_SENSE_TAGS } = require(B + '/lib/lexicon/translations');
+const { resolveItems } = require(B + '/services/intake/resolve');
+const ALL = ['English', 'German', 'Spanish', 'French', 'Estonian'];
+const tags = [...MARKED_SENSE_TAGS];
+(async () => {
+    for (const language of ['German', 'Spanish', 'French', 'Estonian']) {
+        const ranked = (await pool.query(`SELECT lemma FROM lexemes l WHERE language=$1 AND frequency_rank BETWEEN 100 AND 3000
+            AND EXISTS (SELECT 1 FROM lexeme_translations t WHERE t.language=l.language AND t.search_key=l.search_key)
+            GROUP BY lemma ORDER BY min(frequency_rank), lemma`, [language])).rows.map((r: any) => r.lemma);
+        const sample = new Set(Array.from({ length: 200 }, (_, i) => ranked[Math.floor((i * ranked.length) / 200)]));
+        const run = async (on: boolean) => {
+            MARKED_SENSE_TAGS.splice(0, MARKED_SENSE_TAGS.length, ...(on ? tags : []));
+            const out: any[] = [];
+            for (let i = 0; i < ranked.length; i += 50)
+                out.push(...await resolveItems(language, ALL.filter((l) => l !== language), ranked.slice(i, i + 50).map((text: string) => ({ text }))));
+            return out;
+        };
+        const before = await run(false);
+        const after = await run(true);
+        const changed = ranked.filter((_: string, i: number) => before[i].chosen !== after[i].chosen);
+        const check = (list: any[]) => list.filter((item) => item.confidence === 'check').length;
+        console.log(language, `${ranked.length} words, chosen changes ${changed.length} (sample ${changed.filter((w: string) => sample.has(w)).length}), check ${check(before)} -> ${check(after)}`);
+    }
+    await pool.end();
+})();
+```
+
 ## If this needs a change later
 
 Signs that it does: learners often change the first meaning; a wrong default is saved and noticed late.

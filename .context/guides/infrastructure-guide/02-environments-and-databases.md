@@ -213,6 +213,19 @@ fails, prod is not touched.
 
 After the load, run the meaning check in each environment (see "The meaning keys of the words").
 
+**The translation file format.** The current format is `ladu-translations/2`: each row also has
+`senseTags`, the labels ("slang") of the English sense, stored in `lexeme_translations.sense_tags`.
+`load.js` still reads `/1`, with no labels. Load a `/2` file only after the release with migration
+`0039` is deployed to that environment: the loader of an older image refuses the format. A file
+name has the date of the source data, so a file rebuilt from the same data replaces the older one
+of that name.
+
+**First load of format 2** (do it once, after the release is deployed): build or reuse
+`translations-en-2026-10-03.jsonl.gz`, load it into staging only, check that "Gurke" in a German
+list at `/add-words` gives "cucumber", run the meaning check, then load it into production with the
+same command without `lexicon_environments`. Until then the labels are empty and the order of the
+meanings is the old one.
+
 **After a database restore** the lexicon is empty; autocomplete then falls back to the old
 libraries or answers "not found". Reload from the copy on the VPS, no laptop needed:
 
@@ -238,7 +251,7 @@ SELECT language, source_version, count(*) FROM lexeme_translations GROUP BY 1, 2
 
 Local dev and test databases load the same way (`node scripts/lexicon/load.js <file>` from
 `backend/`). The committed fixtures in `backend/scripts/lexicon/fixtures/` (a few dozen words per
-language, and `translations-en-fixture.jsonl` with the translations of 11 English words) are
+language, and `translations-en-fixture.jsonl` with the translations of 13 English words) are
 enough for tests and e2e (`npm run lexicon:load:fixture -w backend`).
 
 ### The meaning keys of the words (after a reload)
