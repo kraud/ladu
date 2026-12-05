@@ -35,10 +35,11 @@ import { useAuthStore } from '@/stores/authStore';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { CountTabsList } from '../components/CountTabsList';
 import { HaveRow } from '../components/HaveRow';
+import { IncompleteCard, incompleteForms } from '../components/IncompleteCard';
 import { IntakeTagPicker } from '../components/IntakeTagPicker';
 import { NewWordsTable } from '../components/NewWordsTable';
 import type { IntakeAction } from '../intakeState';
-import type { IncompleteRow, Summary, SummaryRow } from '../summary';
+import type { Summary, SummaryRow } from '../summary';
 import type { IntakeRow, SummaryTab, TagChoice } from '../types';
 
 /** The icon of each group, on its tab. */
@@ -93,6 +94,10 @@ export function SummaryStage({
     };
     const freshLanguages = columns(fresh.map((entry) => entry.forms));
     const languages = columns(have.flatMap((entry) => [entry.forms, entry.match!.word.forms]));
+    // A language with a problem has a column too, also with no word.
+    const incompleteLanguages = columns(
+        incomplete.map((entry) => ({ ...(entry.problems as Partial<Record<Lang, string>>), ...incompleteForms(entry, language) })),
+    );
     /** "Set all to": Merge goes to one row for each own word (`summarize` keeps it so). */
     const setAll = (decision: 'add' | 'skip' | 'merge') =>
         dispatch({ type: 'decide', rowIds: have.map((entry) => entry.row.id), decision });
@@ -106,14 +111,6 @@ export function SummaryStage({
           : unresolved > 0 && t('wordRelated:addWordsPage.merge.left', { count: unresolved });
 
     const partOfSpeech = (value: string) => t(partOfSpeechLabelKey(value as PartOfSpeech));
-    const reasons = ({ translations, problems }: IncompleteRow) =>
-        Object.keys(problems).map((language) => {
-            if (language === '_word') return t('wordRelated:addWordsPage.summary.needTwo');
-            const status = translations.find((translation) => translation.language === language)?.status;
-            const key = status === 'not-found' ? 'noEntry' : status === 'error' ? 'lookupFailed' : 'missing';
-            return t(`wordRelated:addWordsPage.summary.${key}`, { language: t(`common:languages.${language.toLowerCase()}`) });
-        });
-
     const notSaved = (
         <span className="t-badge b-unavail">
             <WarningIcon size={11} weight="bold" aria-hidden />
@@ -224,20 +221,17 @@ export function SummaryStage({
         );
     };
 
-    /** An incomplete or not-found word: complete it, or Drop and Undo as on the part-of-speech stage. */
-    const openRow = (row: IntakeRow, word: string, lines: string[], { missing = false, canKeep = false } = {}) => (
+    /** A word that was not found: complete it, or Drop and Undo as on the part-of-speech stage. */
+    const openRow = (row: IntakeRow, word: string) => (
         <li key={row.id} data-testid="summary-row" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
             <div className="flex min-w-48 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className={cn('break-words font-medium', row.dropped && 'text-(--muted) line-through')}>{word}</span>
                     {!row.dropped && dismissOpen && notSaved}
                 </span>
-                {!row.dropped && lines.map((line) => (
-                    <span key={line} className="text-sm text-(--muted)">{line}</span>
-                ))}
             </div>
             <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                {missing && choosePartOfSpeech && !row.dropped && !dismissOpen && (
+                {choosePartOfSpeech && !row.dropped && !dismissOpen && (
                     <Select<string>
                         value={row.partOfSpeech ?? null}
                         onValueChange={(value) => value && dispatch({ type: 'setPartOfSpeech', rowId: row.id, partOfSpeech: value })}
@@ -255,17 +249,6 @@ export function SummaryStage({
                     </Select>
                 )}
                 {!row.dropped && !dismissOpen && completeAction(row, word)}
-                {canKeep && !row.dropped && !dismissOpen && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label={t('wordRelated:addWordsPage.summary.keepWord', { word })}
-                        onClick={() => dispatch({ type: 'keepAsIs', rowId: row.id })}
-                    >
-                        {t('wordRelated:addWordsPage.summary.keep')}
-                    </Button>
-                )}
                 {row.dropped && <span className="hint">{t('wordRelated:addWordsPage.partOfSpeech.dropped')}</span>}
                 {(row.dropped || !dismissOpen) && (
                     <Button
@@ -332,7 +315,16 @@ export function SummaryStage({
                         {panel(
                             incomplete.length,
                             <ul className="divide-y divide-(--border)">
-                                {incomplete.map((entry) => openRow(entry.row, entry.word, reasons(entry), { canKeep: entry.canKeep }))}
+                                {incomplete.map((entry) => (
+                                    <IncompleteCard
+                                        key={entry.row.id}
+                                        entry={entry}
+                                        language={language}
+                                        languages={incompleteLanguages}
+                                        dismissed={dismissOpen}
+                                        dispatch={dispatch}
+                                    />
+                                ))}
                             </ul>,
                         )}
                     </TabsContent>
@@ -340,7 +332,7 @@ export function SummaryStage({
                         {panel(
                             notFound.length,
                             <ul className="divide-y divide-(--border)">
-                                {notFound.map((row) => openRow(row, row.text, [], { missing: true }))}
+                                {notFound.map((row) => openRow(row, row.text))}
                             </ul>,
                         )}
                     </TabsContent>

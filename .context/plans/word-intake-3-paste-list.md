@@ -832,6 +832,15 @@ Checks: frontend typecheck passes, lint has no errors, 2302 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2302 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated). Five separators were drawn on a real card for the user to compare (no code change).
 
+**Iteration 17 (2026-12-05): the incomplete words as cards**
+
+- Requests: the rows of "Incomplete" with their 3 actions as on "Existing words", and as much of the word as we have, in a table, so that the user sees what the system found in the other languages. Also: keep the flat separator for now.
+- Changes: `IncompleteCard`; `NewWordsTable` can mark a language (`flags`) and is used with no line below. "Keep as is" is now always shown, off when fewer than 2 languages are good, with a line that says why. "Not found" words keep their row.
+
+- The browser check found a sideways scroll of the table at 960 px; its language columns are at least 92 px now (112 px in the table of the new words).
+
+Checks: frontend typecheck passes, lint has no errors, 2303 tests (after the width fix only the intake tests ran again); e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser: no sideways scroll of the card tables at 921, 960 and 1440 px.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.

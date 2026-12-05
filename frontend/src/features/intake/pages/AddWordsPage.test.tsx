@@ -473,6 +473,18 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(within(table).getAllByRole('columnheader').filter((th) => th.textContent === 'DE')).toHaveLength(1);
     });
 
+    it('shows an incomplete word as a table with the languages that the lookup gave, the problem marked', async () => {
+        const { user } = await openSummary();
+        await openTab(user, 'Incomplete');
+
+        const card = within(screen.getByTestId('summary-row'));
+        expect(card.getByRole('cell', { name: 'Katze' })).toHaveClass('font-bold');
+        expect(card.getByRole('img', { name: 'Spanish: required fields are missing' })).toBeInTheDocument();
+        expect(card.getByRole('link', { name: 'Complete in Add word: Katze' })).toBeInTheDocument();
+        expect(card.getByRole('button', { name: 'Keep Katze as is' })).toBeEnabled();
+        expect(card.getByRole('button', { name: 'Drop Katze' })).toBeInTheDocument();
+    });
+
     it('keeps an incomplete word as is: without the language with the problem, until Undo', async () => {
         const { user, fake } = await openSummary();
 
