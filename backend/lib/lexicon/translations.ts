@@ -20,6 +20,73 @@ export const TRANSLATION_POS: Record<string, string> = {
     noun: 'Noun', verb: 'Verb', adj: 'Adjective', adv: 'Adverb', conj: 'Conjunction', prep: 'Preposition', postp: 'Preposition',
 };
 
+/**
+ * The register tags of an English sense that the translation file keeps (word intake sense labels,
+ * SL-5). Other Wiktionary tags ("countable", "US") are dropped.
+ */
+export const REGISTER_TAGS = [
+    'slang', 'vulgar', 'derogatory', 'offensive', 'slur', 'informal', 'colloquial', 'figuratively',
+    'humorous', 'euphemistic', 'pejorative', 'dated', 'archaic', 'obsolete', 'rare',
+] as const;
+
+/** The register tags that put a sense after the other senses (SL-1). A subset of `REGISTER_TAGS`. */
+export const MARKED_SENSE_TAGS: readonly string[] = ['slang', 'vulgar', 'derogatory', 'offensive', 'slur'];
+
+/** Words that say nothing about which sense a label means. */
+const STOP_WORDS = new Set(
+    'a an the of or and to in on for with by as at from be is that which who any some one something someone its it this especially etc person thing used'.split(' '),
+);
+
+/** The meaningful words of a label or a gloss: lower case, no stop words, a plural "s" removed. */
+function contentWords(text: unknown): Set<string> {
+    const words = typeof text === 'string' ? text.toLowerCase().match(/\p{L}+/gu) ?? [] : [];
+    return new Set(
+        words.filter((w) => w.length > 1 && !STOP_WORDS.has(w)).map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w)),
+    );
+}
+
+const registerTags = (tags: string[]): string[] => REGISTER_TAGS.filter((tag) => tags.includes(tag));
+
+/**
+ * The tags a label names itself, before a colon or in leading brackets: "slang: cadaver",
+ * "(slang, vulgar) …". Only that prefix: "basketball: offensive tactic" is not offensive.
+ */
+function tagsInLabel(label: string): string[] {
+    const prefix = /^\(([^)]*)\)/.exec(label)?.[1] ?? (label.includes(':') ? label.slice(0, label.indexOf(':')) : '');
+    // "non-offensive" is one word here, so it does not count.
+    return registerTags(prefix.toLowerCase().split(/[^\p{L}-]+/u));
+}
+
+/**
+ * The register tags of the sense behind each translation table label of an entry. Wiktionary does
+ * not link a table to a sense, so the label is linked to the gloss that shares the most words with
+ * it (the earlier sense on a tie). A label that shares no word with any gloss gets the tags that
+ * it names itself.
+ */
+export function senseTagsByLabel(entry: any): Map<string, string[]> {
+    const senses: { words: Set<string>; tags: string[] }[] = (entry.senses ?? []).map((s: any) => ({
+        words: contentWords(s.gloss),
+        tags: Array.isArray(s.tags) ? s.tags : [],
+    }));
+    const result = new Map<string, string[]>();
+    for (const item of entry.translations ?? []) {
+        const label = typeof item.sense === 'string' ? item.sense.trim() : '';
+        if (result.has(label)) continue;
+        const words = [...contentWords(label)];
+        let best: { tags: string[] } | undefined;
+        let bestShared = 0;
+        for (const sense of senses) {
+            const shared = words.filter((w) => sense.words.has(w)).length;
+            if (shared > bestShared) {
+                best = sense;
+                bestShared = shared;
+            }
+        }
+        result.set(label, best ? registerTags(best.tags) : tagsInLabel(label));
+    }
+    return result;
+}
+
 const MAX_WORD_LENGTH = 100; // the dictionary routes refuse longer queries
 
 const GENDERS: Record<string, Record<string, string>> = {
@@ -57,6 +124,8 @@ export interface TranslationFileRow {
     wordOrder: number;
     gender: string | null;
     tags: string[];
+    /** The register tags of the English sense (`senseTagsByLabel`); `tags` are the target word's. */
+    senseTags: string[];
 }
 
 /**
@@ -70,6 +139,7 @@ export function translationRows(entry: any, entryOrder: number): TranslationFile
     const partOfSpeech = TRANSLATION_POS[entry.pos];
     if (!partOfSpeech || typeof entry.word !== 'string' || entry.word.length > MAX_WORD_LENGTH) return [];
 
+    const senseTags = senseTagsByLabel(entry);
     const senseOrders = new Map<string, number>();
     const seen = new Set<string>();
     const wordsPerSenseLanguage = new Map<string, number>();
@@ -99,6 +169,7 @@ export function translationRows(entry: any, entryOrder: number): TranslationFile
             wordOrder,
             gender: partOfSpeech === 'Noun' ? translationGender(language, tags) : null,
             tags,
+            senseTags: senseTags.get(sense) ?? [],
         });
     }
     return rows;

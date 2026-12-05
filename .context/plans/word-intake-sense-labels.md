@@ -1,6 +1,6 @@
 # Plan: no slang or vulgar sense as the first choice of the word intake
 
-Status: **designed, approved answers 2026-12-05, not built**. It was backlog idea I-27. "Paste a list" is in production, so the fault is live.
+Status: **in progress** (slice 1 built 2026-12-05). It was backlog idea I-27. "Paste a list" is in production, so the fault is live.
 
 Branch: `word-intake-sense-labels`. One PR (4 slices). This is a fix inside step 3, not a roadmap step.
 
@@ -69,11 +69,11 @@ The sort key becomes: **marked (0 or 1)**, own word order, rule D weight, entry,
 Overview: the ingest learns to find the meaning of each translation table and to write its register tags into the translation file. Nothing reads the tags yet.
 
 - `backend/lib/lexicon/translations.ts`: a pure function `senseTagsByLabel(entry)` → label → register tags (shared words; ties go to the earlier sense; a label with no shared word uses its own text). `translationRows` adds `senseTags` to each row. `REGISTER_TAGS` and `MARKED_SENSE_TAGS` live here.
-- `backend/scripts/lexicon/ingest-translations.ts`: header format `ladu-translations/2`. Add `lemon|noun` and `cucumber|noun` to `FIXTURE_WORDS`, and regenerate `fixtures/translations-en-fixture.jsonl`.
+- `backend/scripts/lexicon/ingest-translations.ts`: header format `ladu-translations/2`. Add `lemon|noun` and `cucumber|noun` to `FIXTURE_WORDS` (the fixture is regenerated in slice 2).
 - Tests (`backend/tests/unit/lexiconTranslations.test.js`): a made-up "lemon" entry links "defective item" to the slang sense and "citrus fruit" to no register tag; a label with no shared word but "slang:" in its text gets `slang`; a tag outside `REGISTER_TAGS` is not kept.
-- Runnable: `npx tsx scripts/lexicon/ingest-translations.ts --fixture` writes the new field.
+- Runnable: the unit tests. `npx tsx scripts/lexicon/ingest-translations.ts --fixture` writes the new field, but do not commit that file before slice 2 (the loader refuses `/2` until then).
 
-Commit: `Word intake sense labels, slice 1: the translation ingest links each translation table to its English sense by shared words and writes the register tags of that sense (format ladu-translations/2). Fixture gets lemon and cucumber.`
+Commit: `Word intake sense labels, slice 1: the translation ingest links each translation table to its English sense by shared words and writes the register tags of that sense (format ladu-translations/2). Fixture word list gets lemon and cucumber.`
 
 ### Slice 2: store the tags
 
@@ -81,6 +81,7 @@ Overview: the database gets a column for the tags, and the loader fills it. Old 
 
 - Migration `0039_lexeme_translation_sense_tags.sql` and `schema.ts` (`senseTags`, with a comment).
 - `backend/scripts/lexicon/load.js`: accepts `/1` (no field → `[]`) and `/2`; checks that `senseTags` is an array of strings; header comment.
+- Regenerate `fixtures/translations-en-fixture.jsonl` (format `/2`, with lemon and cucumber).
 - Tests (`backend/tests/lexiconLoad.test.js`): a `/2` file stores the tags; a `/1` file still loads with `[]`; a bad `senseTags` is refused.
 - Runnable: `npm run lexicon:load:fixture -w backend` on a fresh test database; the lemon row has `["slang"]`.
 
@@ -135,7 +136,8 @@ Do not load a `/2` file before the migration is deployed: the loader of the old 
 
 | # | Severity | Finding | Resolution |
 |---|---|---|---|
-| | | | |
+| 1 | Blocker | Slice 1 regenerated the fixture as `/2`, but the loader reads `/2` only from slice 2. | The fixture moved to slice 2. |
+| 2 | Minor | Only the first gloss line is kept, so a sub-sense is linked by its parent text, and one shared word can be enough ("dog / animal" gets `rare` from the meat sense). Measured on all frequent words (about 5900): the last gloss line or a stricter match changes only a few results, some better and some worse. 72 first choices change with the planned linking. | No change to the linking. |
 
 ## Decisions log
 

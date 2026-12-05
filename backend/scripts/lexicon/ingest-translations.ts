@@ -7,7 +7,7 @@
  * `entryOrder` numbers the English entries per lemma and part of speech in source order
  * (0 = Wiktionary's first entry), counting entries with no translations too.
  *
- * Output (gzip JSONL, header format "ladu-translations/1", read by load.js):
+ * Output (gzip JSONL, header format "ladu-translations/2", read by load.js):
  *   .data/out/translations-en-<sourceVersion>.jsonl.gz
  * With --fixture: the translations of a few fixed English words, committed for tests, CI and e2e:
  *   scripts/lexicon/fixtures/translations-en-fixture.jsonl
@@ -23,10 +23,11 @@ type TranslationFileRow = import('../../lib/lexicon/translations').TranslationFi
 
 /**
  * The committed fixture. "lake"/"sea": German See (der) and See (die) come from different English
- * words; "run": the Estonian "search in English" verb (jooksma); "bank": several senses.
+ * words; "run": the Estonian "search in English" verb (jooksma); "bank": several senses;
+ * "lemon" and "cucumber": German "Gurke", where the lemon sense is slang.
  */
 const FIXTURE_WORDS = [
-    'lake|noun', 'sea|noun', 'house|noun', 'bank|noun', 'dog|noun', 'water|noun',
+    'lake|noun', 'sea|noun', 'lemon|noun', 'cucumber|noun', 'house|noun', 'bank|noun', 'dog|noun', 'water|noun',
     'run|verb', 'dance|verb', 'eat|verb', 'big|adj', 'quickly|adv',
     // Conjunctions and prepositions (slice 3c): "because": a conjunction with several senses; "neither … nor": a pair;
     // "in" and "after": prepositions; "ago": a postposition.
@@ -64,7 +65,7 @@ async function main(): Promise<void> {
         : path.join(DATA_DIR, 'out', `translations-en-${version}.jsonl.gz`);
     writeLexiconFile(
         file,
-        { format: 'ladu-translations/1', language: 'English', source: 'kaikki', licence: 'CC BY-SA 4.0', sourceVersion: version, attribution: ATTRIBUTION },
+        { format: 'ladu-translations/2', language: 'English', source: 'kaikki', licence: 'CC BY-SA 4.0', sourceVersion: version, attribution: ATTRIBUTION },
         rows,
     );
 

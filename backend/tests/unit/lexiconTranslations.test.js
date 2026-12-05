@@ -2,7 +2,7 @@
  * English Wiktionary translations → lexeme_translations rows (lib/lexicon/translations.ts).
  * Plan: .context/research/autocomplete-data-source-strategy.md, Slice F (decision D22).
  */
-const { translationGender, translationRows } = require('../../lib/lexicon/translations');
+const { translationGender, translationRows, senseTagsByLabel } = require('../../lib/lexicon/translations');
 
 describe('translationGender', () => {
     it('German: one gender → der / die / das; two → null (the form has no "der/das")', () => {
@@ -57,7 +57,7 @@ describe('translationRows', () => {
         ]);
         expect(rows[1]).toEqual({
             englishLemma: 'lake', partOfSpeech: 'Noun', entryOrder: 2, sense: 'body of water', senseOrder: 0,
-            language: 'German', word: 'See', wordOrder: 0, gender: 'der', tags: ['masculine'],
+            language: 'German', word: 'See', wordOrder: 0, gender: 'der', tags: ['masculine'], senseTags: [],
         });
     });
 
@@ -126,5 +126,31 @@ describe('translationRows: conjunctions and prepositions (conjunctions-and-prepo
     it('a pair headword keeps its translations with the ellipsis as the target word', () => {
         const rows = translationRows({ word: 'neither … nor', pos: 'conj', translations: [{ lang: 'de', word: 'weder … noch', sense: '' }] }, 0);
         expect(rows.map((r) => r.word)).toEqual(['weder … noch']);
+    });
+});
+
+describe('senseTagsByLabel: the register of the English sense behind a translation table', () => {
+    const lemon = {
+        word: 'lemon',
+        pos: 'noun',
+        senses: [
+            { gloss: 'A yellowish citrus fruit.', tags: ['countable'] },
+            { gloss: 'A defective or inadequate item or individual.', tags: ['countable', 'slang'] },
+        ],
+        translations: [
+            { lang: 'de', word: 'Zitrone', sense: 'citrus fruit' },
+            { lang: 'de', word: 'Gurke', sense: 'defective item' },
+        ],
+    };
+
+    it('links each label to the gloss with the most shared words, and keeps only register tags', () => {
+        expect([...senseTagsByLabel(lemon)]).toEqual([['citrus fruit', []], ['defective item', ['slang']]]);
+        expect(translationRows(lemon, 0).map((r) => [r.word, r.senseTags])).toEqual([['Zitrone', []], ['Gurke', ['slang']]]);
+    });
+
+    it('a label that matches no gloss takes only the tags in its own prefix', () => {
+        const labels = ['slang: cadaver', '(slang, vulgar) television', 'basketball: offensive tactic', 'non-offensive: toilet'];
+        const tags = senseTagsByLabel({ senses: [{ gloss: 'A tree.' }], translations: labels.map((sense) => ({ sense })) });
+        expect([...tags.values()]).toEqual([['slang'], ['slang', 'vulgar'], [], []]);
     });
 });
