@@ -16,29 +16,43 @@ Paths are under `frontend/src/`.
 |---|---|---|
 | Select **several languages** in a form or a settings page | `components/common/LanguagePicker.tsx`: chips with a flag. `options` limits the languages. | Checkboxes, a multi-select list |
 | Select several languages on a full-screen step (registration, demo, onboarding) | `components/common/LanguageTiles.tsx` | — |
+| Type or paste a **list of words**, each shown as a box that can be corrected | `features/intake/components/WordListInput.tsx` (the "Input" step of `/add-words`; user request, 2026-12-05). Move it to `components/common/` when another feature uses it | A plain text area; a combobox with chips |
 | Select **one language** next to other selects | `components/ui/select.tsx`, with `FlagIcon` and the name (`features/words/start-from-word/StartFromWord.tsx`) | — |
 | Mark one of the selected languages (the native language) | `features/account/components/NativeLanguagePicker.tsx`: chips | — |
 | Show flags only | `components/common/FlagIcon.tsx`; a small grid: `features/practice/components/FlagGrid.tsx` | Emoji flags |
 | One of a few short choices | `features/practice/components/ChipGroup.tsx` (move it to `components/common/` when another feature uses it) | A new button row |
-| One choice that needs a longer text each | `components/ui/radio-group.tsx`, `components/common/RadioButton.tsx`; in practice settings `OptionRow` | — |
-| Choose a dictionary meaning of a word | An expandable row with radio buttons: `features/words/start-from-word/SensePreview.tsx`, `features/intake/components/MeaningPicker.tsx`. The text of a sense: `start-from-word/senseText.ts` | A dialog, a dropdown |
+| One choice that needs a longer text each | `components/ui/radio-group.tsx`, `components/common/RadioButton.tsx` (`description`: the text is in the button, under its title); in practice settings `OptionRow` | — |
+| Choose a dictionary meaning of a word | An expandable row with radio buttons: `features/words/start-from-word/SensePreview.tsx`; with the words of several languages, the table of `features/intake/components/MeaningCard.tsx` (approved exception, 2026-12-04). The text of a sense: `start-from-word/senseText.ts` | A dialog, a dropdown |
 | One choice from a long list | `components/ui/select.tsx` | — |
+| Change the part of speech of a word in a list that is grouped by part of speech | `components/ui/select.tsx` with no value in its trigger, only the caret (`features/intake/stages/PartOfSpeechStage.tsx`; user request, 2026-12-05) | The value next to its own group title |
 | Pick one part of speech as the first step of a new word | `components/common/PartOfSpeechSelector.tsx` | — |
 | Tick one option in a form | `components/ui/checkbox.tsx` | — |
 | A setting that applies at once | `components/ui/switch.tsx` | — |
 | Switch between two views of one thing | `components/ui/segmented-toggle.tsx`, `components/ui/tabs.tsx` | — |
+| Tabs that split one list into groups, each with an icon and a count | `features/intake/components/CountTabsList.tsx` (meaning stage and summary of `/add-words`; move it to `components/common/` when another feature uses it) | Filter chips for the same job |
 | Choose between 2 or 3 actions for one item (Skip / Add) | `components/common/RadioButton.tsx` in a `RadioGroup` (clone review, list summary) | Two plain buttons |
-| Visibility of a new tag | `features/tags/components/TagVisibilityRadios.tsx` | — |
+| A word of the user next to a word that comes in, with Skip / Add / Merge | `features/tags/components/CloneMatchCard.tsx` (clone review, list summary: `texts`, `secondUnsaved`, `resolution`). On a phone the buttons go under the words, the merge buttons too (one row of three below the table; the icon above the label; a long label takes two lines or more). Rows: `WordRow`, `ResultRow`, `ChoiceToggle` of `features/words/components/CompareRows.tsx` | A second comparison card |
+| The incomplete words of a list, with their actions | `features/intake/components/IncompleteTable.tsx`: one table of `NewWordsTable` (`flags` marks a language) with large buttons in a last column (`aside`), as on `CloneMatchCard` (user request, 2026-12-05) | A card with its own header for each word; a line of small buttons |
+| The not-found words of a list | `features/intake/components/NotFoundTable.tsx`: the table of `NewWordsTable` with a select of the part of speech in the first column (user request, 2026-12-05) | A list of rows |
+| The actions of a word of "Incomplete" and "Not found" ("Complete" or "Edit", "Keep as is" or "Keep original", "Drop") | `features/intake/components/WordActions.tsx`: large buttons with the icon above the label. They keep their places in each state; the active one is selected (dark fill and a check mark) (user request, 2026-12-05) | Small buttons; a button area that changes with the state |
+| The meaning of a word in a table | `features/intake/components/MeaningMark.tsx`: an icon with a tooltip, in a column after the words (`NewWordsTable`) or next to the part of speech in the header (`CloneMatchCard`) (user request, 2026-12-05) | A column with the text |
+| The heading of the language columns of a word table | `features/words/components/LanguageHeadings.tsx` (flag and code) | A new heading row |
+| Visibility of a new tag | `features/tags/components/TagVisibilityRadios.tsx` (`RadioButton` with `description`: each button says what it means) | A hint line under the buttons |
+| The tag of a copy or of a saved list | `features/tags/components/TagSectionCard.tsx`: a card with a large tag icon and the choice, the visibility in a second part (used by `KeepTagSection` and `intake/components/IntakeTagPicker`) | A second tag card |
 | Big counts | `features/metrics/components/StatCard.tsx` (move it to `components/common/` at its next change) | — |
 | Pick or filter tags | `features/tags/components/TagCombobox.tsx` | A new combobox |
+| Confirm one item of a list ("Unconfirmed" / "Confirmed") | `features/intake/components/ConfirmMark.tsx`: a `.t-badge` that is a button (user request, 2026-12-05) | A checkbox in the card |
 | Show a tag, or the user's relation to a tag | `components/common/TagChip.tsx`, `features/tags/components/TagBadge.tsx` | — |
+| An icon that explains something (the reason of a warning, an information mark) | `components/common/IconTooltip.tsx`: a button with a tooltip on hover, focus and tap | A tooltip that a tap does not open; a native `title` |
+| The actions of one row of a table | `components/common/RowMenu.tsx`: a three-dots button with a menu (user request, 2026-12-05) | A text button below the row |
 | Confirm an action | `components/common/ConfirmDialog.tsx` | A new dialog |
 | Page title with an icon | `components/common/PageTitle.tsx` | — |
+| One action with variants of it ("Merge", with "My version" or "Tag's version") | `components/common/SplitButton.tsx` (a button with a joined caret that opens a menu; `side`, and `className`, `buttonClassName` and `caretClassName` to fill a column) | Two separate buttons for each variant |
 | Action bar at the bottom of a page | `components/common/StickyFooter.tsx`; on a sidebar page, the `footer` of `SidebarLayout` | A new fixed bar |
 | Empty, page error, loading | `components/common/EmptyState.tsx`, `ErrorState.tsx`, `LoadingScreen.tsx`, `components/ui/skeleton.tsx` | — |
 | Pages of a table | `components/common/TablePagination.tsx` | — |
 | Progress of a word or item | `components/common/CompletionRing.tsx` | — |
-| Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx`. Full screen: the onboarding rail. | — |
+| Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx` (a reached step is a button, back or forward; on a desktop, the full width with a line between two steps). Full screen: the onboarding rail. | — |
 
 ## 1. Buttons
 
@@ -156,7 +170,7 @@ Files: `components/ui/form.tsx`, `input.tsx`, `textarea.tsx`, `select.tsx`, `com
 - `app-add-word-typeahead.png`. File: `features/words/start-from-word/`, `features/autocomplete/`.
 
 ### Step indicator (a wizard inside a page)
-- A row of steps above the stage: a 26px round number, then the name. Done: a green check on `--success-soft`. Current: an `--accent` circle and bold text, `aria-current="step"`. Next: an outline circle and `--muted` text. It wraps on a phone.
+- A row of steps above the stage: a 26px round number, then the name. Done: a green check on `--success-soft`. Current: an `--accent` circle and bold text, `aria-current="step"`. Next: an outline circle and `--muted` text. A reached step is a button, back or forward. From 921 px the row has the full width, with a line between two steps (coloured for the part that is passed, grey for the rest). It wraps on a phone.
 - `app-add-words.png` (the local test account). File: `features/intake/components/IntakeStepper.tsx`. The onboarding rail is the vertical form of it.
 
 ## 7. Dialogs, sheets, menus, tooltips

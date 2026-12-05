@@ -131,3 +131,17 @@ export function planMerge(preview: MergePreview, choices: MergeChoices, userLang
         },
     };
 }
+
+export type LanguageSide = 'a' | 'b' | 'drop';
+
+/** For each language of either word, the side of "Use mine" or "Use new"/"Use tag's": the preferred word when it has the language. */
+export function sidesOfPreference(
+    prefer: 'mine' | 'tag',
+    aLanguages: Iterable<string>,
+    bLanguages: Iterable<string>,
+): Record<string, 'a' | 'b'> {
+    const [a, b] = [new Set(aLanguages), new Set(bLanguages)];
+    const preferred = prefer === 'mine' ? 'a' : 'b';
+    const [first, other] = preferred === 'a' ? [a, 'b' as const] : [b, 'a' as const];
+    return Object.fromEntries([...new Set([...a, ...b])].map((language) => [language, first.has(language) ? preferred : other]));
+}

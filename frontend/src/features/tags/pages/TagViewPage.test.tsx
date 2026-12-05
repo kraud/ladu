@@ -385,7 +385,7 @@ describe('TagViewPage — discover tag', () => {
             callerId: ME,
             seedTags: [{ id: 'tag-1', authorId: OTHER, label: 'Travel', visibility: 'Public', wordIds: ['w9'] }],
             clonePreviews: {
-                'tag-1': { wordCount: 1, matches: [{ word, ownWord: { ...word, id: 'own' }, reason: 'match', strength: 'strong' }] },
+                'tag-1': { wordCount: 1, matches: [{ word, ownWord: { ...word, id: 'own' }, reason: 'match', strength: 'strong', historyLost: { tag: 0, mine: 0 } }] },
             },
         });
         server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: ME }).handlers);
@@ -398,35 +398,6 @@ describe('TagViewPage — discover tag', () => {
         expect(await screen.findByRole('heading', { name: 'Review possibly repeated words' })).toBeInTheDocument();
         expect(router.state.location.pathname).toBe('/tag/tag-1/clone');
         expect(screen.queryByText('Clone this tag')).not.toBeInTheDocument();
-    });
-});
-
-describe('TagViewPage — the merge queue', () => {
-    const word = { id: 'w', partOfSpeech: PartOfSpeech.verb, forms: { [Lang.EN]: 'simmer' } };
-    const pair = { id: 'p1', word, otherWord: { ...word, id: 'own' }, creatorName: null, strength: 'strong' as const, historyLost: { tag: 0, mine: 0 } };
-
-    function openOwnedTag(mergeQueue: (typeof pair)[]) {
-        const tagFake = makeTagHandlers({ callerId: ME, seedTags: [{ id: 'tag-1', authorId: ME, label: 'Kitchen', visibility: 'Private' }] });
-        const wordFake = makeWordHandlers({ callerId: ME, mergeQueue });
-        server.use(...tagFake.handlers, ...wordFake.handlers);
-        return { wordFake, app: renderApp({ initialEntry: '/tag/tag-1', session: SESSION }) };
-    }
-
-    it('shows how many words of an owned tag wait for a merge', async () => {
-        const { wordFake, app } = openOwnedTag([pair]);
-        await app;
-
-        expect(await screen.findByText('1 word to merge')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/merge-queue?sourceTag=tag-1');
-        expect(wordFake.queueQueries[0]).toBe('?sourceTag=tag-1');
-    });
-
-    it('shows no banner with no pair', async () => {
-        const { wordFake, app } = openOwnedTag([]);
-        await app;
-
-        await waitFor(() => expect(wordFake.queueQueries).toHaveLength(1));
-        expect(screen.queryByTestId('merge-queue-banner')).not.toBeInTheDocument();
     });
 });
 

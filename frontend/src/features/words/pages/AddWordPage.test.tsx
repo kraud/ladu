@@ -66,6 +66,13 @@ describe('AddWordPage', () => {
         expect(router.state.location.pathname).toBe('/add-words');
     });
 
+    it('is the normal page when "intake" names no word of a stored list', async () => {
+        await renderApp({ initialEntry: '/addWord/noun?intake=gone', session: SESSION });
+
+        expect(await screen.findByRole('button', { name: 'Save word' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Add to list' })).not.toBeInTheDocument();
+    });
+
     it('shows "Start from a word" above the part-of-speech list; a draft opens the form with one filled card per language, ready to save', async () => {
         const fake = makeStartFromWordHandlers({
             suggestions: {

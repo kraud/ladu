@@ -1,6 +1,8 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { makeAutocompleteHandlers } from '@/test/msw/autocompleteHandlers';
 import { foundWord, makeIntakeHandlers, type IntakeFakeOptions } from '@/test/msw/intakeHandlers';
 import { makeTagHandlers } from '@/test/msw/tagHandlers';
 import { makeWordHandlers } from '@/test/msw/wordHandlers';
@@ -8,6 +10,7 @@ import { server } from '@/test/msw/server';
 import { renderApp } from '@/test/render';
 import { futureToken } from '@/test/tokens';
 import { Lang, PartOfSpeech } from '@/ts/enums';
+import type { DraftMergeBody } from '@/features/words/types';
 import type { BatchBody } from '../types';
 
 const SESSION = {
@@ -17,15 +20,17 @@ const SESSION = {
 
 const RESOLVED: IntakeFakeOptions['resolved'] = { haus: foundWord('Noun'), schnell: foundWord('Adjective', 'Adverb') };
 
-async function open(options: IntakeFakeOptions = {}) {
+async function open(options: IntakeFakeOptions = {}, session = SESSION) {
     const fake = makeIntakeHandlers({ resolved: RESOLVED, ...options });
     server.use(...fake.handlers);
-    const app = await renderApp({ initialEntry: '/add-words', session: SESSION });
+    const app = await renderApp({ initialEntry: '/add-words', session });
     await screen.findByRole('heading', { name: 'Add all words from a list' });
     return { ...app, fake, user: userEvent.setup() };
 }
 
 const textBox = () => screen.getByRole('textbox', { name: 'Words' });
+/** The finished words of the input stage. */
+const wordBoxes = () => screen.queryAllByRole('button', { name: /^Edit: / }).map((box) => box.textContent);
 const findButton = () => screen.getByRole('button', { name: 'Find words' });
 const rows = () => screen.getAllByTestId('intake-row');
 const currentStep = () => within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')
@@ -102,6 +107,21 @@ describe('AddWordsPage — the input stage', () => {
     });
 });
 
+describe('AddWordsPage — the first stage', () => {
+    it('has its title and hint, which the later stages do not show', async () => {
+        const { user } = await open();
+        const hint = 'Select a language, input the words and Ladu will do the rest.';
+        expect(screen.getByRole('heading', { name: 'Begin' })).toBeInTheDocument();
+        expect(screen.getByText(hint)).toBeInTheDocument();
+
+        await user.type(textBox(), 'Haus');
+        await user.click(findButton());
+        await screen.findByRole('heading', { name: 'Check the part of speech' });
+
+        expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    });
+});
+
 describe('AddWordsPage — the part-of-speech stage', () => {
     async function openStage() {
         const opened = await open();
@@ -111,29 +131,42 @@ describe('AddWordsPage — the part-of-speech stage', () => {
         return opened;
     }
 
-    it('shows the not-found word on top, and changes a part of speech to one that the dictionary has', async () => {
-        const { user } = await openStage();
-        expect(rows().map((row) => row.textContent)).toEqual([
-            expect.stringContaining('zorplate'), expect.stringContaining('Haus'), expect.stringContaining('schnell'),
-        ]);
-        expect(within(rows()[0]).getByText('Not found')).toBeInTheDocument();
-        expect(screen.getByRole('combobox', { name: 'Part of speech of zorplate' })).toHaveTextContent('Choose');
+    /** The words under the title of a group, such as "Adverb (1)". */
+    const group = (title: string) => within(screen.getByRole('list', { name: title }));
+    const caretOf = (word: string) => screen.queryByRole('combobox', { name: `Part of speech of ${word}` });
 
-        await user.click(screen.getByRole('combobox', { name: 'Part of speech of schnell' }));
+    it('groups the words by part of speech, the ones with none first, and moves a word to another group', async () => {
+        const { user } = await openStage();
+        expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+            'No part of speech (1)', 'Noun (1)', 'Adjective (1)',
+        ]);
+        expect(group('No part of speech (1)').getByText('zorplate')).toBeInTheDocument();
+        // An icon marks it; its name and tooltip say why.
+        expect(within(rows()[0]).getByRole('button', { name: 'Not found' })).toBeInTheDocument();
+        // One possible part of speech: no caret.
+        expect(caretOf('Haus')).not.toBeInTheDocument();
+
+        await user.click(caretOf('schnell')!);
         expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Adjective', 'Adverb']);
         await user.click(screen.getByRole('option', { name: 'Adverb' }));
-        expect(screen.getByRole('combobox', { name: 'Part of speech of schnell' })).toHaveTextContent('Adverb');
+
+        expect(group('Adverb (1)').getByText('schnell')).toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: /^Adjective/ })).not.toBeInTheDocument();
+        await waitFor(() => expect(caretOf('schnell')).toHaveFocus());
+
+        await choose(user, 'Part of speech of zorplate', 'Noun');
+        expect(group('Noun (2)').getByText('zorplate')).toBeInTheDocument();
     });
 
     it('drops a word and takes it back', async () => {
         const { user } = await openStage();
 
-        await user.click(screen.getByRole('button', { name: 'Drop Haus' }));
+        await user.click(screen.getByRole('button', { name: 'Drop schnell' }));
         expect(screen.getByText('Dropped')).toBeInTheDocument();
-        expect(screen.queryByRole('combobox', { name: 'Part of speech of Haus' })).not.toBeInTheDocument();
+        expect(caretOf('schnell')).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole('button', { name: 'Undo dropping Haus' }));
-        expect(screen.getByRole('combobox', { name: 'Part of speech of Haus' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Undo dropping schnell' }));
+        expect(caretOf('schnell')).toBeInTheDocument();
     });
 
     it('is still there after a reload, and Next and Back move between the stages', async () => {
@@ -142,12 +175,12 @@ describe('AddWordsPage — the part-of-speech stage', () => {
         cleanup();
 
         const { user } = await open();
-        expect(screen.getByRole('combobox', { name: 'Part of speech of schnell' })).toHaveTextContent('Adverb');
+        expect(within(screen.getByRole('list', { name: 'Adverb (1)' })).getByText('schnell')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Next' }));
         expect(currentStep()).toHaveTextContent('Meaning');
         await user.click(screen.getByRole('button', { name: 'Back' }));
         await user.click(screen.getByRole('button', { name: 'Back' }));
-        expect(textBox()).toHaveValue('Haus, schnell, zorplate');
+        expect(wordBoxes()).toEqual(['Haus', 'schnell', 'zorplate']);
     });
 
     it('clears the list with "Start over", after a confirm', async () => {
@@ -193,31 +226,118 @@ describe('AddWordsPage — the meaning stage', () => {
         return opened;
     }
 
-    const rowOf = (word: string) => rows().find((row) => within(row).queryByText(word))!;
+    const rowOf = (word: string) => rows().find((row) => within(row).queryAllByText(`die ${word}`).length > 0)!;
     const buildButton = () => screen.getByRole('button', { name: 'Build words' });
 
+    /** "bank" and "schloss" are in this tab; "haus" is ready, "zorplate" not found. */
+    const openCheckTab = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('tab', { name: 'To confirm (2)' }));
+
+    const confirmAll = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Confirm all' }));
+
     async function pickBench(user: ReturnType<typeof userEvent.setup>) {
+        await openCheckTab(user);
         await user.click(screen.getByRole('button', { name: 'Show the meanings of bank' }));
         await user.click(within(screen.getByRole('radiogroup', { name: 'Meaning of bank' })).getByRole('radio', { name: /bench/ }));
-        await user.click(screen.getByRole('button', { name: 'Hide the meanings of bank' }));
     }
 
-    it('shows the chosen meaning of each word, the not-found word on top, and filters the rows to check', async () => {
+    it('has one tab for each kind of word, opens the ones to confirm, each tab with its line', async () => {
         const { user } = await openStage();
 
+        expect(screen.getByRole('tab', { name: 'To confirm (2)' })).toHaveAttribute('aria-selected', 'true');
+        await user.click(screen.getByRole('tab', { name: 'Ready (1)' }));
+        expect(screen.getByText(/^Nothing to confirm here/)).toBeInTheDocument();
+        expect(rows()).toHaveLength(1);
+        expect(within(rowOf('Haus')).queryByRole('button', { name: /confirmed: haus/i })).not.toBeInTheDocument();
+        // One meaning: no caret.
+        expect(screen.queryByRole('button', { name: 'Show the meanings of haus' })).not.toBeInTheDocument();
+
+        await openCheckTab(user);
+        expect(screen.getByText(/^These words have more than one likely meaning/)).toBeInTheDocument();
+        expect(rows()).toHaveLength(2);
+        expect(rowOf('Bank')).toHaveTextContent('“bank — institution”');
+        expect(rowOf('Bank')).toHaveTextContent('la banca');
+
+        await user.click(screen.getByRole('tab', { name: 'Not found (1)' }));
+        expect(screen.getByText(/^The dictionary does not have these words/)).toBeInTheDocument();
+        expect(rows()).toHaveLength(1);
         expect(rows()[0]).toHaveTextContent('zorplate');
         expect(within(rows()[0]).getByText('Not saved')).toBeInTheDocument();
-        expect(rowOf('Bank')).toHaveTextContent('bank — institution');
-        expect(rowOf('Bank')).toHaveTextContent('la banca');
-        expect(within(rowOf('Haus')).queryByText('Check')).not.toBeInTheDocument();
+    });
 
-        await user.click(screen.getByRole('button', { name: 'Check only (2)' }));
+    it('shows each meaning once, and closes the list when another one is chosen', async () => {
+        const { user } = await openStage();
+        await openCheckTab(user);
+        const show = () => screen.getByRole('button', { name: 'Show the meanings of bank' });
+        await user.click(show());
+        expect(screen.getAllByTestId('meaning-words')).toHaveLength(2);
+        expect(within(rowOf('Bank')).getAllByText('die Bank')).toHaveLength(2);
 
-        expect(rows()).toHaveLength(2);
+        // A click on the words chooses too.
+        await user.click(within(screen.getAllByTestId('meaning-words')[1]).getByText('bench'));
+
+        expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+        expect(rowOf('Bank')).toHaveTextContent('bench — seat');
+        expect(show()).toHaveFocus();
+    });
+
+    it('keeps the list open while the arrow keys move through the meanings', async () => {
+        const { user } = await openStage();
+        await openCheckTab(user);
+        await user.click(screen.getByRole('button', { name: 'Show the meanings of bank' }));
+        screen.getByRole('radio', { name: /institution/ }).focus();
+
+        await user.keyboard('{ArrowDown}');
+
+        expect(screen.getByRole('radio', { name: /bench/ })).toBeChecked();
+        expect(screen.getByRole('radiogroup', { name: 'Meaning of bank' })).toBeInTheDocument();
+    });
+
+    it('explains an Estonian word that comes later, also after a tap', async () => {
+        const later = group('Haus', 'house', 'abode', { English: { word: 'house' } }, { ekilexNeeded: true });
+        const opened = await open(
+            { resolved: { haus: answer([later], 'sure') } },
+            { ...SESSION, languages: ['German', 'English', 'Estonian'] },
+        );
+        await opened.user.type(textBox(), 'haus');
+        await opened.user.click(findButton());
+        await opened.user.click(await screen.findByRole('button', { name: 'Next' }));
+
+        expect(await screen.findByText('Added later')).toBeInTheDocument();
+        await opened.user.click(screen.getByRole('button', { name: 'About the Estonian word' }));
+
+        expect(await screen.findByText('Ladu adds the Estonian word when you build the words.')).toBeInTheDocument();
+    });
+
+    it('waits for the doubtful words: a press confirms and takes back, another meaning confirms too', async () => {
+        const { user } = await openStage();
+        expect(buildButton()).toBeDisabled();
+        expect(screen.getByText('Confirm 2 words to continue.')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Unconfirmed: schloss' }));
+        expect(screen.getByText('Confirm 1 word to continue.')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Confirmed: schloss' }));
+        expect(screen.getByText('Confirm 2 words to continue.')).toBeInTheDocument();
+
+        await pickBench(user);
+        expect(screen.getByRole('button', { name: 'Confirmed: bank' })).toBeInTheDocument();
+
+        // One of the two is confirmed: "Confirm all" confirms the other one, and takes none back.
+        const all = () => screen.getByRole('button', { name: 'Confirm all' });
+        expect(all()).toHaveAttribute('aria-pressed', 'false');
+        await confirmAll(user);
+        expect(all()).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.queryByText(/words? to continue/)).not.toBeInTheDocument();
+        expect(buildButton()).toBeEnabled();
+
+        // All are confirmed: the same button takes all back.
+        await confirmAll(user);
+        expect(all()).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByText('Confirm 2 words to continue.')).toBeInTheDocument();
     });
 
     it('changes a meaning, and builds only the rows that changed since the last build', async () => {
         const { user, fake } = await openStage();
+        await confirmAll(user);
         await user.click(buildButton());
         await waitFor(() => expect(currentStep()).toHaveTextContent('Summary'));
         expect(fake.draftRequests[0]).toHaveLength(3);
@@ -231,7 +351,8 @@ describe('AddWordsPage — the meaning stage', () => {
             ],
         });
 
-        await user.click(screen.getByRole('button', { name: 'Back' }));
+        expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+        await user.click(within(screen.getByRole('list', { name: 'Steps' })).getByRole('button', { name: /Meaning/ }));
         await pickBench(user);
         expect(rowOf('Bank')).toHaveTextContent('bench — seat');
         expect(rowOf('Bank')).toHaveTextContent('No Spanish word');
@@ -247,6 +368,7 @@ describe('AddWordsPage — the meaning stage', () => {
 
     it('stays on the stage when a meaning changes while the words are built', async () => {
         const { user, fake } = await openStage({ draftWait: 400 });
+        await confirmAll(user);
         await user.click(buildButton());
         await pickBench(user);
 
@@ -260,6 +382,7 @@ describe('AddWordsPage — the meaning stage', () => {
 
     it('keeps the stage and offers Retry when the words cannot be checked', async () => {
         const { user } = await openStage({ draftFailures: 1 });
+        await confirmAll(user);
         await user.click(buildButton());
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Could not check your words.');
@@ -300,7 +423,8 @@ describe('AddWordsPage — the summary and the save', () => {
             callerId: SESSION.id,
             seedTags: [{ id: 'tag-mine', authorId: SESSION.id, label: 'Mine', visibility: 'Private', wordIds: [] }],
         });
-        server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: SESSION.id }).handlers);
+        // Add word in list mode looks the words up as it always does: the dictionary has nothing here.
+        server.use(...tagFake.handlers, ...makeWordHandlers({ callerId: SESSION.id }).handlers, ...makeAutocompleteHandlers().handlers);
         await opened.user.type(textBox(), 'haus, heim, hund, baum, katze, zorplate');
         await opened.user.click(findButton());
         await opened.user.click(await screen.findByRole('button', { name: 'Next' }));
@@ -309,30 +433,419 @@ describe('AddWordsPage — the summary and the save', () => {
         return opened;
     }
 
-    const stat = (label: string) => screen.getAllByText(label)[0]!.closest('.stat-card') as HTMLElement;
+    /** A tab with its count, such as "New (2)". */
+    const tabOf = (label: string, count: number) => screen.getByRole('tab', { name: `${label} (${count})` });
     const saveButton = (count: number) => screen.getByRole('button', { name: `Save ${count} word${count === 1 ? '' : 's'}` });
     const choice = (word: string) => within(screen.getByRole('radiogroup', { name: `What to do with ${word}` }));
-    const englishOf = (items: BatchBody['items']) => items.map((item) => [item.meaning.lemma, item.decision]);
+    const card = (word: string) => within(screen.getByRole('radiogroup', { name: `What to do with ${word}` }).closest('li')!);
+    const englishOf = (items: BatchBody['items']) => items.map((item) => [item.meaning?.lemma, item.decision]);
+    const openTab = (user: ReturnType<typeof userEvent.setup>, label: 'New' | 'Existing' | 'Incomplete' | 'Not found') =>
+        user.click(screen.getByRole('tab', { name: new RegExp(`^${label} \\(`) }));
+    /** "Edit" in the menu of the row of a new word. */
+    const edit = async (user: ReturnType<typeof userEvent.setup>, word: string) => {
+        await user.click(await screen.findByRole('button', { name: `Actions for ${word}` }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    };
+    /** Katze is incomplete and zorplate is not found: the save waits for them. */
+    const dismiss = async (user: ReturnType<typeof userEvent.setup>) => {
+        await openTab(user, 'Incomplete');
+        await user.click(screen.getByRole('checkbox', { name: 'Dismiss all' }));
+        await openTab(user, 'Not found');
+        await user.click(screen.getByRole('checkbox', { name: 'Dismiss all' }));
+        await openTab(user, 'New');
+    };
 
-    it('counts each group, says why a word is not saved, and skips the sure duplicates by default', async () => {
+    it('counts each group, marks the language with a problem, and skips the sure duplicates by default', async () => {
         const { user } = await openSummary();
 
-        expect(stat('New words')).toHaveTextContent('2');
-        expect(stat('Words you already have')).toHaveTextContent('2');
-        expect(stat('Incomplete')).toHaveTextContent('1');
-        expect(stat('Not found')).toHaveTextContent('1');
+        expect(tabOf('New', 2)).toBeInTheDocument();
+        expect(tabOf('Existing', 2)).toBeInTheDocument();
+        expect(tabOf('Incomplete', 1)).toBeInTheDocument();
+        expect(tabOf('Not found', 1)).toBeInTheDocument();
+        expect(tabOf('New', 2)).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByText('Same meaning as "Haus"')).toBeInTheDocument();
         expect(choice('Heim').getByRole('radio', { name: 'Skip' })).toBeChecked();
+        await openTab(user, 'Existing');
         expect(choice('Hund').getByRole('radio', { name: 'Skip' })).toBeChecked();
         expect(choice('Baum').getByRole('radio', { name: 'Add' })).toBeChecked();
-        expect(screen.getByText('You have: mein / Dog')).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: /^Incomplete/ }));
-        expect(screen.getByText('Spanish: required fields are missing')).toBeInTheDocument();
+        // The part of speech is once, on the row of the flags.
+        expect(card('Hund').getByRole('columnheader', { name: 'Noun' })).toBeInTheDocument();
+        expect(card('Hund').queryByRole('cell', { name: 'Noun' })).not.toBeInTheDocument();
+        // The card shows the user's word in its own row.
+        expect(card('Hund').getByRole('cell', { name: 'Dog' })).toBeInTheDocument();
+        await openTab(user, 'Incomplete');
+        expect(screen.getByRole('button', { name: 'Spanish: required fields are missing' })).toBeInTheDocument();
+        expect(saveButton(2)).toBeDisabled();
+        expect(screen.getByText('Complete or drop 2 words to save.')).toBeInTheDocument();
+    });
+
+    it('shows the new words in one table with one header, the list language in bold', async () => {
+        await openSummary();
+
+        const [first, second] = screen.getAllByTestId('summary-row');
+        const table = first!.closest('table')!;
+        expect(second!.closest('table')).toBe(table);
+        expect(within(first!).getByRole('cell', { name: 'Noun' })).toBeInTheDocument();
+        expect(within(first!).getByRole('cell', { name: 'Haus' })).toHaveClass('font-bold');
+        expect(within(table).getAllByRole('columnheader').filter((th) => th.textContent === 'DE')).toHaveLength(1);
+    });
+
+    it('shows an incomplete word as a table with the languages that the lookup gave, the problem marked', async () => {
+        const { user } = await openSummary();
+        await openTab(user, 'Incomplete');
+
+        const card = within(screen.getByTestId('summary-row'));
+        expect(card.getByRole('cell', { name: 'Katze' })).toHaveClass('font-bold');
+        expect(card.getByRole('button', { name: 'Spanish: required fields are missing' })).toBeInTheDocument();
+        expect(card.getByRole('link', { name: 'Complete in Add word: Katze' })).toBeInTheDocument();
+        expect(card.getByRole('button', { name: 'Keep Katze as is' })).toBeEnabled();
+        expect(card.getByRole('button', { name: 'Drop Katze' })).toBeInTheDocument();
+    });
+
+    it('shows the reason of a warning icon on a tap', async () => {
+        const { user } = await openSummary();
+        await openTab(user, 'Incomplete');
+        expect(screen.queryByText('Spanish: required fields are missing')).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Spanish: required fields are missing' }));
+        expect(await screen.findByText('Spanish: required fields are missing')).toBeInTheDocument();
+    });
+
+    it('says why "Keep as is" is off when fewer than 2 languages are good', async () => {
+        const problems = { English: ['not found'], Spanish: ['not found'] };
+        const { user } = await openSummary({ drafted: { ...DRAFTED, Katze: { complete: false, problems } } });
+        await openTab(user, 'Incomplete');
+
+        const card = within(screen.getByTestId('summary-row'));
+        expect(card.getByRole('button', { name: 'Keep Katze as is' })).toBeDisabled();
+        expect(card.getByText('A word needs 2 or more languages')).toBeInTheDocument();
+    });
+
+    it('keeps an incomplete word as is: without the language with the problem, until Undo', async () => {
+        const { user, fake } = await openSummary();
+
+        await openTab(user, 'Incomplete');
+        await user.click(screen.getByRole('button', { name: 'Keep Katze as is' }));
+        // The word stays in its tab, marked as ready; "New" does not get it.
+        expect(tabOf('New', 2)).toBeInTheDocument();
+        expect(tabOf('Incomplete', 0)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Ready to save' })).toBeInTheDocument();
+        expect(screen.getByText('Will be saved without Spanish')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Complete in Add word: Katze' })).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: 'Dismiss all' })).not.toBeInTheDocument();
+        // The buttons stay; "Keep as is" is selected and takes the choice back.
+        const keep = () => screen.getByRole('button', { name: 'Keep Katze as is' });
+        expect(keep()).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'Drop Katze' })).toHaveAttribute('aria-pressed', 'false');
+
+        await user.click(keep());
+        expect(keep()).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.queryByRole('button', { name: 'Ready to save' })).not.toBeInTheDocument();
+        await user.click(keep());
+
+        // A drop leaves only "Drop" usable, and a second press brings the kept word back.
+        await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
+        expect(keep()).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Complete in Add word: Katze' })).toBeDisabled();
+        await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
+        expect(keep()).toHaveAttribute('aria-pressed', 'true');
+        await openTab(user, 'Not found');
+        await user.click(screen.getByRole('button', { name: 'Drop zorplate' }));
+        await user.click(saveButton(3));
+
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        const kept = fake.batchRequests[0]!.items.find((item) => item.meaning?.lemma === 'cat')!;
+        expect(kept.translations.map(({ language }) => language)).toEqual(['German', 'English']);
+    });
+
+    it('goes from a completed word back to the kept original, after a confirm', async () => {
+        const { user } = await openSummary();
+        const stored = JSON.parse(localStorage.getItem('ladu.intake.user-me')!) as { rows: { id: string; completed?: unknown }[] };
+        stored.rows.find((row) => row.id === 'katze')!.completed = {
+            partOfSpeech: 'Noun', matches: [],
+            translations: [
+                { language: 'German', cases: [{ caseName: 'singularNominativDE', word: 'Mieze' }] },
+                { language: 'English', cases: [{ caseName: 'singularEN', word: 'kitty' }] },
+            ],
+        };
+        cleanup();
+        localStorage.setItem('ladu.intake.user-me', JSON.stringify(stored));
+        await open({ resolved: WORDS, drafted: DRAFTED });
+        await openTab(user, 'Incomplete');
+        expect(screen.getByRole('link', { name: 'Edit: Mieze' })).toBeInTheDocument();
+        const original = () => screen.getByRole('button', { name: 'Keep original: Mieze' });
+
+        await user.click(original());
+        await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+        expect(screen.getByRole('cell', { name: 'kitty' })).toBeInTheDocument();
+
+        await user.click(original());
+        await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Keep original' }));
+        expect(screen.queryByRole('cell', { name: 'kitty' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Keep Katze as is' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('Will be saved without Spanish')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Complete in Add word: Katze' })).toBeInTheDocument();
+    });
+
+    it('moves a corrected word that the user has to "Existing", and a toast opens that tab', async () => {
+        const Katze = { ...DRAFTED!.Katze, matches: [owned('own-cat', 'Cat', 'strong')] };
+        const { user } = await openSummary({ drafted: { ...DRAFTED, Katze } });
+        await openTab(user, 'Incomplete');
+        await user.click(screen.getByRole('button', { name: 'Keep Katze as is' }));
+
+        expect(tabOf('Incomplete', 0)).toBeInTheDocument();
+        expect(tabOf('Existing', 3)).toBeInTheDocument();
+        expect(await screen.findByText('You already have "Katze". It is now on "Existing".')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Show "Existing"' }));
+        expect(tabOf('Existing', 3)).toHaveAttribute('aria-selected', 'true');
+        expect(choice('Katze').getByRole('radio', { name: 'Skip' })).toBeChecked();
+    });
+
+    it('saves only when each incomplete and not-found word is dropped, and Undo blocks the save again', async () => {
+        const { user, fake } = await openSummary();
+
+        await openTab(user, 'Incomplete');
+        await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
+        expect(screen.getByText('Complete or drop 1 word to save.')).toBeInTheDocument();
+        expect(screen.getByText('Dropped')).toBeInTheDocument();
+        expect(tabOf('Incomplete', 0)).toBeInTheDocument();
+        expect(tabOf('Not found', 1)).toBeInTheDocument();
+        await openTab(user, 'Not found');
+        await user.click(screen.getByRole('button', { name: 'Drop zorplate' }));
+        expect(screen.getByText('Dropped')).toBeInTheDocument();
         expect(saveButton(2)).toBeEnabled();
+
+        await openTab(user, 'Incomplete');
+        await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
+        expect(saveButton(2)).toBeDisabled();
+        // zorplate is dropped already: only the incomplete tab still has a tick.
+        await user.click(screen.getByRole('checkbox', { name: 'Dismiss all' }));
+        await user.click(saveButton(2));
+
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        expect(englishOf(fake.batchRequests[0]!.items)).toEqual([['house', 'add'], ['dog', 'skip'], ['tree', 'add']]);
+    });
+
+    it('completes a word that was not found in Add word, saves nothing there, and sends it with the batch', async () => {
+        const { user, fake, router } = await openSummary();
+        await openTab(user, 'Not found');
+        expect(screen.getByRole('button', { name: 'Complete in Add word: zorplate' })).toBeDisabled();
+        await choose(user, 'Part of speech of zorplate', 'Noun');
+        await user.click(screen.getByRole('link', { name: 'Complete in Add word: zorplate' }));
+
+        expect(await screen.findByText('This word goes back to your list. It is saved with the other words.')).toBeInTheDocument();
+        expect(screen.queryByRole('combobox', { name: 'Search tags to add…' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Change word type' })).not.toBeInTheDocument();
+        // The list language is German; add English.
+        await user.click(screen.getByRole('button', { name: 'English' }));
+        await user.click(screen.getByRole('radio', { name: 'das' }));
+        await waitFor(() => expect(screen.getByLabelText(/^Singular nominative/, { selector: 'input' })).toHaveValue('zorplate'));
+        await user.type(screen.getByLabelText(/^Singular\s*\*?$/, { selector: 'input' }), 'zorp');
+        await user.type(screen.getByRole('textbox', { name: 'Clue' }), 'a made-up thing');
+        await user.click(screen.getByRole('button', { name: 'Add to list' }));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/add-words'));
+        expect(fake.batchRequests).toHaveLength(0);
+        // Back on the same tab. The form writes a German noun with a capital letter.
+        expect(await screen.findByRole('link', { name: 'Edit: Zorplate' })).toBeInTheDocument();
+        expect(tabOf('Not found', 0)).toHaveAttribute('aria-selected', 'true');
+        expect(tabOf('New', 2)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Ready to save' })).toBeInTheDocument();
+        expect(screen.getByRole('cell', { name: 'zorp' })).toBeInTheDocument();
+        expect(screen.queryByRole('combobox', { name: 'Part of speech of zorplate' })).not.toBeInTheDocument();
+
+        // A drop keeps what the user wrote, and Undo makes the word ready again.
+        await user.click(screen.getByRole('button', { name: 'Drop Zorplate' }));
+        expect(screen.getByRole('cell', { name: 'zorp' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Ready to save' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Edit: zorplate' })).toBeDisabled();
+        expect(screen.queryByRole('button', { name: /^Keep original/ })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Drop zorplate' }));
+        expect(screen.getByRole('button', { name: 'Ready to save' })).toBeInTheDocument();
+
+        await openTab(user, 'Incomplete');
+        await user.click(screen.getByRole('button', { name: 'Drop Katze' }));
+        await user.click(saveButton(3));
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        const item = fake.batchRequests[0]!.items.at(-1)!;
+        expect(item).toMatchObject({ partOfSpeech: 'Noun', clue: 'a made-up thing', decision: 'add' });
+        expect(item).not.toHaveProperty('meaning');
+        expect(item.translations.map((translation) => translation.language)).toEqual(['German', 'English']);
+    });
+
+    it('opens a completed word again with its values; Back asks only after a change', async () => {
+        const { user } = await openSummary();
+        const stored = JSON.parse(localStorage.getItem('ladu.intake.user-me')!) as { rows: { id: string; completed?: unknown }[] };
+        stored.rows.find((row) => row.id === 'katze')!.completed = {
+            partOfSpeech: 'Noun', matches: [], clue: 'purrs',
+            translations: [
+                { language: 'German', cases: [{ caseName: 'genderDE', word: 'die' }, { caseName: 'singularNominativDE', word: 'Katze' }] },
+                { language: 'English', cases: [{ caseName: 'singularEN', word: 'cat' }] },
+            ],
+        };
+        cleanup();
+        localStorage.setItem('ladu.intake.user-me', JSON.stringify(stored));
+        await open({ resolved: WORDS, drafted: DRAFTED });
+
+        await openTab(user, 'Incomplete');
+        const editKatze = async () => user.click(await screen.findByRole('link', { name: 'Edit: Katze' }));
+        await editKatze();
+        expect(await screen.findByRole('textbox', { name: 'Clue' })).toHaveValue('purrs');
+        expect(screen.getByLabelText(/^Singular nominative/, { selector: 'input' })).toHaveValue('Katze');
+        // No change: back at once.
+        await user.click(screen.getByRole('button', { name: 'Back to the list' }));
+        await editKatze();
+
+        await user.type(await screen.findByRole('textbox', { name: 'Clue' }), ' a lot');
+        await user.click(screen.getByRole('button', { name: 'Back to the list' }));
+        await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Leave' }));
+        await editKatze();
+
+        expect(await screen.findByRole('textbox', { name: 'Clue' })).toHaveValue('purrs');
+    });
+
+    it('dismisses only the words of the tab of the tick', async () => {
+        const { user } = await openSummary();
+
+        await openTab(user, 'Incomplete');
+        await user.click(screen.getByRole('checkbox', { name: 'Dismiss all' }));
+        expect(screen.queryByRole('button', { name: 'Drop Katze' })).not.toBeInTheDocument();
+        expect(screen.getByText('Not saved')).toBeInTheDocument();
+        expect(tabOf('Incomplete', 0)).toBeInTheDocument();
+        expect(screen.getByText('Complete or drop 1 word to save.')).toBeInTheDocument();
+        await openTab(user, 'Not found');
+        expect(screen.getByRole('button', { name: 'Drop zorplate' })).toBeInTheDocument();
+        expect(screen.getByRole('checkbox', { name: 'Dismiss all' })).not.toBeChecked();
+    });
+
+    /** "Haus": the dictionary has no Estonian word for the meaning, so the draft asks Ekilex. */
+    const fromEkilex = (): IntakeFakeOptions => {
+        const haus = noun('Haus', 'house');
+        return {
+            resolved: { ...WORDS, haus: { ...haus, groups: [{ ...haus.groups[0]!, ekilexNeeded: true }] } },
+            drafted: {
+                ...DRAFTED,
+                Haus: {
+                    translations: [
+                        { language: 'German', word: 'Haus', status: 'found', cases: [{ caseName: 'singularNominativDE', word: 'Haus' }] },
+                        { language: 'Estonian', word: 'maja', status: 'found', cases: [{ caseName: 'singularNimetavEE', word: 'maja' }] },
+                    ],
+                },
+            },
+        };
+    };
+    const EKILEX = 'Ekilex gave this word for the English word, not for this meaning. Check it.';
+
+    it('marks an Estonian word from Ekilex, and lets the user open the word in Add word before the save', async () => {
+        const { user } = await openSummary(fromEkilex());
+
+        const row = within(screen.getByRole('cell', { name: /maja/ }));
+        expect(row.getByRole('button', { name: EKILEX })).toBeInTheDocument();
+        expect(screen.getAllByRole('button', { name: EKILEX })).toHaveLength(1);
+        await edit(user, 'Haus');
+
+        expect(await screen.findByText('This word goes back to your list. It is saved with the other words.')).toBeInTheDocument();
+        expect(screen.getAllByDisplayValue('Haus').length).toBeGreaterThan(0);
+        expect(screen.getAllByDisplayValue('maja').length).toBeGreaterThan(0);
+    });
+
+    it('marks an Estonian word from Ekilex on a word that the user already has', async () => {
+        const options = fromEkilex();
+        options.drafted!.Haus!.matches = [owned('own-house', 'house', 'weak')];
+        const { user } = await openSummary(options);
+        await openTab(user, 'Existing');
+
+        expect(card('Haus').getByRole('button', { name: EKILEX })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Edit: Haus' })).toBeInTheDocument();
+    });
+
+    it('gives the meaning of a word on a tap of its icon', async () => {
+        const { user } = await openSummary();
+
+        await user.click(screen.getByRole('button', { name: 'Meaning of Haus' }));
+        expect(await screen.findByText('“house — x”')).toBeInTheDocument();
+        await openTab(user, 'Incomplete');
+        expect(screen.getByRole('button', { name: 'Meaning of Katze' })).toBeInTheDocument();
+        await openTab(user, 'Existing');
+        // One icon for both words, in the header of the card.
+        expect(card('Hund').getAllByRole('button', { name: /^Meaning of/ })).toHaveLength(1);
+    });
+
+    it('gives both meanings on "Existing" when the two words differ, each with whose it is', async () => {
+        const match = owned('own-dog', 'Dog', 'strong');
+        const meaning = { lemma: 'dog', sense: 'a person', status: 'chosen' as const };
+        const { user } = await openSummary({
+            drafted: { ...DRAFTED, Hund: { matches: [{ ...match, word: { ...match.word, meaning } }] } },
+        });
+        await openTab(user, 'Existing');
+
+        await user.click(card('Hund').getByRole('button', { name: 'Meaning of Hund' }));
+        expect(await screen.findByText('“dog — a person”')).toBeInTheDocument();
+        expect(screen.getByText('“dog — x”')).toBeInTheDocument();
+    });
+
+    it('shows the not-found words in a table with a column for each language of the list', async () => {
+        const { user } = await openSummary();
+        await openTab(user, 'Not found');
+
+        const table = screen.getByRole('table');
+        // The header of the button column holds the tick.
+        expect(within(table).getAllByRole('columnheader').map((th) => th.textContent).filter(Boolean))
+            .toEqual(['DE', 'EN', 'ES', 'Dismiss all']);
+        const row = within(screen.getByTestId('summary-row'));
+        expect(row.getByRole('combobox', { name: 'Part of speech of zorplate' })).toBeInTheDocument();
+        expect(row.getByRole('cell', { name: 'zorplate' })).toHaveClass('font-bold');
+        expect(row.getAllByRole('cell', { name: '—' })).toHaveLength(2);
+        expect(row.queryByRole('button', { name: /^Meaning of/ })).not.toBeInTheDocument();
+    });
+
+    it('keeps the tick in the header of the table, to take the dismissal back', async () => {
+        const { user } = await openSummary();
+        await openTab(user, 'Incomplete');
+        const header = () => within(screen.getAllByRole('rowgroup')[0]!);
+
+        const columns = () => screen.getByRole('table').querySelectorAll('col').length;
+        const withButtons = columns();
+        await user.click(header().getByRole('checkbox', { name: 'Dismiss all' }));
+        expect(screen.queryByRole('button', { name: 'Drop Katze' })).not.toBeInTheDocument();
+        // The button column gives its place to the narrow header: the row has no cell of its own under it.
+        expect(columns()).toBe(withButtons);
+        expect(within(screen.getByTestId('summary-row')).getByRole('button', { name: 'Meaning of Katze' }).closest('td'))
+            .toHaveAttribute('colspan', '2');
+        await user.click(header().getByRole('checkbox', { name: 'Dismiss all' }));
+
+        expect(screen.getByRole('button', { name: 'Drop Katze' })).toBeInTheDocument();
+    });
+
+    it('keeps the tag and the ticks after a reload', async () => {
+        const first = await openSummary();
+        await dismiss(first.user);
+        await first.user.click(screen.getByRole('radio', { name: 'New tag' }));
+        await first.user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
+        cleanup();
+
+        await open({ resolved: WORDS, drafted: DRAFTED });
+
+        expect(screen.getByRole('textbox', { name: 'Tag name' })).toHaveValue('Pasted');
+        expect(saveButton(2)).toBeEnabled();
+        await openTab(first.user, 'Incomplete');
+        expect(screen.getByRole('checkbox', { name: 'Dismiss all' })).toBeChecked();
+    });
+
+    it('says what the chosen tag option does', async () => {
+        const { user } = await openSummary();
+
+        expect(screen.getByText('The words are saved with no tag.')).toBeInTheDocument();
+        // A new tag has no hint: its name field and visibility say it.
+        await user.click(screen.getByRole('radio', { name: 'New tag' }));
+        expect(screen.queryByText(/^The words are/)).not.toBeInTheDocument();
+        await user.click(screen.getByRole('radio', { name: 'Existing tag' }));
+        expect(screen.getByText('The words are added to one of your tags.')).toBeInTheDocument();
     });
 
     it('saves the words to add, sends the skipped ones that the user has for the tag, and opens the new tag', async () => {
         const { user, fake, router } = await openSummary();
+        await dismiss(user);
         await user.click(screen.getByRole('radio', { name: 'New tag' }));
         expect(saveButton(2)).toBeDisabled(); // no name yet
         await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
@@ -349,6 +862,8 @@ describe('AddWordsPage — the summary and the save', () => {
 
     it('takes the choice of the user, saves with no tag, and opens the word list', async () => {
         const { user, fake, router } = await openSummary();
+        await dismiss(user);
+        await openTab(user, 'Existing');
         await user.click(choice('Hund').getByRole('radio', { name: 'Add' }));
         await user.click(choice('Baum').getByRole('radio', { name: 'Skip' }));
         await user.click(saveButton(2));
@@ -361,6 +876,7 @@ describe('AddWordsPage — the summary and the save', () => {
 
     it('puts an existing tag on the words, with no "create" row in its search', async () => {
         const { user, fake } = await openSummary();
+        await dismiss(user);
         await user.click(screen.getByRole('radio', { name: 'Existing tag' }));
         const search = screen.getByRole('combobox', { name: 'Search tags to add…' });
         await user.type(search, 'Min');
@@ -377,6 +893,7 @@ describe('AddWordsPage — the summary and the save', () => {
         const { user, router } = await openSummary({
             saveFailure: { status: 409, message: 'You already have a tag with this label.' },
         });
+        await dismiss(user);
         await user.click(screen.getByRole('radio', { name: 'New tag' }));
         await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Mine');
         await user.click(saveButton(2));
@@ -387,6 +904,148 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(router.state.location.pathname).toBe('/add-words');
         expect(saveButton(2)).toBeEnabled();
         expect(localStorage.getItem('ladu.intake.user-me')).not.toBeNull();
+    });
+
+    const stored = (id: string, forms: Record<string, [string, string]>) => ({
+        id, partOfSpeech: PartOfSpeech.noun,
+        translations: Object.entries(forms).map(([language, [caseName, word]]) => ({ id: `${id}-${language}`, language: language as Lang, cases: [{ caseName, word }] })),
+    });
+    const previews: unknown[] = [];
+    /** The draft preview: the own word "own-dog" (its English has practice history) and the draft of the request. */
+    const previewHandler = () => http.post('*/api/words/merge-preview', async ({ request }) => {
+        const body = (await request.json()) as DraftMergeBody;
+        previews.push(body);
+        const own = stored(body.a, { English: ['singularEN', 'Dog'], German: ['singularNominativDE', 'Hund'] });
+        const word = (extra: object) => ({ clue: null, tags: [], origin: null, practice: {}, ...extra });
+        return HttpResponse.json({
+            keptId: body.a,
+            tags: [],
+            words: {
+                a: word({ ...own, practice: { [`${body.a}-English`]: { knowledge: 80, lastPracticed: null, modifier: null } } }),
+                b: word({ id: 'draft', partOfSpeech: PartOfSpeech.noun, translations: body.draft.translations.map((tr) => ({ ...tr, id: `draft-${tr.language}` })) }),
+            },
+        });
+    });
+
+    it.each([
+        ['My version', 'Use mine'],
+        ['New version', 'Use new'],
+    ])('merges every word the user has with "%s" from the menu of "Set all to"', async (option, pressed) => {
+        const { user, fake } = await openSummary();
+        server.use(previewHandler());
+        await dismiss(user);
+        await openTab(user, 'Existing');
+
+        await user.click(screen.getByRole('button', { name: 'More merge options' }));
+        await user.click(await screen.findByRole('menuitem', { name: option }));
+
+        for (const word of ['Hund', 'Baum']) {
+            await waitFor(() => expect(card(word).getByRole('button', { name: pressed })).toHaveAttribute('aria-pressed', 'true'));
+        }
+        expect(screen.queryByText(/^Choose how to merge/)).not.toBeInTheDocument();
+        expect(fake.batchRequests).toHaveLength(0);
+    });
+
+    it('resolves a merge in the card before the save, and confirms when it deletes practice history', async () => {
+        const { user, fake } = await openSummary();
+        server.use(previewHandler());
+        await dismiss(user);
+        await openTab(user, 'Existing');
+        await user.click(choice('Hund').getByRole('radio', { name: 'Merge' }));
+        expect(screen.getByText('Choose how to merge 1 word to save.')).toBeInTheDocument();
+        expect(saveButton(3)).toBeDisabled();
+
+        await user.click(card('Hund').getByRole('button', { name: 'Use new' }));
+        await waitFor(() => expect(saveButton(3)).toBeEnabled());
+        expect(previews.at(-1)).toMatchObject({ a: 'own-dog', draft: { partOfSpeech: 'Noun' } });
+        await user.click(saveButton(3));
+
+        // "Use new" drops the own English, which has practice history.
+        const dialog = within(await screen.findByRole('alertdialog'));
+        expect(dialog.getByText('Your practice history of 1 translation will be deleted.')).toBeInTheDocument();
+        expect(fake.batchRequests).toHaveLength(0);
+        await user.click(dialog.getByRole('button', { name: 'Save and merge' }));
+
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        expect(fake.batchRequests[0]!.items.find((item) => item.decision === 'merge')).toMatchObject({
+            mergeWith: 'own-dog',
+            merge: { languages: { English: 'b', German: 'b', Spanish: 'b' } },
+        });
+    });
+
+    it('keeps "Use mine" without a confirm, and removes a merge that the server refuses', async () => {
+        const { user, fake } = await openSummary({ saveFailure: { status: 400, message: 'Item 1: Invalid merge choice' } });
+        server.use(previewHandler());
+        await dismiss(user);
+        await openTab(user, 'Existing');
+        await user.click(choice('Hund').getByRole('radio', { name: 'Merge' }));
+        await user.click(card('Hund').getByRole('button', { name: 'Use mine' }));
+        await waitFor(() => expect(saveButton(3)).toBeEnabled());
+        await user.click(saveButton(3));
+
+        expect(await screen.findByText('Could not merge one of your words. Choose its merge again.')).toBeInTheDocument();
+        expect(fake.batchRequests[0]!.items[1]).toMatchObject({ decision: 'merge', merge: { languages: { English: 'a', German: 'a', Spanish: 'b' } } });
+        expect(saveButton(3)).toBeDisabled();
+    });
+
+    it('lets one row only merge into a word', async () => {
+        const sameOwn: IntakeFakeOptions['drafted'] = { ...DRAFTED, Baum: { matches: [owned('own-dog', 'Dog', 'weak')] } };
+        const { user } = await openSummary({ drafted: sameOwn });
+        await openTab(user, 'Existing');
+        await user.click(within(screen.getByText('Set all to:').closest('li')!).getByRole('button', { name: 'Merge' }));
+
+        expect(choice('Hund').getByRole('radio', { name: 'Merge' })).toBeChecked();
+        expect(choice('Baum').getByRole('radio', { name: 'Skip' })).toBeChecked();
+        expect(choice('Baum').getByRole('radio', { name: 'Merge' })).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByText('Another word of this list merges into this word.')).toBeInTheDocument();
+    });
+
+    it('takes the choices of the merge screen back to the list', async () => {
+        const { user, router, fake } = await openSummary();
+        server.use(previewHandler());
+        await dismiss(user);
+        await openTab(user, 'Existing');
+        await user.click(choice('Hund').getByRole('radio', { name: 'Merge' }));
+        await user.click(card('Hund').getByRole('link', { name: 'Manual merge' }));
+        await user.click(await screen.findByRole('button', { name: 'Save choices' }));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/add-words'));
+        expect(await screen.findByRole('link', { name: 'Merged manually' })).toBeInTheDocument();
+        await waitFor(() => expect(saveButton(3)).toBeEnabled());
+        await user.click(saveButton(3));
+        await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+        expect(fake.batchRequests[0]!.items[1]).toMatchObject({ decision: 'merge', mergeWith: 'own-dog' });
+    });
+
+    it('goes back and forward from the list of steps while nothing changed', async () => {
+        const { user, fake } = await openSummary();
+        const steps = within(screen.getByRole('list', { name: 'Steps' }));
+
+        await user.click(steps.getByRole('button', { name: 'Input' }));
+        expect(wordBoxes()).toEqual(['haus', 'heim', 'hund', 'baum', 'katze', 'zorplate']);
+        await user.click(steps.getByRole('button', { name: 'Summary' }));
+        expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
+        expect(fake.draftRequests).toHaveLength(1);
+
+        // A change on the first stage: the later ones are passed with their buttons again.
+        await user.click(steps.getByRole('button', { name: 'Input' }));
+        await user.type(textBox(), ', maus');
+        expect(steps.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('says what the tag needs before it says what the words need', async () => {
+        const { user } = await openSummary();
+        expect(screen.getByText('Complete or drop 2 words to save.')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('radio', { name: 'Existing tag' }));
+        expect(screen.getByText('Choose a tag to save.')).toBeInTheDocument();
+        await user.click(screen.getByRole('radio', { name: 'New tag' }));
+        expect(screen.getByText('Name the new tag to save.')).toBeInTheDocument();
+        expect(screen.queryByText('Complete or drop 2 words to save.')).not.toBeInTheDocument();
+        await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
+
+        expect(screen.queryByText('Name the new tag to save.')).not.toBeInTheDocument();
+        expect(screen.getByText('Complete or drop 2 words to save.')).toBeInTheDocument();
     });
 
     it('cannot save when no word is left to add', async () => {

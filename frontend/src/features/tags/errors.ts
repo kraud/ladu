@@ -27,6 +27,11 @@ const MESSAGE_TO_KEY: Record<string, string> = {
     'Invalid cursor': 'tags:apiErrors.invalidCursor',
 };
 
+/** The tag word of a merge that the server refused (`Clone merge of word <id>: <problem>`). */
+export function refusedMergeWordId(error: unknown): string | undefined {
+    return /^Clone merge of word ([^:]+):/.exec(getApiErrorMessage(error) ?? '')?.[1];
+}
+
 /** The i18n key for whatever the backend threw. Never throws; always returns a key. */
 export function tagErrorKey(error: unknown): string {
     // A demo refusal (cap, Private only, no follow) carries a code, not a known message.

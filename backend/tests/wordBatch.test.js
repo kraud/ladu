@@ -95,6 +95,18 @@ describe('the words and the tag', () => {
         expect(await wordIdsOfTag(tagId)).toEqual([res.body.saved[0].wordId]);
     });
 
+    it('stores the clue of a row, and refuses a clue that is not text', async () => {
+        const saved = await send({ items: [noun('house', 'Haus', { clue: 'where I live' })] });
+
+        expect((await wordsOf(user.id))[0].clue).toBe('where I live');
+        expect(saved.status).toBe(200);
+
+        const refused = await send({ items: [noun('lake', 'See', { clue: 7 })] });
+        expect(refused.status).toBe(400);
+        expect(refused.body.message).toBe('Invalid batch request');
+        expect(await wordsOf(user.id)).toHaveLength(1);
+    });
+
     it('saves with no tag', async () => {
         const res = await send({ items: [noun('house', 'Haus')] });
 
@@ -180,6 +192,101 @@ describe('the words that the user already has', () => {
 
         expect(res.statusCode).toBe(200);
         expect(res.body.linkedCount).toBe(0);
+    });
+});
+
+describe('a merge', () => {
+    const own = async (english, german, who = user) => (await send({ items: [noun(english, german)] }, who)).body.saved[0].wordId;
+    const spanish = { language: 'Spanish', cases: [{ caseName: 'genderES', word: 'la' }, { caseName: 'singularES', word: 'casa' }] };
+    /** "house / Haus / casa" as a new word that goes into `mergeWith`. */
+    const merging = (mergeWith, languages = { English: 'a', German: 'a', Spanish: 'b' }, extra = {}) => {
+        const row = noun('house', 'Haus', { decision: 'merge', mergeWith, merge: { languages }, ...extra });
+        return { ...row, translations: [...row.translations, ...complete('Noun', [spanish])] };
+    };
+    const languagesOf = async (wordId) =>
+        (await db.select().from(translations).where(eq(translations.wordId, wordId))).map((t) => t.language).sort();
+
+    it('keeps the own word, with the chosen translations and the new tag, and adds no word', async () => {
+        const mine = await own('house', 'Haus');
+
+        const res = await send({ tag: { label: 'Pasted', visibility: 'Private' }, items: [merging(mine)] });
+
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({ saved: [], skipped: 0, mergedCount: 1 });
+        expect((await wordsOf(user.id)).map((word) => word.id)).toEqual([mine]);
+        expect(await languagesOf(mine)).toEqual(['English', 'German', 'Spanish']);
+        const linked = await db.select().from(tagWords).where(eq(tagWords.tagId, res.body.tag.id));
+        expect(linked.map((link) => link.wordId)).toEqual([mine]);
+    });
+
+    it('writes nothing at all when the choices do not fit the two words', async () => {
+        const mine = await own('house', 'Haus');
+
+        const res = await send({
+            tag: { label: 'Pasted', visibility: 'Private' },
+            // No choice for Spanish: as when the own word changed after the user chose.
+            items: [noun('lake', 'See'), merging(mine, { English: 'a', German: 'a' })],
+        });
+
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe('Item 1: Invalid merge choice');
+        expect(await wordsOf(user.id)).toHaveLength(1);
+        expect(await tagsOf(user.id)).toEqual([]);
+    });
+
+    it("refuses another user's word with 403", async () => {
+        const other = await newUser();
+        const theirs = await own('house', 'Haus', other);
+
+        const res = await send({ items: [merging(theirs)] });
+
+        expect(res.status).toBe(403);
+        expect(await wordsOf(user.id)).toEqual([]);
+    });
+
+    it.each([
+        ['two rows that merge into one word', (id) => [merging(id), merging(id.toUpperCase())]],
+        ['a mergeWith that is not an id', () => [merging('nope')]],
+        ['a merge with no choices', (id) => [merging(id, undefined, { merge: undefined })]],
+    ])('refuses %s with 400', async (_name, items) => {
+        const mine = await own('house', 'Haus');
+
+        const res = await send({ items: items(mine) });
+
+        expect(res.status).toBe(400);
+        expect(res.body.message).toBe('Invalid batch request');
+        expect(await wordsOf(user.id)).toHaveLength(1);
+    });
+
+    describe('POST /api/words/merge-preview', () => {
+        const preview = (a, draft, who = user) => as(who)('post', '/api/words/merge-preview').send({ a, draft });
+        const draft = () => {
+            const { partOfSpeech, translations: forms } = merging('unused');
+            return { partOfSpeech, translations: forms, clue: 'home' };
+        };
+
+        it('answers the own word and the draft, and writes nothing', async () => {
+            const mine = await own('house', 'Haus');
+
+            const res = await preview(mine, draft());
+
+            expect(res.status).toBe(200);
+            expect(res.body.keptId).toBe(mine);
+            expect(res.body.words.a).toMatchObject({ id: mine, origin: null, practice: {} });
+            expect(res.body.words.b).toMatchObject({ id: 'draft', clue: 'home', practice: {}, origin: null });
+            expect(res.body.words.b.translations.map((t) => t.id)).toEqual(['draft-English', 'draft-German', 'draft-Spanish']);
+            expect(await wordsOf(user.id)).toHaveLength(1);
+        });
+
+        it("refuses another user's word, another part of speech and an incomplete draft", async () => {
+            const mine = await own('house', 'Haus');
+            const other = await newUser();
+
+            expect((await preview(mine, draft(), other)).status).toBe(403);
+            expect((await preview(mine, { ...draft(), partOfSpeech: 'Verb' })).status).toBe(400);
+            expect((await preview(mine, { partOfSpeech: 'Noun', translations: [] })).status).toBe(400);
+            expect((await preview('nope', draft())).body.message).toBe('Invalid merge request');
+        });
     });
 });
 

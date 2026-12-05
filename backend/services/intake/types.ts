@@ -1,5 +1,5 @@
 /**
- * Word intake: the contract of the intake endpoints (.context/plans/word-intake-3-paste-list.md).
+ * Word intake: the contract of the intake endpoints (.context/features/word-intake.md, "Paste a list").
  *
  * An **intake item** is one word that comes into Ladu from outside. A pasted list gives only `text`.
  * The later intake steps (pasted text, the LLM, photo, speech; roadmap steps 4 to 7) send the same
@@ -120,7 +120,13 @@ export interface BatchItem {
     /** For `add`, the word rules check it at the save; for `skip`, it has the shape the matcher reads. */
     translations: MeaningTranslation[];
     meaning?: MeaningKey;
-    decision: 'add' | 'skip';
+    /** Free text, as in `POST /api/words`. */
+    clue?: string;
+    decision: 'add' | 'skip' | 'merge';
+    /** Only for `merge`: the user's own word that the new word goes into. */
+    mergeWith?: string;
+    /** Only for `merge`: the choices of `POST /api/words/merge`; `a` is the own word, `b` the new word. */
+    merge?: { languages?: unknown; clue?: unknown; origin?: unknown };
 }
 
 export interface Batch {
@@ -150,13 +156,22 @@ export function parseBatch(body: unknown): Batch | 'meaning' | null {
 
     const parsed: BatchItem[] = [];
     for (const item of items) {
-        const { partOfSpeech, translations, meaning, decision } = (item ?? {}) as Record<string, any>;
-        if (decision !== 'add' && decision !== 'skip') return null;
+        const { partOfSpeech, translations, meaning, clue, decision, mergeWith, merge } = (item ?? {}) as Record<string, any>;
+        if (decision !== 'add' && decision !== 'skip' && decision !== 'merge') return null;
+        // The choices themselves are checked by the merge, against the two words.
+        if (decision === 'merge' && !(isUuid(mergeWith) && typeof merge === 'object' && merge !== null)) return null;
+        if (clue !== undefined && typeof clue !== 'string') return null;
         if (decision === 'skip' && !(Object.hasOwn(BASE_FORM_CASES, partOfSpeech) && isMatchTranslations(translations))) return null;
         const picked = meaning ?? undefined;
         if (picked !== undefined && !isPickedMeaning(picked)) return 'meaning';
-        parsed.push({ partOfSpeech, translations, meaning: picked, decision });
+        parsed.push({
+            partOfSpeech, translations, meaning: picked, clue, decision,
+            ...(decision === 'merge' ? { mergeWith: mergeWith.toLowerCase(), merge } : {}),
+        });
     }
+    // One merge for each own word: a second one would be chosen against the word before the first.
+    const targets = parsed.flatMap((item) => (item.mergeWith ? [item.mergeWith] : []));
+    if (new Set(targets).size !== targets.length) return null;
     return { items: parsed, tag: parsedTag, linkMatches: linkMatches === true };
 }
 

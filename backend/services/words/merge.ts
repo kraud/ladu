@@ -7,7 +7,7 @@ import type { MeaningExecutor, MeaningTranslation } from '../dictionary/meaning'
 
 const { and, eq, inArray, ne, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../../src/db') = require('../../src/db');
-const { exercisePerformances, mergeQueue, translationCases, translations, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
+const { exercisePerformances, translationCases, translations, words }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { HttpError }: typeof import('../../lib/httpError') = require('../../lib/httpError');
 const { isUuid }: typeof import('../exercises') = require('../exercises');
 const { fitsMeaning, inferMeaning, meaningColumns, meaningOf }: typeof import('../dictionary/meaning') = require('../dictionary/meaning');
@@ -170,6 +170,15 @@ async function translationsOf(tx: Transaction, wordIds: string[]): Promise<Store
  * Join two words of `userId` into the older one, in one transaction (DM-11, DM-12). Answers the id of
  * the word that stays. Throws an `HttpError`, and then nothing has changed.
  */
+/** The side of each language of two words: the preferred one when it has the language. */
+export function languageSides(a: Iterable<string>, b: Iterable<string>, preferred: 'a' | 'b'): Record<string, 'a' | 'b'> {
+    const bySide = { a: new Set(a), b: new Set(b) };
+    const other = preferred === 'a' ? 'b' : 'a';
+    return Object.fromEntries(
+        [...new Set([...bySide.a, ...bySide.b])].map((language) => [language, bySide[preferred].has(language) ? preferred : other]),
+    );
+}
+
 export async function mergeWords(userId: string, body: MergeBody): Promise<string> {
     // Refuses a bad request before any row is locked.
     await loadMergePair(db, userId, body.a, body.b);
@@ -243,15 +252,7 @@ export async function mergeInTransaction(tx: Transaction, userId: string, body: 
         SELECT user_id, ${survivor.id}::uuid, created_at FROM followed_word_reveals WHERE word_id = ${removed.id}
         ON CONFLICT DO NOTHING`);
 
-    // 6. Pairs that wait for a merge with the removed word now wait for the kept word
-    // (.context/features/word-intake.md, FC-28). A pair of these two words, and the
-    // pair of the removed word as a new copy, go with the delete of that word.
-    await tx
-        .update(mergeQueue)
-        .set({ otherWordId: survivor.id })
-        .where(and(eq(mergeQueue.otherWordId, removed.id), ne(mergeQueue.wordId, survivor.id)));
-
-    // 7. The word itself: clue, origin and meaning.
+    // 6. The word itself: clue, origin and meaning.
     const meaning = await mergedMeaning(tx, survivor, removed, kept);
     await tx.delete(words).where(eq(words.id, removed.id));
     await tx

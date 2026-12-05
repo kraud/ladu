@@ -45,6 +45,8 @@ export interface SidebarFieldsProps {
     tags?: WordTagRef[];
     /** Shown under the read-only chip list, explaining why tags can't be changed here. */
     tagsHint?: string;
+    /** No tags section at all: a word of a pasted list gets the tag of the list. */
+    hideTags?: boolean;
     /** Create/edit mode only — renders the tag combobox inline instead of a static list. */
     tagPicker?: {
         selected: TagComboboxItem[];
@@ -59,6 +61,7 @@ export function useWordSidebarSections({
     tags = [],
     tagsHint,
     tagPicker,
+    hideTags = false,
 }: SidebarFieldsProps): SidebarSection[] {
     const { t } = useTranslation();
     const readOnly = !onClueChange;
@@ -111,7 +114,7 @@ export function useWordSidebarSections({
         });
     }
 
-    sections.push({
+    if (!hideTags) sections.push({
         id: 'tags',
         label: tagsLabel,
         icon: <TagIcon size={18} />,

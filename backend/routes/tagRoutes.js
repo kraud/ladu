@@ -5,7 +5,7 @@ const {
     createTag, updateTag, deleteTag,
     followTag, unfollowTag,
     linkTagsToWords, unlinkTagsFromWords,
-    getClonePreview, cloneTag, shareTag,
+    getClonePreview, getCloneMergePreview, cloneTag, shareTag,
 } = require('../controllers/tagController.ts')
 const {getHiddenWords} = require('../controllers/followHidingController.ts')
 const {protect} = require('../middleware/authMiddleware.ts')
@@ -24,6 +24,7 @@ router.get('/:id/hidden-words', protect, getHiddenWords)
 router.post('/:id/follow', protect, followTag)
 router.delete('/:id/follow', protect, unfollowTag)
 router.get('/:id/clone-preview', protect, getClonePreview)
+router.get('/:id/clone-merge-preview', protect, getCloneMergePreview)
 router.post('/:id/clone', protect, cloneTag)
 router.post('/:id/share', protect, shareTag)
 

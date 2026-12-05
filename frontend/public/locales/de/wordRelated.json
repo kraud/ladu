@@ -2,7 +2,6 @@
   "addWordsPage": {
     "link": "Mit einer Wortliste beginnen",
     "title": "Alle Wörter aus einer Liste hinzufügen",
-    "subtitle": "Wähle eine Sprache, gib die Wörter ein und Ladu erledigt den Rest.",
     "back": "Zurück zu „Neues Wort“",
     "startOver": "Neu beginnen",
     "startOverTitle": "Diese Liste löschen?",
@@ -10,6 +9,9 @@
     "startOverConfirm": "Liste löschen",
     "stepsLabel": "Schritte",
     "paste": {
+      "separator": "Trenne die Wörter mit einem Komma.",
+      "title": "Beginnen",
+      "hint": "Wähle eine Sprache, gib die Wörter ein und Ladu erledigt den Rest.",
       "language": "Sprache der Liste",
       "partOfSpeech": "Wortart",
       "auto": "Automatisch wählen",
@@ -17,7 +19,12 @@
       "targets": "Diese Sprachen hinzufügen",
       "targetsRequired": "Behalte mindestens eine Sprache.",
       "words": "Wörter",
-      "placeholder": "Ein Wort pro Zeile oder durch Kommas getrennt",
+      "placeholder": "Wörter tippen oder einfügen",
+      "editWord": "Bearbeiten: {{word}}",
+      "removeWord": "Entfernen: {{word}}",
+      "repeated": "Doppelt: wird nur einmal gesucht",
+      "notUsed": "Über der Grenze von {{max}} Wörtern: wird nicht gesucht",
+      "entryTooLong": "Länger als {{max}} Zeichen",
       "count_one": "{{count}} Wort",
       "count_other": "{{count}} Wörter",
       "overLimit_one": "Nur die ersten {{max}} Wörter werden verwendet. Entferne {{count}} Wort.",
@@ -30,28 +37,34 @@
     },
     "meaning": {
       "title": "Prüfe die Bedeutung",
-      "hint": "Ladu hat die wahrscheinlichste Bedeutung jedes Wortes gewählt. Sieh dir die mit „Prüfen“ markierten Zeilen an.",
-      "check": "Prüfen",
-      "checkOnly": "Nur zu prüfende ({{count}})",
+      "tabHint": { "ready": "Nichts zu bestätigen: Jedes dieser Wörter hat eine Bedeutung oder eine, die klar am wahrscheinlichsten ist.", "check": "Diese Wörter haben mehr als eine wahrscheinliche Bedeutung. Bestätige jedes oder wähle eine andere Bedeutung.", "notFound": "Das Wörterbuch hat diese Wörter nicht. Vervollständige sie in der Zusammenfassung, sonst werden sie nicht gespeichert." },
+      "toConfirm": "Zu bestätigen",
+      "unconfirmed": "Unbestätigt",
+      "confirmed": "Bestätigt",
+      "confirmAll": "Alle bestätigen",
+      "left_one": "Bestätige {{count}} Wort, um fortzufahren.",
+      "left_other": "Bestätige {{count}} Wörter, um fortzufahren.",
       "show": "Bedeutungen von {{word}} anzeigen",
       "hide": "Bedeutungen von {{word}} ausblenden",
       "group": "Bedeutung von {{word}}",
       "similar_one": "+{{count}} ähnliche Bedeutung",
       "similar_other": "+{{count}} ähnliche Bedeutungen",
       "noWord": "Kein Wort auf {{language}}",
-      "ekilex": "Estnisch wird beim Erstellen der Wörter ergänzt",
+      "ekilex": "Kommt später",
+      "ekilexHelp": "Ladu ergänzt das estnische Wort beim Erstellen der Wörter.",
+      "ekilexHelpLabel": "Über das estnische Wort",
+      "ready": "Bereit",
+      "notFoundOnly": "Nicht gefunden",
+      "filter": "Angezeigte Wörter",
       "notSaved": "Wird nicht gespeichert",
       "build": "Wörter erstellen",
       "building": "Wörter werden erstellt…",
       "failed": "Deine Wörter konnten nicht geprüft werden."
     },
     "summary": {
-      "new": "Neue Wörter",
-      "have": "Wörter, die du schon hast",
+      "new": "Neu",
       "incomplete": "Unvollständig",
       "notFound": "Nicht gefunden",
-      "youHave": "Du hast: {{word}}",
-      "open": "Dein Wort öffnen",
       "skip": "Überspringen",
       "add": "Hinzufügen",
       "choice": "Was mit {{word}} geschehen soll",
@@ -61,17 +74,66 @@
       "lookupFailed": "{{language}}: Nachschlagen fehlgeschlagen",
       "missing": "{{language}}: Pflichtfelder fehlen",
       "needTwo": "Ein Wort braucht 2 oder mehr Sprachen",
+      "nameTag": "Gib dem neuen Tag einen Namen, um zu speichern.",
+      "chooseTag": "Wähle einen Tag, um zu speichern.",
+      "tagHint": { "existing": "Die Wörter kommen in einen deiner Tags.", "none": "Die Wörter werden ohne Tag gespeichert." },
+      "existing": "Vorhanden",
+      "empty": "Hier sind keine Wörter.",
+      "keep": "So lassen",
+      "keepWord": "{{word}} so lassen",
+      "keepOriginal": "Original behalten",
+      "keepOriginalWord": "Original behalten: {{word}}",
+      "keepOriginalTitle": "Original von „{{word}}“ behalten?",
+      "keepOriginalText": "Deine Änderungen an diesem Wort in „Wort hinzufügen“ gehen verloren.",
+      "without": "Wird ohne {{languages}} gespeichert",
+      "undoKeep": "Rückgängig: {{word}} so lassen",
       "tag": "Tag",
       "newTag": "Neuer Tag",
       "existingTag": "Vorhandener Tag",
       "noTag": "Kein Tag",
       "tagName": "Name des Tags",
+      "dismissAll": "Alle verwerfen",
+      "ready": "Bereit zum Speichern",
+      "moved": "Du hast „{{word}}“ schon. Das Wort ist jetzt unter „Vorhanden“.",
+      "showExisting": "„Vorhanden“ anzeigen",
+      "actions": "Aktionen für {{word}}",
+      "ekilexCheck": "Ekilex hat dieses Wort zum englischen Wort geliefert, nicht zu dieser Bedeutung. Bitte prüfe es.",
+      "left_one": "Vervollständige oder verwirf {{count}} Wort, um zu speichern.",
+      "left_other": "Vervollständige oder verwirf {{count}} Wörter, um zu speichern.",
       "link": "Den Tag auch den Wörtern geben, die du schon hast",
       "save_one": "{{count}} Wort speichern",
       "save_other": "{{count}} Wörter speichern",
       "saved_one": "{{count}} Wort gespeichert",
       "saved_other": "{{count}} Wörter gespeichert",
       "failed": "Deine Wörter konnten nicht gespeichert werden."
+    },
+    "complete": {
+      "button": "Vervollständigen",
+      "completeWord": "In „Wort hinzufügen“ vervollständigen: {{word}}",
+      "edit": "Bearbeiten",
+      "editWord": "Bearbeiten: {{word}}",
+      "note": "Dieses Wort geht zurück in deine Liste. Es wird mit den anderen Wörtern gespeichert.",
+      "add": "Zur Liste hinzufügen",
+      "back": "Zurück zur Liste",
+      "added": "Zur Liste hinzugefügt",
+      "failed": "Dieses Wort konnte nicht geprüft werden.",
+      "leaveTitle": "Dieses Wort verlassen?",
+      "leaveText": "Deine Änderungen an diesem Wort gehen verloren.",
+      "leave": "Verlassen"
+    },
+    "merge": {
+      "rowNew": "(Neu)",
+      "newVersion": "Neue Version",
+      "hintSkip": "Nur dein Wort behalten\n(das neue wird nicht gespeichert)",
+      "hintAdd": "Das neue Wort auch speichern\n(vielleicht doppelt)",
+      "hintMerge": "Das neue Wort in deines einfügen\n(deines bekommt das Tag der Liste)",
+      "useNew": "Neue verwenden",
+      "left_one": "Wähle, wie {{count}} Wort zusammengeführt wird, um zu speichern.",
+      "left_other": "Wähle, wie {{count}} Wörter zusammengeführt werden, um zu speichern.",
+      "taken": "Ein anderes Wort dieser Liste wird mit diesem Wort zusammengeführt.",
+      "previewFailed": "Die Zusammenführung konnte nicht vorbereitet werden.",
+      "refused": "Eines deiner Wörter konnte nicht zusammengeführt werden. Wähle die Zusammenführung erneut.",
+      "saveAndMerge": "Speichern und zusammenführen"
     },
     "next": "Weiter",
     "previous": "Zurück",
@@ -85,6 +147,7 @@
       "title": "Prüfe die Wortart",
       "notFound": "Nicht gefunden",
       "notFoundHint": "Das Wörterbuch hat dieses Wort nicht. Wähle seine Wortart oder verwirf es.",
+      "unassigned": "Ohne Wortart",
       "choose": "Wählen",
       "select": "Wortart von {{word}}",
       "drop": "Verwerfen",
@@ -230,15 +293,21 @@
       },
       "interjection": {
         "info": "Du wirst es wissen, wenn du es siehst.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       },
       "properNoun": {
         "info": "Du wirst es wissen, wenn du es siehst.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       },
       "numerals": {
         "info": "Du wirst es wissen, wenn du es siehst.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       }
     },
     "missingImplementationPoS": "Diese Wortart ist noch nicht implementiert, es tut uns leid!"
@@ -270,78 +339,6 @@
     "merge": "Speichern und zusammenführen",
     "more_one": "+{{count}} weitere",
     "more_other": "+{{count}} weitere"
-  },
-  "mergeQueue": {
-    "title": "Wörter zum Zusammenführen",
-    "subtitle": "Jedes Paar besteht aus einer neuen Kopie und deinem Wort.",
-    "tagWord": "Version des Tags: {{word}}",
-    "myWord": "Dein Wort: {{word}}",
-    "strength": {
-      "meaning": "Gleiche Bedeutung",
-      "strong": "Gleiche Wörter in 2 oder mehr Sprachen",
-      "weak": "Gleiches Wort in 1 Sprache",
-      "conflict": "Verschiedene Wörter in einer Sprache",
-      "none": "Kein Treffer mehr"
-    },
-    "keepBoth": "Beide behalten (ohne Zusammenführung)",
-    "setAll": {
-      "tag": "Alle setzen: Version des Tags",
-      "mine": "Alle setzen: meine Version"
-    },
-    "confirm": {
-      "title": "Alle Paare zusammenführen?",
-      "history_one": "Dein Übungsverlauf von {{count}} Übersetzung wird gelöscht.",
-      "history_other": "Dein Übungsverlauf von {{count}} Übersetzungen wird gelöscht.",
-      "action": "Alle zusammenführen"
-    },
-    "toastMerged_one": "{{count}} Paar zusammengeführt",
-    "toastMerged_other": "{{count}} Paare zusammengeführt",
-    "empty": "Keine Wörter zum Zusammenführen.",
-    "backToTag": "Zurück zum Tag",
-    "toWords": "Zu den Wörtern",
-    "banner_one": "{{count}} Wort zum Zusammenführen",
-    "banner_other": "{{count}} Wörter zum Zusammenführen",
-    "rowYou": "(Du)",
-    "rowTag": "(Tag)",
-    "finish": "Zusammenführung beenden",
-    "tabs": {
-      "all": "Alle ({{count}})",
-      "todo": "Offen ({{count}})",
-      "done": "Erledigt ({{count}})"
-    },
-    "tabEmpty": {
-      "todo": "Keine Paare in dieser Liste.",
-      "done": "Noch kein Paar erledigt."
-    },
-    "outcome": {
-      "merged": "Zusammengeführt"
-    },
-    "keepYours": "Nur deins behalten (ohne Zusammenführung)",
-    "badge": {
-      "keepMine": "Übersprungen",
-      "keepBoth": "Beide behalten"
-    },
-    "needChoice_one": "{{count}} Paar ohne Auswahl",
-    "needChoice_other": "{{count}} Paare ohne Auswahl",
-    "rowResult": "(Ergebnis)",
-    "useMine": "Meine verwenden",
-    "useTag": "Die des Tags verwenden",
-    "manualMerge": "Manuell zusammenführen",
-    "manualMerged": "Manuell zusammengeführt",
-    "bannerAction": "Ansehen",
-    "yourVersion": "Deine Version",
-    "tagVersion": "Version des Tags",
-    "openWord": "{{version}} in einem neuen Tab öffnen",
-    "openWordTab": "In einem neuen Tab öffnen",
-    "moreActions": "Weitere Aktionen",
-    "strengthHelpLabel": "Was bedeutet das?",
-    "strengthHelp": {
-      "meaning": "Beide Wörter haben dieselbe Bedeutung. Ladu ist sicher, dass es dasselbe Konzept ist.",
-      "strong": "Die zwei Wörter sind in 2 oder mehr Sprachen gleich geschrieben. Es ist sehr wahrscheinlich dasselbe Wort.",
-      "weak": "Die zwei Wörter sind nur in 1 Sprache gleich geschrieben. Es können zwei verschiedene Wörter sein. Prüfe sie vor dem Zusammenführen.",
-      "conflict": "Die zwei Wörter haben eine gemeinsame Sprache, aber dort ist die Schreibweise verschieden. Es können zwei verschiedene Wörter sein. Prüfe sie vor dem Zusammenführen.",
-      "none": "Die zwei Wörter wurden nach dem Klonen bearbeitet. Sie passen jetzt nicht mehr zusammen. Es können zwei verschiedene Wörter sein."
-    }
   },
   "merge": {
     "saveForQueue": "Auswahl speichern",
@@ -776,5 +773,28 @@
       "supportLabel": "Vervollständigung verfügbar",
       "inputPlaceholder": "Zum Vervollständigen eingeben"
     }
+  },
+  "compare": {
+    "rowYou": "(Du)",
+    "rowTag": "(Tag)",
+    "rowResult": "(Ergebnis)",
+    "useMine": "Meine verwenden",
+    "useTag": "Die des Tags verwenden",
+    "manualMerge": "Manuell zusammenführen",
+    "manualMerged": "Manuell zusammengeführt",
+    "yourVersion": "Deine Version",
+    "tagVersion": "Version des Tags",
+    "openWord": "{{version}} in einem neuen Tab öffnen",
+    "openWordTab": "In einem neuen Tab öffnen",
+    "strengthHelpLabel": "Was bedeutet das?",
+    "strengthHelp": {
+      "meaning": "Beide Wörter haben dieselbe Bedeutung. Ladu ist sicher, dass es dasselbe Konzept ist.",
+      "strong": "Die zwei Wörter sind in 2 oder mehr Sprachen gleich geschrieben. Es ist sehr wahrscheinlich dasselbe Wort.",
+      "weak": "Die zwei Wörter sind nur in 1 Sprache gleich geschrieben. Es können zwei verschiedene Wörter sein. Prüfe sie vor dem Zusammenführen.",
+      "conflict": "Die zwei Wörter haben eine gemeinsame Sprache, aber dort ist die Schreibweise verschieden. Es können zwei verschiedene Wörter sein. Prüfe sie vor dem Zusammenführen.",
+      "none": "Die zwei Wörter wurden nach dem Klonen bearbeitet. Sie passen jetzt nicht mehr zusammen. Es können zwei verschiedene Wörter sein."
+    },
+    "historyLost_one": "Dein Übungsverlauf von {{count}} Übersetzung wird gelöscht.",
+    "historyLost_other": "Dein Übungsverlauf von {{count}} Übersetzungen wird gelöscht."
   }
 }

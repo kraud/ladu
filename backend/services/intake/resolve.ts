@@ -41,7 +41,7 @@ interface Group {
 }
 
 /**
- * The rule that marks a row `check` (plan OP-1, decided 2026-12-03), in this one place. Both must be
+ * The rule that marks a row `check` (PL-15 of .context/features/word-intake.md), in this one place. Both must be
  * true: 2 or more groups list the pasted word first, and the English word of the second one is almost
  * as frequent as the first one's (its rank is less than 2 times the first rank). For an English list
  * the two are the same word, so the frequency part only drops the words with no rank.

@@ -54,3 +54,12 @@ export function resolveLoadingToastError(id: Id, message: string): void {
         autoClose: 5000,
     });
 }
+
+/** A message with a text button, for a change that the user did not see. A press on the button closes it. */
+export function toastWithAction(toastId: string, message: string, action: ToastAction): void {
+    const onClick = () => {
+        toast.dismiss(toastId);
+        action.onClick();
+    };
+    toast.info(actionBody(message, { ...action, onClick }), { toastId, autoClose: 8000 });
+}

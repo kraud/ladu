@@ -2,7 +2,6 @@
   "addWordsPage": {
     "link": "Start from a list of words",
     "title": "Add all words from a list",
-    "subtitle": "Select a language, input the words and Ladu will do the rest.",
     "back": "Back to Add word",
     "startOver": "Start over",
     "startOverTitle": "Clear this list?",
@@ -10,6 +9,9 @@
     "startOverConfirm": "Clear the list",
     "stepsLabel": "Steps",
     "paste": {
+      "separator": "Separate the words with a comma.",
+      "title": "Begin",
+      "hint": "Select a language, input the words and Ladu will do the rest.",
       "language": "Language of the list",
       "partOfSpeech": "Part of speech",
       "auto": "Auto-select",
@@ -17,7 +19,12 @@
       "targets": "Add these languages",
       "targetsRequired": "Keep at least one language.",
       "words": "Words",
-      "placeholder": "One word per line, or separate them with commas",
+      "placeholder": "Type or paste your words",
+      "editWord": "Edit: {{word}}",
+      "removeWord": "Remove: {{word}}",
+      "repeated": "Repeated: looked up one time only",
+      "notUsed": "Over the limit of {{max}} words: not looked up",
+      "entryTooLong": "Longer than {{max}} characters",
       "count_one": "{{count}} word",
       "count_other": "{{count}} words",
       "overLimit_one": "Only the first {{max}} words are used. Remove {{count}} word.",
@@ -30,28 +37,34 @@
     },
     "meaning": {
       "title": "Check the meaning",
-      "hint": "Ladu chose the most likely meaning of each word. Look at the rows marked \"Check\".",
-      "check": "Check",
-      "checkOnly": "Check only ({{count}})",
+      "tabHint": { "ready": "Nothing to confirm here: each of these words has one meaning, or one that is clearly the most likely.", "check": "These words have more than one likely meaning. Confirm each one, or choose another meaning.", "notFound": "The dictionary does not have these words. Complete them on the summary, or they are not saved." },
+      "toConfirm": "To confirm",
+      "unconfirmed": "Unconfirmed",
+      "confirmed": "Confirmed",
+      "confirmAll": "Confirm all",
+      "left_one": "Confirm {{count}} word to continue.",
+      "left_other": "Confirm {{count}} words to continue.",
       "show": "Show the meanings of {{word}}",
       "hide": "Hide the meanings of {{word}}",
       "group": "Meaning of {{word}}",
       "similar_one": "+{{count}} similar meaning",
       "similar_other": "+{{count}} similar meanings",
       "noWord": "No {{language}} word",
-      "ekilex": "Estonian is added when you build the words",
+      "ekilex": "Added later",
+      "ekilexHelp": "Ladu adds the Estonian word when you build the words.",
+      "ekilexHelpLabel": "About the Estonian word",
+      "ready": "Ready",
+      "notFoundOnly": "Not found",
+      "filter": "Words to show",
       "notSaved": "Not saved",
       "build": "Build words",
       "building": "Building words…",
       "failed": "Could not check your words."
     },
     "summary": {
-      "new": "New words",
-      "have": "Words you already have",
+      "new": "New",
       "incomplete": "Incomplete",
       "notFound": "Not found",
-      "youHave": "You have: {{word}}",
-      "open": "Open your word",
       "skip": "Skip",
       "add": "Add",
       "choice": "What to do with {{word}}",
@@ -61,17 +74,66 @@
       "lookupFailed": "{{language}}: the lookup failed",
       "missing": "{{language}}: required fields are missing",
       "needTwo": "A word needs 2 or more languages",
+      "nameTag": "Name the new tag to save.",
+      "chooseTag": "Choose a tag to save.",
+      "tagHint": { "existing": "The words are added to one of your tags.", "none": "The words are saved with no tag." },
+      "existing": "Existing",
+      "empty": "No words here.",
+      "keep": "Keep as is",
+      "keepWord": "Keep {{word}} as is",
+      "keepOriginal": "Keep original",
+      "keepOriginalWord": "Keep original: {{word}}",
+      "keepOriginalTitle": "Keep the original of \"{{word}}\"?",
+      "keepOriginalText": "Your changes to this word in Add word will be lost.",
+      "without": "Will be saved without {{languages}}",
+      "undoKeep": "Undo keeping {{word}} as is",
       "tag": "Tag",
       "newTag": "New tag",
       "existingTag": "Existing tag",
       "noTag": "No tag",
       "tagName": "Tag name",
+      "dismissAll": "Dismiss all",
+      "ready": "Ready to save",
+      "moved": "You already have \"{{word}}\". It is now on \"Existing\".",
+      "showExisting": "Show \"Existing\"",
+      "actions": "Actions for {{word}}",
+      "ekilexCheck": "Ekilex gave this word for the English word, not for this meaning. Check it.",
+      "left_one": "Complete or drop {{count}} word to save.",
+      "left_other": "Complete or drop {{count}} words to save.",
       "link": "Add the tag to the words you already have",
       "save_one": "Save {{count}} word",
       "save_other": "Save {{count}} words",
       "saved_one": "{{count}} word saved",
       "saved_other": "{{count}} words saved",
       "failed": "Could not save your words."
+    },
+    "complete": {
+      "button": "Complete",
+      "completeWord": "Complete in Add word: {{word}}",
+      "edit": "Edit",
+      "editWord": "Edit: {{word}}",
+      "note": "This word goes back to your list. It is saved with the other words.",
+      "add": "Add to list",
+      "back": "Back to the list",
+      "added": "Added to the list",
+      "failed": "Could not check this word.",
+      "leaveTitle": "Leave this word?",
+      "leaveText": "Your changes to this word will be lost.",
+      "leave": "Leave"
+    },
+    "merge": {
+      "rowNew": "(New)",
+      "newVersion": "New version",
+      "hintSkip": "Keep only your word\n(the new word is not saved)",
+      "hintAdd": "Save the new word too\n(you might have a duplicate)",
+      "hintMerge": "Put the new word into yours\n(yours gets the tag of the list)",
+      "useNew": "Use new",
+      "left_one": "Choose how to merge {{count}} word to save.",
+      "left_other": "Choose how to merge {{count}} words to save.",
+      "taken": "Another word of this list merges into this word.",
+      "previewFailed": "Could not prepare the merge.",
+      "refused": "Could not merge one of your words. Choose its merge again.",
+      "saveAndMerge": "Save and merge"
     },
     "next": "Next",
     "previous": "Back",
@@ -85,6 +147,7 @@
       "title": "Check the part of speech",
       "notFound": "Not found",
       "notFoundHint": "The dictionary does not have this word. Choose its part of speech, or drop it.",
+      "unassigned": "No part of speech",
       "choose": "Choose",
       "select": "Part of speech of {{word}}",
       "drop": "Drop",
@@ -174,7 +237,7 @@
     "description": {
       "other": "You'll know it when you see it!",
       "noun": {
-        "info":  "Nouns are essential words in language that give names to people, places, things, or ideas. They help us identify and talk about the world around us.",
+        "info": "Nouns are essential words in language that give names to people, places, things, or ideas. They help us identify and talk about the world around us.",
         "examples": [
           "*Pizza* is a popular Italian dish.",
           "A *dog* is a loyal pet.",
@@ -182,14 +245,14 @@
         ]
       },
       "pronoun": {
-        "info":  "Pronouns are words that replace specific nouns to make our sentences less repetitive. They help us refer to people, places, things, or ideas without constantly repeating the same noun.",
+        "info": "Pronouns are words that replace specific nouns to make our sentences less repetitive. They help us refer to people, places, things, or ideas without constantly repeating the same noun.",
         "examples": [
           "*She* is reading a book.",
           "*We* are going to the park."
         ]
       },
       "verb": {
-        "info":  "Verbs are action words that describe what someone or something does. They express actions, states, or occurrences. Verbs bring life and movement to our sentences.",
+        "info": "Verbs are action words that describe what someone or something does. They express actions, states, or occurrences. Verbs bring life and movement to our sentences.",
         "examples": [
           "I *eat* pizza on weekends because it's my favorite food.",
           "The cat *jumps* onto the table to explore its surroundings."
@@ -203,7 +266,7 @@
         ]
       },
       "adverb": {
-        "info":  " Adverbs are words that are used to provide more information about verbs, adjectives and other adverbs used in a sentence. There are five main types of adverbs namely, adverbs of manner, adverbs of degree, adverbs of frequency, adverbs of time and adverbs of place.",
+        "info": " Adverbs are words that are used to provide more information about verbs, adjectives and other adverbs used in a sentence. There are five main types of adverbs namely, adverbs of manner, adverbs of degree, adverbs of frequency, adverbs of time and adverbs of place.",
         "examples": [
           "Did you come *here* to buy an umbrella? (Adverb of place)",
           "I did not go to school *yesterday* as I was sick. (Adverb of time)",
@@ -229,16 +292,22 @@
         ]
       },
       "interjection": {
-        "info":  "You'll know it when you see it.",
-        "examples": [""]
+        "info": "You'll know it when you see it.",
+        "examples": [
+          ""
+        ]
       },
       "properNoun": {
-        "info":  "You'll know it when you see it.",
-        "examples": [""]
+        "info": "You'll know it when you see it.",
+        "examples": [
+          ""
+        ]
       },
       "numerals": {
-        "info":  "You'll know it when you see it.",
-        "examples": [""]
+        "info": "You'll know it when you see it.",
+        "examples": [
+          ""
+        ]
       }
     },
     "missingImplementationPoS": "This part of speech is not implemented yet, we're sorry!"
@@ -270,78 +339,6 @@
     "merge": "Save and merge",
     "more_one": "+{{count}} more",
     "more_other": "+{{count}} more"
-  },
-  "mergeQueue": {
-    "title": "Words to merge",
-    "subtitle": "Each pair is a new copy and your word.",
-    "tagWord": "Tag's version: {{word}}",
-    "myWord": "Your word: {{word}}",
-    "strength": {
-      "meaning": "Same meaning",
-      "strong": "Same words in 2 or more languages",
-      "weak": "Same word in 1 language",
-      "conflict": "Different words in a language",
-      "none": "No longer a match"
-    },
-    "keepBoth": "Keep both (no merge)",
-    "setAll": {
-      "tag": "Set all: tag's version",
-      "mine": "Set all: my version"
-    },
-    "confirm": {
-      "title": "Merge all the pairs?",
-      "history_one": "Your practice history of {{count}} translation will be deleted.",
-      "history_other": "Your practice history of {{count}} translations will be deleted.",
-      "action": "Merge all"
-    },
-    "toastMerged_one": "{{count}} pair merged",
-    "toastMerged_other": "{{count}} pairs merged",
-    "empty": "No words to merge.",
-    "backToTag": "Return to the tag",
-    "toWords": "Go to Words",
-    "banner_one": "{{count}} word to merge",
-    "banner_other": "{{count}} words to merge",
-    "rowYou": "(You)",
-    "rowTag": "(Tag)",
-    "finish": "Finish merge",
-    "tabs": {
-      "all": "All ({{count}})",
-      "todo": "To do ({{count}})",
-      "done": "Done ({{count}})"
-    },
-    "tabEmpty": {
-      "todo": "No pairs in this list.",
-      "done": "No pair is done yet."
-    },
-    "outcome": {
-      "merged": "Merged"
-    },
-    "keepYours": "Keep only yours (no merge)",
-    "badge": {
-      "keepMine": "Skipped",
-      "keepBoth": "Keep both"
-    },
-    "needChoice_one": "{{count}} pair has no choice yet",
-    "needChoice_other": "{{count}} pairs have no choice yet",
-    "rowResult": "(Result)",
-    "useMine": "Use mine",
-    "useTag": "Use tag's",
-    "manualMerge": "Manual merge",
-    "manualMerged": "Merged manually",
-    "bannerAction": "Review",
-    "yourVersion": "Your version",
-    "tagVersion": "Tag's version",
-    "openWord": "Open {{version}} in a new tab",
-    "openWordTab": "Open in a new tab",
-    "moreActions": "More actions",
-    "strengthHelpLabel": "What does this mean?",
-    "strengthHelp": {
-      "meaning": "Both words have the same meaning. Ladu is sure that they are the same concept.",
-      "strong": "The two words have the same spelling in 2 or more languages. They are very likely the same word.",
-      "weak": "The two words have the same spelling in 1 language only. They can be two different words. Check them before you merge.",
-      "conflict": "The two words share a language, but the spelling is different there. They can be two different words. Check them before you merge.",
-      "none": "The two words were edited after the clone. They do not match now. They can be two different words."
-    }
   },
   "merge": {
     "saveForQueue": "Save choices",
@@ -776,5 +773,28 @@
       "supportLabel": "Autocomplete support",
       "inputPlaceholder": "Type to autocomplete"
     }
+  },
+  "compare": {
+    "rowYou": "(You)",
+    "rowTag": "(Tag)",
+    "rowResult": "(Result)",
+    "useMine": "Use mine",
+    "useTag": "Use tag's",
+    "manualMerge": "Manual merge",
+    "manualMerged": "Merged manually",
+    "yourVersion": "Your version",
+    "tagVersion": "Tag's version",
+    "openWord": "Open {{version}} in a new tab",
+    "openWordTab": "Open in a new tab",
+    "strengthHelpLabel": "What does this mean?",
+    "strengthHelp": {
+      "meaning": "Both words have the same meaning. Ladu is sure that they are the same concept.",
+      "strong": "The two words have the same spelling in 2 or more languages. They are very likely the same word.",
+      "weak": "The two words have the same spelling in 1 language only. They can be two different words. Check them before you merge.",
+      "conflict": "The two words share a language, but the spelling is different there. They can be two different words. Check them before you merge.",
+      "none": "The two words were edited after the clone. They do not match now. They can be two different words."
+    },
+    "historyLost_one": "Your practice history of {{count}} translation will be deleted.",
+    "historyLost_other": "Your practice history of {{count}} translations will be deleted."
   }
 }

@@ -3,9 +3,9 @@ import { closePool, deleteUsersByEmail } from '../fixtures/db';
 import { API, authHeader, createdEmails, createNoun, loginForToken, registerAndVerify, signIn } from '../fixtures/practice';
 
 /**
- * The clone review and the merge queue (`.context/features/word-intake.md`): the headline journey. A
- * user clones a tag with two words that they already have and one new word. One is skipped, and the
- * user's own word joins the new tag. The other is queued, then merged with "Merge all, keep my version".
+ * The clone review (`.context/features/word-intake.md`): the headline journey. A user clones a tag
+ * with two words that they already have and one new word. One is skipped, and the user's own word joins
+ * the new tag. The other is merged with "Use mine", chosen before the clone, which does both at once.
  */
 
 test.afterAll(async () => {
@@ -13,7 +13,7 @@ test.afterAll(async () => {
     await closePool();
 });
 
-test('a tag clone skips one duplicate, queues the other, and merges it', async ({ page, request }) => {
+test('a tag clone skips one duplicate and merges the other, in one step', async ({ page, request }) => {
     const author = await registerAndVerify(request, 'Clone Author', ['English', 'German']);
     const authorToken = await loginForToken(request, author);
     const wordIds = [
@@ -42,21 +42,22 @@ test('a tag clone skips one duplicate, queues the other, and merges it', async (
     await expect(page.getByText('You might already have 2 words from this tag. Decide what to do with the matches.')).toBeVisible();
     await matches.getByRole('radiogroup', { name: 'Fork / Gabel' }).getByRole('radio', { name: 'Merge' }).click();
     await expect(page.getByRole('checkbox', { name: 'Add the Tag to the 1 previously existing Word.' })).toBeChecked();
-    await page.getByRole('button', { name: 'Clone 2 words' }).click();
+    // The clone waits for the merge of the row.
+    const submit = page.getByRole('button', { name: 'Clone 2 words' });
+    await expect(submit).toBeDisabled();
 
-    const queue = page.getByTestId('merge-queue');
-    await expect(queue.getByRole('listitem')).toHaveCount(1);
-    await expect(queue).toContainText('(You)');
-    await expect(queue).toContainText('Gabel');
+    // The merge screen reads the tag's word before it is copied, and gives its choices back to the row.
+    await matches.getByRole('link', { name: 'Manual merge' }).click();
+    await page.getByRole('button', { name: 'Save choices' }).click();
+    await expect(matches.getByRole('link', { name: 'Merged manually' })).toBeVisible();
+    await matches.getByRole('button', { name: 'Use mine' }).click();
     // No practice history would be deleted, so no question comes first.
-    await page.getByRole('button', { name: 'Set all: my version' }).click();
-    await page.getByRole('button', { name: 'Finish merge' }).click();
-    // Finishing opens the tag at once, not an empty queue.
-    await expect(page).toHaveURL(/\/tag\//);
+    await submit.click();
+
+    await expect(page).toHaveURL(/\/tag\/(?!.*clone)/);
     const rows = page.getByRole('row').filter({ hasText: /Messer|Gabel|Loeffel/ });
     await expect(rows).toHaveCount(3);
     for (const word of ['knife', 'fork', 'Spoon']) {
         await expect(rows.getByText(word, { exact: true })).toBeVisible();
     }
-    await expect(page.getByTestId('merge-queue-banner')).toHaveCount(0);
 });

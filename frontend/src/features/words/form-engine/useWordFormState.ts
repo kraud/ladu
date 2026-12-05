@@ -38,6 +38,15 @@ export interface UseWordFormStateOptions {
     defaultPartOfSpeech?: PartOfSpeech;
     /** Create mode (Slice G): start from the looked-up words of "Start from a word" — one card per word. */
     initialDraft?: WordDraft;
+    /** Create mode: start from a word that was filled in before and not saved (a pasted list, "Edit"). */
+    initialValues?: WordFormValues;
+}
+
+export interface WordFormValues {
+    partOfSpeech: PartOfSpeech;
+    translations: { language: Lang; cases: WordItem[] }[];
+    clue?: string;
+    meaning?: { lemma: string; sense: string };
 }
 
 function initialState(options: UseWordFormStateOptions, userLanguages: readonly string[]) {
@@ -46,6 +55,15 @@ function initialState(options: UseWordFormStateOptions, userLanguages: readonly 
             partOfSpeech: options.initialWord.partOfSpeech as PartOfSpeech | undefined,
             clue: options.initialWord.clue ?? '',
             translations: filterTranslationsByUserLanguages(options.initialWord.translations, userLanguages),
+        };
+    }
+    if (options.initialValues) {
+        return {
+            partOfSpeech: options.initialValues.partOfSpeech as PartOfSpeech | undefined,
+            clue: options.initialValues.clue ?? '',
+            // They count as changed: nothing is saved yet.
+            translations: options.initialValues.translations.map(({ language, cases }): TranslationItem =>
+                ({ language, cases, completionState: true, isDirty: true, hasData: true })),
         };
     }
     if (options.initialDraft) {

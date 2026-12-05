@@ -140,7 +140,7 @@ describe('the Estonian word from Ekilex', () => {
         expect(item).toMatchObject({ complete: false, problems: { Estonian: ['lookup failed'] } });
     });
 
-    it('saves the row without Estonian when Ekilex has no word (OP-3)', async () => {
+    it('saves the row without Estonian when Ekilex has no word (PL-16)', async () => {
         fakeEkilex([]);
 
         const [item] = await drafts(row);

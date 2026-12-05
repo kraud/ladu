@@ -22,7 +22,8 @@ function TooltipContent({
 }: TooltipPrimitive.Popup.Props & { sideOffset?: number }) {
   return (
     <TooltipPrimitive.Portal>
-      <TooltipPrimitive.Positioner sideOffset={sideOffset}>
+      {/* The z-index is on the positioner (as the combobox): without it, a sticky table header covers the tooltip. */}
+      <TooltipPrimitive.Positioner sideOffset={sideOffset} className="isolate z-50">
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
           className={cn(

@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
@@ -231,59 +232,29 @@ describe('MergePage', () => {
         }
     });
 
-    it('from the merge queue, returns to the queue after the merge', async () => {
-        const { user, router } = await open({}, '/merge?a=older&b=newer&from=queue&sourceTag=tag-9');
+    it('from the clone review, "Save choices" keeps them for the card and returns, and merges nothing', async () => {
+        localStorage.clear();
+        const preview = {
+            keptId: 'older',
+            words: {
+                a: { ...OLDER, clue: null, tags: [], origin: null, practice: {} },
+                b: { ...NEWER, clue: null, tags: [], origin: null, practice: PRACTICE },
+            },
+            tags: [],
+        };
+        server.use(http.get('*/api/tags/:id/clone-merge-preview', () => HttpResponse.json(preview)));
+        const { user, router, fake } = await open({}, '/merge?a=older&b=newer&from=clone&tag=source');
         await screen.findByRole('heading', { level: 1, name: 'Merge words' });
 
-        await user.click(mergeButton());
+        await press(user, 'English', 'Keep: merged word');
+        await user.click(screen.getByRole('button', { name: 'Save choices' }));
 
-        await waitFor(() => expect(router.state.location.pathname).toBe('/merge-queue'));
-        expect(router.state.location.search).toEqual({ sourceTag: 'tag-9' });
-    });
-
-    describe('from the merge queue, with a pair that the browser knows', () => {
-        const KEY = 'ladu.mergeQueue.u1.tag-9';
-        const PAIR = {
-            id: 'p1',
-            otherWord: { id: 'newer', partOfSpeech: PartOfSpeech.noun, forms: {} },
-            word: { id: 'older', partOfSpeech: PartOfSpeech.noun, forms: {} },
-            creatorName: null,
-            strength: 'weak',
-            historyLost: { tag: 0, mine: 0 },
-        };
-        const seed = (decisions: object) =>
-            localStorage.setItem(KEY, JSON.stringify({ savedAt: Date.now(), known: { p1: PAIR }, decisions }));
-        afterEach(() => localStorage.clear());
-
-        it('saves the choices as the decision of the pair, merges nothing and returns to the queue', async () => {
-            seed({});
-            const { user, router, fake } = await open({}, '/merge?a=newer&b=older&from=queue&sourceTag=tag-9');
-            await screen.findByRole('heading', { level: 1, name: 'Merge words' });
-
-            await user.click(screen.getByRole('button', { name: 'Save choices' }));
-
-            await waitFor(() => expect(router.state.location.pathname).toBe('/merge-queue'));
-            expect(fake.mergeRequests).toHaveLength(0);
-            const saved = JSON.parse(localStorage.getItem(KEY)!);
-            expect(saved.decisions.p1).toMatchObject({
-                kind: 'manual',
-                merge: { languages: { English: 'b', German: 'b', Spanish: 'a' } },
-            });
-        });
-
-        it('starts with the decision that was saved', async () => {
-            seed({ p1: { kind: 'manual', merge: { languages: { English: 'a', German: 'drop', Spanish: 'a' } }, historyLost: 0 } });
-            const { user, fake } = await open({}, '/merge?a=newer&b=older&from=queue&sourceTag=tag-9');
-            await screen.findByRole('heading', { level: 1, name: 'Merge words' });
-
-            await user.click(screen.getByRole('button', { name: 'Save choices' }));
-
-            await waitFor(() => expect(JSON.parse(localStorage.getItem(KEY)!).decisions.p1.merge.languages).toEqual({
-                English: 'a',
-                German: 'drop',
-                Spanish: 'a',
-            }));
-            expect(fake.mergeRequests).toHaveLength(0);
-        });
+        await waitFor(() => expect(router.state.location.pathname).toBe('/tag/source/clone'));
+        const stored = JSON.parse(localStorage.getItem(`ladu.cloneReview.${SESSION.id}.source`)!);
+        expect(stored.choices).toEqual({ newer: 'merge' });
+        expect(stored.merges.newer).toMatchObject({ ownWordId: 'older', kind: 'manual', historyLost: 0 });
+        expect(stored.merges.newer.merge.languages.English).toBe('b');
+        expect(fake.requests.filter((request) => request.method === 'POST')).toEqual([]);
+        localStorage.clear();
     });
 });

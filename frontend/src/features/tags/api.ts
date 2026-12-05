@@ -22,6 +22,7 @@ import type {
     TagSummary,
     UpdateTagBody,
 } from './types';
+import type { MergePreview } from '@/features/words/types';
 
 /** Params for `listTags` — the filters plus the two pagination knobs. */
 export interface ListTagsParams extends TagListFilters {
@@ -103,7 +104,7 @@ export async function unfollowTag(id: string): Promise<TagSummary> {
     return data;
 }
 
-type CloneCounts = Pick<CloneTagResult, 'skippedCount' | 'linkedCount' | 'mergeCount'>;
+type CloneCounts = Pick<CloneTagResult, 'skippedCount' | 'linkedCount' | 'mergedCount'>;
 
 /**
  * `POST /api/tags/:id/clone` — 400 own tag, 403 source not Public, 400 invalid visibility.
@@ -114,8 +115,8 @@ export async function cloneTag(id: string, body: CloneTagBody): Promise<CloneTag
         `/tags/${encodeURIComponent(id)}/clone`,
         body,
     );
-    const { skippedCount, linkedCount, mergeCount } = data;
-    const counts = { skippedCount, linkedCount, mergeCount };
+    const { skippedCount, linkedCount, mergedCount } = data;
+    const counts = { skippedCount, linkedCount, mergedCount };
     if ('id' in data) return { tag: data, wordCount: data.wordCount, ...counts };
     return { tag: null, wordCount: data.clonedWordCount, ...counts };
 }
@@ -123,6 +124,15 @@ export async function cloneTag(id: string, body: CloneTagBody): Promise<CloneTag
 /** `GET /api/tags/:id/clone-preview` — the tag's words that the caller already has. Errors as the clone. */
 export async function getClonePreview(id: string): Promise<ClonePreview> {
     const { data } = await apiClient.get<ClonePreview>(`/tags/${encodeURIComponent(id)}/clone-preview`);
+    return data;
+}
+
+/** `GET /api/tags/:id/clone-merge-preview` — the merge screen for an own word and a word of the tag. Reads only. */
+export async function getCloneMergePreview(id: string, word: string, own: string, signal?: AbortSignal): Promise<MergePreview> {
+    const { data } = await apiClient.get<MergePreview>(`/tags/${encodeURIComponent(id)}/clone-merge-preview`, {
+        params: { word, own },
+        signal,
+    });
     return data;
 }
 

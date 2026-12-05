@@ -4,6 +4,7 @@
  * deliberately don't: the "Saving…" -> success/error toast morph, the
  * "See details" navigation, and resetting the form so the user stays on this
  * page for the next word (the old app did the same).
+ * With `?intake=<row id>` the page is the list mode of word intake (`CompleteWordPage`).
  */
 import { useState } from 'react';
 import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router';
@@ -11,6 +12,9 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeftIcon, ListPlusIcon } from '@phosphor-icons/react';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { handoffOf } from '@/features/intake/handoff';
+import { CompleteWordPage } from '@/features/intake/pages/CompleteWordPage';
+import { useAuthStore } from '@/stores/authStore';
 import { WordForm } from '../form-engine/WordForm';
 import { useCreateWord } from '../hooks';
 import { wordErrorKey } from '../errors';
@@ -23,6 +27,20 @@ import { resolveLoadingToastError, resolveLoadingToastSuccess, startLoadingToast
 const route = getRouteApi('/_protected/addWord/{-$partOfSpeech}');
 
 export function AddWordPage() {
+    const { intake } = route.useSearch();
+    // The key: another row, or no row, starts a new form.
+    return <AddWordOrListWord key={intake ?? ''} intake={intake} />;
+}
+
+function AddWordOrListWord({ intake }: { intake: string | undefined }) {
+    const userId = useAuthStore((s) => s.user?.id) ?? '';
+    // Read once: "Add to list" changes the stored row while the form is still on the screen.
+    // A row that is gone, dropped or complete: the normal page.
+    const [handoff] = useState(() => (intake ? handoffOf(userId, intake) : undefined));
+    return handoff ? <CompleteWordPage handoff={handoff} /> : <NewWordPage />;
+}
+
+function NewWordPage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const router = useRouter();

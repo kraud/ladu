@@ -2,7 +2,6 @@
   "addWordsPage": {
     "link": "Empezar desde una lista de palabras",
     "title": "Añadir todas las palabras de una lista",
-    "subtitle": "Elige un idioma, escribe las palabras y Ladu hará el resto.",
     "back": "Volver a Añadir palabra",
     "startOver": "Empezar de nuevo",
     "startOverTitle": "¿Borrar esta lista?",
@@ -10,6 +9,9 @@
     "startOverConfirm": "Borrar la lista",
     "stepsLabel": "Pasos",
     "paste": {
+      "separator": "Separa las palabras con una coma.",
+      "title": "Empezar",
+      "hint": "Elige un idioma, escribe las palabras y Ladu hará el resto.",
       "language": "Idioma de la lista",
       "partOfSpeech": "Categoría gramatical",
       "auto": "Selección automática",
@@ -17,7 +19,12 @@
       "targets": "Añadir estos idiomas",
       "targetsRequired": "Deja al menos un idioma.",
       "words": "Palabras",
-      "placeholder": "Una palabra por línea, o sepáralas con comas",
+      "placeholder": "Escribe o pega tus palabras",
+      "editWord": "Editar: {{word}}",
+      "removeWord": "Quitar: {{word}}",
+      "repeated": "Repetida: se busca una sola vez",
+      "notUsed": "Supera el límite de {{max}} palabras: no se busca",
+      "entryTooLong": "Más de {{max}} caracteres",
       "count_one": "{{count}} palabra",
       "count_other": "{{count}} palabras",
       "overLimit_one": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabra.",
@@ -32,9 +39,13 @@
     },
     "meaning": {
       "title": "Revisa el significado",
-      "hint": "Ladu eligió el significado más probable de cada palabra. Mira las filas marcadas con «Revisar».",
-      "check": "Revisar",
-      "checkOnly": "Solo por revisar ({{count}})",
+      "tabHint": { "ready": "No hay nada que confirmar: cada una de estas palabras tiene un solo significado, o uno claramente más probable.", "check": "Estas palabras tienen más de un significado probable. Confirma cada una, o elige otro significado.", "notFound": "El diccionario no tiene estas palabras. Complétalas en el resumen, o no se guardan." },
+      "toConfirm": "Por confirmar",
+      "unconfirmed": "Sin confirmar",
+      "confirmed": "Confirmada",
+      "confirmAll": "Confirmar todas",
+      "left_one": "Confirma {{count}} palabra para continuar.",
+      "left_other": "Confirma {{count}} palabras para continuar.",
       "show": "Mostrar los significados de {{word}}",
       "hide": "Ocultar los significados de {{word}}",
       "group": "Significado de {{word}}",
@@ -42,19 +53,21 @@
       "similar_many": "+{{count}} significados parecidos",
       "similar_other": "+{{count}} significados parecidos",
       "noWord": "Sin palabra en {{language}}",
-      "ekilex": "El estonio se añade al preparar las palabras",
+      "ekilex": "Se añade después",
+      "ekilexHelp": "Ladu añade la palabra en estonio al preparar las palabras.",
+      "ekilexHelpLabel": "Sobre la palabra en estonio",
+      "ready": "Listas",
+      "notFoundOnly": "No encontradas",
+      "filter": "Palabras que se muestran",
       "notSaved": "No se guarda",
       "build": "Preparar palabras",
       "building": "Preparando palabras…",
       "failed": "No se pudieron comprobar tus palabras."
     },
     "summary": {
-      "new": "Palabras nuevas",
-      "have": "Palabras que ya tienes",
+      "new": "Nuevas",
       "incomplete": "Incompletas",
       "notFound": "No encontradas",
-      "youHave": "Ya tienes: {{word}}",
-      "open": "Abrir tu palabra",
       "skip": "Omitir",
       "add": "Añadir",
       "choice": "Qué hacer con {{word}}",
@@ -64,11 +77,32 @@
       "lookupFailed": "{{language}}: la búsqueda falló",
       "missing": "{{language}}: faltan campos obligatorios",
       "needTwo": "Una palabra necesita 2 o más idiomas",
+      "nameTag": "Pon nombre al Tag nuevo para guardar.",
+      "chooseTag": "Elige un Tag para guardar.",
+      "tagHint": { "existing": "Las palabras se añaden a uno de tus Tags.", "none": "Las palabras se guardan sin Tag." },
+      "existing": "Existentes",
+      "empty": "Aquí no hay palabras.",
+      "keep": "Dejar así",
+      "keepWord": "Dejar {{word}} así",
+      "keepOriginal": "Dejar original",
+      "keepOriginalWord": "Dejar original: {{word}}",
+      "keepOriginalTitle": "¿Dejar el original de «{{word}}»?",
+      "keepOriginalText": "Se perderán tus cambios de esta palabra en Añadir palabra.",
+      "without": "Se guardará sin {{languages}}",
+      "undoKeep": "Deshacer: dejar {{word}} así",
       "tag": "Tag",
       "newTag": "Nuevo Tag",
       "existingTag": "Tag existente",
       "noTag": "Sin Tag",
       "tagName": "Nombre del Tag",
+      "dismissAll": "Descartar todas",
+      "ready": "Lista para guardar",
+      "moved": "Ya tienes «{{word}}». Ahora está en «Existentes».",
+      "showExisting": "Ver «Existentes»",
+      "actions": "Acciones de {{word}}",
+      "ekilexCheck": "Ekilex dio esta palabra por la palabra inglesa, no por este significado. Revísala.",
+      "left_one": "Completa o descarta {{count}} palabra para guardar.",
+      "left_other": "Completa o descarta {{count}} palabras para guardar.",
       "link": "Añadir el Tag a las palabras que ya tienes",
       "save_one": "Guardar {{count}} palabra",
       "save_many": "Guardar {{count}} palabras",
@@ -77,6 +111,34 @@
       "saved_many": "{{count}} palabras guardadas",
       "saved_other": "{{count}} palabras guardadas",
       "failed": "No se pudieron guardar tus palabras."
+    },
+    "complete": {
+      "button": "Completar",
+      "completeWord": "Completar en Añadir palabra: {{word}}",
+      "edit": "Editar",
+      "editWord": "Editar: {{word}}",
+      "note": "Esta palabra vuelve a tu lista. Se guarda con las demás palabras.",
+      "add": "Añadir a la lista",
+      "back": "Volver a la lista",
+      "added": "Añadida a la lista",
+      "failed": "No se pudo comprobar esta palabra.",
+      "leaveTitle": "¿Salir de esta palabra?",
+      "leaveText": "Se perderán los cambios de esta palabra.",
+      "leave": "Salir"
+    },
+    "merge": {
+      "rowNew": "(Nueva)",
+      "newVersion": "Versión nueva",
+      "hintSkip": "Conservar solo tu palabra\n(la nueva no se guarda)",
+      "hintAdd": "Guardar también la nueva\n(puede quedar duplicada)",
+      "hintMerge": "Meter la nueva en la tuya\n(la tuya recibe la etiqueta de la lista)",
+      "useNew": "Usar la nueva",
+      "left_one": "Elige cómo fusionar {{count}} palabra para guardar.",
+      "left_other": "Elige cómo fusionar {{count}} palabras para guardar.",
+      "taken": "Otra palabra de esta lista se fusiona con esta palabra.",
+      "previewFailed": "No se pudo preparar la fusión.",
+      "refused": "No se pudo fusionar una de tus palabras. Vuelve a elegir su fusión.",
+      "saveAndMerge": "Guardar y fusionar"
     },
     "next": "Siguiente",
     "previous": "Atrás",
@@ -90,6 +152,7 @@
       "title": "Revisa la categoría gramatical",
       "notFound": "No encontrada",
       "notFoundHint": "El diccionario no tiene esta palabra. Elige su categoría gramatical o descártala.",
+      "unassigned": "Sin categoría gramatical",
       "choose": "Elegir",
       "select": "Categoría gramatical de {{word}}",
       "drop": "Descartar",
@@ -235,15 +298,21 @@
       },
       "interjection": {
         "info": "Lo sabrás cuando lo veas.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       },
       "properNoun": {
         "info": "Lo sabrás cuando lo veas.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       },
       "numerals": {
         "info": "Lo sabrás cuando lo veas.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       }
     },
     "missingImplementationPoS": "Esta categoría gramatical aún no está implementada, ¡lo sentimos!"
@@ -275,78 +344,6 @@
     "merge": "Guardar y unir",
     "more_one": "+{{count}} más",
     "more_other": "+{{count}} más"
-  },
-  "mergeQueue": {
-    "title": "Palabras por fusionar",
-    "subtitle": "Cada pareja es una copia nueva y tu palabra.",
-    "tagWord": "Versión de la etiqueta: {{word}}",
-    "myWord": "Tu palabra: {{word}}",
-    "strength": {
-      "meaning": "Mismo significado",
-      "strong": "Mismas palabras en 2 idiomas o más",
-      "weak": "Misma palabra en 1 idioma",
-      "conflict": "Palabras distintas en un idioma",
-      "none": "Ya no coinciden"
-    },
-    "keepBoth": "Conservar las dos (sin fusionar)",
-    "setAll": {
-      "tag": "Aplicar a todas: versión de la etiqueta",
-      "mine": "Aplicar a todas: mi versión"
-    },
-    "confirm": {
-      "title": "¿Fusionar todas las parejas?",
-      "history_one": "Se borrará tu historial de práctica de {{count}} traducción.",
-      "history_other": "Se borrará tu historial de práctica de {{count}} traducciones.",
-      "action": "Fusionar todo"
-    },
-    "toastMerged_one": "{{count}} pareja fusionada",
-    "toastMerged_other": "{{count}} parejas fusionadas",
-    "empty": "No hay palabras por fusionar.",
-    "backToTag": "Volver a la etiqueta",
-    "toWords": "Ir a Palabras",
-    "banner_one": "{{count}} palabra por fusionar",
-    "banner_other": "{{count}} palabras por fusionar",
-    "rowYou": "(Tú)",
-    "rowTag": "(Etiqueta)",
-    "finish": "Terminar la fusión",
-    "tabs": {
-      "all": "Todas ({{count}})",
-      "todo": "Pendientes ({{count}})",
-      "done": "Hechas ({{count}})"
-    },
-    "tabEmpty": {
-      "todo": "No hay pares en esta lista.",
-      "done": "Aún no hay ningún par hecho."
-    },
-    "outcome": {
-      "merged": "Fusionado"
-    },
-    "keepYours": "Conservar solo la tuya (sin fusionar)",
-    "badge": {
-      "keepMine": "Omitido",
-      "keepBoth": "Se guardan las dos"
-    },
-    "needChoice_one": "{{count}} par aún sin elección",
-    "needChoice_other": "{{count}} pares aún sin elección",
-    "rowResult": "(Resultado)",
-    "useMine": "Usar la mía",
-    "useTag": "Usar la de la etiqueta",
-    "manualMerge": "Fusión manual",
-    "manualMerged": "Fusionado a mano",
-    "bannerAction": "Revisar",
-    "yourVersion": "Tu versión",
-    "tagVersion": "Versión de la etiqueta",
-    "openWord": "Abrir {{version}} en una pestaña nueva",
-    "openWordTab": "Abrir en una pestaña nueva",
-    "moreActions": "Más acciones",
-    "strengthHelpLabel": "¿Qué significa esto?",
-    "strengthHelp": {
-      "meaning": "Las dos palabras tienen el mismo significado. Ladu está seguro de que son el mismo concepto.",
-      "strong": "Las dos palabras se escriben igual en 2 o más idiomas. Casi seguro son la misma palabra.",
-      "weak": "Las dos palabras se escriben igual en 1 idioma solamente. Pueden ser dos palabras distintas. Compruébalas antes de fusionar.",
-      "conflict": "Las dos palabras comparten un idioma, pero se escriben distinto en él. Pueden ser dos palabras distintas. Compruébalas antes de fusionar.",
-      "none": "Las dos palabras se editaron después de la clonación. Ya no coinciden. Pueden ser dos palabras distintas."
-    }
   },
   "merge": {
     "saveForQueue": "Guardar elecciones",
@@ -781,5 +778,28 @@
       "supportLabel": "Autocompletado disponible",
       "inputPlaceholder": "Escribe para autocompletar"
     }
+  },
+  "compare": {
+    "rowYou": "(Tú)",
+    "rowTag": "(Etiqueta)",
+    "rowResult": "(Resultado)",
+    "useMine": "Usar la mía",
+    "useTag": "Usar la de la etiqueta",
+    "manualMerge": "Fusión manual",
+    "manualMerged": "Fusionado a mano",
+    "yourVersion": "Tu versión",
+    "tagVersion": "Versión de la etiqueta",
+    "openWord": "Abrir {{version}} en una pestaña nueva",
+    "openWordTab": "Abrir en una pestaña nueva",
+    "strengthHelpLabel": "¿Qué significa esto?",
+    "strengthHelp": {
+      "meaning": "Las dos palabras tienen el mismo significado. Ladu está seguro de que son el mismo concepto.",
+      "strong": "Las dos palabras se escriben igual en 2 o más idiomas. Casi seguro son la misma palabra.",
+      "weak": "Las dos palabras se escriben igual en 1 idioma solamente. Pueden ser dos palabras distintas. Compruébalas antes de fusionar.",
+      "conflict": "Las dos palabras comparten un idioma, pero se escriben distinto en él. Pueden ser dos palabras distintas. Compruébalas antes de fusionar.",
+      "none": "Las dos palabras se editaron después de la clonación. Ya no coinciden. Pueden ser dos palabras distintas."
+    },
+    "historyLost_one": "Se borrará tu historial de práctica de {{count}} traducción.",
+    "historyLost_other": "Se borrará tu historial de práctica de {{count}} traducciones."
   }
 }

@@ -3,7 +3,9 @@
  * state of the `/add-words` wizard.
  */
 import type { DraftPick, DraftTranslation } from '@/features/autocomplete/types';
-import type { TranslationInput, WordMatch } from '@/features/words/types';
+import type { TagComboboxItem } from '@/features/tags/components/TagCombobox';
+import type { TagVisibility } from '@/features/tags/types';
+import type { ManualMergeChoices, TranslationInput, WordMatch } from '@/features/words/types';
 
 /** One word that comes into Ladu from outside. A part of speech or meaning is a hint, checked by the server. */
 export interface IntakeItem {
@@ -68,12 +70,39 @@ export interface DraftedItem {
     matches: WordMatch[];
 }
 
+/** A word that the user completed in Add word, list mode. It is saved only by the batch save (PL-21). */
+export interface CompletedWord {
+    partOfSpeech: string;
+    /** Form output: saved as it is. */
+    translations: TranslationInput[];
+    clue?: string;
+    meaning?: { lemma: string; sense: string };
+    /** The user's own words that it duplicates, asked at "Add to list". */
+    matches: WordMatch[];
+}
+
+/** How a "Merge" row is merged into the user's own word, chosen before the save (PL-24). */
+export interface RowMerge {
+    /** The own word that the choices were made for. */
+    matchId: string;
+    /** "Use mine", "Use new" or the merge screen. */
+    kind: 'mine' | 'tag' | 'manual';
+    /** The choices of `POST /api/words/merge`; `a` is the own word, `b` the new word. */
+    choices: ManualMergeChoices;
+    /** The translations with practice history that the merge deletes. */
+    historyLost: number;
+}
+
 export interface BatchItem {
     partOfSpeech: string;
     translations: TranslationInput[];
-    meaning: { lemma: string; sense: string };
+    meaning?: { lemma: string; sense: string };
+    clue?: string;
     /** `skip`: the user has the word; it is sent only so that the tag can go on the user's own word. */
-    decision: 'add' | 'skip';
+    decision: 'add' | 'skip' | 'merge';
+    /** Only for `merge`. */
+    mergeWith?: string;
+    merge?: ManualMergeChoices;
 }
 
 /** `POST /api/words/batch`. */
@@ -86,11 +115,20 @@ export interface BatchBody {
 export interface BatchResult {
     saved: { index: number; wordId: string }[];
     skipped: number;
+    mergedCount: number;
     linkedCount: number;
     tag: { id: string; label: string } | null;
 }
 
-export type Stage = 'paste' | 'partOfSpeech' | 'meaning' | 'summary' | 'todo';
+export type Stage = 'paste' | 'partOfSpeech' | 'meaning' | 'summary';
+
+/** The tag of a saved list: a new one (made by the save itself), one of the user's own, or none. */
+export interface TagChoice {
+    kind: 'new' | 'existing' | 'none';
+    label: string;
+    visibility: TagVisibility;
+    tag?: TagComboboxItem;
+}
 
 export interface IntakeRow {
     /** The search key of the word: one row for each. */
@@ -103,19 +141,39 @@ export interface IntakeRow {
     resolved?: ResolvedItem;
     partOfSpeech?: string;
     chosen?: string;
+    /** The user confirmed the meaning of a doubtful word, or chose another one. */
+    confirmed?: boolean;
     drafted?: DraftedItem;
+    /** "Keep as is": an incomplete word is saved without the languages that have a problem. */
+    asIs?: boolean;
+    /** The toast of a corrected word that is on "Existing" was shown. */
+    movedSeen?: boolean;
+    completed?: CompletedWord;
     decision?: 'add' | 'skip' | 'merge';
-    done?: boolean;
+    merge?: RowMerge;
 }
+
+export type SummaryTab = 'new' | 'have' | 'incomplete' | 'notFound';
 
 export interface IntakeState {
     v: 1;
     stage: Stage;
+    /** The furthest stage that the step list can open: a change on a stage brings it back to that stage. */
+    reached?: Stage;
     text: string;
     language: string;
     /** `Auto`, or one part of speech for the whole list. */
     listPartOfSpeech: string;
     targetLanguages: string[];
     rows: IntakeRow[];
+    tag: TagChoice;
+    /** Add the tag to the words that the user already has (the skipped rows). */
+    linkMatches: boolean;
+    /** "Dismiss all" of "Incomplete": the save leaves out every incomplete word. */
+    dismissIncomplete: boolean;
+    /** "Dismiss all" of "Not found": the save leaves out every not-found word. */
+    dismissNotFound: boolean;
+    /** The tab of the summary, so that a return from Add word or the merge screen opens it again. */
+    summaryTab?: SummaryTab;
     savedAt: number;
 }

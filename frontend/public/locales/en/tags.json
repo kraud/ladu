@@ -107,18 +107,30 @@
       "clone": "Clone",
       "merge": "Merge"
     },
-    "mergeHint": "\"Merge\" allows you to selectively choose parts from each word. Additional step after this.",
+    "mergeHint": "\"Merge\" lets you choose parts from each word. Nothing is merged before you clone.",
     "choiceHint": {
       "skip": "Ignore the word from the tag\n(keep only yours)",
       "clone": "Clone the word from the tag\n(you might have a duplicate)",
-      "merge": "Select what you want to keep from each\n(additional step)"
+      "merge": "Choose what to keep from each\n(merged when you clone)"
     },
     "setAll": "Set all to:",
     "linkMatches_one": "Add the Tag to the {{count}} previously existing Word.",
     "linkMatches_other": "Add the Tag to the {{count}} previously existing Words.",
     "submit_one": "Clone {{count}} word",
     "submit_other": "Clone {{count}} words",
-    "backToTag": "Return to the tag"
+    "backToTag": "Return to the tag",
+    "setAllMerge": {
+      "mine": "My version",
+      "tag": "Tag's version",
+      "more": "More merge options"
+    },
+    "confirm": {
+      "title": "Clone and merge?",
+      "history_one": "Your practice history of {{count}} translation will be deleted.",
+      "history_other": "Your practice history of {{count}} translations will be deleted.",
+      "action": "Clone and merge"
+    },
+    "mergeRefused": "The merge of \"{{word}}\" could not be done. Choose again."
   },
   "wordPicker": {
     "label": "Add words now",

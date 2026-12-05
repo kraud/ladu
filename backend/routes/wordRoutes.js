@@ -6,8 +6,7 @@ const {
 } = require('../controllers/wordController.ts')
 const {saveWordBatch} = require('../controllers/intakeController.ts')
 const {findWordMatches} = require('../controllers/wordMatchController.ts')
-const {getMergePreview, mergeWordsHandler} = require('../controllers/wordMergeController.ts')
-const {getMergeQueue, mergeQueuedPairs, dismissQueuePair} = require('../controllers/mergeQueueController.ts')
+const {getMergePreview, previewDraftMerge, mergeWordsHandler} = require('../controllers/wordMergeController.ts')
 const {revealWord, hideWordAgain} = require('../controllers/followHidingController.ts')
 const {protect} = require('../middleware/authMiddleware.ts')
 
@@ -19,11 +18,10 @@ router.get('/simple', protect, getWordsSimplified)
 
 router.get('/searchWord', protect, filterWordByAnyTranslation)
 
-// Before '/:id': else Express reads "merge-preview" and "merge-queue" as a word id.
+// Before '/:id': else Express reads "merge-preview" as a word id.
 router.get('/merge-preview', protect, getMergePreview)
-router.get('/merge-queue', protect, getMergeQueue)
-router.post('/merge-queue/merge', protect, mergeQueuedPairs)
-router.delete('/merge-queue/:id', protect, dismissQueuePair)
+// A merge with a word that is not saved yet (a word of a pasted list).
+router.post('/merge-preview', protect, previewDraftMerge)
 
 router.get('/:id', protect, getWordById)
 

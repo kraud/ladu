@@ -1,5 +1,5 @@
 /**
- * `/add-words`, "Add all words from a list" (.context/plans/word-intake-3-paste-list.md): a wizard with
+ * `/add-words`, "Add all words from a list" (.context/features/word-intake.md, "Paste a list"): a wizard with
  * one stage on the screen. Its state is in the browser (`intakeState.ts`).
  */
 import { useEffect, useRef, useState } from 'react';
@@ -17,7 +17,6 @@ import { SUPPORTED_LANGUAGE_LABELS } from '@/lib/language';
 import { resolveLoadingToastError, resolveLoadingToastSuccess, startLoadingToast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/authStore';
 import { IntakeStepper } from '../components/IntakeStepper';
-import { NO_TAG, type TagChoice } from '../components/IntakeTagPicker';
 import { useBuildDrafts, useResolveIntake, useSaveBatch } from '../hooks';
 import { AUTO, draftRequest, initialState, isEmpty, useIntakeState } from '../intakeState';
 import { parseList } from '../parseList';
@@ -41,9 +40,9 @@ export function AddWordsPage() {
     const save = useSaveBatch(user?.id ?? '');
     const isDemo = useIsDemo();
     const navigate = useNavigate();
-    const [tag, setTag] = useState<TagChoice>(NO_TAG);
-    const [linkMatches, setLinkMatches] = useState(true);
     const [confirming, setConfirming] = useState(false);
+    const [confirmingMerge, setConfirmingMerge] = useState(false);
+    const { tag, linkMatches, dismissIncomplete, dismissNotFound } = state;
     const pending = resolve.isPending || build.isPending || save.isPending;
     /** A save can end after the user left the page: do not pull them back. */
     const onPage = useRef(true);
@@ -54,6 +53,10 @@ export function AddWordsPage() {
         };
     }, []);
     const summary = state.stage === 'summary' ? summarize(state) : undefined;
+    /** The translations with practice history that the merges delete. */
+    const historyLost = summary
+        ? [...summary.fresh, ...summary.have].reduce((sum, entry) => sum + (entry.merge?.historyLost ?? 0), 0)
+        : 0;
 
     function findWords() {
         const fixed = state.listPartOfSpeech === AUTO ? undefined : state.listPartOfSpeech;
@@ -83,7 +86,7 @@ export function AddWordsPage() {
         // The skipped words that the user has go too: the server finds them again, to give them the tag.
         const items = state.rows.flatMap((row) => {
             const entry = decided.find((candidate) => candidate.row.id === row.id);
-            return entry && (entry.decision === 'add' || entry.match) ? [batchItem(entry)] : [];
+            return entry && (entry.decision !== 'skip' || entry.match) ? [batchItem(entry)] : [];
         });
         const body: BatchBody = { items };
         if (tag.kind === 'new') body.tag = { label: tag.label.trim(), visibility: isDemo ? 'Private' : tag.visibility };
@@ -94,12 +97,21 @@ export function AddWordsPage() {
         // The promise, not the callbacks of `mutate`: the toast must end also when the page is gone.
         save.mutateAsync(body).then(
             (result) => {
-                resolveLoadingToastSuccess(toastId, t('wordRelated:addWordsPage.summary.saved', { count: result.saved.length }));
+                resolveLoadingToastSuccess(toastId, t('wordRelated:addWordsPage.summary.saved', { count: result.saved.length + result.mergedCount }));
                 if (!onPage.current) return;
                 if (result.tag) void navigate({ to: '/tag/$tagId', params: { tagId: result.tag.id } });
                 else void navigate({ to: '/words' });
             },
             (error: unknown) => {
+                // "Item <n>: …" of a merge: the own word changed. Its choices go, and the user makes them again.
+                const index = /^Item (\d+):/.exec(getApiErrorMessage(error) ?? '')?.[1];
+                const refused = index === undefined ? undefined : body.items[Number(index)];
+                if (refused?.decision === 'merge') {
+                    const entry = decided.find((candidate) => candidate.match?.word.id === refused.mergeWith && candidate.merge);
+                    if (entry) dispatch({ type: 'setMerge', rowId: entry.row.id, version: entry.row.version, merge: undefined });
+                    resolveLoadingToastError(toastId, t('wordRelated:addWordsPage.merge.refused'));
+                    return;
+                }
                 const key = demoCodeErrorKey(error) ?? tagErrorKey(error);
                 resolveLoadingToastError(toastId, t(key === GENERIC_ERROR_KEY ? 'wordRelated:addWordsPage.summary.failed' : key));
             },
@@ -110,7 +122,6 @@ export function AddWordsPage() {
         resolve.reset();
         build.reset();
         save.reset();
-        setTag(NO_TAG);
         dispatch({ type: 'reset', state: initialState(accountLanguages, state.language) });
         setConfirming(false);
     }
@@ -135,10 +146,16 @@ export function AddWordsPage() {
                         </Button>
                     )}
                 </div>
-                <p className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.subtitle')}</p>
             </header>
 
-            <IntakeStepper stage={state.stage} listPartOfSpeech={state.listPartOfSpeech} />
+            <IntakeStepper
+                stage={state.stage}
+                reached={state.reached ?? state.stage}
+                listPartOfSpeech={state.listPartOfSpeech}
+                // `isSuccess`: the save is done and the next page is not there yet.
+                disabled={pending || save.isSuccess}
+                onGo={(stage) => dispatch({ type: 'goTo', stage })}
+            />
 
             {state.stage === 'paste' && (
                 <PasteStage
@@ -157,20 +174,37 @@ export function AddWordsPage() {
             {summary && (
                 <SummaryStage
                     summary={summary}
+                    language={state.language}
+                    targetLanguages={state.targetLanguages}
                     dispatch={dispatch}
                     tag={tag}
                     onTagChange={(next) => {
                         save.reset();
-                        setTag(next);
+                        dispatch({ type: 'setSaveOptions', options: { tag: next } });
                     }}
                     labelError={getApiErrorMessage(save.error) === LABEL_USED ? t('tags:apiErrors.labelAlreadyInUse') : undefined}
                     linkMatches={linkMatches}
-                    onLinkMatchesChange={setLinkMatches}
+                    dismissIncomplete={dismissIncomplete}
+                    dismissNotFound={dismissNotFound}
+                    summaryTab={state.summaryTab}
+                    choosePartOfSpeech={state.listPartOfSpeech === AUTO}
                     // `isSuccess`: the page is still on the screen while the next one loads.
                     saving={save.isPending || save.isSuccess}
-                    onSave={saveWords}
+                    onSave={() => (historyLost > 0 ? setConfirmingMerge(true) : saveWords())}
                 />
             )}
+
+            <ConfirmDialog
+                open={confirmingMerge}
+                onOpenChange={setConfirmingMerge}
+                title={t('wordRelated:merge.confirmTitle')}
+                description={t('wordRelated:compare.historyLost', { count: historyLost })}
+                confirmLabel={t('wordRelated:addWordsPage.merge.saveAndMerge')}
+                onConfirm={() => {
+                    setConfirmingMerge(false);
+                    saveWords();
+                }}
+            />
 
             <ConfirmDialog
                 open={confirming}

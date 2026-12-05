@@ -2,7 +2,6 @@
   "addWordsPage": {
     "link": "Alusta sõnade loendist",
     "title": "Lisa kõik sõnad loendist",
-    "subtitle": "Vali keel, sisesta sõnad ja Ladu teeb ülejäänu.",
     "back": "Tagasi sõna lisamise juurde",
     "startOver": "Alusta uuesti",
     "startOverTitle": "Kas tühjendada see loend?",
@@ -10,6 +9,9 @@
     "startOverConfirm": "Tühjenda loend",
     "stepsLabel": "Sammud",
     "paste": {
+      "separator": "Eralda sõnad komaga.",
+      "title": "Alusta",
+      "hint": "Vali keel, sisesta sõnad ja Ladu teeb ülejäänu.",
       "language": "Loendi keel",
       "partOfSpeech": "Sõnaliik",
       "auto": "Vali automaatselt",
@@ -17,7 +19,12 @@
       "targets": "Lisa need keeled",
       "targetsRequired": "Jäta vähemalt üks keel.",
       "words": "Sõnad",
-      "placeholder": "Üks sõna real või eralda need komadega",
+      "placeholder": "Kirjuta või kleebi sõnad",
+      "editWord": "Muuda: {{word}}",
+      "removeWord": "Eemalda: {{word}}",
+      "repeated": "Korduv: otsitakse ainult üks kord",
+      "notUsed": "Üle {{max}} sõna piiri: ei otsita",
+      "entryTooLong": "Pikem kui {{max}} märki",
       "count_one": "{{count}} sõna",
       "count_other": "{{count}} sõna",
       "overLimit_one": "Kasutatakse ainult esimesi {{max}} sõna. Eemalda {{count}} sõna.",
@@ -30,28 +37,34 @@
     },
     "meaning": {
       "title": "Kontrolli tähendust",
-      "hint": "Ladu valis iga sõna kõige tõenäolisema tähenduse. Vaata üle märkega „Kontrolli“ read.",
-      "check": "Kontrolli",
-      "checkOnly": "Ainult kontrollitavad ({{count}})",
+      "tabHint": { "ready": "Siin pole midagi kinnitada: igal neist sõnadest on üks tähendus või üks, mis on selgelt kõige tõenäolisem.", "check": "Neil sõnadel on mitu tõenäolist tähendust. Kinnita igaüks või vali teine tähendus.", "notFound": "Sõnaraamatus neid sõnu ei ole. Täienda neid kokkuvõttes, muidu neid ei salvestata." },
+      "toConfirm": "Kinnitada",
+      "unconfirmed": "Kinnitamata",
+      "confirmed": "Kinnitatud",
+      "confirmAll": "Kinnita kõik",
+      "left_one": "Jätkamiseks kinnita {{count}} sõna.",
+      "left_other": "Jätkamiseks kinnita {{count}} sõna.",
       "show": "Näita sõna {{word}} tähendusi",
       "hide": "Peida sõna {{word}} tähendused",
       "group": "Sõna {{word}} tähendus",
       "similar_one": "+{{count}} sarnane tähendus",
       "similar_other": "+{{count}} sarnast tähendust",
       "noWord": "Puudub sõna: {{language}}",
-      "ekilex": "Eesti sõna lisatakse sõnade koostamisel",
+      "ekilex": "Lisatakse hiljem",
+      "ekilexHelp": "Ladu lisab eestikeelse sõna sõnade koostamisel.",
+      "ekilexHelpLabel": "Eestikeelse sõna kohta",
+      "ready": "Valmis",
+      "notFoundOnly": "Ei leitud",
+      "filter": "Kuvatavad sõnad",
       "notSaved": "Ei salvestata",
       "build": "Koosta sõnad",
       "building": "Sõnade koostamine…",
       "failed": "Sinu sõnu ei õnnestunud kontrollida."
     },
     "summary": {
-      "new": "Uued sõnad",
-      "have": "Sõnad, mis sul juba on",
+      "new": "Uued",
       "incomplete": "Puudulikud",
       "notFound": "Ei leitud",
-      "youHave": "Sul on: {{word}}",
-      "open": "Ava oma sõna",
       "skip": "Jäta vahele",
       "add": "Lisa",
       "choice": "Mida teha sõnaga {{word}}",
@@ -61,17 +74,66 @@
       "lookupFailed": "{{language}}: otsing ebaõnnestus",
       "missing": "{{language}}: kohustuslikud väljad puuduvad",
       "needTwo": "Sõna vajab vähemalt 2 keelt",
+      "nameTag": "Salvestamiseks anna uuele Tagile nimi.",
+      "chooseTag": "Salvestamiseks vali Tag.",
+      "tagHint": { "existing": "Sõnad lisatakse ühele sinu Tagidest.", "none": "Sõnad salvestatakse ilma Tagita." },
+      "existing": "Olemas",
+      "empty": "Siin pole sõnu.",
+      "keep": "Jäta nii",
+      "keepWord": "Jäta {{word}} nii",
+      "keepOriginal": "Jäta algne",
+      "keepOriginalWord": "Jäta algne: {{word}}",
+      "keepOriginalTitle": "Kas jätta sõna „{{word}}“ algne kuju?",
+      "keepOriginalText": "Selle sõna muudatused, mille tegid sõna lisamise lehel, lähevad kaduma.",
+      "without": "Salvestatakse ilma: {{languages}}",
+      "undoKeep": "Võta tagasi: jäta {{word}} nii",
       "tag": "Tag",
       "newTag": "Uus Tag",
       "existingTag": "Olemasolev Tag",
       "noTag": "Ilma Tagita",
       "tagName": "Tagi nimi",
+      "dismissAll": "Jäta kõik välja",
+      "ready": "Salvestamiseks valmis",
+      "moved": "Sõna „{{word}}“ on sul juba olemas. See on nüüd vahekaardil „Olemas“.",
+      "showExisting": "Näita „Olemas“",
+      "actions": "Sõna {{word}} toimingud",
+      "ekilexCheck": "Ekilex andis selle sõna ingliskeelse sõna, mitte selle tähenduse järgi. Kontrolli üle.",
+      "left_one": "Salvestamiseks täienda või jäta välja {{count}} sõna.",
+      "left_other": "Salvestamiseks täienda või jäta välja {{count}} sõna.",
       "link": "Lisa Tag ka sõnadele, mis sul juba on",
       "save_one": "Salvesta {{count}} sõna",
       "save_other": "Salvesta {{count}} sõna",
       "saved_one": "{{count}} sõna salvestatud",
       "saved_other": "{{count}} sõna salvestatud",
       "failed": "Sinu sõnu ei õnnestunud salvestada."
+    },
+    "complete": {
+      "button": "Täienda",
+      "completeWord": "Täienda sõna lisamise lehel: {{word}}",
+      "edit": "Muuda",
+      "editWord": "Muuda: {{word}}",
+      "note": "See sõna läheb tagasi sinu loendisse. See salvestatakse koos teiste sõnadega.",
+      "add": "Lisa loendisse",
+      "back": "Tagasi loendi juurde",
+      "added": "Lisatud loendisse",
+      "failed": "Seda sõna ei saanud kontrollida.",
+      "leaveTitle": "Kas lahkuda selle sõna juurest?",
+      "leaveText": "Selle sõna muudatused lähevad kaotsi.",
+      "leave": "Lahku"
+    },
+    "merge": {
+      "rowNew": "(Uus)",
+      "newVersion": "Uus versioon",
+      "hintSkip": "Jäta ainult oma sõna\n(uut ei salvestata)",
+      "hintAdd": "Salvesta ka uus sõna\n(võib tekkida duplikaat)",
+      "hintMerge": "Lisa uus sõna oma sõnale\n(sinu sõna saab loendi sildi)",
+      "useNew": "Kasuta uut",
+      "left_one": "Salvestamiseks vali, kuidas {{count}} sõna liita.",
+      "left_other": "Salvestamiseks vali, kuidas {{count}} sõna liita.",
+      "taken": "Selle sõnaga liidetakse juba selle loendi teine sõna.",
+      "previewFailed": "Liitmist ei saanud ette valmistada.",
+      "refused": "Ühte sinu sõna ei saanud liita. Vali selle liitmine uuesti.",
+      "saveAndMerge": "Salvesta ja liida"
     },
     "next": "Edasi",
     "previous": "Tagasi",
@@ -85,6 +147,7 @@
       "title": "Kontrolli sõnaliiki",
       "notFound": "Ei leitud",
       "notFoundHint": "Sõnastikus seda sõna pole. Vali selle sõnaliik või jäta see välja.",
+      "unassigned": "Sõnaliik puudub",
       "choose": "Vali",
       "select": "Sõna {{word}} sõnaliik",
       "drop": "Jäta välja",
@@ -230,15 +293,21 @@
       },
       "interjection": {
         "info": "Tead, kui näed.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       },
       "properNoun": {
         "info": "Tead, kui näed.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       },
       "numerals": {
         "info": "Tead, kui näed.",
-        "examples": [""]
+        "examples": [
+          ""
+        ]
       }
     },
     "missingImplementationPoS": "Seda sõnaliiki ei ole veel rakendatud, vabandame!"
@@ -270,78 +339,6 @@
     "merge": "Salvesta ja liida",
     "more_one": "+{{count}} veel",
     "more_other": "+{{count}} veel"
-  },
-  "mergeQueue": {
-    "title": "Liitmist ootavad sõnad",
-    "subtitle": "Igas paaris on uus koopia ja sinu sõna.",
-    "tagWord": "Tagi versioon: {{word}}",
-    "myWord": "Sinu sõna: {{word}}",
-    "strength": {
-      "meaning": "Sama tähendus",
-      "strong": "Samad sõnad 2 või enamas keeles",
-      "weak": "Sama sõna 1 keeles",
-      "conflict": "Ühes keeles erinevad sõnad",
-      "none": "Enam ei kattu"
-    },
-    "keepBoth": "Jäta mõlemad (ilma liitmiseta)",
-    "setAll": {
-      "tag": "Määra kõik: sildi versioon",
-      "mine": "Määra kõik: minu versioon"
-    },
-    "confirm": {
-      "title": "Kas liita kõik paarid?",
-      "history_one": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse.",
-      "history_other": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse.",
-      "action": "Liida kõik"
-    },
-    "toastMerged_one": "{{count}} paar liidetud",
-    "toastMerged_other": "{{count}} paari liidetud",
-    "empty": "Liidetavaid sõnu pole.",
-    "backToTag": "Tagasi tagi juurde",
-    "toWords": "Ava sõnad",
-    "banner_one": "{{count}} sõna ootab liitmist",
-    "banner_other": "{{count}} sõna ootavad liitmist",
-    "rowYou": "(Sina)",
-    "rowTag": "(Silt)",
-    "finish": "Lõpeta liitmine",
-    "tabs": {
-      "all": "Kõik ({{count}})",
-      "todo": "Tegemata ({{count}})",
-      "done": "Tehtud ({{count}})"
-    },
-    "tabEmpty": {
-      "todo": "Selles nimekirjas pole paare.",
-      "done": "Ühtegi paari pole veel tehtud."
-    },
-    "outcome": {
-      "merged": "Liidetud"
-    },
-    "keepYours": "Jäta ainult enda sõna (ilma liitmiseta)",
-    "badge": {
-      "keepMine": "Vahele jäetud",
-      "keepBoth": "Mõlemad jäävad"
-    },
-    "needChoice_one": "{{count}} paaril pole valikut",
-    "needChoice_other": "{{count}} paaril pole valikut",
-    "rowResult": "(Tulemus)",
-    "useMine": "Kasuta minu oma",
-    "useTag": "Kasuta sildi oma",
-    "manualMerge": "Käsitsi liitmine",
-    "manualMerged": "Käsitsi liidetud",
-    "bannerAction": "Vaata üle",
-    "yourVersion": "Sinu versioon",
-    "tagVersion": "Sildi versioon",
-    "openWord": "Ava {{version}} uuel vahekaardil",
-    "openWordTab": "Ava uuel vahekaardil",
-    "moreActions": "Rohkem toiminguid",
-    "strengthHelpLabel": "Mida see tähendab?",
-    "strengthHelp": {
-      "meaning": "Mõlemal sõnal on sama tähendus. Ladu on kindel, et see on sama mõiste.",
-      "strong": "Need kaks sõna on 2 või enamas keeles samamoodi kirjutatud. Need on väga tõenäoliselt sama sõna.",
-      "weak": "Need kaks sõna on samamoodi kirjutatud ainult 1 keeles. Need võivad olla kaks erinevat sõna. Kontrolli neid enne liitmist.",
-      "conflict": "Need kaks sõna jagavad üht keelt, kuid seal on kirjapilt erinev. Need võivad olla kaks erinevat sõna. Kontrolli neid enne liitmist.",
-      "none": "Neid kahte sõna muudeti pärast kloonimist. Nad ei kattu enam. Need võivad olla kaks erinevat sõna."
-    }
   },
   "merge": {
     "saveForQueue": "Salvesta valikud",
@@ -776,5 +773,28 @@
       "supportLabel": "Automaattäitmine saadaval",
       "inputPlaceholder": "Sisesta automaattäitmiseks"
     }
+  },
+  "compare": {
+    "rowYou": "(Sina)",
+    "rowTag": "(Silt)",
+    "rowResult": "(Tulemus)",
+    "useMine": "Kasuta minu oma",
+    "useTag": "Kasuta sildi oma",
+    "manualMerge": "Käsitsi liitmine",
+    "manualMerged": "Käsitsi liidetud",
+    "yourVersion": "Sinu versioon",
+    "tagVersion": "Sildi versioon",
+    "openWord": "Ava {{version}} uuel vahekaardil",
+    "openWordTab": "Ava uuel vahekaardil",
+    "strengthHelpLabel": "Mida see tähendab?",
+    "strengthHelp": {
+      "meaning": "Mõlemal sõnal on sama tähendus. Ladu on kindel, et see on sama mõiste.",
+      "strong": "Need kaks sõna on 2 või enamas keeles samamoodi kirjutatud. Need on väga tõenäoliselt sama sõna.",
+      "weak": "Need kaks sõna on samamoodi kirjutatud ainult 1 keeles. Need võivad olla kaks erinevat sõna. Kontrolli neid enne liitmist.",
+      "conflict": "Need kaks sõna jagavad üht keelt, kuid seal on kirjapilt erinev. Need võivad olla kaks erinevat sõna. Kontrolli neid enne liitmist.",
+      "none": "Neid kahte sõna muudeti pärast kloonimist. Nad ei kattu enam. Need võivad olla kaks erinevat sõna."
+    },
+    "historyLost_one": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse.",
+    "historyLost_other": "Sinu harjutamise ajalugu {{count}} tõlke kohta kustutatakse."
   }
 }

@@ -107,18 +107,30 @@
       "clone": "Klonen",
       "merge": "Zusammenführen"
     },
-    "mergeHint": "„Zusammenführen“ lässt dich Teile von jedem Wort auswählen. Zusätzlicher Schritt danach.",
+    "mergeHint": "„Zusammenführen“ lässt dich Teile von jedem Wort auswählen. Vor dem Klonen wird nichts zusammengeführt.",
     "choiceHint": {
       "skip": "Das Wort aus dem Tag ignorieren\n(nur deins behalten)",
       "clone": "Das Wort aus dem Tag klonen\n(eventuell ein Duplikat)",
-      "merge": "Wählen, was du von jedem behältst\n(zusätzlicher Schritt)"
+      "merge": "Wählen, was du von jedem behältst\n(wird beim Klonen zusammengeführt)"
     },
     "setAll": "Alle setzen auf:",
     "linkMatches_one": "Den Tag zu dem {{count}} bereits vorhandenen Wort hinzufügen.",
     "linkMatches_other": "Den Tag zu den {{count}} bereits vorhandenen Wörtern hinzufügen.",
     "submit_one": "{{count}} Wort klonen",
     "submit_other": "{{count}} Wörter klonen",
-    "backToTag": "Zurück zum Tag"
+    "backToTag": "Zurück zum Tag",
+    "setAllMerge": {
+      "mine": "Meine Version",
+      "tag": "Version des Tags",
+      "more": "Weitere Optionen zum Zusammenführen"
+    },
+    "confirm": {
+      "title": "Klonen und zusammenführen?",
+      "history_one": "Dein Übungsverlauf von {{count}} Übersetzung wird gelöscht.",
+      "history_other": "Dein Übungsverlauf von {{count}} Übersetzungen wird gelöscht.",
+      "action": "Klonen und zusammenführen"
+    },
+    "mergeRefused": "„{{word}}“ konnte nicht zusammengeführt werden. Wähle noch einmal."
   },
   "wordPicker": {
     "label": "Jetzt Wörter hinzufügen",

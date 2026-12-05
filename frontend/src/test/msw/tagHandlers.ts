@@ -485,8 +485,8 @@ export function makeTagHandlers(opts: {
             source.followerIds.delete(callerId);
 
             // The fake applies no choice: only the numbers of the answer follow the request.
-            const mergeCount = Object.values(body.choices ?? {}).filter((choice) => choice === 'merge').length;
-            const counts = { skippedCount: 0, linkedCount: 0, mergeCount };
+            const mergedCount = Object.values(body.choices ?? {}).filter((choice) => typeof choice === 'object').length;
+            const counts = { skippedCount: 0, linkedCount: 0, mergedCount };
             // Words only: the fake keeps no word copies; it answers like the server does.
             if (!keepTag) return HttpResponse.json({ tag: null, clonedWordCount: source.wordIds.size, ...counts });
 

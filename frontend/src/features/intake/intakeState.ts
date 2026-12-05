@@ -5,11 +5,13 @@
  */
 import { useEffect, useReducer } from 'react';
 import { searchKey } from './parseList';
-import type { DraftedItem, DraftRequestItem, IntakeRow, IntakeState, ResolvedItem, SenseGroup, Stage } from './types';
+import type { DraftedItem, DraftRequestItem, IntakeRow, IntakeState, ResolvedItem, RowMerge, SenseGroup, Stage, TagChoice } from './types';
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const AUTO = 'Auto';
+
+const NO_TAG: TagChoice = { kind: 'none', label: '', visibility: 'Private' };
 
 /** `accountLanguages`: in the order of the account. */
 export function initialState(accountLanguages: readonly string[], rememberedLanguage?: string | null): IntakeState {
@@ -22,6 +24,10 @@ export function initialState(accountLanguages: readonly string[], rememberedLang
         listPartOfSpeech: AUTO,
         targetLanguages: accountLanguages.filter((l) => l !== language),
         rows: [],
+        tag: NO_TAG,
+        linkMatches: true,
+        dismissIncomplete: false,
+        dismissNotFound: false,
         savedAt: 0,
     };
 }
@@ -34,9 +40,16 @@ export type IntakeAction =
     | { type: 'resolved'; items: ResolvedItem[] }
     | { type: 'setPartOfSpeech'; rowId: string; partOfSpeech: string }
     | { type: 'drop'; rowId: string }
+    | { type: 'keepAsIs'; rowId: string }
+    | { type: 'keepOriginal'; rowId: string }
+    | { type: 'sawMoves'; rowIds: string[] }
     | { type: 'choose'; rowId: string; groupId: string }
+    | { type: 'confirm'; rowIds: string[]; confirmed: boolean }
     | { type: 'drafted'; sent: SentRow[]; answers: DraftedItem[] }
-    | { type: 'decide'; rowId: string; decision: 'add' | 'skip' }
+    | { type: 'decide'; rowIds: string[]; decision: 'add' | 'skip' | 'merge' }
+    /** `version`: the row as it was when its preview was asked; `undefined` removes the merge. */
+    | { type: 'setMerge'; rowId: string; version: number; merge: RowMerge | undefined }
+    | { type: 'setSaveOptions'; options: Partial<Pick<IntakeState, 'tag' | 'linkMatches' | 'dismissIncomplete' | 'dismissNotFound' | 'summaryTab'>> }
     | { type: 'goTo'; stage: Stage }
     | { type: 'reset'; state: IntakeState };
 
@@ -52,7 +65,10 @@ function rowOf(answer: ResolvedItem, listPartOfSpeech: string, old: IntakeRow | 
     const keep = old?.chosen !== undefined
         && (fixed === undefined || old.partOfSpeech === fixed)
         && answer.groups.some((group) => group.id === old.chosen && group.partOfSpeech === old.partOfSpeech);
-    const partOfSpeech = keep ? old.partOfSpeech : (fixed ?? answer.partOfSpeech ?? undefined);
+    // A word that is still not in the dictionary keeps what the user gave it by hand.
+    const stillNotFound = old !== undefined && old.chosen === undefined && answer.groups.length === 0;
+    const partOfSpeech = keep ? old.partOfSpeech : (fixed ?? answer.partOfSpeech ?? (stillNotFound ? old.partOfSpeech : undefined));
+    const completed = (keep || stillNotFound) && old?.completed?.partOfSpeech === partOfSpeech ? old.completed : undefined;
     return {
         id: searchKey(answer.text),
         text: answer.text,
@@ -60,7 +76,9 @@ function rowOf(answer: ResolvedItem, listPartOfSpeech: string, old: IntakeRow | 
         resolved: answer,
         partOfSpeech,
         chosen: keep ? old.chosen : bestGroup(answer, partOfSpeech),
+        ...(keep && old.confirmed ? { confirmed: true } : {}),
         ...(old?.dropped ? { dropped: true } : {}),
+        ...(completed ? { completed } : {}),
     };
 }
 
@@ -71,6 +89,10 @@ export function isNotFound(row: IntakeRow, listPartOfSpeech: string): boolean {
         ? row.resolved.status === 'not-found'
         : !row.resolved.groups.some((group) => group.partOfSpeech === listPartOfSpeech);
 }
+
+/** A found word whose meaning is a real choice: "Build words" waits until the user confirms it. */
+export const needsConfirm = (row: IntakeRow, listPartOfSpeech: string): boolean =>
+    !isNotFound(row, listPartOfSpeech) && row.resolved?.confidenceByPartOfSpeech[row.partOfSpeech ?? ''] === 'check';
 
 export const chosenGroup = (row: IntakeRow): SenseGroup | undefined => row.resolved?.groups.find((group) => group.id === row.chosen);
 
@@ -97,7 +119,7 @@ export function draftRequest(state: IntakeState): { sent: SentRow[]; items: Draf
             meaning: { lemma: group.lemma, sense: group.sense },
             picks: [
                 { language: state.language, ...group.source },
-                // A language with no word for this meaning is left out (OP-3).
+                // A language with no word for this meaning is left out (PL-16).
                 ...state.targetLanguages.flatMap((language) => {
                     const word = group.words[language]?.[0];
                     return word ? [{ language, ...word }] : [];
@@ -114,7 +136,26 @@ const changeRow = (state: IntakeState, rowId: string, change: (row: IntakeRow) =
     rows: state.rows.map((row) => (row.id === rowId ? change(row) : row)),
 });
 
+const STAGES: Stage[] = ['paste', 'partOfSpeech', 'meaning', 'summary'];
+export const stageIndex = (stage: Stage): number => STAGES.indexOf(stage);
+
+/** What the later stages are made from: after a change of it, they are passed again with their buttons. */
+const sourceOf = ({ text, language, listPartOfSpeech, targetLanguages, rows }: IntakeState): string =>
+    JSON.stringify([
+        text, language, listPartOfSpeech, targetLanguages,
+        rows.map((row) => [row.partOfSpeech, row.chosen, Boolean(row.dropped), Boolean(row.confirmed)]),
+    ]);
+
 export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeState {
+    const next = apply(state, action);
+    if (action.type === 'reset') return next;
+    // New answers of the lookup: nothing after their stage is reached.
+    if (action.type === 'resolved') return { ...next, reached: next.stage };
+    const reached = sourceOf(next) === sourceOf(state) ? (state.reached ?? state.stage) : state.stage;
+    return { ...next, reached: stageIndex(next.stage) > stageIndex(reached) ? next.stage : reached };
+}
+
+function apply(state: IntakeState, action: IntakeAction): IntakeState {
     switch (action.type) {
         case 'setText':
             return { ...state, text: action.text };
@@ -136,6 +177,10 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
             const old = new Map(state.rows.map((row) => [row.id, row]));
             return {
                 ...state,
+                // New words must not be dismissed by an old tick, and a new summary opens its first tab.
+                dismissIncomplete: false,
+                dismissNotFound: false,
+                summaryTab: undefined,
                 stage: state.listPartOfSpeech === AUTO ? 'partOfSpeech' : 'meaning',
                 rows: action.items.map((item) => rowOf(item, state.listPartOfSpeech, old.get(searchKey(item.text)))),
             };
@@ -146,12 +191,32 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
                 partOfSpeech: action.partOfSpeech,
                 chosen: row.resolved && bestGroup(row.resolved, action.partOfSpeech),
                 version: row.version + 1,
+                // A completed word belongs to the part of speech and meaning that it was made for (PL-23).
+                completed: row.partOfSpeech === action.partOfSpeech ? row.completed : undefined,
+                confirmed: row.partOfSpeech === action.partOfSpeech ? row.confirmed : undefined,
+                asIs: undefined,
+                merge: undefined,
             }));
         case 'drop':
             return changeRow(state, action.rowId, (row) => ({ ...row, dropped: !row.dropped }));
+        case 'keepAsIs':
+            // Keep and Undo: the choice about a duplicate starts again.
+            return changeRow(state, action.rowId, (row) => ({ ...row, asIs: !row.asIs, decision: undefined, merge: undefined, movedSeen: undefined }));
+        case 'keepOriginal':
+            // The completed word goes: the row is as after "Keep as is".
+            return changeRow(state, action.rowId, (row) => ({
+                ...row, completed: undefined, asIs: true, decision: undefined, merge: undefined, movedSeen: undefined,
+            }));
         case 'choose':
             return changeRow(state, action.rowId, (row) =>
-                row.chosen === action.groupId ? row : { ...row, chosen: action.groupId, version: row.version + 1 });
+                row.chosen === action.groupId
+                    ? row
+                    // Another meaning by hand is a confirmation too.
+                    : { ...row, chosen: action.groupId, confirmed: true, version: row.version + 1, completed: undefined, asIs: undefined, merge: undefined });
+        case 'sawMoves':
+            return { ...state, rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...row, movedSeen: true } : row)) };
+        case 'confirm':
+            return { ...state, rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...row, confirmed: action.confirmed } : row)) };
         case 'drafted': {
             // An answer belongs to a row only while the row is as it was sent.
             const current = new Map(
@@ -160,15 +225,24 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
             );
             return {
                 ...state,
+                dismissIncomplete: false,
+                dismissNotFound: false,
+                summaryTab: undefined,
                 // The summary only when every answer fits, and the user still waits for it.
                 stage: state.stage === 'meaning' && current.size === action.sent.length ? 'summary' : state.stage,
                 rows: state.rows.map((row) =>
-                    // A new draft can have other matches: the choice about them starts again.
-                    current.has(row.id) ? { ...row, drafted: current.get(row.id), draftedVersion: row.version, decision: undefined } : row),
+                    // A new draft can have other matches and problems: the choices about them start again.
+                    current.has(row.id)
+                        ? { ...row, drafted: current.get(row.id), draftedVersion: row.version, asIs: undefined, decision: undefined, merge: undefined, movedSeen: undefined }
+                        : row),
             };
         }
         case 'decide':
-            return changeRow(state, action.rowId, (row) => ({ ...row, decision: action.decision }));
+            return { ...state, rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...row, decision: action.decision } : row)) };
+        case 'setMerge':
+            return changeRow(state, action.rowId, (row) => (row.version === action.version ? { ...row, merge: action.merge } : row));
+        case 'setSaveOptions':
+            return { ...state, ...action.options };
         case 'goTo':
             return { ...state, stage: action.stage };
         case 'reset':
@@ -224,7 +298,8 @@ export function rememberLanguage(language: string): void {
 function restore(key: string, accountLanguages: readonly string[]): IntakeState {
     const stored = read(key);
     if (!stored || !accountLanguages.includes(stored.language)) return initialState(accountLanguages, rememberedLanguage());
-    return { ...stored, targetLanguages: stored.targetLanguages.filter((l) => accountLanguages.includes(l)) };
+    // A list that was stored before a field existed gets the default of the field.
+    return { ...initialState(accountLanguages), ...stored, targetLanguages: stored.targetLanguages.filter((l) => accountLanguages.includes(l)) };
 }
 
 export function useIntakeState(userId: string, accountLanguages: readonly string[]) {

@@ -11,6 +11,7 @@
  * until Phase 6 ships real friendships, so nothing in this feature needs to
  * type for it.
  */
+import type { ManualMergeChoices } from '@/features/words/types';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 export type TagVisibility = 'Public' | 'Private';
 
@@ -117,13 +118,19 @@ export interface CloneTagBody {
     /** Defaults to `true` on the server. */
     keepTag?: boolean;
     /** By tag word id. A listed word with no choice gets the default. Without this field every word is copied. */
-    choices?: Record<string, CloneChoice>;
+    choices?: Record<string, CloneChoice | SentMerge>;
     /** Add the user's matching words of the skipped rows to the new tag. */
     linkMatches?: boolean;
 }
 
 /** What a clone does with a tag word that the user already has. */
 export type CloneChoice = 'skip' | 'clone' | 'merge';
+
+/** The choices of the merge screen: `'a'` is the own word, `'b'` the tag word. */
+export type ManualCloneMerge = ManualMergeChoices;
+
+/** A merge that the clone does at once, into the own word `ownWordId`. */
+export type SentMerge = { ownWordId: string } & ({ prefer: 'tag' | 'mine' } | { merge: ManualCloneMerge });
 
 /** A tag word that the user already has, with the user's own word. */
 export interface ClonePreviewMatch {
@@ -132,6 +139,8 @@ export interface ClonePreviewMatch {
     reason: 'copy' | 'match';
     /** Null for the reason `copy`. */
     strength: 'meaning' | 'strong' | 'weak' | null;
+    /** The translations with practice history that each preference of a merge deletes. */
+    historyLost: { tag: number; mine: number };
 }
 
 /** `GET /api/tags/:id/clone-preview`. */
@@ -147,8 +156,8 @@ export interface CloneTagResult {
     skippedCount: number;
     /** Own words that joined the new tag. */
     linkedCount: number;
-    /** Pairs that wait for a merge. */
-    mergeCount: number;
+    /** Words that the clone merged into own words. */
+    mergedCount: number;
 }
 
 /**

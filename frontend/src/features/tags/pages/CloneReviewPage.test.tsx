@@ -1,8 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/msw/server';
+import { mockMobileViewport } from '@/test/viewport';
 import { makeTagHandlers } from '@/test/msw/tagHandlers';
 import { makeWordHandlers } from '@/test/msw/wordHandlers';
 import { futureToken } from '@/test/tokens';
@@ -34,8 +36,8 @@ const word = (id: string, english: string, german: string) => ({
 const PREVIEW: ClonePreview = {
     wordCount: 4,
     matches: [
-        { word: word('w-dog', 'dog', 'Hund'), ownWord: word('own-dog', 'Dog', 'hund'), reason: 'match', strength: 'strong' },
-        { word: word('w-tree', 'tree', 'Baum'), ownWord: word('own-tree', 'oak', 'Baum'), reason: 'match', strength: 'weak' },
+        { word: word('w-dog', 'dog', 'Hund'), ownWord: word('own-dog', 'Dog', 'hund'), reason: 'match', strength: 'strong', historyLost: { tag: 0, mine: 0 } },
+        { word: word('w-tree', 'tree', 'Baum'), ownWord: word('own-tree', 'oak', 'Baum'), reason: 'match', strength: 'weak', historyLost: { tag: 0, mine: 0 } },
     ],
 };
 
@@ -56,6 +58,9 @@ const row = (label: string) => within(screen.getByRole('radiogroup', { name: lab
 const sentBody = (tagFake: Awaited<ReturnType<typeof open>>['tagFake']) => tagFake.requests.at(-1)?.body;
 
 describe('CloneReviewPage', () => {
+    // The page stores the choices in the browser.
+    beforeEach(() => localStorage.clear());
+
     it('shows the summary and each word that the user has, with its reason and default choice', async () => {
         await open();
 
@@ -81,7 +86,7 @@ describe('CloneReviewPage', () => {
         expect(dog.getByRole('radio', { name: 'Merge' })).toBeChecked();
         expect(dog.getByRole('radio', { name: 'Skip' })).not.toBeChecked();
         // The hint under the buttons follows the chosen button.
-        expect(screen.getAllByText('Select what you want to keep from each (additional step)')).toHaveLength(1);
+        expect(screen.getAllByText('Choose what to keep from each (merged when you clone)')).toHaveLength(1);
         await user.click(dog.getByRole('radio', { name: 'Skip' }));
         expect(screen.getAllByText('Ignore the word from the tag (keep only yours)')).toHaveLength(1);
         expect(screen.getAllByText('Clone the word from the tag (you might have a duplicate)')).toHaveLength(1);
@@ -111,21 +116,106 @@ describe('CloneReviewPage', () => {
             expect(cell).not.toHaveClass('line-through');
         }
 
+        // Merge: the result row comes between the two words. "Use mine" takes the own words.
         await user.click(dog.getByRole('radio', { name: 'Merge' }));
-        for (const cell of [...cells(own), ...cells(tag)]) {
-            expect(cell).toHaveClass('italic');
-            expect(cell).not.toHaveClass('font-bold');
-        }
+        await user.click(screen.getByRole('button', { name: 'Use mine' }));
+        const [ownRow, , tagRow] = card.getAllByRole('row').slice(1);
+        for (const cell of cells(ownRow)) expect(cell).toHaveClass('italic');
+        for (const cell of cells(tagRow)) expect(cell).toHaveClass('line-through');
     });
 
-    it('after a clone with a pair to merge, opens the merge queue of the new tag', async () => {
-        const { user, router } = await open();
+    it('a Merge row shows the result row, and the clone waits for its merge, which it sends', async () => {
+        const { user, tagFake, router } = await open();
 
         await user.click(row('tree / Baum').getByRole('radio', { name: 'Merge' }));
+        expect(screen.getByRole('button', { name: 'Clone 3 words' })).toBeDisabled();
+        expect(screen.getByTestId('merge-result')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Manual merge' })).toHaveAttribute(
+            'href',
+            expect.stringContaining('from=clone'),
+        );
+        await user.click(screen.getByRole('button', { name: "Use tag's" }));
+        expect(screen.getByRole('button', { name: "Use tag's" })).toHaveAttribute('aria-pressed', 'true');
         await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
 
-        await waitFor(() => expect(router.state.location.pathname).toBe('/merge-queue'));
-        expect(router.state.location.search).toEqual({ sourceTag: expect.stringMatching(/^tag-\d+$/) });
+        await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/tag\/tag-\d+$/));
+        expect(sentBody(tagFake)).toMatchObject({ choices: { 'w-tree': { ownWordId: 'own-tree', prefer: 'tag' } } });
+    });
+
+    it('phone: the buttons of a merge are below the table, not in it', async () => {
+        mockMobileViewport();
+        const { user } = await open();
+
+        await user.click(row('tree / Baum').getByRole('radio', { name: 'Merge' }));
+
+        const buttons = within(screen.getByTestId('merge-buttons'));
+        expect(buttons.getByRole('link', { name: 'Manual merge' })).toBeInTheDocument();
+        expect(buttons.getByRole('button', { name: "Use tag's" })).toBeInTheDocument();
+        await user.click(buttons.getByRole('button', { name: 'Use mine' }));
+        expect(buttons.getByRole('button', { name: 'Use mine' })).toHaveAttribute('aria-pressed', 'true');
+        expect(within(screen.getByTestId('merge-result')).queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('keeps the choices when the page is opened again, and Cancel discards them', async () => {
+        const first = await open();
+        await first.user.click(row('dog / Hund').getByRole('radio', { name: 'Merge' }));
+        await first.user.click(screen.getByRole('button', { name: 'Use mine' }));
+        first.unmount();
+
+        const second = await open();
+        expect(row('dog / Hund').getByRole('radio', { name: 'Merge' })).toBeChecked();
+        expect(screen.getByRole('button', { name: 'Use mine' })).toHaveAttribute('aria-pressed', 'true');
+
+        await second.user.click(screen.getByRole('link', { name: 'Cancel' }));
+        second.unmount();
+        await open();
+        expect(row('dog / Hund').getByRole('radio', { name: 'Skip' })).toBeChecked();
+    });
+
+    it('the menu of the footer "Merge" sets every row to one version', async () => {
+        const { user } = await open();
+
+        await user.click(screen.getByRole('button', { name: 'More merge options' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'My version' }));
+
+        expect(row('dog / Hund').getByRole('radio', { name: 'Merge' })).toBeChecked();
+        expect(row('tree / Baum').getByRole('radio', { name: 'Merge' })).toBeChecked();
+        for (const button of screen.getAllByRole('button', { name: 'Use mine' })) {
+            expect(button).toHaveAttribute('aria-pressed', 'true');
+        }
+        expect(screen.getByRole('button', { name: 'Clone 4 words' })).toBeEnabled();
+    });
+
+    it('asks first when a merge deletes practice history', async () => {
+        const [dog, tree] = PREVIEW.matches;
+        const { user, tagFake } = await open({ ...PREVIEW, matches: [{ ...dog, historyLost: { tag: 0, mine: 2 } }, tree] });
+
+        await user.click(row('dog / Hund').getByRole('radio', { name: 'Merge' }));
+        await user.click(screen.getByRole('button', { name: 'Use mine' }));
+        await user.click(screen.getByRole('button', { name: 'Clone 4 words' }));
+
+        const dialog = await screen.findByRole('alertdialog');
+        expect(dialog).toHaveTextContent('Your practice history of 2 translations will be deleted.');
+        expect(tagFake.requests).toHaveLength(0);
+        await user.click(within(dialog).getByRole('button', { name: 'Clone and merge' }));
+        await waitFor(() => expect(tagFake.requests).toHaveLength(1));
+    });
+
+    it('a merge that the server refuses loses its choice, with a message', async () => {
+        const { user } = await open();
+        server.use(
+            http.post('*/api/tags/:id/clone', () =>
+                HttpResponse.json({ message: 'Clone merge of word w-tree: Merge choice is out of date' }, { status: 409 }),
+            ),
+        );
+
+        await user.click(row('tree / Baum').getByRole('radio', { name: 'Merge' }));
+        await user.click(screen.getByRole('button', { name: 'Use mine' }));
+        await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
+
+        expect(await screen.findByText('The merge of "tree / Baum" could not be done. Choose again.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Use mine' })).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByRole('button', { name: 'Clone 3 words' })).toBeDisabled();
     });
 
     it('sends the changed choices and the link, and opens the new tag', async () => {
@@ -144,10 +234,12 @@ describe('CloneReviewPage', () => {
         const visibility = within(screen.getByRole('radiogroup', { name: 'Visibility of your copy' }));
 
         expect(visibility.getByRole('radio', { name: 'Private' })).toBeChecked();
-        expect(screen.getByText('Only you can see this tag and its words.')).toBeInTheDocument();
+        // Each button says what it means.
+        expect(visibility.getByRole('radio', { name: 'Private' })).toHaveAccessibleDescription('Only you can see this tag and its words.');
+        expect(visibility.getByRole('radio', { name: 'Public' })).toHaveAccessibleDescription(
+            'Other users can find this tag, follow it and clone its words.',
+        );
         await user.click(visibility.getByRole('radio', { name: 'Public' }));
-        expect(screen.getByText('Other users can find this tag, follow it and clone its words.')).toBeInTheDocument();
-        expect(screen.queryByText('Only you can see this tag and its words.')).not.toBeInTheDocument();
         expect(visibility.getByRole('radio', { name: 'Private' })).not.toBeChecked();
         await user.click(screen.getByRole('button', { name: 'Clone 3 words' }));
 
@@ -185,7 +277,8 @@ describe('CloneReviewPage', () => {
 
         await user.click(screen.getByRole('button', { name: 'Merge' }));
         expect(screen.queryByRole('checkbox', { name: /previously existing Word/ })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Clone 2 words' })).toBeEnabled();
+        // Each Merge row still needs its merge.
+        expect(screen.getByRole('button', { name: 'Clone 2 words' })).toBeDisabled();
     });
 
     it('shows the error of a tag that cannot be cloned, with a way back', async () => {

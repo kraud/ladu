@@ -15,7 +15,7 @@ All under `/api/dictionary`, all need a signed-in learner. **The order of regist
 | Route | Purpose |
 |---|---|
 | `POST /draft` | Build a draft of 1 to 5 picks, one per language (`Start from a word`; the limit is the number of languages, `MAX_PICKS` in `services/dictionary/draft.ts`). Reads and changes nothing. |
-| `POST /intake/resolve` | Word intake: for 1 to 50 words in one language, the parts of speech, sense groups, best guess and confidence. Reads and changes nothing (`plans/word-intake-3-paste-list.md`). |
+| `POST /intake/resolve` | Word intake: for 1 to 50 words in one language, the parts of speech, sense groups, best guess and confidence. Reads and changes nothing (`word-intake.md`, "Paste a list"). |
 | `POST /intake/drafts` | Word intake: for 1 to 50 rows (one chosen meaning each), the forms per language, what stops a save, and the user's matching words. At most 4 rows are looked up at the same time. Reads and changes nothing. |
 | `GET /translate/:fromLanguage?prefix=&partOfSpeech=&limit=` | Sense suggestions for the "Start from a word" list. |
 | `GET /translate/sense/:partOfSpeech?english=&entry=&sense=&languages=` | One sense with its words in the asked languages. |
