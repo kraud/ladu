@@ -789,6 +789,17 @@ Checks: frontend typecheck passes, lint has no errors, 2300 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2301 tests (after the quote marks only the 55 intake tests ran again); e2e `paste-word-list`, `paste-word-list-complete` and `tag-clone-review` pass (the full run was not repeated); checked in the browser at desktop and phone width.
 
+**Iteration 12 (2026-12-05): a "Ready" tab in place of "All"**
+
+- Request: replace the "All" tab of the meaning stage with a tab for the words that are correct (one meaning found); Claude proposes the title.
+- **User decision:** the tab "Ready" holds every word without the "Check" mark (one meaning, or one clear best meaning), so each word is in exactly one tab. Rejected: four tabs; "One meaning" with all other words in "Check only".
+- Second request: a better name than "Check only". **User asked for a proposal** ("validate", "confirm", "select"): "To confirm", also on the mark of each card (was "Check").
+- Changes: tabs Ready, To confirm, Not found; the first tab with words opens; a new line for "Ready". Strings in all five UI languages.
+
+- The user found a sideways scroll bar on the "To confirm" cards: the longer mark did not fit the right column of `MeaningCard` (104 px). The column is 144 px now (widest mark: 119 px, Spanish and German).
+
+Checks: frontend typecheck passes, lint has no errors, 2300 tests (after the column fix only the intake tests ran again); e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser: no scroll bar on the "To confirm" card in the five languages at 921, 960 and 1440 px.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.

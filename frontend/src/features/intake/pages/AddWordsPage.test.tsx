@@ -199,41 +199,41 @@ describe('AddWordsPage — the meaning stage', () => {
     const rowOf = (word: string) => rows().find((row) => within(row).queryAllByText(`die ${word}`).length > 0)!;
     const buildButton = () => screen.getByRole('button', { name: 'Build words' });
 
+    /** "bank" and "schloss" are in this tab; "haus" is ready, "zorplate" not found. */
+    const openCheckTab = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('tab', { name: 'To confirm (2)' }));
+
     async function pickBench(user: ReturnType<typeof userEvent.setup>) {
+        await openCheckTab(user);
         await user.click(screen.getByRole('button', { name: 'Show the meanings of bank' }));
         await user.click(within(screen.getByRole('radiogroup', { name: 'Meaning of bank' })).getByRole('radio', { name: /bench/ }));
     }
 
-    it('shows the chosen meaning of each word, the not-found word on top, and filters the rows to check', async () => {
+    it('has one tab for each kind of word, the ready ones first, each with its line', async () => {
         const { user } = await openStage();
 
-        expect(rows()[0]).toHaveTextContent('zorplate');
-        expect(within(rows()[0]).getByText('Not saved')).toBeInTheDocument();
-        expect(rowOf('Bank')).toHaveTextContent('“bank — institution”');
-        expect(rowOf('Bank')).toHaveTextContent('la banca');
-        expect(within(rowOf('Haus')).queryByText('Check')).not.toBeInTheDocument();
-
-        await user.click(screen.getByRole('tab', { name: 'Check only (2)' }));
-
-        expect(rows()).toHaveLength(2);
-    });
-
-    it('has no caret for a word with one meaning, and has a tab for the words that were not found', async () => {
-        const { user } = await openStage();
+        expect(screen.getByRole('tab', { name: 'Ready (1)' })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByText(/^Nothing to confirm here/)).toBeInTheDocument();
+        expect(rows()).toHaveLength(1);
+        expect(within(rowOf('Haus')).queryByText('To confirm')).not.toBeInTheDocument();
+        // One meaning: no caret.
         expect(screen.queryByRole('button', { name: 'Show the meanings of haus' })).not.toBeInTheDocument();
 
-        expect(screen.getByText(/^Ladu chose the most likely meaning/)).toBeInTheDocument();
+        await openCheckTab(user);
+        expect(screen.getByText(/^These words have more than one likely meaning/)).toBeInTheDocument();
+        expect(rows()).toHaveLength(2);
+        expect(rowOf('Bank')).toHaveTextContent('“bank — institution”');
+        expect(rowOf('Bank')).toHaveTextContent('la banca');
+
         await user.click(screen.getByRole('tab', { name: 'Not found (1)' }));
         expect(screen.getByText(/^The dictionary does not have these words/)).toBeInTheDocument();
         expect(rows()).toHaveLength(1);
         expect(rows()[0]).toHaveTextContent('zorplate');
-
-        await user.click(screen.getByRole('tab', { name: 'All (4)' }));
-        expect(rows()).toHaveLength(4);
+        expect(within(rows()[0]).getByText('Not saved')).toBeInTheDocument();
     });
 
     it('shows each meaning once, and closes the list when another one is chosen', async () => {
         const { user } = await openStage();
+        await openCheckTab(user);
         const show = () => screen.getByRole('button', { name: 'Show the meanings of bank' });
         await user.click(show());
         expect(screen.getAllByTestId('meaning-words')).toHaveLength(2);
@@ -249,6 +249,7 @@ describe('AddWordsPage — the meaning stage', () => {
 
     it('keeps the list open while the arrow keys move through the meanings', async () => {
         const { user } = await openStage();
+        await openCheckTab(user);
         await user.click(screen.getByRole('button', { name: 'Show the meanings of bank' }));
         screen.getByRole('radio', { name: /institution/ }).focus();
 

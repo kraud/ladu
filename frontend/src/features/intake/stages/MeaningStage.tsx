@@ -1,10 +1,10 @@
 /**
  * Stage 3 of `/add-words`: a card for each word with its chosen meaning (`MeaningCard`). A doubtful word is
- * marked "Check"; the tabs show all words, those to check, or those not found. "Build words" asks for the
- * forms (the page makes the call). A word that the dictionary does not have is on top and is not saved.
+ * marked "To confirm". Each word is in one tab: ready (no mark), to confirm, or not found. "Build words" asks for the
+ * forms (the page makes the call). A word that the dictionary does not have is not saved.
  */
 import { useState } from 'react';
-import { ListBulletsIcon, MagnifyingGlassIcon, WarningIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon, MagnifyingGlassIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,10 @@ import { MeaningCard } from '../components/MeaningCard';
 import { AUTO, chosenGroup, isNotFound, type IntakeAction } from '../intakeState';
 import type { IntakeRow, IntakeState } from '../types';
 
+/** The tabs, in their order. */
+const TABS = ['ready', 'check', 'notFound'] as const;
+type Tab = (typeof TABS)[number];
+
 export function MeaningStage({
     state,
     dispatch,
@@ -35,7 +39,6 @@ export function MeaningStage({
     onBuild: () => void;
 }) {
     const { t } = useTranslation();
-    const [filter, setFilter] = useState<'all' | 'check' | 'notFound'>('all');
     const userLanguages = useAuthStore((s) => s.user?.languages);
 
     const notFound = (row: IntakeRow) => isNotFound(row, state.listPartOfSpeech);
@@ -44,10 +47,16 @@ export function MeaningStage({
     // A word that the user completed in Add word is no longer "Not found".
     const unavailable = (row: IntakeRow) => notFound(row) && !row.completed;
     const kept = state.rows.filter((row) => !row.dropped);
-    const matching = { all: kept, check: kept.filter(toCheck), notFound: kept.filter(unavailable) };
+    const matching = {
+        ready: kept.filter((row) => !toCheck(row) && !unavailable(row)),
+        check: kept.filter(toCheck),
+        notFound: kept.filter(unavailable),
+    };
+    // First the first tab that has words.
+    const [filter, setFilter] = useState<Tab>(() => TABS.find((tab) => matching[tab].length > 0) ?? 'ready');
     const tabs = [
-        { value: 'all', label: t('wordRelated:addWordsPage.meaning.all'), count: matching.all.length, icon: ListBulletsIcon },
-        { value: 'check', label: t('wordRelated:addWordsPage.meaning.checkOnly'), count: matching.check.length, icon: WarningIcon },
+        { value: 'ready', label: t('wordRelated:addWordsPage.meaning.ready'), count: matching.ready.length, icon: CheckCircleIcon },
+        { value: 'check', label: t('wordRelated:addWordsPage.meaning.toConfirm'), count: matching.check.length, icon: WarningIcon },
         { value: 'notFound', label: t('wordRelated:addWordsPage.meaning.notFoundOnly'), count: matching.notFound.length, icon: MagnifyingGlassIcon },
     ];
     // The columns of the tables, in the order of the account.
@@ -77,7 +86,7 @@ export function MeaningStage({
                         chosen={group}
                         language={state.language}
                         languages={languages}
-                        badge={toCheck(row) && badge(t('wordRelated:addWordsPage.meaning.check'))}
+                        badge={toCheck(row) && badge(t('wordRelated:addWordsPage.meaning.toConfirm'))}
                         onChoose={(groupId) => dispatch({ type: 'choose', rowId: row.id, groupId })}
                     />
                 ) : (
@@ -100,17 +109,14 @@ export function MeaningStage({
         <>
             <section className="flex flex-col gap-3">
                 <h2 className="h2">{t('wordRelated:addWordsPage.meaning.title')}</h2>
-                <Tabs value={filter} onValueChange={(next) => setFilter(next as typeof filter)}>
+                <Tabs value={filter} onValueChange={(next) => setFilter(next as Tab)}>
                     <CountTabsList tabs={tabs} label={t('wordRelated:addWordsPage.meaning.filter')} />
-                    {(['all', 'check', 'notFound'] as const).map((value) => (
+                    {TABS.map((value) => (
                         <TabsContent key={value} value={value} className="flex flex-col gap-3">
                             {/* What the list of the tab holds. */}
                             <p className="text-sm text-(--muted)">{t(`wordRelated:addWordsPage.meaning.tabHint.${value}`)}</p>
                             {matching[value].length > 0 ? (
-                                <ul className="flex flex-col gap-2">
-                                    {/* A stable sort: the not-found words first, else the order of the list. */}
-                                    {[...matching[value]].sort((a, b) => Number(notFound(b)) - Number(notFound(a))).map(card)}
-                                </ul>
+                                <ul className="flex flex-col gap-2">{matching[value].map(card)}</ul>
                             ) : (
                                 <EmptyState title={t('wordRelated:addWordsPage.summary.empty')} />
                             )}

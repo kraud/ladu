@@ -4,7 +4,7 @@
  * than one meaning has a caret on the row of the words; open, the table lists every meaning in the same form,
  * with a radio button in the first column (the part of speech then moves to the top left cell). The choice of
  * another meaning closes the list; the arrow keys, which choose as they move, leave it open.
- * The "Check" mark is at the top right and the caret is in the last column, which stays at the right edge.
+ * The "To confirm" mark is at the top right and the caret is in the last column, which stays at the right edge.
  * On a phone the table scrolls sideways, so the mark is above it and the definitions stay in place.
  */
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
@@ -20,9 +20,13 @@ import type { PartOfSpeech } from '@/ts/enums';
 import type { SenseGroup } from '../types';
 import { EstonianLater } from './EstonianLater';
 
-/** The column widths: part of speech and the right column (desktop, phone), and the least width of a language. */
+/**
+ * The column widths: part of speech and the right column (desktop, phone), and the least width of a language.
+ * The desktop right column holds the "To confirm" mark in every UI language (the widest is 119 px, plus the
+ * cell padding); a narrower one makes the table scroll sideways.
+ */
 const FIRST_WIDTH = { desktop: 104, phone: 88 };
-const LAST_WIDTH = { desktop: 104, phone: 44 };
+const LAST_WIDTH = { desktop: 144, phone: 44 };
 const LANGUAGE_MIN_WIDTH = 112;
 
 export function MeaningCard({
