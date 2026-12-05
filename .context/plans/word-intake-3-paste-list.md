@@ -841,12 +841,21 @@ Checks: frontend typecheck passes, lint has no errors, 2302 tests; e2e `paste-wo
 
 Checks: frontend typecheck passes, lint has no errors, 2303 tests (after the width fix only the intake tests ran again); e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser: no sideways scroll of the card tables at 921, 960 and 1440 px.
 
+**Iteration 18 (2026-12-05): a smaller card for an incomplete word**
+
+- Requests: on the "Incomplete" tab, remove the header of each card (the table has the word and the part of speech), and the line with the problems (the table marks them).
+- Changes (`IncompleteCard`): both removed. A dropped or dismissed card is faded and struck through, with "Dropped" or "Not saved" for a screen reader only. "A word needs 2 or more languages" was partly only in the removed line: it is now under the buttons each time "Keep as is" is off. No change of the strings.
+- The reason of a mark ("no entry found", "the lookup failed", "required fields are missing") is now only the accessible name of its icon: a user with a pointer does not see it.
+- Found with "resume": `ekilexEstonian` selects the Estonian word by the English word and the part of speech, not by the meaning. For "to take back possession of something" it gave "uuesti alustama" (to start again), which has no Ekilex forms.
+
+Checks: frontend typecheck passes, lint has no errors, 2304 tests; e2e `paste-word-list` and `paste-word-list-complete` pass (the full run was not repeated); checked in the browser at 375, 960 and 1440 px.
+
 #### Slice 3b-6
 
 **Overview for the user (say this first).** The lasting rules move into `features/word-intake.md`, a short record goes to `archive/`, and this plan is deleted.
 
 **Steps.**
-- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-27 as a table, with their rejected options).
+- Move the lasting rules into `.context/features/word-intake.md`, "Paste a list" (routes, stages, defaults, limits, storage, decisions PL-1 to PL-28 as a table, with their rejected options).
 - Write `.context/archive/2026-12-word-intake-3-paste-list.md` (30 lines or fewer; see `archive/README.md`).
 - Roadmap: step 3 Built in the status table; update the step 3 section.
 - Point code comments that cite this plan to the feature file.
@@ -934,4 +943,6 @@ Each open point closes in the named slice. Ask the user at the start of that sli
 | PL-23 | 2026-12-04 | List mode has no tag picker, no "Save and merge" and no "Change word type". A change of the meaning or part of speech removes the completed word. | — |
 | PL-24 | 2026-12-04 | "Words you already have" uses the cards of the clone review (Skip, Add, Merge). Merge is resolved before the save: "Use mine", "Use new" or the merge screen. The batch save adds and merges in one transaction. | The merge queue after the save; always the full merge screen; an automatic merge. |
 | PL-25 | 2026-12-04 | Only one row can merge into one own word. A merge that deletes practice history asks for a confirm at the save. | — |
-| PL-26 | 2026-12-04 | The tag clone resolves its merges before the clone, as PL-24, and the merge queue is removed (polish iteration 1; `features/word-intake.md`, FC-30). The table `merge_queue` stays for one release. | Keep the queue page for old pairs; drop the table in the same PR. |
+| PL-26 | 2026-12-05 | "Keep as is" saves an incomplete word without the languages that have a problem (polish iteration 8). The server rules do not change. | Save the languages with empty required fields. |
+| PL-27 | 2026-12-05 | "Build words" waits until the user confirms each doubtful word (polish iteration 14). A word that was not found needs nothing. | Only the "To confirm" tab and the mark. |
+| PL-28 | 2026-12-04 | The tag clone resolves its merges before the clone, as PL-24, and the merge queue is removed (polish iteration 1; `features/word-intake.md`, FC-30). The table `merge_queue` stays for one release. | Keep the queue page for old pairs; drop the table in the same PR. |

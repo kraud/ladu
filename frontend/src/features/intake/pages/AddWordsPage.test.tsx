@@ -441,7 +441,7 @@ describe('AddWordsPage — the summary and the save', () => {
     const dismiss = (user: ReturnType<typeof userEvent.setup>) =>
         user.click(screen.getByRole('checkbox', { name: 'Dismiss the incomplete words' }));
 
-    it('counts each group, says why a word is not saved, and skips the sure duplicates by default', async () => {
+    it('counts each group, marks the language with a problem, and skips the sure duplicates by default', async () => {
         const { user } = await openSummary();
 
         expect(tabOf('New words', 2)).toBeInTheDocument();
@@ -457,7 +457,7 @@ describe('AddWordsPage — the summary and the save', () => {
         // The card shows the user's word in its own row.
         expect(card('Hund').getByRole('cell', { name: 'Dog' })).toBeInTheDocument();
         await openTab(user, 'Incomplete');
-        expect(screen.getByText('Spanish: required fields are missing')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Spanish: required fields are missing' })).toBeInTheDocument();
         expect(saveButton(2)).toBeDisabled();
         expect(screen.getByText('Complete or drop 2 words to save.')).toBeInTheDocument();
     });
@@ -483,6 +483,16 @@ describe('AddWordsPage — the summary and the save', () => {
         expect(card.getByRole('link', { name: 'Complete in Add word: Katze' })).toBeInTheDocument();
         expect(card.getByRole('button', { name: 'Keep Katze as is' })).toBeEnabled();
         expect(card.getByRole('button', { name: 'Drop Katze' })).toBeInTheDocument();
+    });
+
+    it('says why "Keep as is" is off when fewer than 2 languages are good', async () => {
+        const problems = { English: ['not found'], Spanish: ['not found'] };
+        const { user } = await openSummary({ drafted: { ...DRAFTED, Katze: { complete: false, problems } } });
+        await openTab(user, 'Incomplete');
+
+        const card = within(screen.getByTestId('summary-row'));
+        expect(card.getByRole('button', { name: 'Keep Katze as is' })).toBeDisabled();
+        expect(card.getByText('A word needs 2 or more languages')).toBeInTheDocument();
     });
 
     it('keeps an incomplete word as is: without the language with the problem, until Undo', async () => {
