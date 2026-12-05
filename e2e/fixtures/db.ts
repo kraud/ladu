@@ -612,6 +612,8 @@ export interface SeedSense {
     english: string;
     sense: string;
     senseOrder?: number;
+    /** The plural of the English word, as a form that finds it (`lexeme_forms`). */
+    plural?: string;
     /** Language → the word of the sense. */
     words: Record<string, { word: string; gender?: string }>;
 }
@@ -621,7 +623,7 @@ const searchKey = (word: string) => word.normalize('NFC').trim().toLowerCase();
 
 /**
  * Noun senses, plus the English dictionary entry of each English word (an English noun has no
- * fallback: without an entry its translation cannot be filled).
+ * fallback: without an entry its translation cannot be filled) and its rows of the form index.
  */
 export async function seedDictionaryNouns(senses: SeedSense[]): Promise<void> {
     for (const { english, sense, senseOrder = 0, words } of senses) {
@@ -635,11 +637,20 @@ export async function seedDictionaryNouns(senses: SeedSense[]): Promise<void> {
         }
     }
     for (const english of new Set(senses.map((s) => s.english))) {
+        const plural = senses.find((s) => s.english === english && s.plural)?.plural;
         await getPool().query(
             `INSERT INTO lexemes (language, part_of_speech, lemma, search_key, forms, source, licence, source_version)
              VALUES ('English', 'Noun', $1, $2, $3, 'e2e', 'test', 'e2e')`,
-            [english, searchKey(english), JSON.stringify({ singularEN: english })],
+            [english, searchKey(english), JSON.stringify({ singularEN: english, ...(plural ? { pluralEN: plural } : {}) })],
         );
+        // As the lexicon load: the word is a form of itself.
+        for (const form of plural ? [english, plural] : [english]) {
+            await getPool().query(
+                `INSERT INTO lexeme_forms (language, form_key, lemma, lemma_key, part_of_speech)
+                 VALUES ('English', $1, $2, $3, 'Noun')`,
+                [searchKey(form), english, searchKey(english)],
+            );
+        }
     }
 }
 
@@ -647,4 +658,6 @@ export async function seedDictionaryNouns(senses: SeedSense[]): Promise<void> {
 export async function deleteDictionaryNouns(prefix: string): Promise<void> {
     await getPool().query(`DELETE FROM lexeme_translations WHERE source = 'e2e' AND english_search_key LIKE $1`, [`${prefix}%`]);
     await getPool().query(`DELETE FROM lexemes WHERE source = 'e2e' AND search_key LIKE $1`, [`${prefix}%`]);
+    // No `source` column: the prefix of the invented words is the mark.
+    await getPool().query(`DELETE FROM lexeme_forms WHERE language = 'English' AND lemma_key LIKE $1`, [`${prefix}%`]);
 }

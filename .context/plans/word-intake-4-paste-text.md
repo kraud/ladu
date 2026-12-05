@@ -1,6 +1,6 @@
 # Plan: Word intake step 4, paste a text (no LLM)
 
-Status: **in progress (PR 4a). Planned on 2026-12-05.** This is step 4 of the roadmap ("Step 4: Paste text (no LLM)", `.context/plans/word-intake-roadmap.md`). It needs step 3, which is built (`.context/features/word-intake.md`, "Paste a list"). In slice 4a-1, link this plan in the roadmap status table (row 4: "In progress", link to this file). The row in `.context/README.md`, "Plans in flight", was added on 2026-12-05.
+Status: **in progress. PR 4a built on 2026-12-05. Planned on 2026-12-05.** This is step 4 of the roadmap ("Step 4: Paste text (no LLM)", `.context/plans/word-intake-roadmap.md`). It needs step 3, which is built (`.context/features/word-intake.md`, "Paste a list"). In slice 4a-1, link this plan in the roadmap status table (row 4: "In progress", link to this file). The row in `.context/README.md`, "Plans in flight", was added on 2026-12-05.
 
 Goal: a learner pastes a paragraph (a book page, a poster, song lyrics) in one language. Ladu finds the useful words in it, with their base forms. The learner chooses the words and saves them with a tag, in the same review-and-save flow as step 3 on `/add-words`. The list mode of step 3 also maps an inflected form to its base form ("wrote" → "write"). Today such a word shows "Not found".
 
@@ -343,6 +343,11 @@ The Meaning and Summary stages of /add-words show "wrote → write" when a paste
 ```
 Added the e2e spec paste-word-list-forms: a pasted plural of an invented word shows "form → base" and is saved with its base form into a new tag. The e2e seed helper writes form rows. Docs: the form rule, its decisions and its limits in features/word-intake.md. Word intake step 4a, slice 5.
 ```
+
+**As built (2026-12-05).**
+- The invented word is `zzpluralword`, not `zzintakeform`: `paste-word-list.spec.ts` deletes every row that starts with `zzintake`, also while another spec runs. Every English word of `seedDictionaryNouns` now has its form row; `plural` adds one.
+- Gate: `npm run test:e2e` 160 pass; backend 3,310 and frontend 2,327 tests pass; typecheck passes in both; lint 0 errors.
+- `tsc` in `e2e/` has one older error (`language-french-forms.spec.ts:423`, an unused name); not changed.
 
 ### PR 4b: paste a text
 
