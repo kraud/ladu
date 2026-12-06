@@ -70,4 +70,34 @@ describe('TextPanel', () => {
         expect(screen.getAllByRole('button').map((button) => button.getAttribute('data-row'))).toEqual(['a']);
         expect(screen.getByTestId('text-panel')).toHaveTextContent(TEXT);
     });
+
+    it('draws a coloured mark with the colour, and says its name as the title and the accessible name', () => {
+        panel({ 'lemma:write': { color: 'var(--pos-verb)', label: 'Verb' }, 'form:again': { label: 'No part of speech' } });
+
+        const [first, , third] = screen.getAllByRole('button');
+        expect(first).toHaveAccessibleName('wrote, Verb');
+        expect(first).toHaveAttribute('title', 'Verb');
+        expect(first.style.borderColor).toBe('var(--pos-verb)');
+        expect(first.style.backgroundColor).toContain('color-mix');
+        // A state of a later stage is not a toggle.
+        expect(first).not.toHaveAttribute('aria-pressed');
+        // No colour: the neutral, dashed mark.
+        expect(third).toHaveClass('border-dashed');
+    });
+
+    it('strikes a dropped word through', () => {
+        panel({ 'lemma:write': { color: 'var(--pos-verb)', label: 'Verb, Dropped', struck: true } });
+
+        expect(screen.getAllByRole('button')[0]).toHaveClass('line-through');
+    });
+
+    it('draws a word with nothing to lead to as text with its mark, not as a button', () => {
+        panel({ 'form:again': { color: 'var(--pos-adverb)', label: 'Adverb' } }, { interactiveOf: (id) => id !== 'form:again' });
+
+        expect(screen.getAllByRole('button')).toHaveLength(2);
+        const word = screen.getByText('again');
+        expect(word.tagName).toBe('SPAN');
+        expect(word).toHaveTextContent('again, Adverb');
+        expect(word.querySelector('.sr-only')).not.toBeNull();
+    });
 });

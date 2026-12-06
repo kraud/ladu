@@ -1399,17 +1399,76 @@ describe('AddWordsPage — "Choose words", complete', () => {
         expect(panel.getByRole('button', { name: 'saw' })).toBeDisabled();
     });
 
-    it('has the panel only on this stage, and the list page has none', async () => {
+    it('has the panel on the first two stages of the text only, and the list page has none', async () => {
         const { user } = await toChoose({ resolved: { write: foundWord('Verb'), see: foundWord('Verb') } });
         expect(screen.getByRole('complementary', { name: 'Your text' })).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
         await screen.findByRole('heading', { name: 'Check the part of speech' });
+        expect(screen.getByTestId('text-panel')).toBeInTheDocument();
 
+        await user.click(screen.getByRole('button', { name: 'Next' }));
+        await screen.findByRole('heading', { name: 'Check the meaning' });
         expect(screen.queryByTestId('text-panel')).not.toBeInTheDocument();
         cleanup();
         await open();
         expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    });
+
+    describe('on the part-of-speech stage', () => {
+        const RESOLVED_TEXT = { write: foundWord('Verb', 'Noun'), see: foundWord('Verb') };
+
+        async function toPartOfSpeech() {
+            const app = await toChoose({ resolved: RESOLVED_TEXT });
+            await app.user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
+            await screen.findByRole('heading', { name: 'Check the part of speech' });
+            return app;
+        }
+
+        it('colours each looked-up word by its part of speech, with the name as the title and the accessible name, and a legend', async () => {
+            await toPartOfSpeech();
+
+            const panel = within(screen.getByTestId('text-panel'));
+            const wrote = panel.getByRole('button', { name: 'wrote, Verb' });
+            expect(wrote).toHaveAttribute('title', 'Verb');
+            expect(wrote).not.toHaveAttribute('aria-pressed');
+            expect(wrote.style.borderColor).toBe('var(--pos-verb)');
+            expect(within(screen.getByRole('list', { name: 'Colours of the parts of speech' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Verb']);
+        });
+
+        it('shows a word that has no card as plain text, and changes the colour when the card gets another part of speech', async () => {
+            const { user } = await toPartOfSpeech();
+            const panel = within(screen.getByTestId('text-panel'));
+            // "house" and "the" are not in this text; "She" and "I" and "it" have no row at all: text only.
+            expect(panel.queryByRole('button', { name: /^She/ })).not.toBeInTheDocument();
+
+            await choose(user, 'Part of speech of write', 'Noun');
+
+            expect(panel.getByRole('button', { name: 'wrote, Noun' }).style.borderColor).toBe('var(--pos-noun)');
+            expect(within(screen.getByRole('list', { name: 'Colours of the parts of speech' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Noun', 'Verb']);
+        });
+
+        it('leads to the card of the tapped word: focus and blink', async () => {
+            const { user } = await toPartOfSpeech();
+            const scrolled = vi.fn();
+            Element.prototype.scrollIntoView = scrolled;
+
+            await user.click(within(screen.getByTestId('text-panel')).getByRole('button', { name: 'saw, Verb' }));
+
+            const card = document.activeElement as HTMLElement;
+            expect(card).toHaveAttribute('data-intake-row', 'see');
+            expect(card).toHaveAttribute('data-flash');
+            expect(scrolled).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+        });
+
+        it('marks a dropped word as dropped: struck through, and the name says so', async () => {
+            const { user } = await toPartOfSpeech();
+
+            await user.click(screen.getByRole('button', { name: 'Drop write' }));
+
+            const dropped = within(screen.getByTestId('text-panel')).getByRole('button', { name: 'wrote, Verb, Dropped' });
+            expect(dropped).toHaveClass('line-through');
+        });
     });
 
     it('says so when the text has no words', async () => {

@@ -17,11 +17,16 @@ import { useIsDemo } from '@/features/demo/hooks';
 import { GENERIC_ERROR_KEY, tagErrorKey } from '@/features/tags/errors';
 import { SUPPORTED_LANGUAGE_LABELS, htmlLangByI18nCode, languageByLabel } from '@/lib/language';
 import { cn } from '@/lib/utils';
+import { partOfSpeechLabelKey } from '@/lib/words';
+import type { PartOfSpeech } from '@/ts/enums';
 import { resolveLoadingToastError, resolveLoadingToastSuccess, startLoadingToast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/authStore';
 import { IntakeStepper } from '../components/IntakeStepper';
-import { blockedRows, lookupRequest, selectedKeys } from '../chooseWords';
+import { baseKeyOf, blockedRows, lookupRequest, selectedKeys } from '../chooseWords';
+import { PartOfSpeechLegend } from '../components/PartOfSpeechLegend';
 import { TextPanel, type WordMark } from '../components/TextPanel';
+import { TextPanelBody } from '../components/TextPanelBody';
+import { partOfSpeechColor, partOfSpeechRank } from '../partOfSpeechColor';
 import { useBuildDrafts, useExtractText, useResolveIntake, useSaveBatch } from '../hooks';
 import { IntakeKindContext } from '../intakeKind';
 import { AUTO, draftRequest, initialState, isEmpty, useIntakeState } from '../intakeState';
@@ -159,28 +164,59 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     // The text panel: the pasted text, next to the stage. Only the text page has it, and only on the stages that use it.
     const extractState = state.extract;
     const panelSections: SidebarSection[] = [];
-    if (isText && state.stage === 'choose' && extractState?.text !== undefined && extractState.tokens) {
+    const panelStage = state.stage === 'choose' || state.stage === 'partOfSpeech';
+    if (isText && panelStage && extractState?.text !== undefined && extractState.tokens) {
         const rows = new Map(extractState.rows.map((row) => [row.id, row]));
         const ticked = new Set(extractState.ticked);
+        const choices = extractState.choices;
+        const intakeRows = new Map(state.rows.map((row) => [row.id, row]));
+        /** The card of the stage that a word of the text leads to: its row, when the row is ticked and was looked up. */
+        const cardOf = (rowId: string) => {
+            const row = rows.get(rowId);
+            return row && ticked.has(rowId) ? intakeRows.get(baseKeyOf(row, choices)) : undefined;
+        };
+        const onChoose = state.stage === 'choose';
+        const marks = {
+            // "Choose words": the ticks.
+            choose: (rowId: string): WordMark =>
+                ticked.has(rowId) ? 'selected' : rows.get(rowId)?.group === 'common' ? 'common' : 'plain',
+            // "Part of speech": the colour of the part of speech of the card.
+            partOfSpeech: (rowId: string): WordMark => {
+                const card = cardOf(rowId);
+                if (!card) return rows.get(rowId)?.group === 'common' ? 'common' : 'plain';
+                const name = card.partOfSpeech ? t(partOfSpeechLabelKey(card.partOfSpeech as PartOfSpeech)) : t('wordRelated:addWordsPage.partOfSpeech.unassigned');
+                return {
+                    color: partOfSpeechColor(card.partOfSpeech),
+                    label: card.dropped ? `${name}, ${t('wordRelated:addWordsPage.partOfSpeech.dropped')}` : name,
+                    struck: card.dropped,
+                };
+            },
+        };
         const blocked = blockedRows(state);
-        const markOf = (rowId: string): WordMark => (ticked.has(rowId) ? 'selected' : rows.get(rowId)?.group === 'common' ? 'common' : 'plain');
+        const present = [...new Set(state.rows.flatMap((row) => (row.partOfSpeech ? [row.partOfSpeech] : [])))]
+            .sort((a, b) => partOfSpeechRank(a) - partOfSpeechRank(b));
         panelSections.push({
             id: 'text',
             label: t('wordRelated:textPanel.title'),
             icon: <TextAaIcon size={16} />,
             count: selectedKeys(state).length,
             content: (
-                <>
-                    <p className="text-sm text-(--muted)">{t('wordRelated:textPanel.hint.choose')}</p>
-                    <TextPanel
-                        text={extractState.text}
-                        tokens={extractState.tokens}
-                        lang={htmlLangByI18nCode(languageByLabel(state.language)?.i18n)}
-                        markOf={markOf}
-                        disabledOf={(rowId) => resolve.isPending || blocked(rows.get(rowId)!)}
-                        onWord={(rowId) => dispatch({ type: 'toggleTick', rowId })}
-                    />
-                </>
+                <TextPanelBody
+                    hint={t(`wordRelated:textPanel.hint.${onChoose ? 'choose' : 'partOfSpeech'}`)}
+                    legend={onChoose ? undefined : <PartOfSpeechLegend partsOfSpeech={present} hasNone={state.rows.some((row) => !row.partOfSpeech)} />}
+                >
+                    {(go) => (
+                        <TextPanel
+                            text={extractState.text!}
+                            tokens={extractState.tokens!}
+                            lang={htmlLangByI18nCode(languageByLabel(state.language)?.i18n)}
+                            markOf={onChoose ? marks.choose : marks.partOfSpeech}
+                            disabledOf={onChoose ? (rowId) => resolve.isPending || blocked(rows.get(rowId)!) : undefined}
+                            interactiveOf={onChoose ? undefined : (rowId) => cardOf(rowId) !== undefined}
+                            onWord={onChoose ? (rowId) => dispatch({ type: 'toggleTick', rowId }) : (rowId) => go(cardOf(rowId)?.id)}
+                        />
+                    )}
+                </TextPanelBody>
             ),
         });
     }

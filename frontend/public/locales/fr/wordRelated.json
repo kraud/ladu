@@ -261,8 +261,10 @@
   "textPanel": {
     "title": "Ton texte",
     "hint": {
-      "choose": "Touche un mot pour le sélectionner ou le retirer. Les mots sélectionnés sont en bleu. Les mots très courants sont en gris."
-    }
+      "choose": "Touche un mot pour le sélectionner ou le retirer. Les mots sélectionnés sont en bleu. Les mots très courants sont en gris.",
+      "partOfSpeech": "Chaque couleur est une classe grammaticale. Touche un mot pour aller à sa carte."
+    },
+    "legend": "Couleurs des classes grammaticales"
   },
   "apiErrors": {
     "wordNotFound": "Ce mot est introuvable.",

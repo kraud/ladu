@@ -261,8 +261,10 @@
   "textPanel": {
     "title": "Tu texto",
     "hint": {
-      "choose": "Toca una palabra para seleccionarla o quitarla. Las palabras seleccionadas están en azul. Las palabras muy comunes están en gris."
-    }
+      "choose": "Toca una palabra para seleccionarla o quitarla. Las palabras seleccionadas están en azul. Las palabras muy comunes están en gris.",
+      "partOfSpeech": "Cada color es una categoría gramatical. Toca una palabra para ir a su tarjeta."
+    },
+    "legend": "Colores de las categorías gramaticales"
   },
   "apiErrors": {
     "wordNotFound": "No se pudo encontrar esta palabra.",

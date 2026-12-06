@@ -56,7 +56,13 @@ export function PartOfSpeechStage({ state, dispatch }: { state: IntakeState; dis
         const drop = t(`wordRelated:addWordsPage.partOfSpeech.${row.dropped ? 'undo' : 'drop'}`);
         const choices: readonly string[] = notFound(row) ? DRAFT_PARTS_OF_SPEECH : (row.resolved?.partsOfSpeech ?? []);
         return (
-            <li key={row.id} data-testid="intake-row" className="card flex flex-wrap items-center gap-1 py-1.5 pr-1.5 pl-3">
+            <li
+                key={row.id}
+                data-testid="intake-row"
+                data-intake-row={row.id}
+                tabIndex={-1}
+                className="card flex scroll-my-28 flex-wrap items-center gap-1 py-1.5 pr-1.5 pl-3 outline-none"
+            >
                 <div data-word-box className="min-w-0 flex-1">
                     <span className={cn('break-words font-medium', row.dropped && 'text-(--muted) line-through')}>
                         <span data-word>{row.text}</span>

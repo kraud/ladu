@@ -2308,3 +2308,24 @@
     animation: none;
   }
 }
+
+/* The blink that finds a card after a tap on a word of the text panel in word intake (`showCard`). With reduced motion it is a steady outline instead. */
+@keyframes card-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  35%,
+  65% {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+}
+[data-flash] {
+  animation: card-flash 0.7s ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-flash] {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+}

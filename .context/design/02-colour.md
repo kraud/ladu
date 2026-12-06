@@ -68,6 +68,23 @@ English uses the GB flag, so its token is `--lang-gb`. The French violet is not 
 
 **Get a language colour in code:** `langTint('English')` or `langTint('EN')` from `frontend/src/lib/language.ts`. It returns `var(--lang-…)`.
 
+## Part-of-speech colours (word intake text panel)
+
+The word markers in the text panel of `/add-words-from-text` (stage "Part of speech") use their own tokens. They are the six validated chart hues in the order with the best separation for normal vision.
+
+| Part of speech | Token | Light | Dark |
+|---|---|---|---|
+| Noun | `--pos-noun` | `#257de0` | `#338ced` |
+| Verb | `--pos-verb` | `#f47230` | `#e76624` |
+| Adjective | `--pos-adjective` | `#ee7fac` | `#e24d8b` |
+| Adverb | `--pos-adverb` | `#008a17` | `#0aac23` |
+| Conjunction | `--pos-conjunction` | `#6a4ce2` | `#9887ef` |
+| Preposition | `--pos-preposition` | `#00b894` | `#00a888` |
+
+A marker is the colour mixed 26% with the surface, with a 2px bottom border in the full colour. "No part of speech" is neutral and dashed. Code: `features/intake/partOfSpeechColor.ts`.
+
+**Known limit (user decision, 2026-12-06).** The validator with the all-pairs gate fails for every set of six: the best set has a normal-vision difference of ΔE 12.4 in light and 10.9 in dark (the gate is 15), and the colour-blind difference is ΔE 3.6 and 0.4 (the target is 8). Red-green pairs (verb and adverb) are close for a reader with red-green colour blindness. Each word therefore has its part of speech as a `title` and as its accessible name, and a legend lists the colours with their names. A legend that filters by part of speech (the "facet" that the skill asks for) was offered and not chosen; it is the next step if this proves too hard to read. The dashboard keeps its own part-of-speech colours (`posColor`); three of them are blues.
+
 **Where language colour appears (and only there):**
 - A 2px **top border** on a language's card (`TranslationCard`, `SensePreview`). See `app-word-detail.png`.
 - The language rows of the landing word card (EN, ES…): 2px top border, 7% tint, and the code in the language colour.

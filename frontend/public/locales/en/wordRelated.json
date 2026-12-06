@@ -256,8 +256,10 @@
   "textPanel": {
     "title": "Your text",
     "hint": {
-      "choose": "Tap a word to select it or clear it. Selected words are blue. Very common words are grey."
-    }
+      "choose": "Tap a word to select it or clear it. Selected words are blue. Very common words are grey.",
+      "partOfSpeech": "Each colour is a part of speech. Tap a word to go to its card."
+    },
+    "legend": "Colours of the parts of speech"
   },
   "apiErrors": {
     "wordNotFound": "This word could not be found.",

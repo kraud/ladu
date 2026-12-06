@@ -3,23 +3,47 @@
  * button that is marked by its state. The places of the words come from `extract` (`tokens`, in the text that was
  * sent). Spaces, punctuation and numbers stay plain text.
  *
- * A state is never shown by colour alone: a selected word has a marker and a bottom border, a common word is
- * grey and italic; a button also says its state with `aria-pressed`. The word buttons are not in the tab order
- * (a page has hundreds): a keyboard user changes the words with the checkboxes of the list, which do the same.
- * A screen reader and a tap still reach them.
+ * A mark is `selected` (a toggle: marker and bottom border, `aria-pressed`), `common` (grey, italic) or `plain`, or
+ * a `ColoredMark` (a state of a later stage: a marker and bottom border in the colour, and the name of the state
+ * as the title and the accessible name). A colour never stands alone: six colours cannot all be told apart by
+ * every reader (see `--pos-*` in `styles/tokens.css`), so the name is always there. The word buttons are not in the
+ * tab order (a page has hundreds): a keyboard user works with the list or the cards, which do the same. A screen
+ * reader and a tap still reach them. A word that has no card (`interactiveOf` false) is plain text with its mark.
  */
-import { Fragment } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import type { ExtractToken } from '../types';
 
-/** `selected`: ticked; `common`: a very common word that is not ticked; `plain`: any other word. */
-export type WordMark = 'selected' | 'common' | 'plain';
+/**
+ * A state of a later stage. `color`: a CSS colour (none: the neutral, dashed mark of "no part of speech");
+ * `label`: its name, for the title and the accessible name; `struck`: a dropped word.
+ */
+export interface ColoredMark {
+    color?: string;
+    label: string;
+    struck?: boolean;
+}
 
-const MARK: Record<WordMark, string> = {
+/** `selected`: ticked; `common`: a very common word that is not ticked; `plain`: any other word. */
+export type WordMark = 'selected' | 'common' | 'plain' | ColoredMark;
+
+const MARK = {
     selected: 'border-(--accent) bg-(--accent-soft2)',
     common: 'border-transparent text-(--muted) italic hover:bg-muted',
     plain: 'border-transparent hover:bg-muted',
 };
+
+/** The class and style of a mark. A colour is mixed with the surface, so the text keeps its own ink in both themes. */
+function look(mark: WordMark): { className: string; style?: CSSProperties } {
+    if (typeof mark === 'string') return { className: MARK[mark] };
+    const color = mark.color;
+    return {
+        className: cn('hover:brightness-95', mark.struck && 'text-(--muted) line-through', !color && 'border-dashed border-(--muted)'),
+        style: color
+            ? { backgroundColor: `color-mix(in oklch, ${color} 26%, transparent)`, borderColor: color }
+            : { backgroundColor: 'var(--fg-soft2)' },
+    };
+}
 
 export function TextPanel({
     text,
@@ -27,6 +51,7 @@ export function TextPanel({
     lang,
     markOf,
     disabledOf,
+    interactiveOf,
     onWord,
 }: {
     text: string;
@@ -36,6 +61,8 @@ export function TextPanel({
     markOf: (rowId: string) => WordMark;
     /** A word that cannot be selected now (the limit of words). */
     disabledOf?: (rowId: string) => boolean;
+    /** false: the word has nothing to lead to; it is plain text with its mark. */
+    interactiveOf?: (rowId: string) => boolean;
     onWord: (rowId: string) => void;
 }) {
     const parts: { key: string; before: string; token?: ExtractToken }[] = [];
@@ -50,27 +77,43 @@ export function TextPanel({
 
     return (
         <p lang={lang} data-testid="text-panel" className="text-[15px] leading-8 break-words whitespace-pre-wrap">
-            {parts.map(({ key, before, token }) => (
-                <Fragment key={key}>
-                    {before}
-                    {token && (
-                        <button
-                            type="button"
-                            tabIndex={-1}
-                            data-row={token.rowId}
-                            aria-pressed={markOf(token.rowId) === 'selected'}
-                            disabled={disabledOf?.(token.rowId)}
-                            className={cn(
-                                'cursor-pointer rounded-[3px] border-b-2 px-0.5 py-1 align-baseline disabled:cursor-not-allowed disabled:opacity-60',
-                                MARK[markOf(token.rowId)],
-                            )}
-                            onClick={() => onWord(token.rowId)}
-                        >
-                            {text.slice(token.start, token.end)}
-                        </button>
-                    )}
-                </Fragment>
-            ))}
+            {parts.map(({ key, before, token }) => {
+                if (!token) return <Fragment key={key}>{before}</Fragment>;
+                const mark = markOf(token.rowId);
+                const { className, style } = look(mark);
+                const word = text.slice(token.start, token.end);
+                const label = typeof mark === 'string' ? undefined : mark.label;
+                const shared = {
+                    'data-row': token.rowId,
+                    title: label,
+                    style,
+                    className: cn('rounded-[3px] border-b-2 px-0.5 py-1 align-baseline', className),
+                };
+                return (
+                    <Fragment key={key}>
+                        {before}
+                        {interactiveOf && !interactiveOf(token.rowId) ? (
+                            <span {...shared}>
+                                {word}
+                                {label && <span className="sr-only">, {label}</span>}
+                            </span>
+                        ) : (
+                            <button
+                                type="button"
+                                tabIndex={-1}
+                                aria-pressed={typeof mark === 'string' ? mark === 'selected' : undefined}
+                                aria-label={label && `${word}, ${label}`}
+                                disabled={disabledOf?.(token.rowId)}
+                                {...shared}
+                                className={cn(shared.className, 'cursor-pointer disabled:cursor-not-allowed disabled:opacity-60')}
+                                onClick={() => onWord(token.rowId)}
+                            >
+                                {word}
+                            </button>
+                        )}
+                    </Fragment>
+                );
+            })}
         </p>
     );
 }
