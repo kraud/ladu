@@ -56,7 +56,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     const navigate = useNavigate();
     const [confirming, setConfirming] = useState(false);
     const [confirmingMerge, setConfirmingMerge] = useState(false);
-    /** A tap on a word of the text panel on the meaning stage: the stage opens the tab of the card and shows it. */
+    /** A tap on a word of the text panel on the meaning or summary stage: the stage opens the tab of the card or row and shows it. */
     const [focusRequest, setFocusRequest] = useState<{ rowId: string; nonce: number }>();
     const { tag, linkMatches, dismissIncomplete, dismissNotFound } = state;
     const isText = mode === 'text';
@@ -160,7 +160,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
 
     // The text panel: the pasted text, next to the stage. Only the text page has it, and only on the stages that use it.
     const panelSections: SidebarSection[] = [];
-    const hasPanel = state.stage === 'choose' || state.stage === 'partOfSpeech' || state.stage === 'meaning';
+    const hasPanel = state.stage !== 'paste';
     if (isText && hasPanel && state.extract?.text !== undefined && state.extract.tokens) {
         panelSections.push({
             id: 'text',
@@ -172,7 +172,8 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                     state={state}
                     dispatch={dispatch}
                     pending={resolve.isPending}
-                    onShowMeaning={(rowId) => setFocusRequest({ rowId, nonce: Date.now() })}
+                    summary={summary}
+                    onShow={(rowId) => setFocusRequest({ rowId, nonce: Date.now() })}
                 />
             ),
         });
@@ -257,6 +258,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                     // `isSuccess`: the page is still on the screen while the next one loads.
                     saving={save.isPending || save.isSuccess}
                     onSave={() => (historyLost > 0 ? setConfirmingMerge(true) : saveWords())}
+                    focusRequest={focusRequest}
                 />
             )}
 

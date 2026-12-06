@@ -1532,6 +1532,64 @@ describe('AddWordsPage — "Choose words", complete', () => {
         });
     });
 
+    describe('on the summary stage', () => {
+        /** A sure verb whose source word is its own (the fake answers `drafted` by the first picked word). */
+        const verb = (word: string) => {
+            const item = foundWord('Verb');
+            const group = { ...item.groups[0]!, id: `Verb|${word}|x`, lemma: word, source: { word } };
+            return { ...item, groups: [group], chosen: group.id };
+        };
+        // "write" is incomplete (a problem in a language); "see" is complete and new.
+        const DRAFTED = { write: { complete: false, problems: { English: ['English: the field is required'] } } };
+
+        async function toSummary() {
+            const app = await toChoose({ resolved: { write: verb('write'), see: verb('see') }, drafted: DRAFTED });
+            await app.user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
+            await app.user.click(await screen.findByRole('button', { name: 'Next' }));
+            await app.user.click(await screen.findByRole('button', { name: 'Build words' }));
+            await screen.findByRole('heading', { name: 'Summary' });
+            return app;
+        }
+        const panel = () => within(screen.getByTestId('text-panel'));
+        const legend = () =>
+            within(screen.getByRole('list', { name: 'Statuses of the words' })).getAllByRole('listitem').map((item) => item.textContent);
+
+        it('marks each word by its group in the summary: the colour, a different line, the name, and a legend', async () => {
+            await toSummary();
+
+            const added = panel().getByRole('button', { name: 'saw, New' });
+            expect(added.style.borderColor).toBe('var(--success)');
+            const incomplete = panel().getByRole('button', { name: 'wrote, Incomplete' });
+            expect(incomplete.style.borderColor).toBe('var(--warning)');
+            expect(incomplete).toHaveClass('border-dashed');
+            expect(legend()).toEqual(['New', 'Incomplete']);
+        });
+
+        it('opens the tab of the tapped word, and leads to its row', async () => {
+            const { user } = await toSummary();
+            // "New" opens first: it has a word. "wrote" is in "Incomplete".
+            expect(screen.getByRole('tab', { name: /^New/ })).toHaveAttribute('aria-selected', 'true');
+            Element.prototype.scrollIntoView = vi.fn();
+
+            await user.click(panel().getByRole('button', { name: 'wrote, Incomplete' }));
+
+            await waitFor(() => expect(screen.getByRole('tab', { name: /^Incomplete/ })).toHaveAttribute('aria-selected', 'true'));
+            await waitFor(() => expect(document.activeElement).toHaveAttribute('data-intake-row', 'write'));
+            expect(document.activeElement).toHaveAttribute('data-flash');
+        });
+
+        it('marks a word that is not saved (dropped, or dismissed with "Dismiss all") as struck through', async () => {
+            const { user } = await toSummary();
+
+            await user.click(screen.getByRole('tab', { name: /^Incomplete/ }));
+            await user.click(screen.getByRole('checkbox', { name: /Dismiss all/ }));
+
+            const dismissed = panel().getByRole('button', { name: 'wrote, Incomplete, Not saved' });
+            expect(dismissed).toHaveClass('line-through');
+            expect(legend()).toEqual(['New', 'Dropped']);
+        });
+    });
+
     it('says so when the text has no words', async () => {
         await toChoose({ extractRows: [] });
 

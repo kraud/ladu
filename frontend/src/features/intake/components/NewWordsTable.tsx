@@ -113,8 +113,10 @@ export function NewWordsTable<Row extends WordTableRow>({
                         <tbody
                             key={entry.row.id}
                             data-testid="summary-row"
+                            data-intake-row={entry.row.id}
+                            tabIndex={-1}
                             className={cn(
-                                '[&>tr:last-child>td]:!border-b [&>tr:last-child>td]:!border-(--border) [&:last-child>tr:last-child>td]:!border-b-0',
+                                'scroll-my-28 outline-none [&>tr:last-child>td]:!border-b [&>tr:last-child>td]:!border-(--border) [&:last-child>tr:last-child>td]:!border-b-0',
                                 entry.done && 'bg-(--success-soft)',
                             )}
                         >

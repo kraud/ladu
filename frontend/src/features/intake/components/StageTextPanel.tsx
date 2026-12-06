@@ -7,9 +7,12 @@
  * - "Part of speech": the colour of the part of speech of the card (`--pos-*`), with a legend; a tap leads to the card.
  * - "Meaning": the status of the card (ready and confirmed green and solid, to confirm amber and dashed, not found red
  *   and dotted, dropped grey and struck through), with a legend; a tap opens the card's tab and leads to the card.
+ * - "Summary": the group of the word in the summary (new green and solid, existing blue and double, incomplete amber
+ *   and dashed, not found red and dotted, a corrected word green and solid, a dropped or dismissed word grey and
+ *   struck through), with a legend; a tap opens the tab and leads to the row.
  *
  * A word leads to a card only when its row is ticked and was looked up; any other word is text. The colour is never
- * alone: a title and an accessible name give the state, and on the meaning stage the line style differs too.
+ * alone: a title and an accessible name give the state, and on the later stages the line style differs too.
  */
 import { useTranslation } from 'react-i18next';
 import { htmlLangByI18nCode, languageByLabel } from '@/lib/language';
@@ -17,6 +20,7 @@ import { partOfSpeechLabelKey } from '@/lib/words';
 import type { PartOfSpeech } from '@/ts/enums';
 import { baseKeyOf, blockedRows } from '../chooseWords';
 import { meaningTab, type IntakeAction } from '../intakeState';
+import { summaryTabOf, type Summary } from '../summary';
 import { partOfSpeechColor, partOfSpeechRank } from '../partOfSpeechColor';
 import type { IntakeRow, IntakeState } from '../types';
 import { MarkLegend, type LegendItem } from './MarkLegend';
@@ -27,14 +31,17 @@ export function StageTextPanel({
     state,
     dispatch,
     pending,
-    onShowMeaning,
+    summary,
+    onShow,
 }: {
     state: IntakeState;
     dispatch: (action: IntakeAction) => void;
     /** A call is running: no word can change. */
     pending: boolean;
-    /** The meaning stage: lead to the card of this row (it opens its tab first). */
-    onShowMeaning: (rowId: string) => void;
+    /** The summary stage: the groups of the rows. */
+    summary?: Summary;
+    /** The meaning and summary stages: lead to the card or row of this row id (the stage opens its tab first). */
+    onShow: (rowId: string) => void;
 }) {
     const { t } = useTranslation();
     const extract = state.extract;
@@ -71,11 +78,35 @@ export function StageTextPanel({
         return { color: partOfSpeechColor(card.partOfSpeech), label: card.dropped ? `${name}, ${dropped}` : name, struck: card.dropped };
     };
 
+    const summaryTabs = summary ? summaryTabOf(summary) : new Map();
+    const corrected = new Set(summary?.fresh.filter((entry) => entry.origin).map((entry) => entry.row.id));
+    const uncorrected = {
+        incomplete: new Set(summary?.incomplete.map((entry) => entry.row.id)),
+        notFound: new Set(summary?.notFound.map((row) => row.id)),
+    };
+    const SUMMARY_NAME = { new: 'new', have: 'existing', incomplete: 'incomplete', notFound: 'notFound' } as const;
+    /** The summary mark of a card: its group, or struck through when the word is not saved. */
+    const summaryMark = (card: IntakeRow): ColoredMark => {
+        const tab = summaryTabs.get(card.id);
+        if (!tab) return { label: dropped, struck: true };
+        const name = t(`wordRelated:addWordsPage.summary.${SUMMARY_NAME[tab as keyof typeof SUMMARY_NAME]}`);
+        if (card.dropped) return { label: `${name}, ${dropped}`, struck: true };
+        const dismissed = (tab === 'incomplete' && state.dismissIncomplete && uncorrected.incomplete.has(card.id))
+            || (tab === 'notFound' && state.dismissNotFound && uncorrected.notFound.has(card.id));
+        if (dismissed) return { label: `${name}, ${t('wordRelated:addWordsPage.meaning.notSaved')}`, struck: true };
+        if (corrected.has(card.id)) return { color: 'var(--success)', label: `${name}, ${t('wordRelated:addWordsPage.summary.ready')}` };
+        if (tab === 'have') return { color: 'var(--accent)', border: 'double', label: name };
+        if (tab === 'incomplete') return { color: 'var(--warning)', border: 'dashed', label: name };
+        if (tab === 'notFound') return { color: 'var(--danger)', border: 'dotted', label: name };
+        return { color: 'var(--success)', label: name };
+    };
+
     const markOf = (rowId: string): WordMark => {
         if (stage === 'choose') return ticked.has(rowId) ? 'selected' : unmarked(rowId);
         if (stage === 'partOfSpeech') return partOfSpeechMark(rowId);
         const card = cardOf(rowId);
-        return card ? statusOf(card) : unmarked(rowId);
+        if (!card) return unmarked(rowId);
+        return stage === 'summary' ? summaryMark(card) : statusOf(card);
     };
 
     let legend: LegendItem[] | undefined;
@@ -100,13 +131,30 @@ export function StageTextPanel({
         if (state.rows.some((row) => row.dropped)) legend.push({ key: 'dropped', label: dropped });
     }
 
+    if (stage === 'summary') {
+        // The groups in the order of the tabs, then the corrected words, then the words that are not saved.
+        const rank = (row: IntakeRow) => (corrected.has(row.id) ? 4 : ['new', 'have', 'incomplete', 'notFound'].indexOf(summaryTabs.get(row.id) ?? 'new'));
+        const seen = new Map<string, { rank: number; item: LegendItem }>();
+        let notSaved = false;
+        for (const row of state.rows) {
+            const mark = summaryMark(row);
+            if (mark.struck) {
+                notSaved = true;
+                continue;
+            }
+            seen.set(mark.label, { rank: rank(row), item: { key: mark.label, label: mark.label, color: mark.color, border: mark.border } });
+        }
+        legend = [...seen.values()].sort((a, b) => a.rank - b.rank).map(({ item }) => item);
+        if (notSaved) legend.push({ key: 'dropped', label: dropped });
+    }
+
     const blocked = blockedRows(state);
     const choosing = stage === 'choose';
     return (
         <TextPanelBody
-            hint={t(`wordRelated:textPanel.hint.${stage === 'meaning' ? 'meaning' : choosing ? 'choose' : 'partOfSpeech'}`)}
-            legend={legend && <MarkLegend label={t(`wordRelated:textPanel.${stage === 'meaning' ? 'legendStatus' : 'legend'}`)} items={legend} />}
-            show={stage === 'meaning' ? onShowMeaning : undefined}
+            hint={t(`wordRelated:textPanel.hint.${stage === 'partOfSpeech' ? 'partOfSpeech' : stage}`)}
+            legend={legend && <MarkLegend label={t(`wordRelated:textPanel.${stage === 'partOfSpeech' ? 'legend' : 'legendStatus'}`)} items={legend} />}
+            show={stage === 'meaning' || stage === 'summary' ? onShow : undefined}
         >
             {(go) => (
                 <TextPanel
@@ -115,7 +163,12 @@ export function StageTextPanel({
                     lang={htmlLangByI18nCode(languageByLabel(state.language)?.i18n)}
                     markOf={markOf}
                     disabledOf={choosing ? (rowId) => pending || blocked(rows.get(rowId)!) : undefined}
-                    interactiveOf={choosing ? undefined : (rowId) => cardOf(rowId) !== undefined}
+                    interactiveOf={
+                        choosing ? undefined : (rowId) => {
+                            const card = cardOf(rowId);
+                            return card !== undefined && (stage !== 'summary' || summaryTabs.has(card.id));
+                        }
+                    }
                     onWord={choosing ? (rowId) => dispatch({ type: 'toggleTick', rowId }) : (rowId) => go(cardOf(rowId)?.id)}
                 />
             )}

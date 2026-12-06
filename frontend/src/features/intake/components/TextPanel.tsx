@@ -21,7 +21,7 @@ import type { ExtractToken } from '../types';
 export interface ColoredMark {
     color?: string;
     /** The line under the word: a second signal besides the colour. `dashed` when there is no colour. */
-    border?: 'solid' | 'dashed' | 'dotted';
+    border?: 'solid' | 'dashed' | 'dotted' | 'double';
     label: string;
     struck?: boolean;
 }
@@ -46,6 +46,7 @@ function look(mark: WordMark): { className: string; style?: CSSProperties } {
             mark.struck && 'text-(--muted) line-through',
             border === 'dashed' && 'border-dashed',
             border === 'dotted' && 'border-dotted',
+            border === 'double' && 'border-double border-b-[3px]',
             !color && 'border-(--muted)',
         ),
         style: color

@@ -8,7 +8,7 @@ export interface LegendItem {
     label: string;
     /** A CSS colour; none: the neutral mark. */
     color?: string;
-    border?: 'solid' | 'dashed' | 'dotted';
+    border?: 'solid' | 'dashed' | 'dotted' | 'double';
 }
 
 export function MarkLegend({ label, items }: { label: string; items: LegendItem[] }) {
@@ -23,6 +23,7 @@ export function MarkLegend({ label, items }: { label: string; items: LegendItem[
                             backgroundColor: color ? `color-mix(in oklch, ${color} 26%, transparent)` : 'var(--fg-soft2)',
                             borderColor: color ?? 'var(--muted)',
                             borderBottomStyle: border,
+                            borderBottomWidth: border === 'double' ? 3 : undefined,
                         }}
                     />
                     {name}

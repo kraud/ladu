@@ -263,7 +263,8 @@
     "hint": {
       "choose": "Touche un mot pour le sélectionner ou le retirer. Les mots sélectionnés sont en bleu. Les mots très courants sont en gris.",
       "partOfSpeech": "Chaque couleur est une classe grammaticale. Touche un mot pour aller à sa carte.",
-      "meaning": "Chaque mot montre son état. Touche un mot pour aller à sa carte."
+      "meaning": "Chaque mot montre son état. Touche un mot pour aller à sa carte.",
+      "summary": "Chaque mot montre son groupe dans le résumé. Touche un mot pour aller à sa ligne."
     },
     "legend": "Couleurs des classes grammaticales",
     "legendStatus": "États des mots"

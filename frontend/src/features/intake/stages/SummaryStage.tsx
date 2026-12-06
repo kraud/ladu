@@ -5,7 +5,7 @@
  * dropped, or the "Dismiss all" tick of its tab is on. A corrected word stays in its tab, marked as ready;
  * one that the user already has goes to "Existing", with a toast that says so.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
     BooksIcon,
@@ -45,7 +45,8 @@ import { NewWordsTable } from '../components/NewWordsTable';
 import { NotFoundTable } from '../components/NotFoundTable';
 import { SetAllRow } from '../components/SetAllRow';
 import type { IntakeAction } from '../intakeState';
-import { completedForms, type Summary, type SummaryRow } from '../summary';
+import { showCard } from '../showCard';
+import { completedForms, summaryTabOf, type Summary, type SummaryRow } from '../summary';
 import type { SummaryTab, TagChoice } from '../types';
 
 /** The icon of each group, on its tab. */
@@ -66,6 +67,7 @@ export function SummaryStage({
     choosePartOfSpeech,
     saving,
     onSave,
+    focusRequest,
 }: {
     summary: Summary;
     /** The list language. */
@@ -84,6 +86,8 @@ export function SummaryStage({
     choosePartOfSpeech: boolean;
     saving: boolean;
     onSave: () => void;
+    /** A tap on a word of the text panel: open the tab of its row, and show the row (`showCard`). */
+    focusRequest?: { rowId: string; nonce: number };
 }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -159,6 +163,21 @@ export function SummaryStage({
         setTab(next);
         dispatch({ type: 'setSaveOptions', options: { summaryTab: next } });
     }
+
+    // A tap in the text panel: open the tab that has the row (the effect runs again after the tab changes), then show it.
+    const shown = useRef(0);
+    useEffect(() => {
+        if (!focusRequest || shown.current === focusRequest.nonce) return;
+        const wanted = summaryTabOf(summary).get(focusRequest.rowId);
+        if (!wanted) return;
+        if (wanted !== tab) {
+            setTab(wanted);
+            dispatch({ type: 'setSaveOptions', options: { summaryTab: wanted } });
+            return;
+        }
+        shown.current = focusRequest.nonce;
+        showCard(focusRequest.rowId);
+    }, [focusRequest, tab, summary, dispatch]);
 
     /** The corrected words that went to "Existing", and that no toast named yet. */
     const moved = have.filter((entry) => entry.origin && !entry.row.movedSeen);
@@ -312,7 +331,13 @@ export function SummaryStage({
                                     <SetAllRow have={have} dispatch={dispatch} />
                                 </li>
                                 {have.map((entry) => (
-                                    <li key={entry.row.id} data-testid="summary-row" className="border-(--border-strong) not-last:border-b-2">
+                                    <li
+                                        key={entry.row.id}
+                                        data-testid="summary-row"
+                                        data-intake-row={entry.row.id}
+                                        tabIndex={-1}
+                                        className="scroll-my-28 border-(--border-strong) outline-none not-last:border-b-2"
+                                    >
                                         <HaveRow entry={entry} language={language} languages={languages} dispatch={dispatch} />
                                         {/* Only when there is something to say about the word, or to open. */}
                                         {(editable(entry) || entry.leftOut || entry.sameAs !== undefined || entry.mergeTaken) && (

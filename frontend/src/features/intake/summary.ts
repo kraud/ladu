@@ -10,7 +10,7 @@ import type { WordMatch } from '@/features/words/types';
 import { primaryCaseWord } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { chosenGroup, isNotFound } from './intakeState';
-import type { CompletedWord, DraftedItem, IntakeRow, IntakeState, RowMerge } from './types';
+import type { CompletedWord, DraftedItem, IntakeRow, IntakeState, RowMerge, SummaryTab } from './types';
 
 export interface SummaryRow {
     row: IntakeRow;
@@ -75,6 +75,20 @@ function goodLanguages(drafted: DraftedItem | undefined) {
 /** One display word for each language of a completed word. */
 export const completedForms = ({ partOfSpeech, translations }: CompletedWord): Partial<Record<Lang, string>> =>
     Object.fromEntries(translations.map((translation) => [translation.language, primaryCaseWord(partOfSpeech as PartOfSpeech, translation)]));
+
+/**
+ * The tab of the summary that each row is in. A corrected word stays in the tab where it was not ready (`origin`);
+ * a word that the user already has is in "Existing". The stage and the text panel use this one rule. A row that is
+ * in no group (a dropped word that was never built) has no tab.
+ */
+export function summaryTabOf({ fresh, have, incomplete, notFound }: Summary): Map<string, SummaryTab> {
+    const tabs = new Map<string, SummaryTab>();
+    for (const entry of fresh) tabs.set(entry.row.id, entry.origin ?? 'new');
+    for (const entry of have) tabs.set(entry.row.id, 'have');
+    for (const entry of incomplete) tabs.set(entry.row.id, 'incomplete');
+    for (const row of notFound) tabs.set(row.id, 'notFound');
+    return tabs;
+}
 
 export function summarize(state: IntakeState): Summary {
     const summary: Summary = { fresh: [], have: [], incomplete: [], notFound: [], rowIds: state.rows.map((row) => row.id) };
