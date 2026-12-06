@@ -17,10 +17,12 @@ import { SUPPORTED_LANGUAGE_LABELS } from '@/lib/language';
 import { resolveLoadingToastError, resolveLoadingToastSuccess, startLoadingToast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/authStore';
 import { IntakeStepper } from '../components/IntakeStepper';
-import { useBuildDrafts, useResolveIntake, useSaveBatch } from '../hooks';
+import { lookupRequest } from '../chooseWords';
+import { useBuildDrafts, useExtractText, useResolveIntake, useSaveBatch } from '../hooks';
 import { AUTO, draftRequest, initialState, isEmpty, useIntakeState } from '../intakeState';
 import { parseList } from '../parseList';
 import { MeaningStage } from '../stages/MeaningStage';
+import { ChooseWordsStage } from '../stages/ChooseWordsStage';
 import { PartOfSpeechStage } from '../stages/PartOfSpeechStage';
 import { PasteStage } from '../stages/PasteStage';
 import { SummaryStage } from '../stages/SummaryStage';
@@ -36,6 +38,7 @@ export function AddWordsPage() {
     const accountLanguages = (user?.languages ?? []).filter((label) => SUPPORTED_LANGUAGE_LABELS.includes(label));
     const [state, dispatch] = useIntakeState(user?.id ?? '', accountLanguages);
     const resolve = useResolveIntake();
+    const extract = useExtractText();
     const build = useBuildDrafts();
     const save = useSaveBatch(user?.id ?? '');
     const isDemo = useIsDemo();
@@ -43,7 +46,8 @@ export function AddWordsPage() {
     const [confirming, setConfirming] = useState(false);
     const [confirmingMerge, setConfirmingMerge] = useState(false);
     const { tag, linkMatches, dismissIncomplete, dismissNotFound } = state;
-    const pending = resolve.isPending || build.isPending || save.isPending;
+    const isText = state.mode === 'text';
+    const pending = resolve.isPending || extract.isPending || build.isPending || save.isPending;
     /** A save can end after the user left the page: do not pull them back. */
     const onPage = useRef(true);
     useEffect(() => {
@@ -59,6 +63,10 @@ export function AddWordsPage() {
         : 0;
 
     function findWords() {
+        if (isText) {
+            extract.mutate({ language: state.language, text: state.pasteText }, { onSuccess: (rows) => dispatch({ type: 'extracted', rows }) });
+            return;
+        }
         const fixed = state.listPartOfSpeech === AUTO ? undefined : state.listPartOfSpeech;
         resolve.mutate(
             {
@@ -67,6 +75,15 @@ export function AddWordsPage() {
                 items: parseList(state.text).words.map((text) => ({ text, ...(fixed ? { partOfSpeech: fixed } : {}) })),
             },
             { onSuccess: (items) => dispatch({ type: 'resolved', items }) },
+        );
+    }
+
+    /** Text mode: the ticked words of "Choose words" go to `resolve` as base forms. */
+    function lookUp() {
+        const { items, forms } = lookupRequest(state);
+        resolve.mutate(
+            { language: state.language, targetLanguages: state.targetLanguages, items },
+            { onSuccess: (answers) => dispatch({ type: 'resolved', items: answers, forms }) },
         );
     }
 
@@ -120,9 +137,10 @@ export function AddWordsPage() {
 
     function startOver() {
         resolve.reset();
+        extract.reset();
         build.reset();
         save.reset();
-        dispatch({ type: 'reset', state: initialState(accountLanguages, state.language) });
+        dispatch({ type: 'reset', state: initialState(accountLanguages, state.language, state.mode) });
         setConfirming(false);
     }
 
@@ -152,6 +170,7 @@ export function AddWordsPage() {
                 stage={state.stage}
                 reached={state.reached ?? state.stage}
                 listPartOfSpeech={state.listPartOfSpeech}
+                mode={state.mode}
                 // `isSuccess`: the save is done and the next page is not there yet.
                 disabled={pending || save.isSuccess}
                 onGo={(stage) => dispatch({ type: 'goTo', stage })}
@@ -162,11 +181,12 @@ export function AddWordsPage() {
                     state={state}
                     dispatch={dispatch}
                     accountLanguages={accountLanguages}
-                    pending={resolve.isPending}
-                    failed={resolve.isError}
+                    pending={isText ? extract.isPending : resolve.isPending}
+                    failed={isText ? extract.isError : resolve.isError}
                     onFind={findWords}
                 />
             )}
+            {state.stage === 'choose' && <ChooseWordsStage state={state} dispatch={dispatch} pending={resolve.isPending} onLookUp={lookUp} />}
             {state.stage === 'partOfSpeech' && <PartOfSpeechStage state={state} dispatch={dispatch} />}
             {state.stage === 'meaning' && (
                 <MeaningStage state={state} dispatch={dispatch} pending={build.isPending} failed={build.isError} onBuild={buildWords} />

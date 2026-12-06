@@ -13,6 +13,43 @@ export interface IntakeItem {
     partOfSpeech?: string;
     meaning?: { lemma: string; sense: string };
     context?: string;
+    /** The text is already a base form (text mode chose it): the server does not map it to another word. */
+    baseForm?: true;
+}
+
+export interface ExtractBody {
+    language: string;
+    text: string;
+}
+
+/** One base form that a word of a text can come from (mirror of backend/services/intake/types.ts). */
+export interface ExtractCandidate {
+    lemma: string;
+    partsOfSpeech: string[];
+    rank: number | null;
+    owned: boolean;
+}
+
+export type ExtractGroup = 'common' | 'not-found' | 'owned' | 'new';
+
+/** One base form of a text (`lemma:<key>`), or one form with 2 or more base forms or none (`form:<key>`). */
+export interface ExtractRow {
+    id: string;
+    forms: string[];
+    count: number;
+    firstIndex: number;
+    context: string;
+    candidates: ExtractCandidate[];
+    group: ExtractGroup;
+}
+
+/** The "Choose words" stage: the answer of `extract`, what the user ticked and the base forms chosen for ambiguous rows. */
+export interface ExtractState {
+    rows: ExtractRow[];
+    /** Ids of the ticked rows. */
+    ticked: string[];
+    /** Row id → the lemma of the chosen candidate; no entry: the first candidate. */
+    choices: Record<string, string>;
 }
 
 export interface ResolveBody {
@@ -122,7 +159,10 @@ export interface BatchResult {
     tag: { id: string; label: string } | null;
 }
 
-export type Stage = 'paste' | 'partOfSpeech' | 'meaning' | 'summary';
+/** `choose` is only in text mode. */
+export type Stage = 'paste' | 'choose' | 'partOfSpeech' | 'meaning' | 'summary';
+
+export type IntakeMode = 'list' | 'text';
 
 /** The tag of a saved list: a new one (made by the save itself), one of the user's own, or none. */
 export interface TagChoice {
@@ -141,6 +181,8 @@ export interface IntakeRow {
     draftedVersion?: number;
     dropped?: boolean;
     resolved?: ResolvedItem;
+    /** Text mode: the spellings from the text that gave this base form. */
+    textForms?: string[];
     partOfSpeech?: string;
     chosen?: string;
     /** The user confirmed the meaning of a doubtful word, or chose another one. */
@@ -162,7 +204,13 @@ export interface IntakeState {
     stage: Stage;
     /** The furthest stage that the step list can open: a change on a stage brings it back to that stage. */
     reached?: Stage;
+    /** What the Input stage takes: a word list (`text`) or a pasted text (`pasteText`). */
+    mode: IntakeMode;
     text: string;
+    /** The text of text mode. */
+    pasteText: string;
+    /** Text mode: the answer of `extract`, after "Find words". */
+    extract?: ExtractState;
     language: string;
     /** `Auto`, or one part of speech for the whole list. */
     listPartOfSpeech: string;

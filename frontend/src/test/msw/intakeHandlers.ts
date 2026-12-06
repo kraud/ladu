@@ -2,14 +2,18 @@
  * An in-memory fake of word intake: `POST /api/dictionary/intake/resolve` and `/drafts`. Each word of
  * `resolve` answers the item that the test gives for it (none: "not found"); each row of `drafts`
  * answers a complete draft of its picks, or what the test gives for its first word. `POST /api/words/batch`
- * answers the saved rows. The fake logs the request bodies.
+ * answers the saved rows. `extract` answers the rows of the test. The fake logs the request bodies.
  */
 import { delay, http, HttpResponse } from 'msw';
-import type { BatchBody, DraftedItem, DraftRequestItem, ResolveBody, ResolvedItem } from '@/features/intake/types';
+import type { BatchBody, DraftedItem, DraftRequestItem, ExtractBody, ExtractRow, ResolveBody, ResolvedItem } from '@/features/intake/types';
 
 export interface IntakeFakeOptions {
     /** The answer for each word, by the word in lower case. */
     resolved?: Record<string, Omit<ResolvedItem, 'text'>>;
+    /** The rows that `extract` answers (the same for any text). */
+    extractRows?: ExtractRow[];
+    /** This many calls of `extract` fail with 500 first. */
+    extractFailures?: number;
     /** This many calls fail with 500 first. */
     resolveFailures?: number;
     /** Milliseconds before the answer. */
@@ -24,6 +28,8 @@ export interface IntakeFakeOptions {
 
 export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
     const resolveRequests: ResolveBody[] = [];
+    const extractRequests: ExtractBody[] = [];
+    let extractFailures = options.extractFailures ?? 0;
     let failures = options.resolveFailures ?? 0;
     const draftRequests: DraftRequestItem[][] = [];
     let draftFailures = options.draftFailures ?? 0;
@@ -31,6 +37,14 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
     let saveFailure = options.saveFailure;
 
     const handlers = [
+        http.post('*/dictionary/intake/extract', async ({ request }) => {
+            extractRequests.push((await request.json()) as ExtractBody);
+            if (extractFailures > 0) {
+                extractFailures -= 1;
+                return HttpResponse.json({ message: 'Internal server error' }, { status: 500 });
+            }
+            return HttpResponse.json({ rows: options.extractRows ?? [] });
+        }),
         http.post('*/dictionary/intake/resolve', async ({ request }) => {
             const body = (await request.json()) as ResolveBody;
             resolveRequests.push(body);
@@ -86,7 +100,7 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
         }),
     ];
 
-    return { handlers, resolveRequests, draftRequests, batchRequests };
+    return { handlers, resolveRequests, extractRequests, draftRequests, batchRequests };
 }
 
 /** A found word: one group for each given part of speech, best first. */
@@ -108,5 +122,19 @@ export function foundWord(...partsOfSpeech: string[]): Omit<ResolvedItem, 'text'
         chosen: groups[0].id,
         confidence: 'sure',
         confidenceByPartOfSpeech: Object.fromEntries(partsOfSpeech.map((p) => [p, 'sure' as const])),
+    };
+}
+
+/** One row of the answer of `extract`: a base form (or a form) with the given group. */
+export function extractRow(lemma: string, extra: Partial<ExtractRow> = {}, forms: string[] = [lemma]): ExtractRow {
+    return {
+        id: `lemma:${lemma.toLowerCase()}`,
+        forms,
+        count: 1,
+        firstIndex: 0,
+        context: `A sentence with ${forms[0]}.`,
+        candidates: [{ lemma, partsOfSpeech: ['Noun'], rank: 100, owned: false }],
+        group: 'new',
+        ...extra,
     };
 }

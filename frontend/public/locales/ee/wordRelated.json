@@ -34,6 +34,15 @@
       "find": "Otsi sõnu",
       "finding": "Sõnade otsimine…",
       "failed": "Sinu sõnu ei õnnestunud otsida.",
+      "mode": "Kuidas sa sõnu lisad?",
+      "modeList": "Sõnade loend",
+      "modeText": "Tekst",
+      "textLabel": "Tekst",
+      "textHint": "Kleebi sisse üks lehekülg teksti ühes keeles. Ladu leiab sellest sõnad.",
+      "textPlaceholder": "Kleebi oma tekst",
+      "textCount": "{{current}} / {{max}} märki",
+      "textOverLimit": "Tekst on liiga pikk. Eemalda {{over}} märki.",
+      "textFailed": "Teksti ei õnnestunud lugeda.",
       "retry": "Proovi uuesti"
     },
     "meaning": {
@@ -142,7 +151,8 @@
       "paste": "Sisestus",
       "partOfSpeech": "Sõnaliik",
       "meaning": "Tähendus",
-      "summary": "Kokkuvõte"
+      "summary": "Kokkuvõte",
+      "choose": "Vali sõnad"
     },
     "partOfSpeech": {
       "title": "Kontrolli sõnaliiki",
@@ -156,6 +166,15 @@
       "undo": "Võta tagasi",
       "undoWord": "Taasta: {{word}}",
       "dropped": "Välja jäetud"
+    },
+    "choose": {
+      "title": "Vali sõnad",
+      "hint": "Ladu leidis need uued sõnad. Eemalda linnuke sõnadelt, mida sa ei taha.",
+      "none": "Selles tekstis pole uusi sõnu.",
+      "times": "×{{count}}",
+      "back": "Tagasi",
+      "lookUp_one": "Otsi {{count}} sõna",
+      "lookUp_other": "Otsi {{count}} sõna"
     }
   },
   "addWordPage": {

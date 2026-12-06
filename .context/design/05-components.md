@@ -17,6 +17,7 @@ Paths are under `frontend/src/`.
 | Select **several languages** in a form or a settings page | `components/common/LanguagePicker.tsx`: chips with a flag. `options` limits the languages. | Checkboxes, a multi-select list |
 | Select several languages on a full-screen step (registration, demo, onboarding) | `components/common/LanguageTiles.tsx` | — |
 | Type or paste a **list of words**, each shown as a box that can be corrected | `features/intake/components/WordListInput.tsx` (the "Input" step of `/add-words`; user request, 2026-12-05). Move it to `components/common/` when another feature uses it | A plain text area; a combobox with chips |
+| Paste a **text** (a page of prose, to find words in it) | `components/ui/textarea.tsx`, on the Input stage of `/add-words` in text mode, with a character counter under it (approved exception, 2026-12-05; the toggle "Word list / Text" is `components/ui/segmented-toggle.tsx` with `allowDeselect={false}`) | `WordListInput` (it makes a box for each word) |
 | Select **one language** next to other selects | `components/ui/select.tsx`, with `FlagIcon` and the name (`features/words/start-from-word/StartFromWord.tsx`) | — |
 | Mark one of the selected languages (the native language) | `features/account/components/NativeLanguagePicker.tsx`: chips | — |
 | Show flags only | `components/common/FlagIcon.tsx`; a small grid: `features/practice/components/FlagGrid.tsx` | Emoji flags |

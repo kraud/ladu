@@ -34,6 +34,15 @@
       "find": "Chercher les mots",
       "finding": "Recherche des mots…",
       "failed": "Impossible de chercher tes mots.",
+      "mode": "Comment ajoutes-tu des mots ?",
+      "modeList": "Liste de mots",
+      "modeText": "Texte",
+      "textLabel": "Texte",
+      "textHint": "Colle une page de texte dans une seule langue. Ladu y trouve les mots.",
+      "textPlaceholder": "Colle ton texte",
+      "textCount": "{{current}} / {{max}} caractères",
+      "textOverLimit": "Le texte est trop long. Retire {{over}} caractères.",
+      "textFailed": "Impossible de lire ton texte.",
       "retry": "Réessayer",
       "count_many": "{{count}} mots",
       "overLimit_many": "Seuls les {{max}} premiers mots sont utilisés. Retire {{count}} mots."
@@ -147,7 +156,8 @@
       "paste": "Saisie",
       "partOfSpeech": "Classe grammaticale",
       "meaning": "Sens",
-      "summary": "Résumé"
+      "summary": "Résumé",
+      "choose": "Choisir les mots"
     },
     "partOfSpeech": {
       "title": "Vérifie la classe grammaticale",
@@ -161,6 +171,15 @@
       "undo": "Annuler",
       "undoWord": "Reprendre {{word}}",
       "dropped": "Écarté"
+    },
+    "choose": {
+      "title": "Choisir les mots",
+      "hint": "Ladu a trouvé ces nouveaux mots. Décoche les mots que tu ne veux pas.",
+      "none": "Aucun nouveau mot dans ce texte.",
+      "times": "×{{count}}",
+      "back": "Retour",
+      "lookUp_one": "Chercher {{count}} mot",
+      "lookUp_other": "Chercher {{count}} mots"
     }
   },
   "addWordPage": {

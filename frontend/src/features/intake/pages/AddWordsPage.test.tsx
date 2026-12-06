@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { makeAutocompleteHandlers } from '@/test/msw/autocompleteHandlers';
-import { foundWord, makeIntakeHandlers, type IntakeFakeOptions } from '@/test/msw/intakeHandlers';
+import { extractRow, foundWord, makeIntakeHandlers, type IntakeFakeOptions } from '@/test/msw/intakeHandlers';
 import { makeTagHandlers } from '@/test/msw/tagHandlers';
 import { makeWordHandlers } from '@/test/msw/wordHandlers';
 import { server } from '@/test/msw/server';
@@ -1095,5 +1095,103 @@ describe('AddWordsPage — a word that came through a form', () => {
         await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
         expect(fake.draftRequests[0]![0]!.picks[0]).toMatchObject({ language: 'German', word: 'Haus' });
         expect(JSON.stringify(fake.batchRequests[0])).not.toContain('Häuser');
+    });
+});
+
+describe('AddWordsPage — text mode', () => {
+    const ROWS = [
+        extractRow('write', { context: 'She wrote a letter.' }, ['wrote', 'writes']),
+        extractRow('house', { context: 'The house is old.', count: 3 }),
+        extractRow('the', { id: 'form:the', group: 'common', candidates: [] }),
+    ];
+    const textTab = () => screen.getByRole('radio', { name: 'Text' });
+    const pasteBox = () => screen.getByRole('textbox', { name: 'Text' });
+
+    it('shows a text box with a counter instead of the part-of-speech select', async () => {
+        const { user } = await open({ extractRows: ROWS });
+        expect(screen.getByRole('combobox', { name: 'Part of speech' })).toBeInTheDocument();
+
+        await user.click(textTab());
+
+        expect(screen.queryByRole('combobox', { name: 'Part of speech' })).not.toBeInTheDocument();
+        expect(screen.getByText('0 / 5,000 characters')).toBeInTheDocument();
+        await user.type(pasteBox(), 'She wrote');
+        expect(screen.getByText('9 / 5,000 characters')).toBeInTheDocument();
+        expect(findButton()).toBeEnabled();
+    });
+
+    it('turns "Find words" off for a text over 5,000 characters or only white space', async () => {
+        const { user } = await open({ extractRows: ROWS });
+        await user.click(textTab());
+
+        await user.type(pasteBox(), '   ');
+        expect(findButton()).toBeDisabled();
+
+        await user.clear(pasteBox());
+        await user.click(pasteBox());
+        await user.paste('a'.repeat(5001));
+        expect(screen.getByText('The text is too long. Remove 1 characters.')).toBeInTheDocument();
+        expect(findButton()).toBeDisabled();
+    });
+
+    it('sends the text to extract, shows the new words ticked, and looks up one item for each base form', async () => {
+        const { user, fake } = await open({ extractRows: ROWS, resolved: { write: foundWord('Verb'), house: foundWord('Noun') } });
+        await user.click(textTab());
+        await user.type(pasteBox(), 'She wrote a letter. The house is old.');
+        await user.click(findButton());
+
+        await screen.findByRole('heading', { name: 'Choose words' });
+        expect(fake.extractRequests).toEqual([{ language: 'German', text: 'She wrote a letter. The house is old.' }]);
+        expect(screen.getAllByTestId('choose-row')).toHaveLength(2);
+        expect(screen.getByRole('checkbox', { name: 'write' })).toBeChecked();
+        expect(screen.getByText('wrote, writes')).toBeInTheDocument();
+        expect(screen.getByText('×3')).toBeInTheDocument();
+        expect(screen.queryByText('the')).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('checkbox', { name: 'house' }));
+        await user.click(screen.getByRole('button', { name: 'Look up 1 word' }));
+
+        await screen.findByRole('heading', { name: 'Check the part of speech' });
+        expect(fake.resolveRequests).toEqual([{
+            language: 'German',
+            targetLanguages: ['English', 'Spanish'],
+            items: [{ text: 'write', context: 'She wrote a letter.', baseForm: true }],
+        }]);
+    });
+
+    it('shows "Choose words" in the step list only in text mode, and goes back to it from the next stage', async () => {
+        const { user } = await open({ extractRows: ROWS, resolved: { write: foundWord('Verb'), house: foundWord('Noun') } });
+        const steps = () => within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem').map((step) => step.textContent);
+        expect(steps()).not.toContain('2Choose words');
+
+        await user.click(textTab());
+        expect(steps()).toEqual(['1Input', '2Choose words', '3Part of speech', '4Meaning', '5Summary']);
+
+        await user.type(pasteBox(), 'She wrote a letter.');
+        await user.click(findButton());
+        await screen.findByRole('heading', { name: 'Choose words' });
+        await user.click(screen.getByRole('button', { name: /^Look up/ }));
+        await screen.findByRole('heading', { name: 'Check the part of speech' });
+        await user.click(screen.getByRole('button', { name: 'Back' }));
+
+        expect(await screen.findByRole('heading', { name: 'Choose words' })).toBeInTheDocument();
+    });
+
+    it('opens an old stored state without a mode as "Word list", and remembers the last mode for a new list', async () => {
+        localStorage.setItem('ladu.intake.user-me', JSON.stringify({
+            v: 1, stage: 'paste', text: 'Haus', language: 'German', listPartOfSpeech: 'Auto', targetLanguages: ['English'],
+            rows: [], tag: { kind: 'none', label: '', visibility: 'Private' }, linkMatches: true,
+            dismissIncomplete: false, dismissNotFound: false, savedAt: Date.now(),
+        }));
+        localStorage.setItem('ladu.intake.mode', 'text');
+        const first = await open();
+        expect(first.container.ownerDocument.querySelector('[role="radio"][aria-checked="true"]')?.textContent).toBe('Word list');
+        expect(textBox()).toBeInTheDocument();
+        cleanup();
+        localStorage.removeItem('ladu.intake.user-me');
+
+        await open();
+
+        expect(screen.getByRole('radio', { name: 'Text' })).toBeChecked();
     });
 });

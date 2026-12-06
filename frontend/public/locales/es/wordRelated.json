@@ -34,6 +34,15 @@
       "find": "Buscar palabras",
       "finding": "Buscando palabras…",
       "failed": "No se pudieron buscar tus palabras.",
+      "mode": "¿Cómo añades las palabras?",
+      "modeList": "Lista de palabras",
+      "modeText": "Texto",
+      "textLabel": "Texto",
+      "textHint": "Pega una página de texto en un solo idioma. Ladu encuentra las palabras que contiene.",
+      "textPlaceholder": "Pega tu texto",
+      "textCount": "{{current}} / {{max}} caracteres",
+      "textOverLimit": "El texto es demasiado largo. Quita {{over}} caracteres.",
+      "textFailed": "No se pudo leer tu texto.",
       "retry": "Reintentar",
       "count_many": "{{count}} palabras",
       "overLimit_many": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabras."
@@ -147,7 +156,8 @@
       "paste": "Entrada",
       "partOfSpeech": "Categoría gramatical",
       "meaning": "Significado",
-      "summary": "Resumen"
+      "summary": "Resumen",
+      "choose": "Elegir palabras"
     },
     "partOfSpeech": {
       "title": "Revisa la categoría gramatical",
@@ -161,6 +171,15 @@
       "undo": "Deshacer",
       "undoWord": "Recuperar {{word}}",
       "dropped": "Descartada"
+    },
+    "choose": {
+      "title": "Elegir palabras",
+      "hint": "Ladu ha encontrado estas palabras nuevas. Desmarca las palabras que no quieras.",
+      "none": "No hay palabras nuevas en este texto.",
+      "times": "×{{count}}",
+      "back": "Atrás",
+      "lookUp_one": "Buscar {{count}} palabra",
+      "lookUp_other": "Buscar {{count}} palabras"
     }
   },
   "addWordPage": {

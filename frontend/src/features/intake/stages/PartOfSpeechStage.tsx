@@ -144,7 +144,7 @@ export function PartOfSpeechStage({ state, dispatch }: { state: IntakeState; dis
             </section>
 
             <StickyFooter>
-                <Button type="button" variant="outline" onClick={() => dispatch({ type: 'goTo', stage: 'paste' })}>
+                <Button type="button" variant="outline" onClick={() => dispatch({ type: 'goTo', stage: state.mode === 'text' ? 'choose' : 'paste' })}>
                     {t('wordRelated:addWordsPage.previous')}
                 </Button>
                 <Button type="button" className="ml-auto" onClick={() => dispatch({ type: 'goTo', stage: 'meaning' })}>

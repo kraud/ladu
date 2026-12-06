@@ -5,7 +5,8 @@
  */
 import { useEffect, useReducer } from 'react';
 import { searchKey } from './parseList';
-import type { DraftedItem, DraftRequestItem, IntakeRow, IntakeState, ResolvedItem, RowMerge, SenseGroup, Stage, TagChoice } from './types';
+import { defaultTicks } from './chooseWords';
+import type { DraftedItem, DraftRequestItem, ExtractRow, IntakeMode, IntakeRow, IntakeState, ResolvedItem, RowMerge, SenseGroup, Stage, TagChoice } from './types';
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -14,12 +15,14 @@ export const AUTO = 'Auto';
 const NO_TAG: TagChoice = { kind: 'none', label: '', visibility: 'Private' };
 
 /** `accountLanguages`: in the order of the account. */
-export function initialState(accountLanguages: readonly string[], rememberedLanguage?: string | null): IntakeState {
+export function initialState(accountLanguages: readonly string[], rememberedLanguage?: string | null, mode: IntakeMode = 'list'): IntakeState {
     const language = accountLanguages.find((l) => l === rememberedLanguage) ?? accountLanguages[0] ?? '';
     return {
         v: 1,
         stage: 'paste',
+        mode,
         text: '',
+        pasteText: '',
         language,
         listPartOfSpeech: AUTO,
         targetLanguages: accountLanguages.filter((l) => l !== language),
@@ -33,11 +36,16 @@ export function initialState(accountLanguages: readonly string[], rememberedLang
 }
 
 export type IntakeAction =
+    | { type: 'setMode'; mode: IntakeMode }
     | { type: 'setText'; text: string }
+    | { type: 'setPasteText'; text: string }
+    | { type: 'extracted'; rows: ExtractRow[] }
+    | { type: 'toggleTick'; rowId: string }
+    | { type: 'chooseCandidate'; rowId: string; lemma: string }
     | { type: 'setLanguage'; language: string; accountLanguages: readonly string[] }
     | { type: 'setListPartOfSpeech'; partOfSpeech: string }
     | { type: 'setTargets'; languages: string[]; accountLanguages: readonly string[] }
-    | { type: 'resolved'; items: ResolvedItem[] }
+    | { type: 'resolved'; items: ResolvedItem[]; forms?: Record<string, string[]> }
     | { type: 'setPartOfSpeech'; rowId: string; partOfSpeech: string }
     | { type: 'drop'; rowId: string }
     | { type: 'keepAsIs'; rowId: string }
@@ -60,7 +68,7 @@ function bestGroup(resolved: ResolvedItem, partOfSpeech: string | undefined): st
 }
 
 /** The row of a new answer. It keeps the choices of the old row when its chosen group still exists (PL-11). */
-function rowOf(answer: ResolvedItem, listPartOfSpeech: string, old: IntakeRow | undefined): IntakeRow {
+function rowOf(answer: ResolvedItem, listPartOfSpeech: string, old: IntakeRow | undefined, forms: string[] | undefined): IntakeRow {
     const fixed = listPartOfSpeech === AUTO ? undefined : listPartOfSpeech;
     const keep = old?.chosen !== undefined
         && (fixed === undefined || old.partOfSpeech === fixed)
@@ -74,6 +82,7 @@ function rowOf(answer: ResolvedItem, listPartOfSpeech: string, old: IntakeRow | 
         text: answer.text,
         version: (old?.version ?? 0) + 1,
         resolved: answer,
+        ...(forms ? { textForms: forms } : {}),
         partOfSpeech,
         chosen: keep ? old.chosen : bestGroup(answer, partOfSpeech),
         ...(keep && old.confirmed ? { confirmed: true } : {}),
@@ -142,13 +151,13 @@ const changeRow = (state: IntakeState, rowId: string, change: (row: IntakeRow) =
     rows: state.rows.map((row) => (row.id === rowId ? change(row) : row)),
 });
 
-const STAGES: Stage[] = ['paste', 'partOfSpeech', 'meaning', 'summary'];
+const STAGES: Stage[] = ['paste', 'choose', 'partOfSpeech', 'meaning', 'summary'];
 export const stageIndex = (stage: Stage): number => STAGES.indexOf(stage);
 
 /** What the later stages are made from: after a change of it, they are passed again with their buttons. */
-const sourceOf = ({ text, language, listPartOfSpeech, targetLanguages, rows }: IntakeState): string =>
+const sourceOf = ({ mode, text, pasteText, extract, language, listPartOfSpeech, targetLanguages, rows }: IntakeState): string =>
     JSON.stringify([
-        text, language, listPartOfSpeech, targetLanguages,
+        mode, text, pasteText, extract?.ticked, extract?.choices, language, listPartOfSpeech, targetLanguages,
         rows.map((row) => [row.partOfSpeech, row.chosen, Boolean(row.dropped), Boolean(row.confirmed)]),
     ]);
 
@@ -156,15 +165,46 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
     const next = apply(state, action);
     if (action.type === 'reset') return next;
     // New answers of the lookup: nothing after their stage is reached.
-    if (action.type === 'resolved') return { ...next, reached: next.stage };
+    if (action.type === 'resolved' || action.type === 'extracted') return { ...next, reached: next.stage };
     const reached = sourceOf(next) === sourceOf(state) ? (state.reached ?? state.stage) : state.stage;
     return { ...next, reached: stageIndex(next.stage) > stageIndex(reached) ? next.stage : reached };
 }
 
 function apply(state: IntakeState, action: IntakeAction): IntakeState {
     switch (action.type) {
+        case 'setMode':
+            // A text is always looked up with "Auto-select".
+            return { ...state, mode: action.mode, ...(action.mode === 'text' ? { listPartOfSpeech: AUTO } : {}) };
         case 'setText':
             return { ...state, text: action.text };
+        case 'setPasteText':
+            return { ...state, pasteText: action.text };
+        case 'extracted': {
+            // A row of the same id keeps its tick and its choice.
+            const old = state.extract;
+            const known = new Set(old?.rows.map((row) => row.id));
+            const ticks = new Set(defaultTicks(action.rows));
+            const ticked = action.rows.filter((row) => (known.has(row.id) ? old?.ticked.includes(row.id) : ticks.has(row.id))).map((row) => row.id);
+            const choices = Object.fromEntries(
+                action.rows.flatMap((row) => {
+                    const lemma = old?.choices[row.id];
+                    return lemma !== undefined && row.candidates.some((candidate) => candidate.lemma === lemma) ? [[row.id, lemma]] : [];
+                }),
+            );
+            return { ...state, stage: 'choose', extract: { rows: action.rows, ticked, choices } };
+        }
+        case 'toggleTick': {
+            if (!state.extract) return state;
+            const { ticked } = state.extract;
+            return {
+                ...state,
+                extract: { ...state.extract, ticked: ticked.includes(action.rowId) ? ticked.filter((id) => id !== action.rowId) : [...ticked, action.rowId] },
+            };
+        }
+        case 'chooseCandidate':
+            return state.extract
+                ? { ...state, extract: { ...state.extract, choices: { ...state.extract.choices, [action.rowId]: action.lemma } } }
+                : state;
         case 'setLanguage': {
             // A language that the user unticked stays unticked; the old list language becomes a target.
             const unticked = action.accountLanguages.filter((l) => l !== state.language && !state.targetLanguages.includes(l));
@@ -188,7 +228,7 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
                 dismissNotFound: false,
                 summaryTab: undefined,
                 stage: state.listPartOfSpeech === AUTO ? 'partOfSpeech' : 'meaning',
-                rows: action.items.map((item) => rowOf(item, state.listPartOfSpeech, old.get(searchKey(item.text)))),
+                rows: action.items.map((item) => rowOf(item, state.listPartOfSpeech, old.get(searchKey(item.text)), action.forms?.[searchKey(item.text)])),
             };
         }
         case 'setPartOfSpeech':
@@ -257,7 +297,7 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
 }
 
 /** Nothing that a user would miss. */
-export const isEmpty = (state: IntakeState): boolean => state.text === '' && state.rows.length === 0;
+export const isEmpty = (state: IntakeState): boolean => state.text === '' && state.pasteText === '' && state.rows.length === 0;
 
 export const storageKey = (userId: string) => `ladu.intake.${userId}`;
 
@@ -300,10 +340,29 @@ export function rememberLanguage(language: string): void {
     }
 }
 
+/** The last mode of the Input stage ("Word list" or "Text"). */
+const REMEMBERED_MODE_KEY = 'ladu.intake.mode';
+
+export function rememberedMode(): IntakeMode {
+    try {
+        return localStorage.getItem(REMEMBERED_MODE_KEY) === 'text' ? 'text' : 'list';
+    } catch {
+        return 'list';
+    }
+}
+
+export function rememberMode(mode: IntakeMode): void {
+    try {
+        localStorage.setItem(REMEMBERED_MODE_KEY, mode);
+    } catch {
+        // The next visit starts with a word list.
+    }
+}
+
 /** The stored state when its list language is still on the account; else a new one. */
 function restore(key: string, accountLanguages: readonly string[]): IntakeState {
     const stored = read(key);
-    if (!stored || !accountLanguages.includes(stored.language)) return initialState(accountLanguages, rememberedLanguage());
+    if (!stored || !accountLanguages.includes(stored.language)) return initialState(accountLanguages, rememberedLanguage(), rememberedMode());
     // A list that was stored before a field existed gets the default of the field.
     return { ...initialState(accountLanguages), ...stored, targetLanguages: stored.targetLanguages.filter((l) => accountLanguages.includes(l)) };
 }

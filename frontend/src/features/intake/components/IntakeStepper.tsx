@@ -9,12 +9,13 @@ import { CheckIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { AUTO, stageIndex } from '../intakeState';
-import type { Stage } from '../types';
+import type { IntakeMode, Stage } from '../types';
 
 export function IntakeStepper({
     stage,
     reached,
     listPartOfSpeech,
+    mode,
     disabled,
     onGo,
 }: {
@@ -22,13 +23,21 @@ export function IntakeStepper({
     /** The furthest stage that can be opened. */
     reached: Stage;
     listPartOfSpeech: string;
+    /** Text mode has the stage "Choose words". */
+    mode: IntakeMode;
     /** While a lookup, a build or a save runs. */
     disabled: boolean;
     onGo: (stage: Stage) => void;
 }) {
     const { t } = useTranslation();
-    // A list with one part of speech has no part-of-speech stage.
-    const stages: Stage[] = listPartOfSpeech === AUTO ? ['paste', 'partOfSpeech', 'meaning', 'summary'] : ['paste', 'meaning', 'summary'];
+    // A list with one part of speech has no part-of-speech stage; only a text has "Choose words".
+    const stages: Stage[] = [
+        'paste',
+        ...(mode === 'text' ? (['choose'] as const) : []),
+        ...(listPartOfSpeech === AUTO ? (['partOfSpeech'] as const) : []),
+        'meaning',
+        'summary',
+    ];
     const current = stages.indexOf(stage);
     const isOpen = (id: Stage, index: number) => index !== current && (index < current || stageIndex(id) <= stageIndex(reached));
 

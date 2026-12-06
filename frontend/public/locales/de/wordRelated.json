@@ -34,6 +34,15 @@
       "find": "Wörter suchen",
       "finding": "Wörter werden gesucht…",
       "failed": "Deine Wörter konnten nicht nachgeschlagen werden.",
+      "mode": "Wie fügst du Wörter hinzu?",
+      "modeList": "Wortliste",
+      "modeText": "Text",
+      "textLabel": "Text",
+      "textHint": "Füge eine Textseite in einer Sprache ein. Ladu findet die Wörter darin.",
+      "textPlaceholder": "Text einfügen",
+      "textCount": "{{current}} / {{max}} Zeichen",
+      "textOverLimit": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
+      "textFailed": "Dein Text konnte nicht gelesen werden.",
       "retry": "Erneut versuchen"
     },
     "meaning": {
@@ -142,7 +151,8 @@
       "paste": "Eingabe",
       "partOfSpeech": "Wortart",
       "meaning": "Bedeutung",
-      "summary": "Übersicht"
+      "summary": "Übersicht",
+      "choose": "Wörter wählen"
     },
     "partOfSpeech": {
       "title": "Prüfe die Wortart",
@@ -156,6 +166,15 @@
       "undo": "Rückgängig",
       "undoWord": "{{word}} wiederherstellen",
       "dropped": "Verworfen"
+    },
+    "choose": {
+      "title": "Wörter wählen",
+      "hint": "Ladu hat diese neuen Wörter gefunden. Entferne das Häkchen bei Wörtern, die du nicht willst.",
+      "none": "Keine neuen Wörter in diesem Text.",
+      "times": "×{{count}}",
+      "back": "Zurück",
+      "lookUp_one": "{{count}} Wort nachschlagen",
+      "lookUp_other": "{{count}} Wörter nachschlagen"
     }
   },
   "addWordPage": {
