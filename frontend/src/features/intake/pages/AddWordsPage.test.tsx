@@ -230,7 +230,7 @@ describe('AddWordsPage — the meaning stage', () => {
     const buildButton = () => screen.getByRole('button', { name: 'Build words' });
 
     /** "bank" and "schloss" are in this tab; "haus" is ready, "zorplate" not found. */
-    const openCheckTab = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('tab', { name: 'To confirm (2)' }));
+    const openCheckTab = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('tab', { name: /^To confirm/ }));
 
     const confirmAll = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Confirm all' }));
 
@@ -333,6 +333,63 @@ describe('AddWordsPage — the meaning stage', () => {
         await confirmAll(user);
         expect(all()).toHaveAttribute('aria-pressed', 'false');
         expect(screen.getByText('Confirm 2 words to continue.')).toBeInTheDocument();
+    });
+
+    it('counts only the words left to confirm on its tab, down to a check mark', async () => {
+        const { user } = await openStage();
+        expect(screen.getByRole('tab', { name: 'To confirm (2)' })).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Unconfirmed: schloss' }));
+        expect(screen.getByRole('tab', { name: 'To confirm (1)' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Unconfirmed: bank' }));
+
+        // Nothing is left: the tab shows a check mark (its name keeps the zero), and its words stay in the tab.
+        const done = screen.getByRole('tab', { name: 'To confirm (0)' });
+        expect(done.querySelector('svg.text-\\(--success\\)')).not.toBeNull();
+        expect(rows()).toHaveLength(2);
+    });
+
+    it('drops a word with its menu: it stays in its tab, struck through, and nothing waits for it', async () => {
+        const { user } = await openStage();
+        await user.click(screen.getByRole('button', { name: 'Unconfirmed: bank' }));
+        expect(screen.getByText('Confirm 1 word to continue.')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Actions for schloss' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Drop' }));
+
+        expect(rows()).toHaveLength(2);
+        expect(within(rowOf('Schloss')).getByText('Dropped')).toBeInTheDocument();
+        expect(within(rowOf('Schloss')).queryByRole('button', { name: /confirmed: schloss/i })).not.toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'To confirm (0)' })).toBeInTheDocument();
+        expect(screen.queryByText(/words? to continue/)).not.toBeInTheDocument();
+        expect(buildButton()).toBeEnabled();
+
+        await user.click(screen.getByRole('button', { name: 'Actions for schloss' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Undo' }));
+        expect(screen.getByRole('button', { name: 'Unconfirmed: schloss' })).toBeInTheDocument();
+        expect(buildButton()).toBeDisabled();
+    });
+
+    it('changes the part of speech of a word with more than one: the word moves to the tab that fits', async () => {
+        const verb = group('Lauf', 'run', 'act', { English: { word: 'run' } }, { id: 'Verb|run|act', partOfSpeech: 'Verb' });
+        const noun = group('Lauf', 'course', 'path', { English: { word: 'course' } });
+        const opened = await open({
+            resolved: {
+                lauf: {
+                    status: 'found' as const, partsOfSpeech: ['Noun', 'Verb'], partOfSpeech: 'Noun', groups: [noun, verb], chosen: noun.id,
+                    confidence: 'sure' as const, confidenceByPartOfSpeech: { Noun: 'sure' as const, Verb: 'check' as const },
+                },
+            },
+        });
+        await opened.user.type(textBox(), 'lauf');
+        await opened.user.click(findButton());
+        await opened.user.click(await screen.findByRole('button', { name: 'Next' }));
+        expect(await screen.findByRole('tab', { name: 'Ready (1)' })).toBeInTheDocument();
+
+        await choose(opened.user, 'Part of speech of lauf', 'Verb');
+
+        expect(screen.getByRole('tab', { name: 'Ready (0)' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'To confirm (1)' })).toBeInTheDocument();
     });
 
     it('changes a meaning, and builds only the rows that changed since the last build', async () => {

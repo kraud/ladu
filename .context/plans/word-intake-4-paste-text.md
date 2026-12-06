@@ -17,7 +17,7 @@ Step 4 has two PRs (roadmap "Branches and PRs"; WI-28; PT-2).
 | PR | Branch | Slices | Useful alone because |
 |---|---|---|---|
 | 4a: form index and list mode | `word-intake-4-paste-text` (the branch of the plan; user decision, 2026-12-05) | 4a-1 to 4a-5 | A pasted list finds the base form of an inflected word ("wrote" → "write"). |
-| 4b: paste a text | `word-intake-4b-paste-text` (made after PR 4a is merged and on staging) | 4b-1 to 4b-6 | The user pastes a text, chooses the words and saves them with a tag. |
+| 4b: paste a text | `word-intake-4b-paste-text` (made after PR 4a is merged and on staging) | 4b-1 to 4b-4, 4b-P (polishing), 4b-5, 4b-6 | The user pastes a text, chooses the words and saves them with a tag. |
 
 - Each slice is one commit. The user makes all branches and all commits. Never commit yourself.
 - End each suggested commit message with the attribution line that the session gives. End a PR description with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
@@ -492,6 +492,28 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 ```
 
 **As built (4b-4).** The line "N of 50 selected" is above the list, not in the footer. "Select all" has one label and `aria-pressed` (user, 2026-12-06). The owned mark shows only outside the "You have" tab (there it would say the same for every row). `defaultTicks` ticks every row of a base key that is chosen (two rows with one base key count one). New: action `setTicks`, `tickAllIds` and `candidateOf` in `chooseWords.ts`. The text-over-limit string has a plural pair (`textOverLimit_one` and `_other`). Tests: 12 new flow and unit tests; frontend suite 159 files, 2,349 tests. Browser, test account: a German text (34 new, 2 you have, 15 common, 3 not found) and a French text (36 new, 24 common, 1 not found; elision works); 1440 px, 921 px and 375 px (the tabs scroll sideways, no page scroll); light and dark; no console error.
+
+#### Slice 4b-P: Polishing (user-driven, many small rounds)
+
+**What this is.** After 4b-4 the user uses the screens in the browser, reviews them and gives one small task at a time. Each round: the user gives a task, Claude does it, the user tries it and says what is next. These rounds are **one slice**, not one slice for each change. The slice ends when the user says that the polish is done; then 4b-5 (e2e and docs) runs on the final UI.
+
+**Rules for the rounds.**
+- One task at a time. Do only what the task says; if the task needs a decision (a new UI part, a new string, a rule change), ask first (CLAUDE.md).
+- Reuse the UI parts that the app has (`05-components.md` section 0). Show new English strings before you write the five languages.
+- After each round run the checks of the part that changed (`npx vitest run src/features/intake` in `frontend/`, or the backend test of the part, plus `npm run typecheck` and `npm run lint`). Before the slice ends, run the full `npm test` in both workspaces.
+- Do not commit. After each round give a one-line suggested commit message if the user asks for one; the slice ends with one commit message that covers all rounds.
+- Keep a short list under "Polishing log" below: one line for each round (what changed and where). Docs (`features/word-intake.md`) change in the round that changes a rule, not later.
+
+**Known items that may come up** (not tasks until the user says so):
+- Function words that are not in the dictionary and not on a stop list fall into "Not in the dictionary" ("meiste", "Jeden" in German). A larger stop list, or a rule for words that are only a form of a function word, can fix this.
+- Two German base forms come capitalised from the data ("Großer", "Anderes").
+- The tab "Not in the dictionary" is not ticked by default; the user may want another rule.
+- The five stop lists are approved by the user but not reviewed by a native speaker.
+
+**Polishing log.**
+1. Meaning stage (2026-12-06): each card has a three-dots button with "Drop" / "Undo" (`RowMenu`, top right after the mark); a dropped word stays in its tab, grey and struck through, and is not counted; a word with 2 or more parts of speech has a select for it in the top left cell (the word moves to the tab that fits); the count of "To confirm" shows the words not confirmed yet, with a check mark at 0 (`CountTab.checkAtZero` for one tab). Files: `stages/MeaningStage.tsx`, `components/MeaningCard.tsx`, `components/CountTabsList.tsx`, `AddWordsPage.test.tsx` (3 new tests). No new string. Docs: `features/word-intake.md`, "Paste a list", stage 3.
+
+**Suggested commit message.** Written at the end of the slice, from the log.
 
 #### Slice 4b-5: e2e for a pasted text, docs, PR 4b
 
