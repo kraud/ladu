@@ -242,7 +242,7 @@ The page `/add-words` ("Start from a list of words" on Add word). A learner past
 | PL-1 | Ladu preselects the best sense group of every row. Senses with the same first word in each target language are one group. Only a real choice is marked "To confirm". | Never ask; ask for every word with more than one sense (only 17% to 18% of frequent DE, ES and FR words have one). |
 | PL-2 | "Auto-select" or one part of speech for the whole list. With "Auto-select", a part-of-speech stage comes first. | One part of speech always; ask for every word with 2 or more. |
 | PL-3 | Replaced by PL-20 (2026-12-04). It saved the complete words and kept the others on a to-do list. | — |
-| PL-4 | The list has its own page, `/add-words`, with a link on Add word next to "Start from a word". | A tab on Add word; a menu entry. |
+| PL-4 | The list has its own page, `/add-words`, with a link on Add word next to "Start from a word" (the text has `/add-words-from-text` and a card; see "Paste a text"). | A tab on Add word; a menu entry. |
 | PL-5 | The endpoints take **intake items** `{ text, partOfSpeech?, meaning?: { lemma, sense }, context? }`, the shared base of the later intake steps and of the LLM. A hint is used only when the dictionary has it (as M-7), so nothing outside can store a meaning that does not exist. `context` is not used yet. | A JSON paste box; plain words only. |
 | PL-6 | At most 100 words (50 until 2026-12-06; user decision after a measurement, see "Paste a text", Traps). Target languages: the account languages minus the list language; the user can leave one out. | — |
 | PL-7 | No Ekilex call in `resolve`; only for the chosen meaning, in `drafts`. | One call per word and part of speech. |
@@ -322,7 +322,7 @@ The stages are listed at the top (`IntakeStepper`; on a desktop the full width, 
 
 ## Paste a text
 
-Step 4b. The learner pastes a text of up to 5,000 characters in one language. The server finds the words and their base forms. The screens that use it come in slices 4b-3 and 4b-4 (this section grows with them). Plan: `plans/word-intake-4-paste-text.md`.
+Step 4b. The learner pastes a text of up to 5,000 characters in one language. The server finds the words and their base forms. The text has its own page, `/add-words-from-text` (PT-18); a card "Start from a text" on Add word leads to it (PT-22). Plan: `plans/word-intake-4-paste-text.md`.
 
 ### API
 
@@ -337,10 +337,11 @@ All need a signed-in user. There is no rate limit (as `resolve`; OP-5).
 
 Text mode has five stages: Input, **Choose words**, Part of speech, Meaning, Summary. The last three are as in "Paste a list".
 
-- **Input.** A toggle "Word list | Text" (`segmented-toggle`, `allowDeselect={false}`). The last choice is in `ladu.intake.mode`. "Text" shows `components/ui/textarea.tsx` with the counter "n / 5,000 characters" (`text.length`) and hides the part-of-speech select (a text always uses "Auto-select"). Over 5,000 characters, or only white space: "Find words" is off. "Find words" calls `extract`.
+- **The page and the way in.** `/add-words-from-text` is the same component as `/add-words` (`IntakePage`) with `mode="text"`; there is no toggle. The Input stage has a link to the other page ("Paste a text instead" / "Paste a word list instead"). On Add word, the card "Start from a text" (`start-from-word/StartFromTextCard.tsx`, heading `StartCardHeading`) sits in the right half of the row of "Start from a word" (under it on a phone) and has a button that links to the page. Add word (`/addWord?intake=<row id>`) and Merge (`from=list&row=<row id>`) get `kind=text` for a row of a text, and use it to read the right stored state and to return to the right page (`intakeKind.ts`, `kindSearch`, `intakePath`).
+- **Input.** The text page shows `components/ui/textarea.tsx` with the counter "n / 5,000 characters" (`text.length`) and hides the part-of-speech select (a text always uses "Auto-select"). Over 5,000 characters, or only white space: "Find words" is off. "Find words" calls `extract`.
 - **Choose words** (`stages/ChooseWordsStage.tsx`). Four tabs with counts: New (opens first), You have, Common, Not in the dictionary. A row is a box in a grid: a checkbox, the base form in bold, the other forms from the text in grey, "×3". Only the New rows are ticked at first; the user can tick a row of any tab. "Select all" is a toggle (`aria-pressed`) for the open tab, up to the limit. The line "18 of 100 selected" counts different base forms (a limit of 100, as `resolve`); at 100, an unticked box with a new base form is off, with "Remove a word to add another." Over 100 new rows, the default ticks are the 100 most relevant (PT-5): higher count in the text first, then the rarer word (larger rank), then a word with no rank, then text order. A form with 2 or more base forms (PT-8) has an `IconTooltip` and a caret select of its base forms, the most frequent first; the choice is in `extract.choices`. When the chosen base form is owned (OP-7), a mark "You have this word." shows and the row stays in its tab. "Look up N words" sends one item for each different base form to `resolve`: `{ text: <base form>, context, baseForm: true }` (a not-found row: `{ text: <first form>, context }`). A `resolve` failure shows an alert with "Try again" on this stage. No words at all: "No words found in this text." The pure rules are in `chooseWords.ts`.
 - **"wrote → write".** A word from a text shows all its forms of the text before the base form ("wrote, writes → write"): `formOrigin` reads `IntakeRow.textForms` (the server sent `baseForm`, so it gives no `fromForm`).
-- **State.** `IntakeState` has `mode`, `pasteText` and `extract: { rows, ticked, choices }`; `IntakeRow.textForms` has the spellings of the text. The stored state `ladu.intake.<user id>` holds them too (the Privacy Policy says so). A stored state without `mode` opens as "Word list".
+- **State.** `IntakeState` has `mode`, `pasteText` and `extract: { rows, ticked, choices }`; `IntakeRow.textForms` has the spellings of the text. The text has its own stored state, `ladu.intake.text.<user id>` (7 days; the list keeps `ladu.intake.<user id>`), so a list and a text can wait at the same time. A stored state without `mode` is a list; a state of the other mode under a key is ignored. The Privacy Policy lists both keys. `ladu.intake.mode` is gone.
 
 ### Decisions
 

@@ -2,6 +2,7 @@
   "addWordsPage": {
     "link": "Alusta sõnade loendist",
     "title": "Lisa kõik sõnad loendist",
+    "titleText": "Lisa kõik sõnad tekstist",
     "back": "Tagasi sõna lisamise juurde",
     "startOver": "Alusta uuesti",
     "startOverTitle": "Kas tühjendada see loend?",
@@ -34,9 +35,6 @@
       "find": "Otsi sõnu",
       "finding": "Sõnade otsimine…",
       "failed": "Sinu sõnu ei õnnestunud otsida.",
-      "mode": "Kuidas sa sõnu lisad?",
-      "modeList": "Sõnade loend",
-      "modeText": "Tekst",
       "textLabel": "Tekst",
       "textHint": "Kleebi sisse üks lehekülg teksti ühes keeles. Ladu leiab sellest sõnad.",
       "textPlaceholder": "Kleebi oma tekst",
@@ -44,11 +42,17 @@
       "textOverLimit_one": "Tekst on liiga pikk. Eemalda {{over}} märk.",
       "textOverLimit_other": "Tekst on liiga pikk. Eemalda {{over}} märki.",
       "textFailed": "Teksti ei õnnestunud lugeda.",
-      "retry": "Proovi uuesti"
+      "retry": "Proovi uuesti",
+      "toText": "Kleebi selle asemel tekst",
+      "toList": "Kleebi selle asemel sõnade loend"
     },
     "meaning": {
       "title": "Kontrolli tähendust",
-      "tabHint": { "ready": "Siin pole midagi kinnitada: igal neist sõnadest on üks tähendus või üks, mis on selgelt kõige tõenäolisem.", "check": "Neil sõnadel on mitu tõenäolist tähendust. Kinnita igaüks või vali teine tähendus.", "notFound": "Sõnaraamatus neid sõnu ei ole. Täienda neid kokkuvõttes, muidu neid ei salvestata." },
+      "tabHint": {
+        "ready": "Siin pole midagi kinnitada: igal neist sõnadest on üks tähendus või üks, mis on selgelt kõige tõenäolisem.",
+        "check": "Neil sõnadel on mitu tõenäolist tähendust. Kinnita igaüks või vali teine tähendus.",
+        "notFound": "Sõnaraamatus neid sõnu ei ole. Täienda neid kokkuvõttes, muidu neid ei salvestata."
+      },
       "toConfirm": "Kinnitada",
       "unconfirmed": "Kinnitamata",
       "confirmed": "Kinnitatud",
@@ -87,7 +91,10 @@
       "needTwo": "Sõna vajab vähemalt 2 keelt",
       "nameTag": "Salvestamiseks anna uuele Tagile nimi.",
       "chooseTag": "Salvestamiseks vali Tag.",
-      "tagHint": { "existing": "Sõnad lisatakse ühele sinu Tagidest.", "none": "Sõnad salvestatakse ilma Tagita." },
+      "tagHint": {
+        "existing": "Sõnad lisatakse ühele sinu Tagidest.",
+        "none": "Sõnad salvestatakse ilma Tagita."
+      },
       "existing": "Olemas",
       "empty": "Siin pole sõnu.",
       "keep": "Jäta nii",
@@ -240,6 +247,11 @@
     "draftFailed": "Mustandit ei õnnestunud luua. Proovi uuesti.",
     "noneSelected": "Vali sõna vähemalt ühe keele jaoks.",
     "draftLookupFailed": "Selle sõna vorme ei õnnestunud leida. Täida kaart käsitsi või proovi automaattäitmist uuesti."
+  },
+  "startFromText": {
+    "title": "Alusta tekstist",
+    "description": "Kleebi sisse üks lehekülg teksti ühes keeles. Ladu leiab selle sõnad ja sina valid, millised lisada.",
+    "button": "Kleebi tekst"
   },
   "apiErrors": {
     "wordNotFound": "Seda sõna ei leitud.",

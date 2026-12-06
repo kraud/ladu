@@ -8,7 +8,7 @@ import type { PartOfSpeech } from '@/ts/enums';
 import { read, storageKey, write } from './intakeState';
 import { batchItem } from './saveBody';
 import { summarize, type SummaryRow } from './summary';
-import type { RowMerge } from './types';
+import type { IntakeMode, RowMerge } from './types';
 
 /** The row as the save sends it, and the own word that it matches. */
 export function draftMergeBody(entry: SummaryRow): DraftMergeBody {
@@ -32,15 +32,15 @@ export function preferredMerge(matchId: string, preview: MergePreview, prefer: '
 }
 
 /** For the merge screen in list mode; undefined when the stored list has no such row with a match. */
-export function mergeHandoff(userId: string, rowId: string): { body: DraftMergeBody; saved?: RowMerge; version: number } | undefined {
-    const state = read(storageKey(userId));
+export function mergeHandoff(userId: string, rowId: string, mode: IntakeMode = 'list'): { body: DraftMergeBody; saved?: RowMerge; version: number } | undefined {
+    const state = read(storageKey(userId, mode));
     const entry = state && summarize(state).have.find((candidate) => candidate.row.id === rowId);
     return entry ? { body: draftMergeBody(entry), saved: entry.merge, version: entry.row.version } : undefined;
 }
 
 /** The choices of the merge screen go into the stored row. */
-export function saveRowMerge(userId: string, rowId: string, merge: RowMerge): void {
-    const key = storageKey(userId);
+export function saveRowMerge(userId: string, rowId: string, merge: RowMerge, mode: IntakeMode = 'list'): void {
+    const key = storageKey(userId, mode);
     const state = read(key);
     if (!state) return;
     write(key, { ...state, rows: state.rows.map((row) => (row.id === rowId ? { ...row, decision: 'merge', merge } : row)) });

@@ -2,6 +2,7 @@
   "addWordsPage": {
     "link": "Start from a list of words",
     "title": "Add all words from a list",
+    "titleText": "Add all words from a text",
     "back": "Back to Add word",
     "startOver": "Start over",
     "startOverTitle": "Clear this list?",
@@ -35,20 +36,23 @@
       "finding": "Finding words…",
       "failed": "Could not look up your words.",
       "retry": "Retry",
-      "mode": "How do you add words?",
-      "modeList": "Word list",
-      "modeText": "Text",
       "textLabel": "Text",
       "textHint": "Paste a page of text in one language. Ladu finds the words in it.",
       "textPlaceholder": "Paste your text",
       "textCount": "{{current}} / {{max}} characters",
       "textOverLimit_one": "The text is too long. Remove {{over}} character.",
       "textOverLimit_other": "The text is too long. Remove {{over}} characters.",
-      "textFailed": "Could not read your text."
+      "textFailed": "Could not read your text.",
+      "toText": "Paste a text instead",
+      "toList": "Paste a word list instead"
     },
     "meaning": {
       "title": "Check the meaning",
-      "tabHint": { "ready": "Nothing to confirm here: each of these words has one meaning, or one that is clearly the most likely.", "check": "These words have more than one likely meaning. Confirm each one, or choose another meaning.", "notFound": "The dictionary does not have these words. Complete them on the summary, or they are not saved." },
+      "tabHint": {
+        "ready": "Nothing to confirm here: each of these words has one meaning, or one that is clearly the most likely.",
+        "check": "These words have more than one likely meaning. Confirm each one, or choose another meaning.",
+        "notFound": "The dictionary does not have these words. Complete them on the summary, or they are not saved."
+      },
       "toConfirm": "To confirm",
       "unconfirmed": "Unconfirmed",
       "confirmed": "Confirmed",
@@ -87,7 +91,10 @@
       "needTwo": "A word needs 2 or more languages",
       "nameTag": "Name the new tag to save.",
       "chooseTag": "Choose a tag to save.",
-      "tagHint": { "existing": "The words are added to one of your tags.", "none": "The words are saved with no tag." },
+      "tagHint": {
+        "existing": "The words are added to one of your tags.",
+        "none": "The words are saved with no tag."
+      },
       "existing": "Existing",
       "empty": "No words here.",
       "keep": "Keep as is",
@@ -240,6 +247,11 @@
     "draftFailed": "The draft could not be created. Try again.",
     "noneSelected": "Choose a word for at least one language.",
     "draftLookupFailed": "The forms for this word could not be looked up. Fill the card by hand, or try the autocomplete again."
+  },
+  "startFromText": {
+    "title": "Start from a text",
+    "description": "Paste a page of text in one language. Ladu finds its words, and you choose which ones to add.",
+    "button": "Paste a text"
   },
   "apiErrors": {
     "wordNotFound": "This word could not be found.",

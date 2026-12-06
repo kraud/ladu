@@ -1,27 +1,28 @@
 /**
- * Stage 1 of `/add-words` ("Input"): the language of the list, "Auto-select" or one part of speech, the
- * languages to add, and the words. "Find words" asks the dictionary (the page makes the call).
- * A toggle chooses the mode: "Word list" (a box of words) or "Text" (a text box with a counter; a text always
- * uses "Auto-select", so the part-of-speech select is hidden).
+ * Stage 1 of `/add-words` and `/add-words-from-text` ("Input"): the language of the list, "Auto-select" or one
+ * part of speech, the languages to add, and the words. "Find words" asks the dictionary (the page makes the call).
+ * The mode is the page: "Word list" (a box of words) or "Text" (a text box with a counter; a text always uses
+ * "Auto-select", so the part-of-speech select is hidden). A link goes to the other page.
  */
-import { MagnifyingGlassIcon, WarningIcon } from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
+import { ListPlusIcon, MagnifyingGlassIcon, TextAaIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { FlagIcon } from '@/components/common/FlagIcon';
 import { LanguagePicker } from '@/components/common/LanguagePicker';
 import { StickyFooter } from '@/components/common/StickyFooter';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { SegmentedToggle } from '@/components/ui/segmented-toggle';
 import { Textarea } from '@/components/ui/textarea';
 import { DRAFT_PARTS_OF_SPEECH } from '@/features/words/start-from-word/StartFromWord';
 import { htmlLangByI18nCode, languageByLabel } from '@/lib/language';
+import { cn } from '@/lib/utils';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { PartOfSpeech } from '@/ts/enums';
 import { WordListInput } from '../components/WordListInput';
 import { MAX_TEXT_CHARACTERS } from '../chooseWords';
-import { AUTO, rememberLanguage, rememberMode, type IntakeAction } from '../intakeState';
+import { AUTO, rememberLanguage, type IntakeAction } from '../intakeState';
 import { MAX_LIST_ITEMS, MAX_WORD_LENGTH, parseList } from '../parseList';
-import type { IntakeMode, IntakeState } from '../types';
+import type { IntakeState } from '../types';
 
 export function PasteStage({
     state,
@@ -63,20 +64,14 @@ export function PasteStage({
                 <p className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.paste.hint')}</p>
                 {/* While the words are looked up, nothing changes: the answer belongs to what was sent. */}
                 <fieldset disabled={pending} className="card card-pad flex min-w-0 flex-col gap-5">
-                    <SegmentedToggle
-                        aria-label={t('wordRelated:addWordsPage.paste.mode')}
-                        allowDeselect={false}
-                        className="max-w-sm"
-                        value={state.mode}
-                        onValueChange={(mode) => {
-                            dispatch({ type: 'setMode', mode: mode as IntakeMode });
-                            rememberMode(mode as IntakeMode);
-                        }}
-                        options={[
-                            { value: 'list', label: t('wordRelated:addWordsPage.paste.modeList') },
-                            { value: 'text', label: t('wordRelated:addWordsPage.paste.modeText') },
-                        ]}
-                    />
+                    {/* The other page. It is not a setting of this one, so a link and not a toggle. */}
+                    <Link
+                        to={isText ? '/add-words' : '/add-words-from-text'}
+                        className={cn(buttonVariants({ variant: 'link' }), 'h-auto self-start p-0')}
+                    >
+                        {isText ? <ListPlusIcon weight="bold" /> : <TextAaIcon weight="bold" />}
+                        {t(`wordRelated:addWordsPage.paste.${isText ? 'toList' : 'toText'}`)}
+                    </Link>
                     <div className="flex flex-col gap-1.5">
                         {/* The two selects grow until the row, with the languages, is as wide as the card. */}
                         <div className="flex flex-wrap gap-4">

@@ -18,6 +18,7 @@ import { partOfSpeechToRouteParam } from '@/lib/words';
 import { cn } from '@/lib/utils';
 import type { PartOfSpeech } from '@/ts/enums';
 import type { IntakeAction } from '../intakeState';
+import { kindSearch, useIntakeKind } from '../intakeKind';
 import type { IntakeRow } from '../types';
 
 // Equal widths in each state and UI language: a long word ("Vervollständigen") is hyphenated by the page language.
@@ -36,6 +37,7 @@ export function WordActions({
     dispatch: (action: IntakeAction) => void;
 }) {
     const { t } = useTranslation();
+    const kind = useIntakeKind();
     const [confirming, setConfirming] = useState(false);
     const dropped = Boolean(row.dropped);
     const completed = Boolean(row.completed);
@@ -59,7 +61,7 @@ export function WordActions({
                     <Link
                         to="/addWord/{-$partOfSpeech}"
                         params={{ partOfSpeech: partOfSpeechToRouteParam(row.partOfSpeech as PartOfSpeech) }}
-                        search={{ intake: row.id }}
+                        search={{ intake: row.id, ...kindSearch(kind) }}
                         aria-label={completeLabel}
                         className={cn(buttonVariants({ variant: edited ? 'default' : 'outline' }), WORD_ACTION)}
                     >

@@ -44,7 +44,7 @@ import { OnboardingPage } from '@/features/onboarding/pages/OnboardingPage';
 import { DashboardPage } from '@/features/metrics/pages/DashboardPage';
 import { AccountPage } from '@/features/account/pages/AccountPage';
 import { AddWordPage } from '@/features/words/pages/AddWordPage';
-import { AddWordsPage } from '@/features/intake/pages/AddWordsPage';
+import { AddWordsFromTextPage, AddWordsPage } from '@/features/intake/pages/AddWordsPage';
 import { WordPage } from '@/features/words/pages/WordPage';
 import { MergePage } from '@/features/words/pages/MergePage';
 import { PracticePage } from '@/features/practice/pages/PracticePage';
@@ -205,9 +205,10 @@ const dashboardRoute = createRoute({
 const addWordRoute = createRoute({
     getParentRoute: () => protectedLayoutRoute,
     path: '/addWord/{-$partOfSpeech}',
-    // `intake`: one word of a pasted list, completed before the list is saved.
-    validateSearch: (search: Record<string, unknown>): { intake?: string } => ({
+    // `intake`: one word of a pasted list or text, completed before it is saved. `kind=text`: of a text.
+    validateSearch: (search: Record<string, unknown>): { intake?: string; kind?: 'text' } => ({
         intake: typeof search.intake === 'string' ? search.intake : undefined,
+        kind: search.kind === 'text' ? 'text' : undefined,
     }),
     component: AddWordPage,
     staticData: { wide: true, sidebar: true },
@@ -218,6 +219,13 @@ const addWordsRoute = createRoute({
     getParentRoute: () => protectedLayoutRoute,
     path: '/add-words',
     component: AddWordsPage,
+});
+
+// "Add all words from a text" (word intake): the words of a pasted text.
+const addWordsFromTextRoute = createRoute({
+    getParentRoute: () => protectedLayoutRoute,
+    path: '/add-words-from-text',
+    component: AddWordsFromTextPage,
 });
 
 const wordRoute = createRoute({
@@ -231,9 +239,10 @@ const mergeRoute = createRoute({
     getParentRoute: () => protectedLayoutRoute,
     path: '/merge',
     // The two words to join. A missing one makes the page show the error of the preview.
-    // `from=list`: the second word is the row `row` of a pasted list, not saved yet.
+    // `from=list`: the second word is the row `row` of a pasted list or text, not saved yet (`kind=text`: of a text).
     // `from=clone`: the second word `b` is a word of the tag `tag`, not copied yet.
-    validateSearch: (search: Record<string, unknown>): { a?: string; b?: string; from?: 'list' | 'clone'; row?: string; tag?: string } => ({
+    validateSearch: (search: Record<string, unknown>): { a?: string; b?: string; from?: 'list' | 'clone'; row?: string; tag?: string; kind?: 'text' } => ({
+        kind: search.kind === 'text' ? 'text' : undefined,
         a: typeof search.a === 'string' ? search.a : undefined,
         b: typeof search.b === 'string' ? search.b : undefined,
         from: search.from === 'list' || search.from === 'clone' ? search.from : undefined,
@@ -332,6 +341,7 @@ const routeTree = rootRoute.addChildren([
         dashboardRoute,
         addWordRoute,
         addWordsRoute,
+        addWordsFromTextRoute,
         wordRoute,
         mergeRoute,
         reviewRoute,

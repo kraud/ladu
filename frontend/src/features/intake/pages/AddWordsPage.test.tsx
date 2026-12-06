@@ -20,11 +20,11 @@ const SESSION = {
 
 const RESOLVED: IntakeFakeOptions['resolved'] = { haus: foundWord('Noun'), schnell: foundWord('Adjective', 'Adverb') };
 
-async function open(options: IntakeFakeOptions = {}, session = SESSION) {
+async function open(options: IntakeFakeOptions = {}, session = SESSION, page: 'list' | 'text' = 'list') {
     const fake = makeIntakeHandlers({ resolved: RESOLVED, ...options });
     server.use(...fake.handlers);
-    const app = await renderApp({ initialEntry: '/add-words', session });
-    await screen.findByRole('heading', { name: 'Add all words from a list' });
+    const app = await renderApp({ initialEntry: page === 'text' ? '/add-words-from-text' : '/add-words', session });
+    await screen.findByRole('heading', { name: page === 'text' ? 'Add all words from a text' : 'Add all words from a list' });
     return { ...app, fake, user: userEvent.setup() };
 }
 
@@ -1161,14 +1161,23 @@ describe('AddWordsPage — text mode', () => {
         extractRow('house', { context: 'The house is old.', count: 3 }),
         extractRow('the', { id: 'form:the', group: 'common', candidates: [] }),
     ];
-    const textTab = () => screen.getByRole('radio', { name: 'Text' });
+    const openText = (options: IntakeFakeOptions = {}) => open({ extractRows: ROWS, ...options }, SESSION, 'text');
     const pasteBox = () => screen.getByRole('textbox', { name: 'Text' });
 
-    it('shows a text box with a counter instead of the part-of-speech select', async () => {
-        const { user } = await open({ extractRows: ROWS });
+    it('has a link from each page to the other one', async () => {
+        const { user } = await open();
         expect(screen.getByRole('combobox', { name: 'Part of speech' })).toBeInTheDocument();
+        expect(screen.queryByRole('radio', { name: 'Text' })).not.toBeInTheDocument();
 
-        await user.click(textTab());
+        await user.click(screen.getByRole('link', { name: 'Paste a text instead' }));
+        expect(await screen.findByRole('heading', { name: 'Add all words from a text' })).toBeInTheDocument();
+
+        await user.click(screen.getByRole('link', { name: 'Paste a word list instead' }));
+        expect(await screen.findByRole('heading', { name: 'Add all words from a list' })).toBeInTheDocument();
+    });
+
+    it('shows a text box with a counter instead of the part-of-speech select', async () => {
+        const { user } = await openText();
 
         expect(screen.queryByRole('combobox', { name: 'Part of speech' })).not.toBeInTheDocument();
         expect(screen.getByText('0 / 5,000 characters')).toBeInTheDocument();
@@ -1178,8 +1187,7 @@ describe('AddWordsPage — text mode', () => {
     });
 
     it('turns "Find words" off for a text over 5,000 characters or only white space', async () => {
-        const { user } = await open({ extractRows: ROWS });
-        await user.click(textTab());
+        const { user } = await openText();
 
         await user.type(pasteBox(), '   ');
         expect(findButton()).toBeDisabled();
@@ -1192,8 +1200,7 @@ describe('AddWordsPage — text mode', () => {
     });
 
     it('sends the text to extract, shows the new words ticked, and looks up one item for each base form', async () => {
-        const { user, fake } = await open({ extractRows: ROWS, resolved: { write: foundWord('Verb'), house: foundWord('Noun') } });
-        await user.click(textTab());
+        const { user, fake } = await open({ extractRows: ROWS, resolved: { write: foundWord('Verb'), house: foundWord('Noun') } }, SESSION, 'text');
         await user.type(pasteBox(), 'She wrote a letter. The house is old.');
         await user.click(findButton());
 
@@ -1221,7 +1228,8 @@ describe('AddWordsPage — text mode', () => {
         const steps = () => within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem').map((step) => step.textContent);
         expect(steps()).not.toContain('2Choose words');
 
-        await user.click(textTab());
+        await user.click(screen.getByRole('link', { name: 'Paste a text instead' }));
+        await screen.findByRole('heading', { name: 'Add all words from a text' });
         expect(steps()).toEqual(['1Input', '2Choose words', '3Part of speech', '4Meaning', '5Summary']);
 
         await user.type(pasteBox(), 'She wrote a letter.');
@@ -1234,22 +1242,24 @@ describe('AddWordsPage — text mode', () => {
         expect(await screen.findByRole('heading', { name: 'Choose words' })).toBeInTheDocument();
     });
 
-    it('opens an old stored state without a mode as "Word list", and remembers the last mode for a new list', async () => {
+    it('keeps the list and the text apart: each page has its own stored state', async () => {
         localStorage.setItem('ladu.intake.user-me', JSON.stringify({
             v: 1, stage: 'paste', text: 'Haus', language: 'German', listPartOfSpeech: 'Auto', targetLanguages: ['English'],
             rows: [], tag: { kind: 'none', label: '', visibility: 'Private' }, linkMatches: true,
             dismissIncomplete: false, dismissNotFound: false, savedAt: Date.now(),
         }));
-        localStorage.setItem('ladu.intake.mode', 'text');
+        // A state without `mode` is a list.
         const first = await open();
-        expect(first.container.ownerDocument.querySelector('[role="radio"][aria-checked="true"]')?.textContent).toBe('Word list');
         expect(textBox()).toBeInTheDocument();
+        expect(first.container.ownerDocument.querySelector('[data-word="Haus"], [title*="Haus"]') ?? screen.getByText('Haus')).toBeTruthy();
         cleanup();
-        localStorage.removeItem('ladu.intake.user-me');
 
-        await open();
+        const { user } = await open({ extractRows: ROWS }, SESSION, 'text');
+        expect(pasteBox()).toHaveValue('');
+        await user.type(pasteBox(), 'She wrote');
 
-        expect(screen.getByRole('radio', { name: 'Text' })).toBeChecked();
+        await waitFor(() => expect(localStorage.getItem('ladu.intake.text.user-me')).not.toBeNull());
+        expect(JSON.parse(localStorage.getItem('ladu.intake.user-me')!).text).toBe('Haus');
     });
 });
 
@@ -1272,8 +1282,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
     ];
 
     async function toChoose(options: IntakeFakeOptions = {}) {
-        const app = await open({ extractRows: ROWS, ...options });
-        await app.user.click(screen.getByRole('radio', { name: 'Text' }));
+        const app = await open({ extractRows: ROWS, ...options }, SESSION, 'text');
         await app.user.type(screen.getByRole('textbox', { name: 'Text' }), 'She wrote. I saw it.');
         await app.user.click(findButton());
         await screen.findByRole('heading', { name: 'Choose words' });

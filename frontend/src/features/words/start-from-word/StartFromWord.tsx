@@ -8,8 +8,8 @@
  * The language select says which language the typed text is in; the other languages are the targets,
  * filled from the picked sense (decisions G-a to G-j in autocomplete-data-source-strategy.md, section "Slice G").
  *
- * The heading has the sparkle icon (accent colour) in a left column and the title and hint in the right one,
- * as the dashboard's greeting has its hand-waving icon: 32 px on a desktop, as tall as the text beside it on a phone.
+ * The heading (`StartCardHeading`) has the sparkle icon (accent colour) in a left column and the title and hint in the
+ * right one. `aside` is another card on the same row (the right half on a desktop, under this one on a phone).
  *
  * Layout: on a desktop the section takes half the row, aligned left, and the three controls share one
  * line (language as flag + two-letter code, part of speech, the word). On a phone it takes the full
@@ -29,13 +29,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import type { SenseSuggestion, WordDraft } from '@/features/autocomplete/types';
 import { UI_LANGUAGES } from '@/lib/language';
-import { useColumnHeightVar } from '@/lib/useColumnHeightVar';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/lib/useMediaQuery';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import { useAuthStore } from '@/stores/authStore';
 import { Lang, PartOfSpeech } from '@/ts/enums';
 import { SensePreview } from './SensePreview';
+import { StartCardHeading } from './StartCardHeading';
 import { SenseTypeAhead } from './SenseTypeAhead';
 
 /** The parts of speech a draft can be made for (the translation table covers these six). */
@@ -71,12 +71,15 @@ export function StartFromWord({
     onDraft,
     header,
     action,
+    aside,
     children,
 }: {
     onDraft: (draft: WordDraft) => void;
     header?: ReactNode;
     /** Another way to start, under the title and hint (the link to a list of words). */
     action?: ReactNode;
+    /** Another card for the same row, next to this one ("Start from a text"). */
+    aside?: ReactNode;
     children?: ReactNode;
 }) {
     const { t } = useTranslation();
@@ -101,8 +104,6 @@ export function StartFromWord({
     const [partOfSpeech, setPartOfSpeech] = useState<PartOfSpeech | 'Any'>('Any');
     const [text, setText] = useState('');
     const [picked, setPicked] = useState<SenseSuggestion | null>(null);
-    // The phone icon is as tall as the title and hint beside it, like the dashboard's greeting (`--start-h`).
-    const { containerRef: headingRef, columnRef: headingTextRef } = useColumnHeightVar<HTMLDivElement>('--start-h');
 
     if (picked) {
         return (
@@ -133,87 +134,86 @@ export function StartFromWord({
     return (
         <div className="flex flex-col gap-4">
             {header}
-            <section
-                data-testid="start-from-word"
-                className={cn('flex flex-col gap-3 rounded-xl border border-(--border) p-4', !isMobile && 'w-1/2')}
-            >
-                {/* Icon in the left column; title and hint in the right one (like the dashboard's greeting). */}
-                <div ref={headingRef} className="flex items-center gap-3">
-                    <span aria-hidden data-testid="start-icon" className="size-8 shrink-0 text-(--accent) max-[920px]:size-[var(--start-h,2rem)]">
-                        <SparkleIcon className="size-full" />
-                    </span>
-                    <div ref={headingTextRef} className="flex min-w-0 flex-col gap-1">
-                        <h2 className="h2">{t('wordRelated:startFromWord.title')}</h2>
-                        <p className="text-sm text-muted-foreground">{t('wordRelated:startFromWord.description')}</p>
-                    </div>
-                </div>
-                {action}
-                <div className={isMobile ? 'grid grid-cols-2 gap-3' : 'flex items-center gap-3'}>
-                    <Select<string> value={language} onValueChange={(value) => {
-                            if (!value) return;
-                            setLanguage(value);
-                            rememberLanguage(value);
-                        }}
-                    >
-                        <SelectTrigger
-                            aria-label={t('wordRelated:startFromWord.languageLabel')}
-                            data-testid="start-language"
-                            className={isMobile ? 'w-full' : 'shrink-0'}
-                        >
-                            <SelectValue>
-                                {(value: string) => (
-                                    <span className="flex items-center gap-2">
-                                        <FlagIcon lang={value} />
-                                        {languageText(value)}
-                                    </span>
-                                )}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent alignItemWithTrigger={false}>
-                            {accountLanguages.map((l) => (
-                                <SelectItem key={l.label} value={l.label}>
-                                    <span className="flex items-center gap-2">
-                                        <FlagIcon lang={l.label} />
-                                        {languageText(l.label)}
-                                    </span>
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Select<PartOfSpeech | 'Any'> value={partOfSpeech} onValueChange={(value) => value && setPartOfSpeech(value)}>
-                        <SelectTrigger
-                            aria-label={t('wordRelated:startFromWord.partOfSpeechLabel')}
-                            data-testid="start-pos"
-                            className={isMobile ? 'w-full' : 'shrink-0'}
-                        >
-                            <SelectValue>{(value: PartOfSpeech | 'Any') => partOfSpeechName(value)}</SelectValue>
-                        </SelectTrigger>
-                        <SelectContent alignItemWithTrigger={false}>
-                            {(['Any', ...DRAFT_PARTS_OF_SPEECH] as const).map((value) => (
-                                <SelectItem key={value} value={value}>
-                                    {partOfSpeechName(value)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <div className={isMobile ? 'col-span-2' : 'min-w-0 flex-1'}>
-                        <SenseTypeAhead
-                            language={entry.label as Lang}
-                            partOfSpeech={partOfSpeech}
-                            partsOfSpeech={DRAFT_PARTS_OF_SPEECH}
-                            accountLanguages={accountLanguages.map((l) => l.label)}
-                            value={text}
-                            onValueChange={setText}
-                            onPick={(suggestion) => {
-                                setText(suggestion.word);
-                                setPicked(suggestion);
+            {/* The cards of the start row: two halves on a desktop, one under the other on a phone. */}
+            <div className={cn('flex gap-4', isMobile ? 'flex-col' : 'items-stretch')}>
+                <section
+                    data-testid="start-from-word"
+                    className={cn('flex flex-col gap-3 rounded-xl border border-(--border) p-4', !isMobile && 'w-1/2')}
+                >
+                    <StartCardHeading
+                        icon={SparkleIcon}
+                        title={t('wordRelated:startFromWord.title')}
+                        description={t('wordRelated:startFromWord.description')}
+                    />
+                    {action}
+                    <div className={isMobile ? 'grid grid-cols-2 gap-3' : 'flex items-center gap-3'}>
+                        <Select<string> value={language} onValueChange={(value) => {
+                                if (!value) return;
+                                setLanguage(value);
+                                rememberLanguage(value);
                             }}
-                            label={t('wordRelated:startFromWord.wordLabel')}
-                            placeholder={placeholder}
-                        />
+                        >
+                            <SelectTrigger
+                                aria-label={t('wordRelated:startFromWord.languageLabel')}
+                                data-testid="start-language"
+                                className={isMobile ? 'w-full' : 'shrink-0'}
+                            >
+                                <SelectValue>
+                                    {(value: string) => (
+                                        <span className="flex items-center gap-2">
+                                            <FlagIcon lang={value} />
+                                            {languageText(value)}
+                                        </span>
+                                    )}
+                                </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent alignItemWithTrigger={false}>
+                                {accountLanguages.map((l) => (
+                                    <SelectItem key={l.label} value={l.label}>
+                                        <span className="flex items-center gap-2">
+                                            <FlagIcon lang={l.label} />
+                                            {languageText(l.label)}
+                                        </span>
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Select<PartOfSpeech | 'Any'> value={partOfSpeech} onValueChange={(value) => value && setPartOfSpeech(value)}>
+                            <SelectTrigger
+                                aria-label={t('wordRelated:startFromWord.partOfSpeechLabel')}
+                                data-testid="start-pos"
+                                className={isMobile ? 'w-full' : 'shrink-0'}
+                            >
+                                <SelectValue>{(value: PartOfSpeech | 'Any') => partOfSpeechName(value)}</SelectValue>
+                            </SelectTrigger>
+                            <SelectContent alignItemWithTrigger={false}>
+                                {(['Any', ...DRAFT_PARTS_OF_SPEECH] as const).map((value) => (
+                                    <SelectItem key={value} value={value}>
+                                        {partOfSpeechName(value)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <div className={isMobile ? 'col-span-2' : 'min-w-0 flex-1'}>
+                            <SenseTypeAhead
+                                language={entry.label as Lang}
+                                partOfSpeech={partOfSpeech}
+                                partsOfSpeech={DRAFT_PARTS_OF_SPEECH}
+                                accountLanguages={accountLanguages.map((l) => l.label)}
+                                value={text}
+                                onValueChange={setText}
+                                onPick={(suggestion) => {
+                                    setText(suggestion.word);
+                                    setPicked(suggestion);
+                                }}
+                                label={t('wordRelated:startFromWord.wordLabel')}
+                                placeholder={placeholder}
+                            />
+                        </div>
                     </div>
-                </div>
-            </section>
+                </section>
+                {aside && <div className={cn('flex', !isMobile && 'w-1/2')}>{aside}</div>}
+            </div>
             {children && (
                 <>
                     <div className="flex items-center gap-3">

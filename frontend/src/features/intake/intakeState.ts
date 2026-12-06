@@ -36,7 +36,6 @@ export function initialState(accountLanguages: readonly string[], rememberedLang
 }
 
 export type IntakeAction =
-    | { type: 'setMode'; mode: IntakeMode }
     | { type: 'setText'; text: string }
     | { type: 'setPasteText'; text: string }
     | { type: 'extracted'; rows: ExtractRow[] }
@@ -178,9 +177,6 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
 
 function apply(state: IntakeState, action: IntakeAction): IntakeState {
     switch (action.type) {
-        case 'setMode':
-            // A text is always looked up with "Auto-select".
-            return { ...state, mode: action.mode, ...(action.mode === 'text' ? { listPartOfSpeech: AUTO } : {}) };
         case 'setText':
             return { ...state, text: action.text };
         case 'setPasteText':
@@ -312,7 +308,9 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
 /** Nothing that a user would miss. */
 export const isEmpty = (state: IntakeState): boolean => state.text === '' && state.pasteText === '' && state.rows.length === 0;
 
-export const storageKey = (userId: string) => `ladu.intake.${userId}`;
+/** One stored state for each page: the list keeps the first key, the text has its own. */
+export const storageKey = (userId: string, mode: IntakeMode = 'list') =>
+    mode === 'text' ? `ladu.intake.text.${userId}` : `ladu.intake.${userId}`;
 
 /** null: nothing stored, older than 7 days, another version, or broken data. */
 export function read(key: string): IntakeState | null {
@@ -353,36 +351,20 @@ export function rememberLanguage(language: string): void {
     }
 }
 
-/** The last mode of the Input stage ("Word list" or "Text"). */
-const REMEMBERED_MODE_KEY = 'ladu.intake.mode';
-
-export function rememberedMode(): IntakeMode {
-    try {
-        return localStorage.getItem(REMEMBERED_MODE_KEY) === 'text' ? 'text' : 'list';
-    } catch {
-        return 'list';
-    }
-}
-
-export function rememberMode(mode: IntakeMode): void {
-    try {
-        localStorage.setItem(REMEMBERED_MODE_KEY, mode);
-    } catch {
-        // The next visit starts with a word list.
-    }
-}
-
 /** The stored state when its list language is still on the account; else a new one. */
-function restore(key: string, accountLanguages: readonly string[]): IntakeState {
+function restore(key: string, accountLanguages: readonly string[], mode: IntakeMode): IntakeState {
     const stored = read(key);
-    if (!stored || !accountLanguages.includes(stored.language)) return initialState(accountLanguages, rememberedLanguage(), rememberedMode());
+    // A state without `mode` was stored before the text existed: it is a list.
+    if (!stored || !accountLanguages.includes(stored.language) || (stored.mode ?? 'list') !== mode) {
+        return initialState(accountLanguages, rememberedLanguage(), mode);
+    }
     // A list that was stored before a field existed gets the default of the field.
-    return { ...initialState(accountLanguages), ...stored, targetLanguages: stored.targetLanguages.filter((l) => accountLanguages.includes(l)) };
+    return { ...initialState(accountLanguages, null, mode), ...stored, targetLanguages: stored.targetLanguages.filter((l) => accountLanguages.includes(l)) };
 }
 
-export function useIntakeState(userId: string, accountLanguages: readonly string[]) {
-    const key = storageKey(userId);
-    const [state, dispatch] = useReducer(intakeReducer, undefined, () => restore(key, accountLanguages));
+export function useIntakeState(userId: string, accountLanguages: readonly string[], mode: IntakeMode) {
+    const key = storageKey(userId, mode);
+    const [state, dispatch] = useReducer(intakeReducer, undefined, () => restore(key, accountLanguages, mode));
     useEffect(() => write(key, isEmpty(state) ? null : state), [key, state]);
     return [state, dispatch] as const;
 }

@@ -2,6 +2,7 @@
   "addWordsPage": {
     "link": "Partir d’une liste de mots",
     "title": "Ajouter tous les mots d’une liste",
+    "titleText": "Ajouter tous les mots d’un texte",
     "back": "Retour à l’ajout d’un mot",
     "startOver": "Recommencer",
     "startOverTitle": "Effacer cette liste ?",
@@ -34,9 +35,6 @@
       "find": "Chercher les mots",
       "finding": "Recherche des mots…",
       "failed": "Impossible de chercher tes mots.",
-      "mode": "Comment ajoutes-tu des mots ?",
-      "modeList": "Liste de mots",
-      "modeText": "Texte",
       "textLabel": "Texte",
       "textHint": "Colle une page de texte dans une seule langue. Ladu y trouve les mots.",
       "textPlaceholder": "Colle ton texte",
@@ -46,11 +44,17 @@
       "textFailed": "Impossible de lire ton texte.",
       "retry": "Réessayer",
       "count_many": "{{count}} mots",
-      "overLimit_many": "Seuls les {{max}} premiers mots sont utilisés. Retire {{count}} mots."
+      "overLimit_many": "Seuls les {{max}} premiers mots sont utilisés. Retire {{count}} mots.",
+      "toText": "Coller plutôt un texte",
+      "toList": "Coller plutôt une liste de mots"
     },
     "meaning": {
       "title": "Vérifie le sens",
-      "tabHint": { "ready": "Rien à confirmer : chacun de ces mots a un seul sens, ou un sens clairement plus probable.", "check": "Ces mots ont plus d’un sens probable. Confirmez chacun, ou choisissez un autre sens.", "notFound": "Le dictionnaire n’a pas ces mots. Complétez-les dans le résumé, sinon ils ne sont pas enregistrés." },
+      "tabHint": {
+        "ready": "Rien à confirmer : chacun de ces mots a un seul sens, ou un sens clairement plus probable.",
+        "check": "Ces mots ont plus d’un sens probable. Confirmez chacun, ou choisissez un autre sens.",
+        "notFound": "Le dictionnaire n’a pas ces mots. Complétez-les dans le résumé, sinon ils ne sont pas enregistrés."
+      },
       "toConfirm": "À confirmer",
       "unconfirmed": "Non confirmé",
       "confirmed": "Confirmé",
@@ -90,7 +94,10 @@
       "needTwo": "Un mot a besoin de 2 langues ou plus",
       "nameTag": "Nommez la nouvelle étiquette pour enregistrer.",
       "chooseTag": "Choisissez une étiquette pour enregistrer.",
-      "tagHint": { "existing": "Les mots sont ajoutés à une de vos étiquettes.", "none": "Les mots sont enregistrés sans étiquette." },
+      "tagHint": {
+        "existing": "Les mots sont ajoutés à une de vos étiquettes.",
+        "none": "Les mots sont enregistrés sans étiquette."
+      },
       "existing": "Existants",
       "empty": "Aucun mot ici.",
       "keep": "Garder tel quel",
@@ -245,6 +252,11 @@
     "draftFailed": "Impossible de créer le brouillon. Réessaie.",
     "noneSelected": "Choisis un mot pour au moins une langue.",
     "draftLookupFailed": "Impossible de rechercher les formes de ce mot. Remplis la carte à la main, ou réessaie la saisie automatique."
+  },
+  "startFromText": {
+    "title": "Partir d’un texte",
+    "description": "Colle une page de texte dans une seule langue. Ladu y trouve les mots, et tu choisis lesquels ajouter.",
+    "button": "Coller un texte"
   },
   "apiErrors": {
     "wordNotFound": "Ce mot est introuvable.",

@@ -2,6 +2,7 @@
   "addWordsPage": {
     "link": "Mit einer Wortliste beginnen",
     "title": "Alle Wörter aus einer Liste hinzufügen",
+    "titleText": "Alle Wörter aus einem Text hinzufügen",
     "back": "Zurück zu „Neues Wort“",
     "startOver": "Neu beginnen",
     "startOverTitle": "Diese Liste löschen?",
@@ -34,9 +35,6 @@
       "find": "Wörter suchen",
       "finding": "Wörter werden gesucht…",
       "failed": "Deine Wörter konnten nicht nachgeschlagen werden.",
-      "mode": "Wie fügst du Wörter hinzu?",
-      "modeList": "Wortliste",
-      "modeText": "Text",
       "textLabel": "Text",
       "textHint": "Füge eine Textseite in einer Sprache ein. Ladu findet die Wörter darin.",
       "textPlaceholder": "Text einfügen",
@@ -44,11 +42,17 @@
       "textOverLimit_one": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
       "textOverLimit_other": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
       "textFailed": "Dein Text konnte nicht gelesen werden.",
-      "retry": "Erneut versuchen"
+      "retry": "Erneut versuchen",
+      "toText": "Stattdessen einen Text einfügen",
+      "toList": "Stattdessen eine Wortliste einfügen"
     },
     "meaning": {
       "title": "Prüfe die Bedeutung",
-      "tabHint": { "ready": "Nichts zu bestätigen: Jedes dieser Wörter hat eine Bedeutung oder eine, die klar am wahrscheinlichsten ist.", "check": "Diese Wörter haben mehr als eine wahrscheinliche Bedeutung. Bestätige jedes oder wähle eine andere Bedeutung.", "notFound": "Das Wörterbuch hat diese Wörter nicht. Vervollständige sie in der Zusammenfassung, sonst werden sie nicht gespeichert." },
+      "tabHint": {
+        "ready": "Nichts zu bestätigen: Jedes dieser Wörter hat eine Bedeutung oder eine, die klar am wahrscheinlichsten ist.",
+        "check": "Diese Wörter haben mehr als eine wahrscheinliche Bedeutung. Bestätige jedes oder wähle eine andere Bedeutung.",
+        "notFound": "Das Wörterbuch hat diese Wörter nicht. Vervollständige sie in der Zusammenfassung, sonst werden sie nicht gespeichert."
+      },
       "toConfirm": "Zu bestätigen",
       "unconfirmed": "Unbestätigt",
       "confirmed": "Bestätigt",
@@ -87,7 +91,10 @@
       "needTwo": "Ein Wort braucht 2 oder mehr Sprachen",
       "nameTag": "Gib dem neuen Tag einen Namen, um zu speichern.",
       "chooseTag": "Wähle einen Tag, um zu speichern.",
-      "tagHint": { "existing": "Die Wörter kommen in einen deiner Tags.", "none": "Die Wörter werden ohne Tag gespeichert." },
+      "tagHint": {
+        "existing": "Die Wörter kommen in einen deiner Tags.",
+        "none": "Die Wörter werden ohne Tag gespeichert."
+      },
       "existing": "Vorhanden",
       "empty": "Hier sind keine Wörter.",
       "keep": "So lassen",
@@ -240,6 +247,11 @@
     "draftFailed": "Der Entwurf konnte nicht erstellt werden. Versuche es erneut.",
     "noneSelected": "Wähle für mindestens eine Sprache ein Wort.",
     "draftLookupFailed": "Die Formen dieses Wortes konnten nicht abgerufen werden. Fülle die Karte von Hand aus oder versuche die Autovervollständigung erneut."
+  },
+  "startFromText": {
+    "title": "Mit einem Text beginnen",
+    "description": "Füge eine Textseite in einer Sprache ein. Ladu findet ihre Wörter, und du wählst aus, welche du hinzufügst.",
+    "button": "Text einfügen"
   },
   "apiErrors": {
     "wordNotFound": "Dieses Wort konnte nicht gefunden werden.",

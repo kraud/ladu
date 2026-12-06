@@ -17,7 +17,7 @@ Step 4 has two PRs (roadmap "Branches and PRs"; WI-28; PT-2).
 | PR | Branch | Slices | Useful alone because |
 |---|---|---|---|
 | 4a: form index and list mode | `word-intake-4-paste-text` (the branch of the plan; user decision, 2026-12-05) | 4a-1 to 4a-5 | A pasted list finds the base form of an inflected word ("wrote" → "write"). |
-| 4b: paste a text | `word-intake-4b-paste-text` (made after PR 4a is merged and on staging) | 4b-1 to 4b-4, 4b-P (polishing), 4b-5, 4b-6 | The user pastes a text, chooses the words and saves them with a tag. |
+| 4b: paste a text | `word-intake-4b-paste-text` (made after PR 4a is merged and on staging) | 4b-1 to 4b-4, 4b-P (polishing), 4b-T1 to 4b-T5 (text page and text panel), 4b-5, 4b-6 | The user pastes a text, chooses the words and saves them with a tag. |
 
 - Each slice is one commit. The user makes all branches and all commits. Never commit yourself.
 - End each suggested commit message with the attribution line that the session gives. End a PR description with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
@@ -514,8 +514,34 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 1. Meaning stage (2026-12-06): each card has a three-dots button with "Drop" / "Undo" (`RowMenu`, top right after the mark); a dropped word stays in its tab, grey and struck through, and is not counted; a word with 2 or more parts of speech has a select for it in the top left cell (the word moves to the tab that fits); the count of "To confirm" shows the words not confirmed yet, with a check mark at 0 (`CountTab.checkAtZero` for one tab). Files: `stages/MeaningStage.tsx`, `components/MeaningCard.tsx`, `components/CountTabsList.tsx`, `AddWordsPage.test.tsx` (3 new tests). No new string. Docs: `features/word-intake.md`, "Paste a list", stage 3.
 2. Limit of 100 words (2026-12-06, user decision after a measurement): `MAX_INTAKE_ITEMS` 50 → 100 (`resolve`, `drafts`, batch), `MAX_LIST_ITEMS` and `MAX_SELECTED` in the frontend; the strings already take `{{max}}`. Tests with 50/51 moved to 100/101 (backend `intakeResolve`, `intakeDrafts`, `wordBatch`; frontend `parseList`, `chooseWords`, `AddWordsPage`). Docs: PL-6, PL-10, the API line, "Choose words", and a trap with the measurement in `features/word-intake.md`. This changes PT-5 (the default ticks are the 100 most relevant) and PL-6.
 3. Sideways scroll on a phone (2026-12-06): the `sr-only` "from “form”" text is absolute inside the table scroller; the scroller is `relative` now in `MeaningCard` and `NewWordsTable`.
+4. Slice 4b-T1 (2026-12-06): the page split (see the slice 4b-T1 block under "As built").
 
 **Suggested commit message.** Written at the end of the slice, from the log.
+
+#### Slices 4b-T1 to 4b-T5: the text page and the text panel (user request, 2026-12-06)
+
+**Goal.** A separate page for texts, `/add-words-from-text`, with a collapsible side panel that shows the pasted text on stages 2 to 5. The words that the user works with are marked in the text. A tap on a word works on the panel and scrolls to its card. This is one more slice group before 4b-5, because the e2e must run on the final UI. All slices are in PR 4b, one commit each (user decision: PR 4b stays one PR).
+
+**Decisions (user, 2026-12-06).** Path `/add-words-from-text`; the toggle "Word list | Text" is removed (PT-18). `extract` answers `tokens` (PT-19). Two new parts are approved: `TextPanel` (words as buttons inside a `SidebarLayout` section) and the blink on a card (PT-20). Stages 2 to 5 get the panel; a tap on stage 3 scrolls to the card (PT-21).
+
+**Facts from the code (checked on 2026-12-06).**
+- `SidebarLayout` (`components/layout/sidebar/SidebarLayout.tsx`): docked panel on a desktop, icon rail when collapsed, slide-in `Sheet` below 920 px with a `SidebarTrigger`. A page gives `sections`. The route needs `staticData: { sidebar: true }` (see `/words`, `/addWord`). The panel id is a `SidebarId` of `stores/uiStore.ts`.
+- `extract` answers `forms`, `count`, `firstIndex` and `context` for each row, not the place of every word. `splitText` (`backend/lib/lexicon/splitText.ts`) has `TextToken { form, key, index }`.
+- One stored state (`ladu.intake.<user id>`) and one remembered mode (`ladu.intake.mode`) serve both modes today (`intakeState.ts:315`, `:357`). `handoffOf` and `CompleteWordPage` (`backToList`), `MergePage` (`navigate({ to: '/add-words' })`) and `AddWordPage` (the link `addWordsPage.link`) name `/add-words` only.
+- PR 4b is not merged, so no user has a stored state with `mode: 'text'`: no migration.
+- A Meaning card needs about 850 px for five languages. A docked panel takes 16 or 24 rem. Check this in the browser (risk: a sideways scroll inside the card between about 1000 and 1300 px).
+
+| Slice | What it builds | Ends with |
+|---|---|---|
+| 4b-T1 | The page split: the route, its own stored state key for the text (`ladu.intake.text.<user id>`), links between the two pages, no toggle, no `ladu.intake.mode`; the return paths of Add word and Merge go to the right page; on `/addWord`, the card "Start from a text" in the right half of the row of "Start from a word" (PT-22); Privacy Policy, e2e and docs follow. No panel. | Both pages work as before, each alone. |
+| 4b-T2 | `extract` answers `tokens: [{ start, end, rowId }]`. `TextPanel` in the sidebar on "Choose words": ticked words with a light blue marker, common words grey and italic, a tap ticks and unticks. | The panel and the list agree. |
+| 4b-T3 | Stage 3: one colour for each part of speech (light and dark), a legend; a tap scrolls to the card. | Colours show a wrong part of speech. |
+| 4b-T4 | Stage 4: ready, to confirm, not found (and dropped); a tap opens the right tab, scrolls to the card and blinks it. | Read, tap, see the meanings. |
+| 4b-T5 | Stage 5: new, existing, incomplete, not found; a tap scrolls to the row in its tab. | The panel works on all four stages. |
+
+Rules for all five: colour is never the only signal (each state also has a text style and an accessible name); a word is a button with enough touch padding on a phone; the blink stops with `prefers-reduced-motion` (a steady outline instead); `05-components.md` section 0 gets the rows for `TextPanel` and the blink in the slice that adds them. Show the English strings before the five languages.
+
+**As built (4b-T1, 2026-12-06).** One component, `IntakePage`, serves both pages (`AddWordsPage`, `AddWordsFromTextPage`); the state key is `storageKey(userId, mode)`; `useSaveBatch`, `handoffOf`, `completeRow`, `mergeHandoff` and `saveRowMerge` take the mode; `intakeKind.ts` has the context, `kindSearch`, `kindOfSearch` and `intakePath`. `WordActions`, `SummaryStage` and `HaveRow` add `kind=text` to their links through the context. The strings are the approved ones (`titleText`, `paste.toText`, `paste.toList`, group `startFromText`); `paste.mode*` are removed in the five languages. Privacy Policy: new row `ladu.intake.text.<id>`, `ladu.intake.mode` removed, the language row says "list or text". Tests: 2 handoff tests, 1 Add word card test, the text-mode flow tests now open the new route (5 changed, 1 new); no e2e change in this slice (the text e2e is 4b-5).
 
 #### Slice 4b-5: e2e for a pasted text, docs, PR 4b
 
@@ -602,3 +628,8 @@ Folded word intake step 4 into features/word-intake.md, set step 4 to Built in t
 | PT-15 | 2026-12-05 | Splitting: runs of letters and marks with an inner hyphen or apostrophe; digits, punctuation and symbols dropped; French elision cut; words compared by search key; the sentence of the first place, at most 500 characters, as `context`. | A language detector; a splitter library. |
 | PT-16 | 2026-12-05 | The mode, the text, the extract rows, the ticks and the choices are in the stored state `ladu.intake.<user id>` (7 days); the last mode is remembered in `ladu.intake.mode`; an old stored state opens as "Word list". The Privacy Policy lists both. | A server-side batch; no remembered mode. |
 | PT-17 | 2026-12-06 | The limit of one lookup, one "Build words" and one save is 100 words, not 50 (PL-6, PT-5 and the text of slice 4b-4 follow it). Measured: `resolve` 180 ms for 100; `drafts` 1.4 to 2.1 s for 50; the batch body is about 112 kB for 50. The cost grows in a straight line; the one risk is a slow Ekilex (about 43% of the words need a call). | Stay at 50; a higher limit than 100 (the `resolve` body of 100 kB would fail at about 160 items). |
+| PT-18 | 2026-12-06 | Texts have their own page, `/add-words-from-text`, with its own stored state. The toggle "Word list \| Text" and the key `ladu.intake.mode` are removed; each Input stage has a link to the other page. | Keep the toggle on one page; `/words-from-text`; a nested `/add-words/text`. |
+| PT-19 | 2026-12-06 | `extract` also answers `tokens: [{ start, end, rowId }]`, so the panel marks every place of a word and the server keeps the one splitter (PT-1, PT-15). | A second splitter in the browser. |
+| PT-20 | 2026-12-06 | Two new parts: `TextPanel` (the pasted text, each word a button, in a `SidebarLayout` section) and the blink on a card (a short highlight; a steady outline with `prefers-reduced-motion`). | Only the panel, with no blink. |
+| PT-21 | 2026-12-06 | The panel shows on stages 2 to 5. Stage 2: tap ticks and unticks. Stages 3, 4, 5: a tap scrolls to the card or row of the word (and opens its tab). | The panel on stage 2 to 4 only (stage 5 later). |
+| PT-22 | 2026-12-06 | The way in to the text page is a card "Start from a text" on `/addWord`, in the right half of the row of the "Start from a word" card (stacked under it on a phone): a large icon, title, hint and an outline button that links to `/add-words-from-text`. The heading of the start card (icon column, title, hint, `--start-h`) moves to one shared part, `StartCardHeading`, used by both cards; `StartFromWord` gets an `aside` prop. The list link inside the start card stays. Title without a period. | A card with its own copy of the heading; a full-width card under the start card; a list card too. |

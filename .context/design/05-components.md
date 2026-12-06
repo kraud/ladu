@@ -27,6 +27,7 @@ Paths are under `frontend/src/`.
 | One choice from a long list | `components/ui/select.tsx` | — |
 | Change the part of speech of a word in a list that is grouped by part of speech | `components/ui/select.tsx` with no value in its trigger, only the caret (`features/intake/stages/PartOfSpeechStage.tsx`; user request, 2026-12-05) | The value next to its own group title |
 | Pick one part of speech as the first step of a new word | `components/common/PartOfSpeechSelector.tsx` | — |
+| A card on the start row of Add word (icon, title, hint) | The heading: `features/words/start-from-word/StartCardHeading.tsx`. A card that only leads to another page: `StartFromTextCard.tsx` ("Start from a text", an outline button that is a link; approved 2026-12-06). Both sit in the row of `StartFromWord` (`aside`): two halves on a desktop, one under the other on a phone | A second copy of the heading |
 | Tick one option in a form | `components/ui/checkbox.tsx` | — |
 | A setting that applies at once | `components/ui/switch.tsx` | — |
 | Switch between two views of one thing | `components/ui/segmented-toggle.tsx`, `components/ui/tabs.tsx` | — |

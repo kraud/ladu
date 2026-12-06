@@ -67,3 +67,25 @@ describe('a completed word', () => {
         expect(changed.rows[0]!.completed).toBeUndefined();
     });
 });
+
+describe('the kind of page', () => {
+    it('reads and writes the stored text, not the stored list, for a row of a text', () => {
+        stored();
+        // The text has no "haus" row: the list has it, but the text page must not see it.
+        expect(handoffOf(USER, 'haus', 'text')).toBeUndefined();
+
+        let state = intakeReducer(initialState(ACCOUNT, null, 'text'), { type: 'resolved', items: [found('haus')] });
+        state = intakeReducer(state, { type: 'drafted', sent: [{ rowId: 'haus', version: state.rows[0]!.version }], answers: [incomplete] });
+        write(storageKey(USER, 'text'), state);
+        expect(handoffOf(USER, 'haus', 'text')?.mode).toBe('text');
+
+        completeRow(USER, 'haus', completed, 'text');
+        expect(read(storageKey(USER, 'text'))!.rows[0]!.completed).toEqual(completed);
+        expect(read(storageKey(USER))!.rows[0]!.completed).toBeUndefined();
+    });
+
+    it('keeps the list key as it was and gives the text its own', () => {
+        expect(storageKey('u')).toBe('ladu.intake.u');
+        expect(storageKey('u', 'text')).toBe('ladu.intake.text.u');
+    });
+});

@@ -2,6 +2,7 @@
   "addWordsPage": {
     "link": "Empezar desde una lista de palabras",
     "title": "Añadir todas las palabras de una lista",
+    "titleText": "Añadir todas las palabras de un texto",
     "back": "Volver a Añadir palabra",
     "startOver": "Empezar de nuevo",
     "startOverTitle": "¿Borrar esta lista?",
@@ -34,9 +35,6 @@
       "find": "Buscar palabras",
       "finding": "Buscando palabras…",
       "failed": "No se pudieron buscar tus palabras.",
-      "mode": "¿Cómo añades las palabras?",
-      "modeList": "Lista de palabras",
-      "modeText": "Texto",
       "textLabel": "Texto",
       "textHint": "Pega una página de texto en un solo idioma. Ladu encuentra las palabras que contiene.",
       "textPlaceholder": "Pega tu texto",
@@ -46,11 +44,17 @@
       "textFailed": "No se pudo leer tu texto.",
       "retry": "Reintentar",
       "count_many": "{{count}} palabras",
-      "overLimit_many": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabras."
+      "overLimit_many": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabras.",
+      "toText": "Pegar un texto en su lugar",
+      "toList": "Pegar una lista de palabras en su lugar"
     },
     "meaning": {
       "title": "Revisa el significado",
-      "tabHint": { "ready": "No hay nada que confirmar: cada una de estas palabras tiene un solo significado, o uno claramente más probable.", "check": "Estas palabras tienen más de un significado probable. Confirma cada una, o elige otro significado.", "notFound": "El diccionario no tiene estas palabras. Complétalas en el resumen, o no se guardan." },
+      "tabHint": {
+        "ready": "No hay nada que confirmar: cada una de estas palabras tiene un solo significado, o uno claramente más probable.",
+        "check": "Estas palabras tienen más de un significado probable. Confirma cada una, o elige otro significado.",
+        "notFound": "El diccionario no tiene estas palabras. Complétalas en el resumen, o no se guardan."
+      },
       "toConfirm": "Por confirmar",
       "unconfirmed": "Sin confirmar",
       "confirmed": "Confirmada",
@@ -90,7 +94,10 @@
       "needTwo": "Una palabra necesita 2 o más idiomas",
       "nameTag": "Pon nombre al Tag nuevo para guardar.",
       "chooseTag": "Elige un Tag para guardar.",
-      "tagHint": { "existing": "Las palabras se añaden a uno de tus Tags.", "none": "Las palabras se guardan sin Tag." },
+      "tagHint": {
+        "existing": "Las palabras se añaden a uno de tus Tags.",
+        "none": "Las palabras se guardan sin Tag."
+      },
       "existing": "Existentes",
       "empty": "Aquí no hay palabras.",
       "keep": "Dejar así",
@@ -245,6 +252,11 @@
     "draftFailed": "No se pudo crear el borrador. Inténtalo de nuevo.",
     "noneSelected": "Elige una palabra para al menos un idioma.",
     "draftLookupFailed": "No se pudieron buscar las formas de esta palabra. Rellena la tarjeta a mano o prueba el autocompletado otra vez."
+  },
+  "startFromText": {
+    "title": "Empezar desde un texto",
+    "description": "Pega una página de texto en un solo idioma. Ladu encuentra sus palabras y tú eliges cuáles añadir.",
+    "button": "Pegar un texto"
   },
   "apiErrors": {
     "wordNotFound": "No se pudo encontrar esta palabra.",

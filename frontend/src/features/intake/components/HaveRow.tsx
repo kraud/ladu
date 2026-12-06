@@ -15,6 +15,7 @@ import { formsLabel } from '@/features/words/formsLabel';
 import { useAuthStore } from '@/stores/authStore';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import type { IntakeAction } from '../intakeState';
+import { kindSearch, useIntakeKind } from '../intakeKind';
 import { draftMergeBody, preferredMerge } from '../rowMerge';
 import type { SummaryRow } from '../summary';
 import { EkilexMark } from './EkilexMark';
@@ -33,6 +34,7 @@ export function HaveRow({
     dispatch: (action: IntakeAction) => void;
 }) {
     const { t } = useTranslation();
+    const kind = useIntakeKind();
     const user = useAuthStore((s) => s.user);
     const match = entry.match!;
     const { merge } = entry;
@@ -98,7 +100,7 @@ export function HaveRow({
                 manual: (
                     <Link
                         to="/merge"
-                        search={{ a: match.word.id, from: 'list', row: entry.row.id }}
+                        search={{ a: match.word.id, from: 'list', row: entry.row.id, ...kindSearch(kind) }}
                         className={buttonVariants({ size: 'sm', variant: merge?.kind === 'manual' ? 'default' : 'outline', className: 'w-full' })}
                     >
                         {merge?.kind === 'manual' ? <CheckIcon size={14} weight="bold" aria-hidden /> : <WrenchIcon size={14} aria-hidden />}

@@ -25,6 +25,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { wordErrorKey } from '../errors';
 import { useCloneMergePreview, useDraftMergePreview, useMergePreview, useMergeWords } from '../hooks';
 import { read as readCloneForm, saveCloneMerge, storageKey as cloneStorageKey } from '@/features/tags/cloneStorage';
+import { intakePath, kindOfSearch } from '@/features/intake/intakeKind';
+import type { IntakeMode } from '@/features/intake/types';
 import { mergeHandoff, rowMergeOf, saveRowMerge } from '@/features/intake/rowMerge';
 import { choicesFromRequest, planMerge, sidesOfPreference, type Deletion, type LanguageChoice, type MergeChoices, type MergeSide } from '../merge/mergeChoices';
 import { MergeRow } from '../merge/MergeRow';
@@ -39,10 +41,11 @@ const SIDES: readonly MergeSide[] = ['kept', 'merged'];
 export function MergePage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { a, b, from, row, tag } = route.useSearch();
+    const { a, b, from, row, tag, kind: kindParam } = route.useSearch();
+    const kind = kindOfSearch(kindParam);
     const userId = useAuthStore((s) => s.user?.id) ?? '';
     // Read once: "Save choices" changes the stored row while the screen is still open.
-    const [listRow] = useState(() => (from === 'list' && row ? mergeHandoff(userId, row) : undefined));
+    const [listRow] = useState(() => (from === 'list' && row ? mergeHandoff(userId, row, kind) : undefined));
     const twoStored = from !== 'list' && from !== 'clone';
     const stored = useMergePreview(twoStored ? a : undefined, twoStored ? b : undefined);
     const drafted = useDraftMergePreview(listRow?.body);
@@ -72,7 +75,7 @@ export function MergePage() {
     }
 
     // Another pair starts with the default choices.
-    const list = listRow && row ? { ...listRow, rowId: row } : undefined;
+    const list = listRow && row ? { ...listRow, rowId: row, kind } : undefined;
     const clone = from === 'clone' && tag && a && b ? { tagId: tag, wordId: b, ownWordId: a } : undefined;
     return (
         <MergeScreen
@@ -93,7 +96,7 @@ function MergeScreen({
 }: {
     preview: MergePreview;
     /** A word of a pasted list: the choices go back to the list. */
-    list?: NonNullable<ReturnType<typeof mergeHandoff>> & { rowId: string };
+    list?: NonNullable<ReturnType<typeof mergeHandoff>> & { rowId: string; kind: IntakeMode };
     /** A word of a tag on the clone review: the choices go back to the review. */
     clone?: { tagId: string; wordId: string; ownWordId: string };
     reload: () => void;
@@ -160,8 +163,8 @@ function MergeScreen({
 
     function saveForList() {
         if (!list) return;
-        saveRowMerge(userId, list.rowId, rowMergeOf(preview.words.a.id, 'manual', plan));
-        void navigate({ to: '/add-words', replace: true });
+        saveRowMerge(userId, list.rowId, rowMergeOf(preview.words.a.id, 'manual', plan), list.kind);
+        void navigate({ to: intakePath(list.kind), replace: true });
     }
 
     function send() {

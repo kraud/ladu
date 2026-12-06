@@ -35,6 +35,7 @@ import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { CountTabsList } from '../components/CountTabsList';
+import { kindSearch, useIntakeKind } from '../intakeKind';
 import { EkilexMark } from '../components/EkilexMark';
 import { HaveRow } from '../components/HaveRow';
 import { IncompleteTable, incompleteForms } from '../components/IncompleteTable';
@@ -86,6 +87,7 @@ export function SummaryStage({
 }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const kind = useIntakeKind();
     const userLanguages = useAuthStore((s) => s.user?.languages);
     const { fresh, have, incomplete, notFound, rowIds } = summary;
     /** A corrected word stays in its first tab: "New" has the words that were ready at once. */
@@ -188,7 +190,7 @@ export function SummaryStage({
             <Link
                 to="/addWord/{-$partOfSpeech}"
                 params={{ partOfSpeech: partOfSpeechToRouteParam(entry.partOfSpeech as PartOfSpeech) }}
-                search={{ intake: entry.row.id }}
+                search={{ intake: entry.row.id, ...kindSearch(kind) }}
                 aria-label={t('wordRelated:addWordsPage.complete.editWord', { word: entry.word })}
                 className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'ml-auto')}
             >
@@ -229,7 +231,7 @@ export function SummaryStage({
                         void navigate({
                             to: '/addWord/{-$partOfSpeech}',
                             params: { partOfSpeech: partOfSpeechToRouteParam(entry.partOfSpeech as PartOfSpeech) },
-                            search: { intake: entry.row.id },
+                            search: { intake: entry.row.id, ...kindSearch(kind) },
                         }),
                 }]}
             />

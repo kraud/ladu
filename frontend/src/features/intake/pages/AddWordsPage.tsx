@@ -1,10 +1,11 @@
 /**
- * `/add-words`, "Add all words from a list" (.context/features/word-intake.md, "Paste a list"): a wizard with
- * one stage on the screen. Its state is in the browser (`intakeState.ts`).
+ * `/add-words`, "Add all words from a list", and `/add-words-from-text`, "Add all words from a text"
+ * (.context/features/word-intake.md, "Paste a list", "Paste a text"): a wizard with one stage on the screen.
+ * The two pages are this component with a `mode`; each has its own state in the browser (`intakeState.ts`).
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeftIcon, ArrowCounterClockwiseIcon, ListPlusIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, ArrowCounterClockwiseIcon, ListPlusIcon, TextAaIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { PageTitle } from '@/components/common/PageTitle';
@@ -19,6 +20,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { IntakeStepper } from '../components/IntakeStepper';
 import { lookupRequest } from '../chooseWords';
 import { useBuildDrafts, useExtractText, useResolveIntake, useSaveBatch } from '../hooks';
+import { IntakeKindContext } from '../intakeKind';
 import { AUTO, draftRequest, initialState, isEmpty, useIntakeState } from '../intakeState';
 import { parseList } from '../parseList';
 import { MeaningStage } from '../stages/MeaningStage';
@@ -28,25 +30,31 @@ import { PasteStage } from '../stages/PasteStage';
 import { SummaryStage } from '../stages/SummaryStage';
 import { batchItem } from '../saveBody';
 import { summarize } from '../summary';
-import type { BatchBody } from '../types';
+import type { BatchBody, IntakeMode } from '../types';
 
 const LABEL_USED = 'You already have a tag with this label.';
 
-export function AddWordsPage() {
+/** `/add-words`: the words of a list. */
+export const AddWordsPage = () => <IntakePage mode="list" />;
+
+/** `/add-words-from-text`: the words of a pasted text. */
+export const AddWordsFromTextPage = () => <IntakePage mode="text" />;
+
+function IntakePage({ mode }: { mode: IntakeMode }) {
     const { t } = useTranslation();
     const user = useAuthStore((s) => s.user);
     const accountLanguages = (user?.languages ?? []).filter((label) => SUPPORTED_LANGUAGE_LABELS.includes(label));
-    const [state, dispatch] = useIntakeState(user?.id ?? '', accountLanguages);
+    const [state, dispatch] = useIntakeState(user?.id ?? '', accountLanguages, mode);
     const resolve = useResolveIntake();
     const extract = useExtractText();
     const build = useBuildDrafts();
-    const save = useSaveBatch(user?.id ?? '');
+    const save = useSaveBatch(user?.id ?? '', mode);
     const isDemo = useIsDemo();
     const navigate = useNavigate();
     const [confirming, setConfirming] = useState(false);
     const [confirmingMerge, setConfirmingMerge] = useState(false);
     const { tag, linkMatches, dismissIncomplete, dismissNotFound } = state;
-    const isText = state.mode === 'text';
+    const isText = mode === 'text';
     const pending = resolve.isPending || extract.isPending || build.isPending || save.isPending;
     /** A save can end after the user left the page: do not pull them back. */
     const onPage = useRef(true);
@@ -140,11 +148,12 @@ export function AddWordsPage() {
         extract.reset();
         build.reset();
         save.reset();
-        dispatch({ type: 'reset', state: initialState(accountLanguages, state.language, state.mode) });
+        dispatch({ type: 'reset', state: initialState(accountLanguages, state.language, mode) });
         setConfirming(false);
     }
 
     return (
+        <IntakeKindContext.Provider value={mode}>
         <div className="flex flex-col gap-4">
             <header className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -156,7 +165,9 @@ export function AddWordsPage() {
                     >
                         <ArrowLeftIcon size={18} />
                     </Link>
-                    <PageTitle icon={ListPlusIcon} className="flex-1">{t('wordRelated:addWordsPage.title')}</PageTitle>
+                    <PageTitle icon={isText ? TextAaIcon : ListPlusIcon} className="flex-1">
+                        {t(`wordRelated:addWordsPage.${isText ? 'titleText' : 'title'}`)}
+                    </PageTitle>
                     {!isEmpty(state) && (
                         <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirming(true)}>
                             <ArrowCounterClockwiseIcon weight="bold" />
@@ -170,7 +181,7 @@ export function AddWordsPage() {
                 stage={state.stage}
                 reached={state.reached ?? state.stage}
                 listPartOfSpeech={state.listPartOfSpeech}
-                mode={state.mode}
+                mode={mode}
                 // `isSuccess`: the save is done and the next page is not there yet.
                 disabled={pending || save.isSuccess}
                 onGo={(stage) => dispatch({ type: 'goTo', stage })}
@@ -235,5 +246,6 @@ export function AddWordsPage() {
                 onConfirm={startOver}
             />
         </div>
+        </IntakeKindContext.Provider>
     );
 }
