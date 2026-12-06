@@ -23,7 +23,7 @@ const { resolveItems }: typeof import('../services/intake/resolve') = require('.
 const { buildDrafts }: typeof import('../services/intake/drafts') = require('../services/intake/drafts');
 const { parseDraftItems }: typeof import('../services/intake/types') = require('../services/intake/types');
 
-// @desc    The parts of speech, sense groups and best guess of up to 50 words in one language. Reads only
+// @desc    The parts of speech, sense groups and best guess of up to 100 words in one language. Reads only
 //          (a POST because of the body).
 // @route   POST /api/dictionary/intake/resolve
 //          body { language, targetLanguages: [<account language>], items: [{ text, partOfSpeech?, meaning?, context?, baseForm?: true }] }
@@ -118,7 +118,7 @@ async function linkMatchedWords(tx: MeaningExecutor, userId: string, tagId: stri
 // @route   POST /api/words/batch   (body limit 1 MB, app.js)
 //          body { tag?: { id } | { label, visibility }, linkMatches?: boolean,
 //                 items: [{ partOfSpeech, translations, meaning?, clue?, decision: 'add' | 'skip' | 'merge',
-//                           mergeWith?, merge?: { languages, clue?, origin? } }] }  (1 to 50)
+//                           mergeWith?, merge?: { languages, clue?, origin? } }] }  (1 to 100)
 //          `merge`: the new word goes into the own word `mergeWith`, as POST /api/words/merge (a: own, b: new)
 // @access  Private
 // @returns 200 { saved: [{ index, wordId }] (the added words), skipped, mergedCount, linkedCount, tag: { id, label } | null }

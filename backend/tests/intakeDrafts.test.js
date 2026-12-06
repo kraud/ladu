@@ -179,7 +179,7 @@ describe('words that the user already has', () => {
 describe('validation', () => {
     it.each([
         ['no items', []],
-        ['51 items', Array(51).fill(house)],
+        ['101 items', Array(101).fill(house)],
         ['no picks', [{ partOfSpeech: 'Noun', picks: [] }]],
         ['a repeated pick language', [{ partOfSpeech: 'Noun', picks: [house.picks[0], house.picks[0]] }]],
         ['an unknown part of speech', [{ ...house, partOfSpeech: 'Pronoun' }]],

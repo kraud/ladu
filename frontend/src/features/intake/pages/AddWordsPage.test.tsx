@@ -62,8 +62,8 @@ describe('AddWordsPage — the input stage', () => {
     it('needs one target language, and warns about words over the limit', async () => {
         const { user } = await open();
         await user.click(textBox());
-        await user.paste(Array.from({ length: 52 }, (_, i) => `w${i}`).join(','));
-        expect(screen.getByText('Only the first 50 words are used. Remove 2 words.')).toBeInTheDocument();
+        await user.paste(Array.from({ length: 102 }, (_, i) => `w${i}`).join(','));
+        expect(screen.getByText('Only the first 100 words are used. Remove 2 words.')).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'English' }));
         await user.click(screen.getByRole('button', { name: 'Español' }));
@@ -1288,7 +1288,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
         expect(tabName('You have')).toHaveTextContent('(1)');
         expect(tabName('Common')).toHaveTextContent('(1)');
         expect(tabName('Not in the dictionary')).toHaveTextContent('(1)');
-        expect(screen.getByText('2 of 50 selected')).toBeInTheDocument();
+        expect(screen.getByText('2 of 100 selected')).toBeInTheDocument();
 
         await user.click(tabName('You have'));
         expect(screen.getByRole('checkbox', { name: 'house' })).not.toBeChecked();
@@ -1337,25 +1337,25 @@ describe('AddWordsPage — "Choose words", complete', () => {
         await user.click(all);
         expect(screen.getByRole('checkbox', { name: 'the' })).toBeChecked();
         expect(all).toHaveAttribute('aria-pressed', 'true');
-        expect(screen.getByText('3 of 50 selected')).toBeInTheDocument();
+        expect(screen.getByText('3 of 100 selected')).toBeInTheDocument();
 
         await user.click(all);
         expect(screen.getByRole('checkbox', { name: 'the' })).not.toBeChecked();
     });
 
-    it('stops at 50 different base forms: the other boxes are off, with the line', async () => {
-        const many = Array.from({ length: 52 }, (_, i) => extractRow(`word${String(i).padStart(2, '0')}`, { count: 60 - i }));
+    it('stops at 100 different base forms: the other boxes are off, with the line', async () => {
+        const many = Array.from({ length: 102 }, (_, i) => extractRow(`word${String(i).padStart(3, '0')}`, { count: 110 - i }));
         const { user } = await toChoose({ extractRows: many });
 
-        expect(screen.getByText('50 of 50 selected')).toBeInTheDocument();
+        expect(screen.getByText('100 of 100 selected')).toBeInTheDocument();
         expect(screen.getByText('Remove a word to add another.')).toBeInTheDocument();
         // The two rarest-count words are not ticked, and cannot be.
-        expect(screen.getByRole('checkbox', { name: 'word50' })).toHaveAttribute('data-disabled');
-        expect(screen.getByRole('checkbox', { name: 'word51' })).toHaveAttribute('data-disabled');
-        expect(screen.getByRole('button', { name: 'Look up 50 words' })).toBeEnabled();
+        expect(screen.getByRole('checkbox', { name: 'word100' })).toHaveAttribute('data-disabled');
+        expect(screen.getByRole('checkbox', { name: 'word101' })).toHaveAttribute('data-disabled');
+        expect(screen.getByRole('button', { name: 'Look up 100 words' })).toBeEnabled();
 
-        await user.click(screen.getByRole('checkbox', { name: 'word00' }));
-        expect(screen.getByRole('checkbox', { name: 'word50' })).not.toHaveAttribute('data-disabled');
+        await user.click(screen.getByRole('checkbox', { name: 'word000' }));
+        expect(screen.getByRole('checkbox', { name: 'word100' })).not.toHaveAttribute('data-disabled');
     });
 
     it('says so when the text has no words', async () => {

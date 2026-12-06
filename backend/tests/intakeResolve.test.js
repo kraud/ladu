@@ -239,7 +239,7 @@ describe('validation', () => {
         ['the list language as a target', { targetLanguages: ['German'] }],
         ['a repeated target language', { targetLanguages: ['English', 'English'] }],
         ['no items', { items: [] }],
-        ['51 items', { items: Array(51).fill({ text: 'Haus' }) }],
+        ['101 items', { items: Array(101).fill({ text: 'Haus' }) }],
         ['a text that is empty after trim', { items: [{ text: '   ' }] }],
         ['a text of 101 characters', { items: [{ text: 'a'.repeat(101) }] }],
         ['a context of 501 characters', { items: [{ text: 'Haus', context: 'a'.repeat(501) }] }],

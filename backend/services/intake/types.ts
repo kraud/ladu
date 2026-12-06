@@ -22,7 +22,7 @@ const { BASE_FORM_CASES }: typeof import('../../lib/baseForms') = require('../..
 const { isUuid }: typeof import('../exercises') = require('../exercises');
 const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../lib/languages');
 
-export const MAX_INTAKE_ITEMS = 50;
+export const MAX_INTAKE_ITEMS = 100;
 export const MAX_TEXT_LENGTH = 100;
 export const MAX_CONTEXT_LENGTH = 500;
 /** The longest text that `extract` takes (`text.length`). */

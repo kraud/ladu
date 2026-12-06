@@ -190,8 +190,9 @@ export function MeaningCard({
         </>
     );
 
+    // `relative`: the hidden text of the form mark is absolute, and without it the page gets as wide as the table.
     const table = (
-        <div className="@container overflow-x-auto">
+        <div className="@container relative overflow-x-auto">
             <table
                 className="dtable flat table-fixed"
                 style={{ minWidth: FIRST_WIDTH[size] + LAST_WIDTH[size] + languages.length * LANGUAGE_MIN_WIDTH }}

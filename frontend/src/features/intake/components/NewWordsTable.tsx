@@ -80,7 +80,7 @@ export function NewWordsTable<Row extends WordTableRow>({
     const headerOnly = !aside && Boolean(asideHeader);
     const headerOnlyWidth = HEADER_ONLY_WIDTH - (meanings ? MEANING_WIDTH : 0);
     return (
-        <div className="@container overflow-x-auto">
+        <div className="@container relative overflow-x-auto">
             <table className="dtable flat table-fixed" style={{ minWidth: firstWidth + (menus ? MENU_WIDTH : 0) + (meanings ? MEANING_WIDTH : 0) + languages.length * languageMinWidth + (aside ? ASIDE_WIDTH : 0) + (headerOnly ? headerOnlyWidth : 0) }}>
                 <colgroup>
                     <col style={{ width: firstWidth }} />

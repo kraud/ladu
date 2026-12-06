@@ -71,14 +71,14 @@ describe('lookupRequest', () => {
     });
 });
 
-describe('the default ticks over 50 base forms', () => {
+describe('the default ticks over 100 base forms', () => {
     const many = (count: number, make: (index: number) => Partial<ExtractRow>) =>
         Array.from({ length: count }, (_, index) => extractRow(`w${String(index).padStart(3, '0')}`, make(index)));
 
     it('takes the higher count first, then the rarer word, then a word with no rank, then the text order', () => {
-        // 48 words with a count of 5, then four words with a count of 1 that differ by rank.
+        // 98 words with a count of 5, then four words with a count of 1 that differ by rank.
         const rows = [
-            ...many(48, () => ({ count: 5 })),
+            ...many(98, () => ({ count: 5 })),
             extractRow('common', { count: 1, candidates: [{ lemma: 'common', partsOfSpeech: ['Noun'], rank: 10, owned: false }] }),
             extractRow('rare', { count: 1, candidates: [{ lemma: 'rare', partsOfSpeech: ['Noun'], rank: 9000, owned: false }] }),
             extractRow('unranked', { count: 1, candidates: [{ lemma: 'unranked', partsOfSpeech: ['Noun'], rank: null, owned: false }] }),
@@ -95,10 +95,10 @@ describe('the default ticks over 50 base forms', () => {
 
     it('counts two rows with one base form as one', () => {
         const same = (id: string) => extractRow('see', { id, count: 1 });
-        const rows = [...many(49, () => ({ count: 3 })), same('form:a'), same('form:b')];
+        const rows = [...many(99, () => ({ count: 3 })), same('form:a'), same('form:b')];
 
-        // 49 + "see" = 50 different base forms: both "see" rows are ticked.
-        expect(defaultTicks(rows)).toHaveLength(51);
+        // 99 + "see" = 100 different base forms: both "see" rows are ticked.
+        expect(defaultTicks(rows)).toHaveLength(101);
     });
 
     it('ticks every new row up to the limit, and no other group', () => {
@@ -110,7 +110,7 @@ describe('the default ticks over 50 base forms', () => {
 
 describe('tickAllIds', () => {
     it('stops at the limit of different base forms', () => {
-        const rows = Array.from({ length: 55 }, (_, i) => extractRow(`x${i}`));
+        const rows = Array.from({ length: 105 }, (_, i) => extractRow(`x${i}`));
         const state = intakeReducer(extracted(rows), { type: 'setTicks', rowIds: rows.map((row) => row.id), on: false });
 
         expect(tickAllIds(state, rows)).toHaveLength(MAX_SELECTED);

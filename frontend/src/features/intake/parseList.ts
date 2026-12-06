@@ -1,7 +1,7 @@
 /**
  * The pasted text of "Add all words from a list" → the words to look up.
  */
-export const MAX_LIST_ITEMS = 50;
+export const MAX_LIST_ITEMS = 100;
 /** The longest word the server takes (`MAX_TEXT_LENGTH` of backend/services/intake/types.ts). */
 export const MAX_WORD_LENGTH = 100;
 

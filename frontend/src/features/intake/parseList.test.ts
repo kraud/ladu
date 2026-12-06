@@ -13,11 +13,11 @@ describe('parseList', () => {
         expect(parseList('Haus, haus, HAUS, schön, schon').words).toEqual(['Haus', 'schön', 'schon']);
     });
 
-    it('keeps 50 words and counts the others', () => {
-        const result = parseList(Array.from({ length: 55 }, (_, i) => `w${i}`).join(','));
+    it('keeps 100 words and counts the others', () => {
+        const result = parseList(Array.from({ length: 105 }, (_, i) => `w${i}`).join(','));
 
-        expect(result.words).toHaveLength(50);
-        expect(result.words[49]).toBe('w49');
+        expect(result.words).toHaveLength(100);
+        expect(result.words[99]).toBe('w99');
         expect(result.overLimit).toBe(5);
     });
 });

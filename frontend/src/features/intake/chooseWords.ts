@@ -9,7 +9,7 @@ import type { ExtractRow, IntakeItem, IntakeState } from './types';
 export const MAX_TEXT_CHARACTERS = 5000;
 
 /** The most different base forms that one lookup takes (`MAX_INTAKE_ITEMS` of the server). */
-export const MAX_SELECTED = 50;
+export const MAX_SELECTED = 100;
 
 /** The base form of a row: the user's choice for an ambiguous row, else the first candidate; none when not found. */
 export const lemmaOf = (row: ExtractRow, choices: Record<string, string>): string | undefined =>
