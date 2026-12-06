@@ -153,7 +153,7 @@ export function PasteStage({
                         </span>
                         {textOver > 0 && (
                             <span className="text-xs text-(--danger)">
-                                {t('wordRelated:addWordsPage.paste.textOverLimit', { over: number.format(textOver) })}
+                                {t('wordRelated:addWordsPage.paste.textOverLimit', { count: textOver, over: number.format(textOver) })}
                             </span>
                         )}
                     </div>

@@ -8,12 +8,65 @@ import type { ExtractRow, IntakeItem, IntakeState } from './types';
 /** The longest text that `extract` takes (`MAX_EXTRACT_TEXT_LENGTH` of backend/services/intake/types.ts). */
 export const MAX_TEXT_CHARACTERS = 5000;
 
-/** The ids of the rows that are ticked at first: every "New" row. */
-export const defaultTicks = (rows: ExtractRow[]): string[] => rows.filter((row) => row.group === 'new').map((row) => row.id);
+/** The most different base forms that one lookup takes (`MAX_INTAKE_ITEMS` of the server). */
+export const MAX_SELECTED = 50;
 
 /** The base form of a row: the user's choice for an ambiguous row, else the first candidate; none when not found. */
 export const lemmaOf = (row: ExtractRow, choices: Record<string, string>): string | undefined =>
     row.candidates.find((candidate) => candidate.lemma === choices[row.id])?.lemma ?? row.candidates[0]?.lemma;
+
+/** The candidate of `lemmaOf`. */
+export const candidateOf = (row: ExtractRow, choices: Record<string, string>) =>
+    row.candidates.find((candidate) => candidate.lemma === lemmaOf(row, choices));
+
+/**
+ * The ids of the rows that are ticked at first: every "New" row. Over MAX_SELECTED different base forms,
+ * the most relevant ones: the higher count in the text first; then the larger rank (the rarer word of the
+ * dictionary); then a word with no rank; then the order of the text. The ids stay in text order.
+ */
+export function defaultTicks(rows: ExtractRow[]): string[] {
+    const fresh = rows.filter((row) => row.group === 'new');
+    const key = (row: ExtractRow) => baseKeyOf(row, {});
+    const rankOf = (row: ExtractRow) => row.candidates[0]?.rank ?? null;
+    const relevant = fresh
+        .map((row, index) => ({ row, index }))
+        .sort((a, b) => {
+            if (a.row.count !== b.row.count) return b.row.count - a.row.count;
+            const rankA = rankOf(a.row);
+            const rankB = rankOf(b.row);
+            if (rankA !== rankB) {
+                if (rankA === null) return 1;
+                if (rankB === null) return -1;
+                return rankB - rankA;
+            }
+            return a.index - b.index;
+        });
+    const keys = new Set<string>();
+    const chosen = new Set<string>();
+    for (const { row } of relevant) {
+        if (!keys.has(key(row)) && keys.size >= MAX_SELECTED) continue;
+        keys.add(key(row));
+        chosen.add(row.id);
+    }
+    return fresh.filter((row) => chosen.has(row.id)).map((row) => row.id);
+}
+
+/**
+ * The ids that "Select all" ticks: the rows of the open tab in text order, as long as the number of
+ * different base forms stays at MAX_SELECTED. A row whose base form is already selected is always ticked.
+ */
+export function tickAllIds(state: IntakeState, rows: ExtractRow[]): string[] {
+    const choices = state.extract?.choices ?? {};
+    const keys = new Set(selectedKeys(state));
+    const ids: string[] = [];
+    for (const row of rows) {
+        const key = baseKeyOf(row, choices);
+        if (!keys.has(key) && keys.size >= MAX_SELECTED) continue;
+        keys.add(key);
+        ids.push(row.id);
+    }
+    return ids;
+}
 
 /** What a row stands for: the key of its base form, or (not found) the key of its first form. Two rows can share it. */
 export const baseKeyOf = (row: ExtractRow, choices: Record<string, string>): string => searchKey(lemmaOf(row, choices) ?? row.forms[0]);

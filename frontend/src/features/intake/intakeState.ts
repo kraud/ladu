@@ -41,6 +41,7 @@ export type IntakeAction =
     | { type: 'setPasteText'; text: string }
     | { type: 'extracted'; rows: ExtractRow[] }
     | { type: 'toggleTick'; rowId: string }
+    | { type: 'setTicks'; rowIds: string[]; on: boolean }
     | { type: 'chooseCandidate'; rowId: string; lemma: string }
     | { type: 'setLanguage'; language: string; accountLanguages: readonly string[] }
     | { type: 'setListPartOfSpeech'; partOfSpeech: string }
@@ -107,9 +108,14 @@ export const chosenGroup = (row: IntakeRow): SenseGroup | undefined => row.resol
 
 /**
  * The pasted form that the word of a row came from, when it is not the word itself: the screens show
- * "wrote → write". `group` is a meaning of the row; without it, the chosen one.
+ * "wrote → write". `group` is a meaning of the row; without it, the chosen one. A word from a text has
+ * all its forms of the text ("wrote, writes → write").
  */
-export const formOrigin = (row: IntakeRow, group: SenseGroup | undefined = chosenGroup(row)): string | undefined => group?.fromForm;
+export function formOrigin(row: IntakeRow, group: SenseGroup | undefined = chosenGroup(row)): string | undefined {
+    // Text mode sent the base form: the forms of the text that are not the base form itself.
+    if (row.textForms) return row.textForms.filter((form) => searchKey(form) !== searchKey(row.text)).join(', ') || undefined;
+    return group?.fromForm;
+}
 
 /** A row as it was when it was sent to `drafts`. */
 export interface SentRow {
@@ -200,6 +206,13 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
                 ...state,
                 extract: { ...state.extract, ticked: ticked.includes(action.rowId) ? ticked.filter((id) => id !== action.rowId) : [...ticked, action.rowId] },
             };
+        }
+        case 'setTicks': {
+            if (!state.extract) return state;
+            const ticked = state.extract.ticked.filter((id) => !action.rowIds.includes(id));
+            // The ids stay in text order.
+            const next = state.extract.rows.map((row) => row.id).filter((id) => (action.on ? action.rowIds.includes(id) || ticked.includes(id) : ticked.includes(id)));
+            return { ...state, extract: { ...state.extract, ticked: next } };
         }
         case 'chooseCandidate':
             return state.extract

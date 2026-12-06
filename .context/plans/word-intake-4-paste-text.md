@@ -491,6 +491,8 @@ Added POST /api/dictionary/intake/extract: it splits a text of up to 5,000 chara
 The "Choose words" stage of /add-words is complete: tabs New, You have, Common and Not in the dictionary with counts; at most 50 different base forms, with the 50 most relevant ticked by default (count in the text, then the rarer word); a select for a form with more than one base form; "Select all / Clear"; a mark on a word the user has. Later stages show "wrote → write" for a word from the text. Word intake step 4b, slice 4.
 ```
 
+**As built (4b-4).** The line "N of 50 selected" is above the list, not in the footer. "Select all" has one label and `aria-pressed` (user, 2026-12-06). The owned mark shows only outside the "You have" tab (there it would say the same for every row). `defaultTicks` ticks every row of a base key that is chosen (two rows with one base key count one). New: action `setTicks`, `tickAllIds` and `candidateOf` in `chooseWords.ts`. The text-over-limit string has a plural pair (`textOverLimit_one` and `_other`). Tests: 12 new flow and unit tests; frontend suite 159 files, 2,349 tests. Browser, test account: a German text (34 new, 2 you have, 15 common, 3 not found) and a French text (36 new, 24 common, 1 not found; elision works); 1440 px, 921 px and 375 px (the tabs scroll sideways, no page scroll); light and dark; no console error.
+
 #### Slice 4b-5: e2e for a pasted text, docs, PR 4b
 
 **Overview for the user (say this first).** The e2e spec of PR 4b walks the headline journey: a short text with an inflected form, a stop word, a word the account has and an unknown name; choose; save with a tag. It seeds its own invented words. Then the feature docs and the full gate.
@@ -538,7 +540,7 @@ Folded word intake step 4 into features/word-intake.md, set step 4 to Built in t
 | OP-4 | Open | 4b-1 (review before merge of PR 4b) | The exact stop words. | The executor drafts the five lists; the user reviews each list before the merge. |
 | OP-5 | Minor | 4b-2 | Rate limit of `extract`. There is none on `resolve` (correction 1). | (a) **Recommended:** none, as `resolve` (signed-in users only; one indexed query and one matcher query). (b) Add a limiter for the intake routes (a new dependency; a separate change). |
 | OP-6 | Minor | 4b-1 | English possessive: "teacher's" is one word and is not found. | (a) **Recommended:** in English, cut a final "'s" ("teacher's" → "teacher"). (b) No rule; it shows in "Not in the dictionary". |
-| OP-7 | Minor | 4b-4 | The user chooses an owned candidate in an ambiguous row of "New". | (a) **Recommended:** the row stays; an `IconTooltip` mark "You have this word." (b) The row moves to "You have" (the row jumps away from the pointer). |
+| OP-7 | Minor | 4b-4 (closed) | The user chooses an owned candidate in an ambiguous row of "New". | (a) **Recommended:** the row stays; an `IconTooltip` mark "You have this word." (b) The row moves to "You have" (the row jumps away from the pointer). |
 
 ## Review log
 
@@ -553,6 +555,7 @@ Folded word intake step 4 into features/word-intake.md, set step 4 to Built in t
 | 7 | Moderate | OP-3: `resolve` maps a base form again. | The item field `baseForm: true` (user, 2026-12-06). |
 | 8 | Minor | OP-5: rate limit of `extract`. | None, as `resolve` (user, 2026-12-06). |
 | 9 | Minor | OP-4: the stop lists. | The five lists are approved (user, 2026-12-06). |
+| 10 | Minor | OP-7: the user chooses an owned candidate in an ambiguous row of New. | The row stays; an `IconTooltip` "You have this word." (user, 2026-12-06). |
 
 ## Decisions log
 

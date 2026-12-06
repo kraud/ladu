@@ -41,7 +41,8 @@
       "textHint": "Füge eine Textseite in einer Sprache ein. Ladu findet die Wörter darin.",
       "textPlaceholder": "Text einfügen",
       "textCount": "{{current}} / {{max}} Zeichen",
-      "textOverLimit": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
+      "textOverLimit_one": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
+      "textOverLimit_other": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
       "textFailed": "Dein Text konnte nicht gelesen werden.",
       "retry": "Erneut versuchen"
     },
@@ -169,12 +170,31 @@
     },
     "choose": {
       "title": "Wörter wählen",
-      "hint": "Ladu hat diese neuen Wörter gefunden. Entferne das Häkchen bei Wörtern, die du nicht willst.",
-      "none": "Keine neuen Wörter in diesem Text.",
+      "tabsLabel": "Wortgruppen",
+      "tabNew": "Neu",
+      "tabHave": "Hast du schon",
+      "tabCommon": "Häufig",
+      "tabNotFound": "Nicht im Wörterbuch",
+      "tabHint": {
+        "new": "Ladu hat diese neuen Wörter gefunden. Entferne das Häkchen bei Wörtern, die du nicht willst.",
+        "have": "Du hast diese Wörter schon. Sie sind nicht angehakt.",
+        "common": "Diese Wörter sind sehr häufig. Sie sind nicht angehakt.",
+        "notFound": "Das Wörterbuch hat diese Wörter nicht. Wenn du eines ankreuzt, kannst du es in der Zusammenfassung vervollständigen."
+      },
+      "emptyTab": "Hier sind keine Wörter.",
+      "noWords": "In diesem Text wurden keine Wörter gefunden.",
+      "selected": "{{count}} von {{max}} ausgewählt",
+      "limit": "Entferne ein Wort, um ein anderes hinzuzufügen.",
+      "selectAll": "Alle auswählen",
+      "ambiguous": "Diese Form kann von mehr als einem Wort kommen.",
+      "chooseBase": "Grundform von {{word}} wählen",
+      "owned": "Du hast dieses Wort schon.",
       "times": "×{{count}}",
       "back": "Zurück",
       "lookUp_one": "{{count}} Wort nachschlagen",
-      "lookUp_other": "{{count}} Wörter nachschlagen"
+      "lookUp_other": "{{count}} Wörter nachschlagen",
+      "failed": "Deine Wörter konnten nicht nachgeschlagen werden.",
+      "retry": "Erneut versuchen"
     }
   },
   "addWordPage": {

@@ -41,7 +41,8 @@
       "textHint": "Kleebi sisse üks lehekülg teksti ühes keeles. Ladu leiab sellest sõnad.",
       "textPlaceholder": "Kleebi oma tekst",
       "textCount": "{{current}} / {{max}} märki",
-      "textOverLimit": "Tekst on liiga pikk. Eemalda {{over}} märki.",
+      "textOverLimit_one": "Tekst on liiga pikk. Eemalda {{over}} märk.",
+      "textOverLimit_other": "Tekst on liiga pikk. Eemalda {{over}} märki.",
       "textFailed": "Teksti ei õnnestunud lugeda.",
       "retry": "Proovi uuesti"
     },
@@ -169,12 +170,31 @@
     },
     "choose": {
       "title": "Vali sõnad",
-      "hint": "Ladu leidis need uued sõnad. Eemalda linnuke sõnadelt, mida sa ei taha.",
-      "none": "Selles tekstis pole uusi sõnu.",
+      "tabsLabel": "Sõnarühmad",
+      "tabNew": "Uued",
+      "tabHave": "Sul on juba",
+      "tabCommon": "Tavalised",
+      "tabNotFound": "Pole sõnastikus",
+      "tabHint": {
+        "new": "Ladu leidis need uued sõnad. Eemalda linnuke sõnadelt, mida sa ei taha.",
+        "have": "Need sõnad on sul juba olemas. Need pole märgitud.",
+        "common": "Need sõnad on väga tavalised. Need pole märgitud.",
+        "notFound": "Sõnastikus pole neid sõnu. Kui märgid ühe, saad selle kokkuvõttes täiendada."
+      },
+      "emptyTab": "Siin pole sõnu.",
+      "noWords": "Selles tekstis ei leitud sõnu.",
+      "selected": "{{count}} / {{max}} valitud",
+      "limit": "Eemalda üks sõna, et teist lisada.",
+      "selectAll": "Vali kõik",
+      "ambiguous": "See vorm võib pärineda mitmest sõnast.",
+      "chooseBase": "Vali sõna {{word}} algvorm",
+      "owned": "See sõna on sul juba olemas.",
       "times": "×{{count}}",
       "back": "Tagasi",
       "lookUp_one": "Otsi {{count}} sõna",
-      "lookUp_other": "Otsi {{count}} sõna"
+      "lookUp_other": "Otsi {{count}} sõna",
+      "failed": "Sinu sõnu ei õnnestunud otsida.",
+      "retry": "Proovi uuesti"
     }
   },
   "addWordPage": {

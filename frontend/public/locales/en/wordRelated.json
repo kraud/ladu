@@ -42,7 +42,8 @@
       "textHint": "Paste a page of text in one language. Ladu finds the words in it.",
       "textPlaceholder": "Paste your text",
       "textCount": "{{current}} / {{max}} characters",
-      "textOverLimit": "The text is too long. Remove {{over}} characters.",
+      "textOverLimit_one": "The text is too long. Remove {{over}} character.",
+      "textOverLimit_other": "The text is too long. Remove {{over}} characters.",
       "textFailed": "Could not read your text."
     },
     "meaning": {
@@ -169,12 +170,31 @@
     },
     "choose": {
       "title": "Choose words",
-      "hint": "Ladu found these new words. Untick the words that you do not want.",
-      "none": "No new words in this text.",
+      "tabsLabel": "Groups of words",
+      "tabNew": "New",
+      "tabHave": "You have",
+      "tabCommon": "Common",
+      "tabNotFound": "Not in the dictionary",
+      "tabHint": {
+        "new": "Ladu found these new words. Untick the words that you do not want.",
+        "have": "You already have these words. They are not ticked.",
+        "common": "These words are very common. They are not ticked.",
+        "notFound": "The dictionary does not have these words. If you tick one, you can complete it on the summary."
+      },
+      "emptyTab": "No words here.",
+      "noWords": "No words found in this text.",
+      "selected": "{{count}} of {{max}} selected",
+      "limit": "Remove a word to add another.",
+      "selectAll": "Select all",
+      "ambiguous": "This form can come from more than one word.",
+      "chooseBase": "Choose the base form of {{word}}",
+      "owned": "You have this word.",
       "times": "×{{count}}",
       "back": "Back",
       "lookUp_one": "Look up {{count}} word",
-      "lookUp_other": "Look up {{count}} words"
+      "lookUp_other": "Look up {{count}} words",
+      "failed": "Could not look up your words.",
+      "retry": "Try again"
     }
   },
   "addWordPage": {

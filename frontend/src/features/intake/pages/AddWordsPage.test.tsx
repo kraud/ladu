@@ -1130,7 +1130,7 @@ describe('AddWordsPage — text mode', () => {
         await user.clear(pasteBox());
         await user.click(pasteBox());
         await user.paste('a'.repeat(5001));
-        expect(screen.getByText('The text is too long. Remove 1 characters.')).toBeInTheDocument();
+        expect(screen.getByText('The text is too long. Remove 1 character.')).toBeInTheDocument();
         expect(findButton()).toBeDisabled();
     });
 
@@ -1193,5 +1193,142 @@ describe('AddWordsPage — text mode', () => {
         await open();
 
         expect(screen.getByRole('radio', { name: 'Text' })).toBeChecked();
+    });
+});
+
+describe('AddWordsPage — "Choose words", complete', () => {
+    const tabName = (name: string) => screen.getByRole('tab', { name: new RegExp(`^${name}`) });
+    const ambiguous = extractRow('saw', {
+        id: 'form:saw',
+        context: 'I saw it.',
+        candidates: [
+            { lemma: 'see', partsOfSpeech: ['Verb'], rank: 60, owned: false },
+            { lemma: 'saw', partsOfSpeech: ['Noun'], rank: 700, owned: true },
+        ],
+    }, ['saw']);
+    const ROWS = [
+        extractRow('write', {}, ['wrote', 'writes']),
+        ambiguous,
+        extractRow('house', { group: 'owned', candidates: [{ lemma: 'house', partsOfSpeech: ['Noun'], rank: 100, owned: true }] }),
+        extractRow('the', { id: 'form:the', group: 'common', candidates: [] }, ['the']),
+        extractRow('Zzqname', { id: 'form:zzqname', group: 'not-found', candidates: [] }, ['Zzqname']),
+    ];
+
+    async function toChoose(options: IntakeFakeOptions = {}) {
+        const app = await open({ extractRows: ROWS, ...options });
+        await app.user.click(screen.getByRole('radio', { name: 'Text' }));
+        await app.user.type(screen.getByRole('textbox', { name: 'Text' }), 'She wrote. I saw it.');
+        await app.user.click(findButton());
+        await screen.findByRole('heading', { name: 'Choose words' });
+        return app;
+    }
+
+    it('has the four tabs with counts, opens New, and does not tick the other groups', async () => {
+        const { user } = await toChoose();
+
+        expect(tabName('New')).toHaveTextContent('New (2)');
+        expect(tabName('New')).toHaveAttribute('aria-selected', 'true');
+        expect(tabName('You have')).toHaveTextContent('(1)');
+        expect(tabName('Common')).toHaveTextContent('(1)');
+        expect(tabName('Not in the dictionary')).toHaveTextContent('(1)');
+        expect(screen.getByText('2 of 50 selected')).toBeInTheDocument();
+
+        await user.click(tabName('You have'));
+        expect(screen.getByRole('checkbox', { name: 'house' })).not.toBeChecked();
+        await user.click(tabName('Not in the dictionary'));
+        expect(screen.getByRole('checkbox', { name: 'Zzqname' })).not.toBeChecked();
+    });
+
+    it('sends a ticked word of another tab, and a not-found word as its first form', async () => {
+        const { user, fake } = await toChoose();
+        await user.click(tabName('You have'));
+        await user.click(screen.getByRole('checkbox', { name: 'house' }));
+        await user.click(tabName('Not in the dictionary'));
+        await user.click(screen.getByRole('checkbox', { name: 'Zzqname' }));
+        await user.click(screen.getByRole('button', { name: 'Look up 4 words' }));
+
+        await waitFor(() => expect(fake.resolveRequests).toHaveLength(1));
+        expect(fake.resolveRequests[0]!.items.map((item) => item.text)).toEqual(['write', 'see', 'house', 'Zzqname']);
+        expect(fake.resolveRequests[0]!.items[3]).not.toHaveProperty('baseForm');
+    });
+
+    it('changes the base form of an ambiguous row, which changes the item that "Look up" sends; the owned base form has a mark', async () => {
+        const { user, fake } = await toChoose();
+        expect(screen.getByRole('checkbox', { name: 'see' })).toBeChecked();
+        expect(screen.queryByRole('button', { name: 'You have this word.' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'This form can come from more than one word.' })).toBeInTheDocument();
+
+        await choose(user, 'Choose the base form of saw', 'saw');
+        expect(screen.getByRole('checkbox', { name: 'saw' })).toBeChecked();
+        // The row stays in its tab and shows the mark.
+        expect(screen.getByRole('button', { name: 'You have this word.' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
+
+        await waitFor(() => expect(fake.resolveRequests).toHaveLength(1));
+        expect(fake.resolveRequests[0]!.items).toEqual([
+            { text: 'write', context: 'A sentence with wrote.', baseForm: true },
+            { text: 'saw', context: 'I saw it.', baseForm: true },
+        ]);
+    });
+
+    it('"Select all" ticks the open tab and takes it back', async () => {
+        const { user } = await toChoose();
+        await user.click(tabName('Common'));
+        const all = screen.getByRole('button', { name: 'Select all' });
+        expect(all).toHaveAttribute('aria-pressed', 'false');
+
+        await user.click(all);
+        expect(screen.getByRole('checkbox', { name: 'the' })).toBeChecked();
+        expect(all).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('3 of 50 selected')).toBeInTheDocument();
+
+        await user.click(all);
+        expect(screen.getByRole('checkbox', { name: 'the' })).not.toBeChecked();
+    });
+
+    it('stops at 50 different base forms: the other boxes are off, with the line', async () => {
+        const many = Array.from({ length: 52 }, (_, i) => extractRow(`word${String(i).padStart(2, '0')}`, { count: 60 - i }));
+        const { user } = await toChoose({ extractRows: many });
+
+        expect(screen.getByText('50 of 50 selected')).toBeInTheDocument();
+        expect(screen.getByText('Remove a word to add another.')).toBeInTheDocument();
+        // The two rarest-count words are not ticked, and cannot be.
+        expect(screen.getByRole('checkbox', { name: 'word50' })).toHaveAttribute('data-disabled');
+        expect(screen.getByRole('checkbox', { name: 'word51' })).toHaveAttribute('data-disabled');
+        expect(screen.getByRole('button', { name: 'Look up 50 words' })).toBeEnabled();
+
+        await user.click(screen.getByRole('checkbox', { name: 'word00' }));
+        expect(screen.getByRole('checkbox', { name: 'word50' })).not.toHaveAttribute('data-disabled');
+    });
+
+    it('says so when the text has no words', async () => {
+        await toChoose({ extractRows: [] });
+
+        expect(screen.getByText('No words found in this text.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled();
+    });
+
+    it('shows an alert with "Try again" when the lookup fails', async () => {
+        const { user, fake } = await toChoose({ resolveFailures: 1, resolved: { write: foundWord('Verb'), see: foundWord('Verb') } });
+        await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('Could not look up your words.');
+        await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+        await screen.findByRole('heading', { name: 'Check the part of speech' });
+        expect(fake.resolveRequests).toHaveLength(2);
+    });
+
+    it('shows "wrote, writes → write" on the meaning stage for a word from a text', async () => {
+        const { user } = await toChoose({ resolved: { write: foundWord('Verb'), see: foundWord('Verb') } });
+        await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
+        await user.click(await screen.findByRole('button', { name: 'Next' }));
+        await screen.findByRole('heading', { name: 'Check the meaning' });
+
+        expect(screen.getByText('wrote, writes →')).toBeInTheDocument();
+        // "saw" was the form of the base form "see".
+        expect(screen.getByText('saw →')).toBeInTheDocument();
+        expect(screen.getAllByText(/→/)).toHaveLength(2);
     });
 });

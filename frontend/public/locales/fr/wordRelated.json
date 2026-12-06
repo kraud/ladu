@@ -41,7 +41,8 @@
       "textHint": "Colle une page de texte dans une seule langue. Ladu y trouve les mots.",
       "textPlaceholder": "Colle ton texte",
       "textCount": "{{current}} / {{max}} caractères",
-      "textOverLimit": "Le texte est trop long. Retire {{over}} caractères.",
+      "textOverLimit_one": "Le texte est trop long. Retire {{over}} caractère.",
+      "textOverLimit_other": "Le texte est trop long. Retire {{over}} caractères.",
       "textFailed": "Impossible de lire ton texte.",
       "retry": "Réessayer",
       "count_many": "{{count}} mots",
@@ -174,12 +175,31 @@
     },
     "choose": {
       "title": "Choisir les mots",
-      "hint": "Ladu a trouvé ces nouveaux mots. Décoche les mots que tu ne veux pas.",
-      "none": "Aucun nouveau mot dans ce texte.",
+      "tabsLabel": "Groupes de mots",
+      "tabNew": "Nouveaux",
+      "tabHave": "Tu as déjà",
+      "tabCommon": "Courants",
+      "tabNotFound": "Pas dans le dictionnaire",
+      "tabHint": {
+        "new": "Ladu a trouvé ces nouveaux mots. Décoche les mots que tu ne veux pas.",
+        "have": "Tu as déjà ces mots. Ils ne sont pas cochés.",
+        "common": "Ces mots sont très courants. Ils ne sont pas cochés.",
+        "notFound": "Le dictionnaire n'a pas ces mots. Si tu en coches un, tu peux le compléter dans le résumé."
+      },
+      "emptyTab": "Aucun mot ici.",
+      "noWords": "Aucun mot trouvé dans ce texte.",
+      "selected": "{{count}} sur {{max}} sélectionnés",
+      "limit": "Retire un mot pour en ajouter un autre.",
+      "selectAll": "Tout sélectionner",
+      "ambiguous": "Cette forme peut venir de plusieurs mots.",
+      "chooseBase": "Choisir la forme de base de {{word}}",
+      "owned": "Tu as déjà ce mot.",
       "times": "×{{count}}",
       "back": "Retour",
       "lookUp_one": "Chercher {{count}} mot",
-      "lookUp_other": "Chercher {{count}} mots"
+      "lookUp_other": "Chercher {{count}} mots",
+      "failed": "Impossible de chercher tes mots.",
+      "retry": "Réessayer"
     }
   },
   "addWordPage": {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { extractRow } from '@/test/msw/intakeHandlers';
-import { lookupRequest, selectedKeys } from './chooseWords';
+import { defaultTicks, lookupRequest, MAX_SELECTED, selectedKeys, tickAllIds } from './chooseWords';
 import { initialState, intakeReducer } from './intakeState';
 import type { ExtractRow, IntakeState } from './types';
 
@@ -68,5 +68,51 @@ describe('lookupRequest', () => {
         expect(lookupRequest(state).items).toEqual([]);
         const ticked = intakeReducer(state, { type: 'toggleTick', rowId: 'form:zzqname' });
         expect(lookupRequest(ticked).items).toEqual([{ text: 'Zzqname', context: 'A sentence with Zzqname.' }]);
+    });
+});
+
+describe('the default ticks over 50 base forms', () => {
+    const many = (count: number, make: (index: number) => Partial<ExtractRow>) =>
+        Array.from({ length: count }, (_, index) => extractRow(`w${String(index).padStart(3, '0')}`, make(index)));
+
+    it('takes the higher count first, then the rarer word, then a word with no rank, then the text order', () => {
+        // 48 words with a count of 5, then four words with a count of 1 that differ by rank.
+        const rows = [
+            ...many(48, () => ({ count: 5 })),
+            extractRow('common', { count: 1, candidates: [{ lemma: 'common', partsOfSpeech: ['Noun'], rank: 10, owned: false }] }),
+            extractRow('rare', { count: 1, candidates: [{ lemma: 'rare', partsOfSpeech: ['Noun'], rank: 9000, owned: false }] }),
+            extractRow('unranked', { count: 1, candidates: [{ lemma: 'unranked', partsOfSpeech: ['Noun'], rank: null, owned: false }] }),
+            extractRow('later', { count: 1, candidates: [{ lemma: 'later', partsOfSpeech: ['Noun'], rank: 10, owned: false }] }),
+        ];
+
+        const ticks = defaultTicks(rows);
+
+        expect(ticks).toHaveLength(MAX_SELECTED);
+        // The two places left go to "rare" (the larger rank) and "common" (a rank, before no rank, and first in the text).
+        expect(ticks.slice(-2)).toEqual(['lemma:common', 'lemma:rare']);
+        expect(ticks.indexOf('lemma:w000')).toBe(0);
+    });
+
+    it('counts two rows with one base form as one', () => {
+        const same = (id: string) => extractRow('see', { id, count: 1 });
+        const rows = [...many(49, () => ({ count: 3 })), same('form:a'), same('form:b')];
+
+        // 49 + "see" = 50 different base forms: both "see" rows are ticked.
+        expect(defaultTicks(rows)).toHaveLength(51);
+    });
+
+    it('ticks every new row up to the limit, and no other group', () => {
+        const rows = [...many(3, () => ({})), extractRow('owned', { group: 'owned' })];
+
+        expect(defaultTicks(rows)).toHaveLength(3);
+    });
+});
+
+describe('tickAllIds', () => {
+    it('stops at the limit of different base forms', () => {
+        const rows = Array.from({ length: 55 }, (_, i) => extractRow(`x${i}`));
+        const state = intakeReducer(extracted(rows), { type: 'setTicks', rowIds: rows.map((row) => row.id), on: false });
+
+        expect(tickAllIds(state, rows)).toHaveLength(MAX_SELECTED);
     });
 });

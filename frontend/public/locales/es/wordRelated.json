@@ -41,7 +41,8 @@
       "textHint": "Pega una página de texto en un solo idioma. Ladu encuentra las palabras que contiene.",
       "textPlaceholder": "Pega tu texto",
       "textCount": "{{current}} / {{max}} caracteres",
-      "textOverLimit": "El texto es demasiado largo. Quita {{over}} caracteres.",
+      "textOverLimit_one": "El texto es demasiado largo. Quita {{over}} carácter.",
+      "textOverLimit_other": "El texto es demasiado largo. Quita {{over}} caracteres.",
       "textFailed": "No se pudo leer tu texto.",
       "retry": "Reintentar",
       "count_many": "{{count}} palabras",
@@ -174,12 +175,31 @@
     },
     "choose": {
       "title": "Elegir palabras",
-      "hint": "Ladu ha encontrado estas palabras nuevas. Desmarca las palabras que no quieras.",
-      "none": "No hay palabras nuevas en este texto.",
+      "tabsLabel": "Grupos de palabras",
+      "tabNew": "Nuevas",
+      "tabHave": "Ya tienes",
+      "tabCommon": "Comunes",
+      "tabNotFound": "No están en el diccionario",
+      "tabHint": {
+        "new": "Ladu ha encontrado estas palabras nuevas. Desmarca las palabras que no quieras.",
+        "have": "Ya tienes estas palabras. No están marcadas.",
+        "common": "Estas palabras son muy comunes. No están marcadas.",
+        "notFound": "El diccionario no tiene estas palabras. Si marcas una, puedes completarla en el resumen."
+      },
+      "emptyTab": "No hay palabras aquí.",
+      "noWords": "No se encontraron palabras en este texto.",
+      "selected": "{{count}} de {{max}} seleccionadas",
+      "limit": "Quita una palabra para añadir otra.",
+      "selectAll": "Seleccionar todas",
+      "ambiguous": "Esta forma puede venir de más de una palabra.",
+      "chooseBase": "Elegir la forma base de {{word}}",
+      "owned": "Ya tienes esta palabra.",
       "times": "×{{count}}",
       "back": "Atrás",
       "lookUp_one": "Buscar {{count}} palabra",
-      "lookUp_other": "Buscar {{count}} palabras"
+      "lookUp_other": "Buscar {{count}} palabras",
+      "failed": "No se pudieron buscar tus palabras.",
+      "retry": "Intentar de nuevo"
     }
   },
   "addWordPage": {
