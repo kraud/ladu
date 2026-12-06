@@ -25,6 +25,8 @@ const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../
 export const MAX_INTAKE_ITEMS = 50;
 export const MAX_TEXT_LENGTH = 100;
 export const MAX_CONTEXT_LENGTH = 500;
+/** The longest text that `extract` takes (`text.length`). */
+export const MAX_EXTRACT_TEXT_LENGTH = 5000;
 
 export interface IntakeItem {
     text: string;
@@ -32,6 +34,8 @@ export interface IntakeItem {
     meaning?: MeaningKey;
     /** The sentence that the word came from. Step 3 does not use it. */
     context?: string;
+    /** The text is already a base form (text mode chose it): `resolve` does not map it to the base form of another word. */
+    baseForm?: true;
 }
 
 /** Senses that give the same words in the target languages: the user chooses between groups. */
@@ -74,14 +78,16 @@ const isPartOfSpeech = (value: unknown): value is string => (TRANSLATE_PARTS_OF_
 
 function parseItem(value: unknown): IntakeItem | null {
     if (typeof value !== 'object' || value === null) return null;
-    const { text, partOfSpeech, meaning, context } = value as Record<string, unknown>;
+    const { text, partOfSpeech, meaning, context, baseForm } = value as Record<string, unknown>;
     const trimmed = typeof text === 'string' ? text.trim() : '';
     if (trimmed === '' || trimmed.length > MAX_TEXT_LENGTH) return null;
     if (partOfSpeech !== undefined && !isPartOfSpeech(partOfSpeech)) return null;
     if (meaning !== undefined && !isPickedMeaning(meaning)) return null;
     if (context !== undefined && (typeof context !== 'string' || context.length > MAX_CONTEXT_LENGTH)) return null;
+    if (baseForm !== undefined && baseForm !== true) return null;
     return {
         text: trimmed,
+        ...(baseForm === true ? { baseForm } : {}),
         ...(partOfSpeech === undefined ? {} : { partOfSpeech }),
         ...(meaning === undefined ? {} : { meaning: { lemma: meaning.lemma, sense: meaning.sense } }),
         ...(context === undefined ? {} : { context }),
@@ -191,4 +197,36 @@ export function parseLanguages(
     if (new Set(targets).size !== targets.length) return null;
     if (!targets.every((t): t is LanguageName => isLanguage(t) && t !== language && accountLanguages.includes(t))) return null;
     return { language, targetLanguages: targets };
+}
+
+/** One base form that a word of a text can come from. */
+export interface ExtractCandidate {
+    lemma: string;
+    partsOfSpeech: string[];
+    /** The best frequency rank of the base form; null when it has none. */
+    rank: number | null;
+    /** The user has a word with this base form. */
+    owned: boolean;
+}
+
+export type ExtractGroup = 'common' | 'not-found' | 'owned' | 'new';
+
+/** One base form of a text (`lemma:<key>`), or one form that has 2 or more base forms or none (`form:<key>`). */
+export interface ExtractRow {
+    id: string;
+    /** The spellings from the text, the first spelling of each key, in text order. */
+    forms: string[];
+    count: number;
+    firstIndex: number;
+    context: string;
+    candidates: ExtractCandidate[];
+    group: ExtractGroup;
+}
+
+/** The body of `intake/extract`: an account language and 1 to MAX_EXTRACT_TEXT_LENGTH characters. null for any problem. */
+export function parseExtractRequest(body: unknown, accountLanguages: string[]): { language: LanguageName; text: string } | null {
+    const { language, text } = (body ?? {}) as Record<string, unknown>;
+    if (!(LANGUAGE_NAMES as unknown[]).includes(language) || !accountLanguages.includes(language as string)) return null;
+    if (typeof text !== 'string' || text.trim() === '' || text.length > MAX_EXTRACT_TEXT_LENGTH) return null;
+    return { language: language as LanguageName, text };
 }

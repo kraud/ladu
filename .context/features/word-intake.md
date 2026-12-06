@@ -320,6 +320,30 @@ The stages are listed at the top (`IntakeStepper`; on a desktop the full width, 
 - A form maps only to what the lexicon has: Estonian adjectives and adverbs (Ekilex only), German separable verbs that are split in a text ("stelle … vor") and idioms are not mapped.
 - A change of `FORM_CASES` needs a new migration that fills `lexeme_forms` again; a new lexicon load alone changes only its own language.
 
+## Paste a text
+
+Step 4b. The learner pastes a text of up to 5,000 characters in one language. The server finds the words and their base forms. The screens that use it come in slices 4b-3 and 4b-4 (this section grows with them). Plan: `plans/word-intake-4-paste-text.md`.
+
+### API
+
+All need a signed-in user. There is no rate limit (as `resolve`; OP-5).
+
+| Route | Behaviour |
+|---|---|
+| `POST /api/dictionary/intake/extract` | Reads only; nothing is stored; no Ekilex call; no meanings. `{ language, text }`: `language` is an account language; `text` has 1 to 5,000 characters (`text.length`) and is not only white space. Answers `{ rows }` in text order. A row: `{ id, forms, count, firstIndex, context, candidates, group }`. `id` is `lemma:<lemma key>` (one base form: all forms of it join the row; `forms` are the first spellings, `count` adds up) or `form:<form key>` (a form with 2 or more base forms, or with none). `context` is the sentence of the first place (at most 500 characters). `candidates` is `[{ lemma, partsOfSpeech, rank, owned }]`, the most frequent first (no rank last); `[]` when not found. `group` is the first that applies: `common` (every form of the row is a stop word, or every candidate is), `not-found` (no candidate), `owned` (the first candidate is owned: the step 1 matcher with a one-language draft for each part of speech, one `findMatches` call), `new`. 400 "Invalid extract request". |
+| `POST /api/dictionary/intake/resolve` | Gets the item field `baseForm: true` (only `true` or absent; else 400). The item is looked up by its own key only, with no form mapping. Text mode sends it, because the user chose a base form ("saw" the noun must not become "see"). |
+
+### Decisions
+
+- **Splitting (PT-15, OP-6).** A word is a run of letters and marks with an inner hyphen or apostrophe. Digits, punctuation and symbols are dropped. French: an elided l', d', j', qu', n', s', c', m', t' is cut off. English: a final "'s" is cut off ("teacher's" → "teacher"; "it's" → "it").
+- **Stop words (PT-4).** One written list for each language in `backend/lib/lexicon/stopwords/<wiktionary code>.json` (Estonian is `et.json`): function words only. Approved by the user on 2026-12-06. A native speaker has not reviewed them.
+- **Common before not-found (PT-14).** Articles and pronouns are not in `lexemes`, so they would be "not found".
+
+### Traps
+
+- An ambiguous form is its own row (`form:<key>`) even when the text also holds one of its base forms.
+- A stop word that is also a content word ("can", the noun) is `common`.
+
 ## Known defects and traps
 
 - A stored form with a rare Unicode space (not one of O-1) is not found as a candidate. This can miss a duplicate; it never makes a wrong match.

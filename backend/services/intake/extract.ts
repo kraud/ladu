@@ -1,0 +1,127 @@
+/**
+ * Word intake, "extract": the words of a pasted text, grouped by base form (contract in ./types.ts).
+ * It splits the text, finds the base forms of all its words in one query on `lexeme_forms`, and
+ * puts each row in a group: common (a stop word), not-found, owned (the user has the word; the
+ * step 1 matcher decides) or new. It chooses no meanings and stores nothing. The browser sends the
+ * words that the user keeps to `resolve`, with `baseForm: true`.
+ */
+
+import type { LanguageName } from '../../lib/languages';
+import type { MatchDraft } from '../words/matcher';
+import type { ExtractCandidate, ExtractGroup, ExtractRow } from './types';
+
+const { and, eq, inArray, min }: typeof import('drizzle-orm') = require('drizzle-orm');
+const { db }: typeof import('../../src/db') = require('../../src/db');
+const { lexemeForms }: typeof import('../../src/db/schema') = require('../../src/db/schema');
+const { splitText, contextOf }: typeof import('../../lib/lexicon/splitText') = require('../../lib/lexicon/splitText');
+const { isStopWord }: typeof import('../../lib/lexicon/stopwords') = require('../../lib/lexicon/stopwords');
+const { BASE_FORM_CASES }: typeof import('../../lib/baseForms') = require('../../lib/baseForms');
+const { findMatches }: typeof import('../words/matcher') = require('../words/matcher');
+
+/** A base form of one form key, before the owned check. */
+interface Base {
+    lemmaKey: string;
+    lemma: string;
+    partsOfSpeech: Set<string>;
+    rank: number | null;
+}
+
+/** The base forms of each form key: one query for the whole text. */
+async function baseFormsOf(language: LanguageName, keys: string[]): Promise<Map<string, Base[]>> {
+    const t = lexemeForms;
+    const rows = await db
+        .select({ formKey: t.formKey, lemmaKey: t.lemmaKey, lemma: t.lemma, partOfSpeech: t.partOfSpeech, rank: min(t.frequencyRank) })
+        .from(t)
+        .where(and(eq(t.language, language), inArray(t.formKey, keys)))
+        .groupBy(t.formKey, t.lemmaKey, t.lemma, t.partOfSpeech);
+
+    const byKey = new Map<string, Map<string, Base>>();
+    for (const row of rows) {
+        const bases = byKey.get(row.formKey) ?? new Map<string, Base>();
+        const base = bases.get(row.lemmaKey);
+        if (!base) {
+            bases.set(row.lemmaKey, { lemmaKey: row.lemmaKey, lemma: row.lemma, partsOfSpeech: new Set([row.partOfSpeech]), rank: row.rank });
+        } else {
+            base.partsOfSpeech.add(row.partOfSpeech);
+            // The spelling of the best rank stands for the base form.
+            if (row.rank !== null && (base.rank === null || row.rank < base.rank)) {
+                base.rank = row.rank;
+                base.lemma = row.lemma;
+            }
+        }
+        byKey.set(row.formKey, bases);
+    }
+    return new Map([...byKey].map(([key, bases]) => [
+        key,
+        [...bases.values()].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.lemma.localeCompare(b.lemma)),
+    ]));
+}
+
+/** For each base form: does the user have it? One draft for each part of speech, one matcher call. */
+async function ownedBases(userId: string, language: LanguageName, bases: Base[]): Promise<Set<string>> {
+    const drafts: MatchDraft[] = [];
+    const owners: string[] = [];
+    for (const base of bases) {
+        for (const partOfSpeech of base.partsOfSpeech) {
+            const caseName = BASE_FORM_CASES[partOfSpeech]?.[language]?.[0];
+            if (!caseName) continue;
+            drafts.push({ partOfSpeech, translations: [{ language, cases: [{ caseName, word: base.lemma }] }], meaning: null });
+            owners.push(base.lemmaKey);
+        }
+    }
+    if (drafts.length === 0) return new Set();
+    const results = await findMatches(db, userId, drafts);
+    return new Set(owners.filter((_, index) => results[index].matches.length > 0));
+}
+
+export async function extractWords(userId: string, language: LanguageName, text: string): Promise<ExtractRow[]> {
+    const split = splitText(language, text);
+    if (split.tokens.length === 0) return [];
+
+    // The different keys of the text, in text order: the first spelling, the count and the first place.
+    const seen = new Map<string, { form: string; count: number; first: (typeof split.tokens)[number] }>();
+    for (const token of split.tokens) {
+        const known = seen.get(token.key);
+        if (known) known.count += 1;
+        else seen.set(token.key, { form: token.form, count: 1, first: token });
+    }
+
+    const basesByKey = await baseFormsOf(language, [...seen.keys()]);
+
+    interface Draft { id: string; keys: string[]; bases: Base[] }
+    const rows = new Map<string, Draft>();
+    for (const key of seen.keys()) {
+        const bases = basesByKey.get(key) ?? [];
+        const id = bases.length === 1 ? `lemma:${bases[0].lemmaKey}` : `form:${key}`;
+        const row = rows.get(id);
+        if (row) row.keys.push(key);
+        else rows.set(id, { id, keys: [key], bases });
+    }
+
+    const isCommon = ({ keys, bases }: Draft) =>
+        keys.every((key) => isStopWord(language, key)) || (bases.length > 0 && bases.every((base) => isStopWord(language, base.lemmaKey)));
+    const toCheck = [...rows.values()].filter((row) => row.bases.length > 0 && !isCommon(row));
+    const owned = await ownedBases(userId, language, toCheck.flatMap((row) => row.bases));
+
+    const result = [...rows.values()].map((row): ExtractRow => {
+        const places = row.keys.map((key) => seen.get(key)!);
+        const first = places.reduce((best, place) => (place.first.index < best.first.index ? place : best)).first;
+        const candidates: ExtractCandidate[] = row.bases.map((base) => ({
+            lemma: base.lemma, partsOfSpeech: [...base.partsOfSpeech], rank: base.rank, owned: owned.has(base.lemmaKey),
+        }));
+        let group: ExtractGroup = 'new';
+        if (isCommon(row)) group = 'common';
+        else if (candidates.length === 0) group = 'not-found';
+        else if (candidates[0].owned) group = 'owned';
+        return {
+            id: row.id,
+            forms: places.sort((a, b) => a.first.index - b.first.index).map((place) => place.form),
+            count: places.reduce((sum, place) => sum + place.count, 0),
+            firstIndex: first.index,
+            context: contextOf(text, split, first),
+            candidates,
+            group,
+        };
+    });
+    return result.sort((a, b) => a.firstIndex - b.firstIndex);
+}

@@ -424,6 +424,8 @@ Added lib/lexicon/splitText.ts: it cuts a text into words (letters with an inner
 Added POST /api/dictionary/intake/extract: it splits a text of up to 5,000 characters, finds the base forms of all its words in one query, and answers one row for each base form (or for each ambiguous form) with its forms, count, first sentence and candidates, in the groups common, not found, owned (step 1 matcher) and new. resolve takes baseForm: true for a word that is already a base form. Word intake step 4b, slice 2.
 ```
 
+**As built (4b-1, 4b-2).** 4b-1: `et.json` is the Estonian list (code `et`). 4b-1 has 14 unit tests. 4b-2: new `intakeExtract.test.js` (16 tests) and 2 more in `intakeResolve.test.js`; full backend suite 97 files, 3,342 tests. `extract` owned check: one `findMatches` call. Measured on the dev database with 3,000 characters (a repeated page of about 750 characters): German 44 ms first call, 10 ms next (105 rows, 28 kB); English 18 ms, 9 ms (100 rows, 29 kB). `POST /api/words` answers 200, not 201 (test note).
+
 #### Slice 4b-3: Text mode on the Input stage, and the first "Choose words" stage
 
 **Overview for the user (say this first).** The Input stage gets a toggle "Word list | Text". "Text" shows a text box with a character counter and hides the part-of-speech select (a text always uses "Auto-select"). "Find words" calls `extract` and opens the new stage "Choose words". In this slice that stage is simple: the "New" words with a checkbox each, and "Look up N words", which calls `resolve` and goes on as in step 3. Slice 4b-4 completes it. Explain the approved exception: `textarea.tsx` on the Input stage (PT-6). Show the strings first.
@@ -530,7 +532,7 @@ Folded word intake step 4 into features/word-intake.md, set step 4 to Built in t
 |---|---|---|---|---|
 | OP-1 | Moderate | 4a-1 | Which list filters the SQL of the form index. The notes say "filtered by the metadata list". | (a) **Recommended:** keep both lists in `formKeys.ts` and filter with `FORM_CASES` (an include list). A new, unknown case key is then not indexed: a missed form, never a wrong base form. (b) Filter with `METADATA_CASES` (an exclude list): a new metadata key would be indexed until someone adds it. |
 | OP-2 | Moderate | 4a-3 | The order in `resolve` when a pasted word is a base form **and** a form of another word ("como", "saw"). | (a) **Recommended:** direct senses and parts of speech first; form senses after them; a form group counts for "To confirm" only with no direct sense. A base form keeps its old answer exactly. (b) Order all senses by frequency: "saw" would open as "see", but old answers change. |
-| OP-3 | Moderate | 4b-2 | Text mode sends base forms to `resolve`; `resolve` would map "saw" (the noun the user chose) to "see" again. | (a) **Recommended:** an optional item field `baseForm: true` (an addition to the contract; old clients are not affected). (b) The browser removes the form groups from the answer (then `partOfSpeech`, `chosen` and `confidence` of the server are wrong). |
+| OP-3 | Moderate | 4b-2 (closed) | Text mode sends base forms to `resolve`; `resolve` would map "saw" (the noun the user chose) to "see" again. | (a) **Recommended:** an optional item field `baseForm: true` (an addition to the contract; old clients are not affected). (b) The browser removes the form groups from the answer (then `partOfSpeech`, `chosen` and `confidence` of the server are wrong). |
 | OP-4 | Open | 4b-1 (review before merge of PR 4b) | The exact stop words. | The executor drafts the five lists; the user reviews each list before the merge. |
 | OP-5 | Minor | 4b-2 | Rate limit of `extract`. There is none on `resolve` (correction 1). | (a) **Recommended:** none, as `resolve` (signed-in users only; one indexed query and one matcher query). (b) Add a limiter for the intake routes (a new dependency; a separate change). |
 | OP-6 | Minor | 4b-1 | English possessive: "teacher's" is one word and is not found. | (a) **Recommended:** in English, cut a final "'s" ("teacher's" → "teacher"). (b) No rule; it shows in "Not in the dictionary". |
@@ -545,6 +547,10 @@ Folded word intake step 4 into features/word-intake.md, set step 4 to Built in t
 | 3 | Moderate | OP-2: the order in `resolve` when a pasted word is a base form and a form of another word. | The word itself first (user, 2026-12-05). |
 | 4 | Moderate | Slice 4a-3 let the rank of a lemma pair count for a part of speech that has its own sense. English "saw": the verb (own rank 22,658; "see" 69) would move before the noun (270), against OP-2. More senses through a form would also change the tie-break. | A part of speech with a direct sense uses only its own rank and the number of its direct senses. The lemma ranks count only for a part of speech with no direct sense. |
 | 5 | Moderate | Found on the dev database: German "schrieb" in lower case opened as the rare noun "Schrieb", marked "sure", because the word itself is first (OP-2). Up to 830 German noun spellings are also a form of a word that is not a noun. | German only: a word in lower case that is also a form of a word that is not a noun puts the noun after that meaning (user, 2026-12-05). Rejected: mark it "To confirm"; leave it. |
+| 6 | Minor | OP-6: English possessive. | Cut a final "'s" in English (user, 2026-12-06). |
+| 7 | Moderate | OP-3: `resolve` maps a base form again. | The item field `baseForm: true` (user, 2026-12-06). |
+| 8 | Minor | OP-5: rate limit of `extract`. | None, as `resolve` (user, 2026-12-06). |
+| 9 | Minor | OP-4: the stop lists. | The five lists are approved (user, 2026-12-06). |
 
 ## Decisions log
 

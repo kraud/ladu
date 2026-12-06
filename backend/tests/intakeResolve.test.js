@@ -244,6 +244,7 @@ describe('validation', () => {
         ['a text of 101 characters', { items: [{ text: 'a'.repeat(101) }] }],
         ['a context of 501 characters', { items: [{ text: 'Haus', context: 'a'.repeat(501) }] }],
         ['an unknown part of speech', { items: [{ text: 'Haus', partOfSpeech: 'Pronoun' }] }],
+        ['baseForm that is not true', { items: [{ text: 'Haus', baseForm: 'yes' }] }],
         ['a meaning of the wrong shape', { items: [{ text: 'Haus', meaning: { lemma: 'house' } }] }],
     ])('refuses %s with 400', async (_name, change) => {
         const res = await send({ ...valid, ...change });
@@ -349,5 +350,12 @@ describe('an inflected word', () => {
         await pool.query('TRUNCATE lexeme_forms');
 
         expect([await german(), await english()]).toEqual(withForms);
+    });
+
+    it('does not map an item with baseForm to the base form of another word', async () => {
+        const [mapped, direct] = await resolve(['Häuser', { text: 'Häuser', baseForm: true }]);
+
+        expect(mapped.status).toBe('found');
+        expect(direct).toMatchObject({ status: 'not-found', groups: [] });
     });
 });

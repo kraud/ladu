@@ -1,0 +1,168 @@
+// POST /api/dictionary/intake/extract (word intake step 4b, services/intake/extract.ts).
+// The committed fixtures give real words; invented rows of the form index give the cases that they do not have.
+// mockModule comes before require('../app'): see auth.test.js.
+const { mockModule } = require('./mockModule');
+mockModule('../utils/sendEmail', vi.fn().mockResolvedValue());
+
+const path = require('path');
+const request = require('./request');
+const app = require('../app');
+const db = require('./db');
+const { pool, db: database } = require('../src/db');
+const { lexemeForms } = require('../src/db/schema');
+const { searchKey } = require('../lib/lexicon/searchKey');
+const { loadLexiconFile } = require('../scripts/lexicon/load');
+
+const fixture = (name) => path.join(__dirname, '../scripts/lexicon/fixtures', name);
+
+beforeAll(() => db.connectDB());
+afterAll(async () => {
+    await pool.end();
+    await db.closeDB();
+});
+
+let token;
+beforeEach(async () => {
+    await db.clearDB();
+    for (const file of ['lexicon-en-fixture.jsonl', 'lexicon-de-fixture.jsonl', 'lexicon-fr-fixture.jsonl']) {
+        await loadLexiconFile(pool, fixture(file));
+    }
+    await request(app).post('/api/users').send({
+        name: 'Extract User', email: 'extract@test.com', username: 'extractuser', password: 'pass123',
+        languages: ['English', 'German', 'Spanish', 'French'],
+    });
+    token = (await request(app).post('/api/users/login').send({ email: 'extract@test.com', password: 'pass123' })).body.token;
+});
+
+const send = (body, auth = true) => {
+    const call = request(app).post('/api/dictionary/intake/extract');
+    return (auth ? call.set('Authorization', `Bearer ${token}`) : call).send(body);
+};
+
+async function extract(text, language = 'English') {
+    const res = await send({ language, text });
+    expect(res.statusCode).toBe(200);
+    return res.body.rows;
+}
+
+/** One invented row of the form index. */
+const seedForm = (language, form, lemma, partOfSpeech, frequencyRank = null) =>
+    database.insert(lexemeForms).values({ language, formKey: searchKey(form), lemma, lemmaKey: searchKey(lemma), partOfSpeech, frequencyRank });
+
+/** A noun of the user, English and German. */
+const saveNoun = (english, german) => request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send({
+    partOfSpeech: 'Noun',
+    translations: [
+        { language: 'English', cases: [{ caseName: 'singularEN', word: english }] },
+        { language: 'German', cases: [{ caseName: 'genderDE', word: 'das' }, { caseName: 'singularNominativDE', word: german }] },
+    ],
+});
+
+const byId = (rows) => Object.fromEntries(rows.map((row) => [row.id, row]));
+
+describe('the groups', () => {
+    it('puts a stop word, an unknown name, a word of the user and a new word in their groups', async () => {
+        await seedForm('English', 'zzpet', 'zzpet', 'Noun', 900);
+        await seedForm('English', 'zzpets', 'zzpet', 'Noun', 900);
+        await seedForm('English', 'zzhome', 'zzhome', 'Noun', 800);
+        await seedForm('English', 'zzhomes', 'zzhome', 'Noun', 800);
+        expect((await saveNoun('zzhome', 'Zzheim')).statusCode).toBe(200);
+
+        const rows = byId(await extract('The zzpets and the zzhomes of Zzqname.'));
+
+        expect(rows['form:the'].group).toBe('common');
+        expect(rows['form:zzqname']).toMatchObject({ group: 'not-found', candidates: [], forms: ['Zzqname'] });
+        expect(rows['lemma:zzhome']).toMatchObject({ group: 'owned', forms: ['zzhomes'] });
+        expect(rows['lemma:zzpet']).toMatchObject({ group: 'new', forms: ['zzpets'], candidates: [{ lemma: 'zzpet', partsOfSpeech: ['Noun'], rank: 900, owned: false }] });
+    });
+
+    it('says "common" for an article that is not in the lexicon, not "not-found"', async () => {
+        const [row] = await extract('the');
+
+        expect(row).toMatchObject({ id: 'form:the', group: 'common', candidates: [] });
+    });
+
+    it('gives the rows in text order', async () => {
+        const rows = await extract('zzb zza zzb');
+
+        expect(rows.map((row) => row.id)).toEqual(['form:zzb', 'form:zza']);
+        expect(rows.map((row) => row.firstIndex)).toEqual([0, 4]);
+    });
+});
+
+describe('one row for each base form', () => {
+    it('joins two forms of one base form, in text order, with the total count', async () => {
+        await seedForm('English', 'zzwrite', 'zzwrite', 'Verb', 50);
+        await seedForm('English', 'zzwrote', 'zzwrite', 'Verb', 50);
+        await seedForm('English', 'zzwrites', 'zzwrite', 'Verb', 50);
+
+        const rows = await extract('She zzwrote. He zzwrites. They zzwrote again.');
+
+        expect(rows.filter((row) => row.id === 'lemma:zzwrite')).toEqual([
+            expect.objectContaining({ forms: ['zzwrote', 'zzwrites'], count: 3, group: 'new', context: 'She zzwrote.' }),
+        ]);
+    });
+
+    it('gives a form with two base forms its own row, the more frequent base form first, with owned for each', async () => {
+        await seedForm('English', 'zzsaw', 'zzsee', 'Verb', 60);
+        await seedForm('English', 'zzsaw', 'zzsaw', 'Noun', 700);
+        await seedForm('English', 'zzsaw', 'zzsaw', 'Verb', 9000);
+        await seedForm('English', 'zzsee', 'zzsee', 'Verb', 60);
+        expect((await saveNoun('zzsaw', 'Zzsaege')).statusCode).toBe(200);
+
+        const rows = byId(await extract('I zzsaw it. Then zzsee.'));
+
+        expect(rows['form:zzsaw'].candidates).toEqual([
+            { lemma: 'zzsee', partsOfSpeech: ['Verb'], rank: 60, owned: false },
+            { lemma: 'zzsaw', partsOfSpeech: ['Noun', 'Verb'], rank: 700, owned: true },
+        ]);
+        expect(rows['form:zzsaw'].group).toBe('new');
+        expect(rows['lemma:zzsee'].forms).toEqual(['zzsee']);
+    });
+});
+
+describe('the text', () => {
+    it('cuts the elision of a French text', async () => {
+        const rows = await extract("L'œil et j'ai vu l'homme.", 'French');
+
+        expect(rows.map((row) => [row.id, row.forms])).toEqual(expect.arrayContaining([
+            ['lemma:avoir', ['ai']], ['lemma:homme', ['homme']], ['lemma:voir', ['vu']],
+        ]));
+        expect(rows.find((row) => row.id === 'lemma:œil').context).toBe("L'œil et j'ai vu l'homme.");
+    });
+
+    it('gives the sentence of the first place as the context', async () => {
+        const row = (await extract('Zza one. Zzb two! Zzb three.')).find((r) => r.id === 'form:zzb');
+
+        expect(row).toMatchObject({ id: 'form:zzb', count: 2, context: 'Zzb two!' });
+    });
+
+    it('answers no rows for a text of digits only', async () => {
+        expect(await extract('2026 7/11 ...')).toEqual([]);
+    });
+});
+
+describe('the request', () => {
+    it('takes 5,000 characters and refuses 5,001', async () => {
+        expect((await send({ language: 'English', text: 'a'.repeat(5000) })).statusCode).toBe(200);
+        expect((await send({ language: 'English', text: 'a'.repeat(5001) })).statusCode).toBe(400);
+    });
+
+    it.each([
+        ['an empty text', { language: 'English', text: '' }],
+        ['a text of white space', { language: 'English', text: ' \n\t ' }],
+        ['no text', { language: 'English' }],
+        ['a text that is not a string', { language: 'English', text: 5 }],
+        ['an unknown language', { language: 'Latin', text: 'hello' }],
+        ['a language that is not on the account', { language: 'Estonian', text: 'hello' }],
+    ])('refuses %s with 400', async (_name, body) => {
+        const res = await send(body);
+
+        expect(res.statusCode).toBe(400);
+        expect(res.body.message).toBe('Invalid extract request');
+    });
+
+    it('refuses a request with no token with 401', async () => {
+        expect((await send({ language: 'English', text: 'hello' }, false)).statusCode).toBe(401);
+    });
+});

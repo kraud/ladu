@@ -216,7 +216,9 @@ function groupSenses(
 
 export async function resolveItems(language: LanguageName, targetLanguages: LanguageName[], items: IntakeItem[]): Promise<ResolvedItem[]> {
     const ownKeys = [...new Set(items.map((item) => searchKey(item.text)))];
-    const formsByKey = await formLemmas(language, ownKeys);
+    // An item with `baseForm` is already a base form: it needs no form mapping.
+    const mappedKeys = [...new Set(items.filter((item) => !item.baseForm).map((item) => searchKey(item.text)))];
+    const formsByKey = mappedKeys.length === 0 ? new Map<string, FormPair[]>() : await formLemmas(language, mappedKeys);
     const keys = [...new Set([...ownKeys, ...[...formsByKey.values()].flat().map((pair) => pair.lemmaKey)])];
     const rows = await listedSenses(language, keys);
 
@@ -236,9 +238,9 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
     }
 
     /** The parts of speech of one pasted word, best first, each with its groups. */
-    const candidatesOf = (text: string) => {
+    const candidatesOf = (text: string, baseForm: boolean) => {
         const key = searchKey(text);
-        const forms = formsByKey.get(key) ?? [];
+        const forms = baseForm ? [] : formsByKey.get(key) ?? [];
         const listed = [
             ...(rowsByKey.get(key) ?? []).map((row) => ({ row, viaForm: false })),
             ...forms.flatMap((pair) => (rowsByKey.get(pair.lemmaKey) ?? [])
@@ -313,7 +315,7 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
     };
 
     return items.map((item) => {
-        const candidates = candidatesOf(item.text);
+        const candidates = candidatesOf(item.text, item.baseForm === true);
         if (candidates.length === 0) {
             return {
                 text: item.text, status: 'not-found', partsOfSpeech: [], partOfSpeech: item.partOfSpeech ?? null,
