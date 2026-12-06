@@ -16,10 +16,12 @@ import type { ExtractToken } from '../types';
 
 /**
  * A state of a later stage. `color`: a CSS colour (none: the neutral, dashed mark of "no part of speech");
- * `label`: its name, for the title and the accessible name; `struck`: a dropped word.
+ * `border`: the line style; `label`: its name, for the title and the accessible name; `struck`: a dropped word.
  */
 export interface ColoredMark {
     color?: string;
+    /** The line under the word: a second signal besides the colour. `dashed` when there is no colour. */
+    border?: 'solid' | 'dashed' | 'dotted';
     label: string;
     struck?: boolean;
 }
@@ -37,8 +39,15 @@ const MARK = {
 function look(mark: WordMark): { className: string; style?: CSSProperties } {
     if (typeof mark === 'string') return { className: MARK[mark] };
     const color = mark.color;
+    const border = mark.border ?? (color ? 'solid' : 'dashed');
     return {
-        className: cn('hover:brightness-95', mark.struck && 'text-(--muted) line-through', !color && 'border-dashed border-(--muted)'),
+        className: cn(
+            'hover:brightness-95',
+            mark.struck && 'text-(--muted) line-through',
+            border === 'dashed' && 'border-dashed',
+            border === 'dotted' && 'border-dotted',
+            !color && 'border-(--muted)',
+        ),
         style: color
             ? { backgroundColor: `color-mix(in oklch, ${color} 26%, transparent)`, borderColor: color }
             : { backgroundColor: 'var(--fg-soft2)' },

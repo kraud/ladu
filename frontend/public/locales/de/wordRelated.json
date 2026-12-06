@@ -257,9 +257,11 @@
     "title": "Dein Text",
     "hint": {
       "choose": "Tippe auf ein Wort, um es auszuwählen oder die Auswahl aufzuheben. Ausgewählte Wörter sind blau. Sehr häufige Wörter sind grau.",
-      "partOfSpeech": "Jede Farbe ist eine Wortart. Tippe auf ein Wort, um zu seiner Karte zu gehen."
+      "partOfSpeech": "Jede Farbe ist eine Wortart. Tippe auf ein Wort, um zu seiner Karte zu gehen.",
+      "meaning": "Jedes Wort zeigt seinen Status. Tippe auf ein Wort, um zu seiner Karte zu gehen."
     },
-    "legend": "Farben der Wortarten"
+    "legend": "Farben der Wortarten",
+    "legendStatus": "Status der Wörter"
   },
   "apiErrors": {
     "wordNotFound": "Dieses Wort konnte nicht gefunden werden.",

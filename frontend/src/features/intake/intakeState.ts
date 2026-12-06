@@ -103,6 +103,18 @@ export function isNotFound(row: IntakeRow, listPartOfSpeech: string): boolean {
 export const needsConfirm = (row: IntakeRow, listPartOfSpeech: string): boolean =>
     !isNotFound(row, listPartOfSpeech) && row.resolved?.confidenceByPartOfSpeech[row.partOfSpeech ?? ''] === 'check';
 
+/** The tab of a word on the meaning stage: doubtful words to confirm, words that the dictionary lacks, the rest. */
+export type MeaningTab = 'ready' | 'check' | 'notFound';
+
+/**
+ * The tab of the meaning stage that a row is in. A word that the user completed in Add word is no longer "Not
+ * found". The stage and the text panel use this one rule.
+ */
+export function meaningTab(row: IntakeRow, listPartOfSpeech: string): MeaningTab {
+    if (needsConfirm(row, listPartOfSpeech)) return 'check';
+    return isNotFound(row, listPartOfSpeech) && !row.completed ? 'notFound' : 'ready';
+}
+
 export const chosenGroup = (row: IntakeRow): SenseGroup | undefined => row.resolved?.groups.find((group) => group.id === row.chosen);
 
 /**

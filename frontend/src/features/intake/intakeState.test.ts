@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { foundWord } from '@/test/msw/intakeHandlers';
-import { draftRequest, initialState, intakeReducer, read, storageKey, write } from './intakeState';
+import { AUTO, draftRequest, initialState, intakeReducer, meaningTab, read, storageKey, write } from './intakeState';
 import type { IntakeState, ResolvedItem } from './types';
 
 const ACCOUNT = ['English', 'German', 'Spanish'];
@@ -80,5 +80,25 @@ describe('the stored state', () => {
         localStorage.setItem(key, stored);
 
         expect(read(key)).toBeNull();
+    });
+});
+
+describe('meaningTab', () => {
+    const answer = (confidence: 'sure' | 'check'): ResolvedItem => ({ text: 'haus', ...foundWord('Noun'), confidence, confidenceByPartOfSpeech: { Noun: confidence } });
+    const missing = (text: string): ResolvedItem => ({
+        text, status: 'not-found', partsOfSpeech: [], partOfSpeech: null, groups: [], chosen: null, confidence: 'check', confidenceByPartOfSpeech: {},
+    });
+    const rowOf = (resolvedItem: ResolvedItem) => resolved(initialState(ACCOUNT), [resolvedItem]).rows[0]!;
+
+    it('puts a sure word in ready, a doubtful one in check, and a word that the dictionary lacks in notFound', () => {
+        expect(meaningTab(rowOf(answer('sure')), AUTO)).toBe('ready');
+        expect(meaningTab(rowOf(answer('check')), AUTO)).toBe('check');
+        expect(meaningTab(rowOf(missing('zorp')), AUTO)).toBe('notFound');
+    });
+
+    it('puts a word that the user completed in Add word in ready, not in notFound', () => {
+        const row = { ...rowOf(missing('zorp')), completed: { partOfSpeech: 'Noun', translations: [], matches: [] } };
+
+        expect(meaningTab(row, AUTO)).toBe('ready');
     });
 });

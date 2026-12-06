@@ -257,9 +257,11 @@
     "title": "Your text",
     "hint": {
       "choose": "Tap a word to select it or clear it. Selected words are blue. Very common words are grey.",
-      "partOfSpeech": "Each colour is a part of speech. Tap a word to go to its card."
+      "partOfSpeech": "Each colour is a part of speech. Tap a word to go to its card.",
+      "meaning": "Each word shows its status. Tap a word to go to its card."
     },
-    "legend": "Colours of the parts of speech"
+    "legend": "Colours of the parts of speech",
+    "legendStatus": "Statuses of the words"
   },
   "apiErrors": {
     "wordNotFound": "This word could not be found.",

@@ -257,9 +257,11 @@
     "title": "Sinu tekst",
     "hint": {
       "choose": "Puuduta sõna, et see valida või valik eemaldada. Valitud sõnad on sinised. Väga tavalised sõnad on hallid.",
-      "partOfSpeech": "Iga värv on sõnaliik. Puuduta sõna, et minna selle kaardi juurde."
+      "partOfSpeech": "Iga värv on sõnaliik. Puuduta sõna, et minna selle kaardi juurde.",
+      "meaning": "Iga sõna näitab oma olekut. Puuduta sõna, et minna selle kaardi juurde."
     },
-    "legend": "Sõnaliikide värvid"
+    "legend": "Sõnaliikide värvid",
+    "legendStatus": "Sõnade olekud"
   },
   "apiErrors": {
     "wordNotFound": "Seda sõna ei leitud.",

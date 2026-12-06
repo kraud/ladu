@@ -1399,7 +1399,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
         expect(panel.getByRole('button', { name: 'saw' })).toBeDisabled();
     });
 
-    it('has the panel on the first two stages of the text only, and the list page has none', async () => {
+    it('has the panel on the first three stages of the text, and the list page has none', async () => {
         const { user } = await toChoose({ resolved: { write: foundWord('Verb'), see: foundWord('Verb') } });
         expect(screen.getByRole('complementary', { name: 'Your text' })).toBeInTheDocument();
 
@@ -1409,7 +1409,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
 
         await user.click(screen.getByRole('button', { name: 'Next' }));
         await screen.findByRole('heading', { name: 'Check the meaning' });
-        expect(screen.queryByTestId('text-panel')).not.toBeInTheDocument();
+        expect(screen.getByTestId('text-panel')).toBeInTheDocument();
         cleanup();
         await open();
         expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
@@ -1468,6 +1468,67 @@ describe('AddWordsPage — "Choose words", complete', () => {
 
             const dropped = within(screen.getByTestId('text-panel')).getByRole('button', { name: 'wrote, Verb, Dropped' });
             expect(dropped).toHaveClass('line-through');
+        });
+    });
+
+    describe('on the meaning stage', () => {
+        const doubtful = { ...foundWord('Verb'), confidence: 'check' as const, confidenceByPartOfSpeech: { Verb: 'check' as const } };
+
+        async function toMeaning() {
+            const app = await toChoose({ resolved: { write: foundWord('Verb'), see: doubtful } });
+            await app.user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
+            await app.user.click(await screen.findByRole('button', { name: 'Next' }));
+            await screen.findByRole('heading', { name: 'Check the meaning' });
+            return app;
+        }
+        const panel = () => within(screen.getByTestId('text-panel'));
+        const legend = () =>
+            within(screen.getByRole('list', { name: 'Statuses of the words' })).getAllByRole('listitem').map((item) => item.textContent);
+
+        it('marks each word by the status of its card: the colour, a different line, the name, and a legend', async () => {
+            await toMeaning();
+
+            const ready = panel().getByRole('button', { name: 'wrote, Ready' });
+            expect(ready.style.borderColor).toBe('var(--success)');
+            expect(ready).not.toHaveClass('border-dashed');
+            const toConfirm = panel().getByRole('button', { name: 'saw, To confirm' });
+            expect(toConfirm.style.borderColor).toBe('var(--warning)');
+            expect(toConfirm).toHaveClass('border-dashed');
+            expect(legend()).toEqual(['Ready', 'To confirm']);
+        });
+
+        it('turns a word from "to confirm" to "confirmed" when its card is confirmed', async () => {
+            const { user } = await toMeaning();
+
+            await user.click(screen.getByRole('button', { name: 'Unconfirmed: see' }));
+
+            expect(panel().getByRole('button', { name: 'saw, Confirmed' }).style.borderColor).toBe('var(--success)');
+            expect(legend()).toEqual(['Ready', 'Confirmed']);
+        });
+
+        it('opens the tab of the tapped word, and leads to its card', async () => {
+            const { user } = await toMeaning();
+            // The stage opens on "To confirm"; "wrote" is ready.
+            expect(screen.getByRole('tab', { name: /^To confirm/ })).toHaveAttribute('aria-selected', 'true');
+            Element.prototype.scrollIntoView = vi.fn();
+
+            await user.click(panel().getByRole('button', { name: 'wrote, Ready' }));
+
+            await waitFor(() => expect(screen.getByRole('tab', { name: /^Ready/ })).toHaveAttribute('aria-selected', 'true'));
+            await waitFor(() => expect(document.activeElement).toHaveAttribute('data-intake-row', 'write'));
+            expect(document.activeElement).toHaveAttribute('data-flash');
+        });
+
+        it('marks a dropped word: grey, struck through, and the name says so', async () => {
+            const { user } = await toMeaning();
+
+            await user.click(screen.getByRole('tab', { name: /^Ready/ }));
+            await user.click(screen.getByRole('button', { name: 'Actions for write' }));
+            await user.click(await screen.findByRole('menuitem', { name: 'Drop' }));
+
+            const dropped = panel().getByRole('button', { name: 'wrote, Ready, Dropped' });
+            expect(dropped).toHaveClass('line-through');
+            expect(legend()).toEqual(['To confirm', 'Dropped']);
         });
     });
 

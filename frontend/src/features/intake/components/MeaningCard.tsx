@@ -4,10 +4,13 @@
  * than one meaning has a caret on the row of the words; open, the table lists every meaning in the same form,
  * with a radio button in the first column (the part of speech then moves to the top left cell). The choice of
  * another meaning closes the list; the arrow keys, which choose as they move, leave it open.
- * The mark of a doubtful word (`badge`) and the menu of the word (`menu`) are at the top right and the caret is in
- * the last column, which stays at the right edge. On a phone the table scrolls sideways, so the mark and the menu
- * are above it and the definitions stay in place. A word with 2 or more parts of speech (`partsOfSpeech`) has a
- * select in the top left cell. A dropped word is grey and struck through.
+ * The header row has the mark of a doubtful word (`badge`) at the left, in the cell above the part of speech, and the
+ * menu of the word (`menu`) at the right, with the flags of the languages between them (never in a row of their own).
+ * The caret is in the same last column, which stays at the right edge when the table scrolls sideways; the
+ * definitions stay in place. When the card is narrower than the table needs with the full mark, the card is
+ * `compact`: `badge` is a function that gets `compact` and gives the icon-only mark, and the first column is narrower.
+ * A word with 2 or more parts of speech (`partsOfSpeech`) has a select in the first column. When the meanings are
+ * open, the part of speech moves to the header cell, after the mark. A dropped word is grey and struck through.
  */
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
@@ -16,6 +19,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { LanguageHeadings } from '@/features/words/components/LanguageHeadings';
 import { senseLine, wordWithGender } from '@/features/words/start-from-word/senseText';
+import { useElementWidth } from '@/lib/useElementWidth';
 import { useIsMobile } from '@/lib/useMediaQuery';
 import { cn } from '@/lib/utils';
 import { partOfSpeechLabelKey } from '@/lib/words';
@@ -24,12 +28,13 @@ import type { SenseGroup } from '../types';
 import { EstonianLater } from './EstonianLater';
 
 /**
- * The column widths: part of speech and the right column (desktop, phone), and the least width of a language.
- * The desktop right column holds the confirm mark in every UI language (see `ConfirmMark`, plus the cell
- * padding); a narrower one makes the table scroll sideways.
+ * The column widths: the first column (part of speech and the header mark), the last column (the menu and the
+ * caret), and the least width of a language. The first column needs 144 px for the full mark (up to 119 px in
+ * Spanish, and the padding); compact (an icon of 27 px) 104 px on a desktop and 88 px on a phone. The last column
+ * needs 48 px (the menu of 32 px, and the padding). A narrower table makes the card scroll sideways.
  */
-const FIRST_WIDTH = { desktop: 104, phone: 88 };
-const LAST_WIDTH = { desktop: 184, phone: 44 };
+const FIRST_WIDTH = { full: 144, compact: { desktop: 104, phone: 88 } };
+const LAST_WIDTH = 48;
 const LANGUAGE_MIN_WIDTH = 112;
 
 export function MeaningCard({
@@ -57,7 +62,7 @@ export function MeaningCard({
     language: string;
     /** The list language and the target languages, in the order of the account. */
     languages: string[];
-    badge?: ReactNode;
+    badge?: ReactNode | ((compact: boolean) => ReactNode);
     /** The menu of the word (a three-dots button), after the mark. */
     menu?: ReactNode;
     /** A dropped word is not saved: the card is grey and struck through, and its part of speech is fixed. */
@@ -84,6 +89,11 @@ export function MeaningCard({
     const several = groups.length > 1;
     const isMobile = useIsMobile();
     const size = isMobile ? 'phone' : 'desktop';
+    // The card is compact when it is narrower than the table needs with the full mark (0: not measured yet).
+    const { ref: scroller, width: cardWidth } = useElementWidth();
+    const compact = cardWidth > 0 && cardWidth < FIRST_WIDTH.full + LAST_WIDTH + languages.length * LANGUAGE_MIN_WIDTH;
+    const firstWidth = compact ? FIRST_WIDTH.compact[size] : FIRST_WIDTH.full;
+    const mark = typeof badge === 'function' ? badge(compact) : badge;
 
     const cells = (group: SenseGroup) =>
         languages.map((name) => {
@@ -192,30 +202,30 @@ export function MeaningCard({
 
     // `relative`: the hidden text of the form mark is absolute, and without it the page gets as wide as the table.
     const table = (
-        <div className="@container relative overflow-x-auto">
+        <div ref={scroller} className="@container relative overflow-x-auto">
             <table
                 className="dtable flat table-fixed"
-                style={{ minWidth: FIRST_WIDTH[size] + LAST_WIDTH[size] + languages.length * LANGUAGE_MIN_WIDTH }}
+                style={{ minWidth: firstWidth + LAST_WIDTH + languages.length * LANGUAGE_MIN_WIDTH }}
             >
                 <colgroup>
-                    <col style={{ width: FIRST_WIDTH[size] }} />
+                    <col style={{ width: firstWidth }} />
                     {languages.map((name) => (
                         <col key={name} />
                     ))}
-                    <col style={{ width: LAST_WIDTH[size] }} />
+                    <col style={{ width: LAST_WIDTH }} />
                 </colgroup>
                 <thead>
                     <tr>
-                        <th className="!whitespace-normal">{expanded && partOfSpeechName}</th>
-                        <LanguageHeadings languages={languages} />
-                        <th className="right-0 !z-[2] !px-2 !text-right">
-                            {!isMobile && (badge || menu) && (
-                                <div className="flex items-center justify-end gap-1">
-                                    {badge}
-                                    {menu}
+                        <th className="!whitespace-normal">
+                            {(mark || expanded) && (
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                    {mark}
+                                    {expanded && partOfSpeechName}
                                 </div>
                             )}
                         </th>
+                        <LanguageHeadings languages={languages} />
+                        <th className="right-0 !z-[2] !px-2 !text-right">{menu}</th>
                     </tr>
                 </thead>
                 {expanded ? (
@@ -272,12 +282,6 @@ export function MeaningCard({
 
     return (
         <>
-            {isMobile && (badge || menu) && (
-                <div className="flex items-center justify-end gap-1 px-2 pt-2">
-                    {badge}
-                    {menu}
-                </div>
-            )}
             {table}
             {!expanded && definition(chosen)}
         </>

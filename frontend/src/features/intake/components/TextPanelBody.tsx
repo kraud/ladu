@@ -14,10 +14,13 @@ const SHEET_CLOSE_MS = 300;
 export function TextPanelBody({
     hint,
     legend,
+    show = showCard,
     children,
 }: {
     hint: string;
     legend?: ReactNode;
+    /** What leads to a card; the default is `showCard`. A stage with tabs gives its own. */
+    show?: (cardId: string) => void;
     children: (go: (cardId: string | undefined) => void) => ReactNode;
 }) {
     const { isMobile, open, setOpen } = useSidebar();
@@ -25,9 +28,9 @@ export function TextPanelBody({
         if (cardId === undefined) return;
         if (isMobile && open) {
             setOpen(false);
-            window.setTimeout(() => showCard(cardId), SHEET_CLOSE_MS);
+            window.setTimeout(() => show(cardId), SHEET_CLOSE_MS);
         } else {
-            showCard(cardId);
+            show(cardId);
         }
     };
     return (

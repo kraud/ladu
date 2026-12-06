@@ -6,7 +6,7 @@
  * can change it here. Each word has a menu to drop it: a dropped word stays in its tab, grey and struck through,
  * and no tab counts it.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowCounterClockwiseIcon, CheckCircleIcon, ChecksIcon, MagnifyingGlassIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { RowMenu } from '@/components/common/RowMenu';
@@ -24,12 +24,13 @@ import type { PartOfSpeech } from '@/ts/enums';
 import { ConfirmMark } from '../components/ConfirmMark';
 import { CountTabsList } from '../components/CountTabsList';
 import { MeaningCard } from '../components/MeaningCard';
-import { AUTO, chosenGroup, formOrigin, isNotFound, needsConfirm, type IntakeAction } from '../intakeState';
+import { AUTO, chosenGroup, formOrigin, isNotFound, meaningTab, needsConfirm, type IntakeAction, type MeaningTab } from '../intakeState';
+import { showCard } from '../showCard';
 import type { IntakeRow, IntakeState } from '../types';
 
 /** The tabs, in their order. */
-const TABS = ['ready', 'check', 'notFound'] as const;
-type Tab = (typeof TABS)[number];
+const TABS: readonly MeaningTab[] = ['ready', 'check', 'notFound'];
+type Tab = MeaningTab;
 
 export function MeaningStage({
     state,
@@ -37,12 +38,15 @@ export function MeaningStage({
     pending,
     failed,
     onBuild,
+    focusRequest,
 }: {
     state: IntakeState;
     dispatch: (action: IntakeAction) => void;
     pending: boolean;
     failed: boolean;
     onBuild: () => void;
+    /** A tap on a word of the text panel: open the tab of the card of this row, and show the card (`showCard`). */
+    focusRequest?: { rowId: string; nonce: number };
 }) {
     const { t } = useTranslation();
     const userLanguages = useAuthStore((s) => s.user?.languages);
@@ -50,11 +54,11 @@ export function MeaningStage({
     const notFound = (row: IntakeRow) => isNotFound(row, state.listPartOfSpeech);
     const toCheck = (row: IntakeRow) => needsConfirm(row, state.listPartOfSpeech);
     // A word that the user completed in Add word is no longer "Not found".
-    const unavailable = (row: IntakeRow) => notFound(row) && !row.completed;
+    const unavailable = (row: IntakeRow) => meaningTab(row, state.listPartOfSpeech) === 'notFound';
     // A dropped word stays in its tab, but nothing waits for it and no count has it.
     const matching = {
-        ready: state.rows.filter((row) => !toCheck(row) && !unavailable(row)),
-        check: state.rows.filter(toCheck),
+        ready: state.rows.filter((row) => meaningTab(row, state.listPartOfSpeech) === 'ready'),
+        check: state.rows.filter((row) => meaningTab(row, state.listPartOfSpeech) === 'check'),
         notFound: state.rows.filter(unavailable),
     };
     const active = (rows: IntakeRow[]) => rows.filter((row) => !row.dropped);
@@ -67,6 +71,20 @@ export function MeaningStage({
     // The words to confirm first, else the first tab that has words.
     const [filter, setFilter] = useState<Tab>(() =>
         unconfirmed.length > 0 ? 'check' : (TABS.find((tab) => matching[tab].length > 0) ?? 'ready'));
+    // A tap in the text panel: open the tab that has the card (the effect runs again after the tab changes), then show it.
+    const shown = useRef(0);
+    useEffect(() => {
+        if (!focusRequest || shown.current === focusRequest.nonce) return;
+        const row = state.rows.find((candidate) => candidate.id === focusRequest.rowId);
+        if (!row) return;
+        const tab = meaningTab(row, state.listPartOfSpeech);
+        if (tab !== filter) {
+            setFilter(tab);
+            return;
+        }
+        shown.current = focusRequest.nonce;
+        showCard(row.id);
+    }, [focusRequest, filter, state.rows, state.listPartOfSpeech]);
     const tabs = [
         { value: 'ready', label: t('wordRelated:addWordsPage.meaning.ready'), count: active(matching.ready).length, icon: CheckCircleIcon },
         // The words left to confirm, as the tabs of the summary: a check mark when none is left.
@@ -105,7 +123,13 @@ export function MeaningStage({
         const group = chosenGroup(row);
         const found = !notFound(row) && group && row.partOfSpeech;
         return (
-            <li key={row.id} data-testid="intake-row" className="card overflow-hidden">
+            <li
+                key={row.id}
+                data-testid="intake-row"
+                data-intake-row={row.id}
+                tabIndex={-1}
+                className="card scroll-my-28 overflow-hidden outline-none"
+            >
                 {found ? (
                     <MeaningCard
                         word={row.text}
@@ -114,12 +138,18 @@ export function MeaningStage({
                         chosen={group}
                         language={state.language}
                         languages={languages}
-                        badge={
+                        badge={(compact) =>
                             row.dropped ? (
-                                <span className="hint">{t('wordRelated:addWordsPage.partOfSpeech.dropped')}</span>
+                                // A compact card has no room for the word; the struck-through word says it, and a screen reader hears it.
+                                <span className={compact ? 'sr-only' : 'hint'}>{t('wordRelated:addWordsPage.partOfSpeech.dropped')}</span>
                             ) : (
                                 toCheck(row) && (
-                                    <ConfirmMark word={row.text} confirmed={Boolean(row.confirmed)} onChange={(confirmed) => confirm([row], confirmed)} />
+                                    <ConfirmMark
+                                        word={row.text}
+                                        confirmed={Boolean(row.confirmed)}
+                                        compact={compact}
+                                        onChange={(confirmed) => confirm([row], confirmed)}
+                                    />
                                 )
                             )
                         }
