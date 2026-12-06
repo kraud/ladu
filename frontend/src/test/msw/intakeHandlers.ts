@@ -5,13 +5,15 @@
  * answers the saved rows. `extract` answers the rows of the test. The fake logs the request bodies.
  */
 import { delay, http, HttpResponse } from 'msw';
-import type { BatchBody, DraftedItem, DraftRequestItem, ExtractBody, ExtractRow, ResolveBody, ResolvedItem } from '@/features/intake/types';
+import type { BatchBody, DraftedItem, DraftRequestItem, ExtractBody, ExtractRow, ExtractToken, ResolveBody, ResolvedItem } from '@/features/intake/types';
 
 export interface IntakeFakeOptions {
     /** The answer for each word, by the word in lower case. */
     resolved?: Record<string, Omit<ResolvedItem, 'text'>>;
     /** The rows that `extract` answers (the same for any text). */
     extractRows?: ExtractRow[];
+    /** The places that `extract` answers; by default each form of a row is looked for in the text. */
+    extractTokens?: ExtractToken[];
     /** This many calls of `extract` fail with 500 first. */
     extractFailures?: number;
     /** This many calls fail with 500 first. */
@@ -43,7 +45,9 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
                 extractFailures -= 1;
                 return HttpResponse.json({ message: 'Internal server error' }, { status: 500 });
             }
-            return HttpResponse.json({ rows: options.extractRows ?? [] });
+            const sent = extractRequests[extractRequests.length - 1]!;
+            const rows = options.extractRows ?? [];
+            return HttpResponse.json({ rows, tokens: options.extractTokens ?? tokensFor(sent.text, rows) });
         }),
         http.post('*/dictionary/intake/resolve', async ({ request }) => {
             const body = (await request.json()) as ResolveBody;
@@ -123,6 +127,20 @@ export function foundWord(...partsOfSpeech: string[]): Omit<ResolvedItem, 'text'
         confidence: 'sure',
         confidenceByPartOfSpeech: Object.fromEntries(partsOfSpeech.map((p) => [p, 'sure' as const])),
     };
+}
+
+/** The places of the forms of the rows in the text: every whole-word match of a form, in text order. */
+export function tokensFor(text: string, rows: ExtractRow[]): ExtractToken[] {
+    const tokens: ExtractToken[] = [];
+    for (const row of rows) {
+        for (const form of row.forms) {
+            const escaped = form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            for (const match of text.matchAll(new RegExp(`(?<![\\p{L}\\p{M}])${escaped}(?![\\p{L}\\p{M}])`, 'giu'))) {
+                tokens.push({ start: match.index, end: match.index + form.length, rowId: row.id });
+            }
+        }
+    }
+    return tokens.sort((a, b) => a.start - b.start);
 }
 
 /** One row of the answer of `extract`: a base form (or a form) with the given group. */

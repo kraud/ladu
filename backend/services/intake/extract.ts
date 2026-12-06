@@ -1,5 +1,6 @@
 /**
- * Word intake, "extract": the words of a pasted text, grouped by base form (contract in ./types.ts).
+ * Word intake, "extract": the words of a pasted text, grouped by base form, and the place of each word
+ * (contract in ./types.ts).
  * It splits the text, finds the base forms of all its words in one query on `lexeme_forms`, and
  * puts each row in a group: common (a stop word), not-found, owned (the user has the word; the
  * step 1 matcher decides) or new. It chooses no meanings and stores nothing. The browser sends the
@@ -8,7 +9,7 @@
 
 import type { LanguageName } from '../../lib/languages';
 import type { MatchDraft } from '../words/matcher';
-import type { ExtractCandidate, ExtractGroup, ExtractRow } from './types';
+import type { ExtractAnswer, ExtractCandidate, ExtractGroup, ExtractRow } from './types';
 
 const { and, eq, inArray, min }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../../src/db') = require('../../src/db');
@@ -74,9 +75,9 @@ async function ownedBases(userId: string, language: LanguageName, bases: Base[])
     return new Set(owners.filter((_, index) => results[index].matches.length > 0));
 }
 
-export async function extractWords(userId: string, language: LanguageName, text: string): Promise<ExtractRow[]> {
+export async function extractWords(userId: string, language: LanguageName, text: string): Promise<ExtractAnswer> {
     const split = splitText(language, text);
-    if (split.tokens.length === 0) return [];
+    if (split.tokens.length === 0) return { rows: [], tokens: [] };
 
     // The different keys of the text, in text order: the first spelling, the count and the first place.
     const seen = new Map<string, { form: string; count: number; first: (typeof split.tokens)[number] }>();
@@ -123,5 +124,13 @@ export async function extractWords(userId: string, language: LanguageName, text:
             group,
         };
     });
-    return result.sort((a, b) => a.firstIndex - b.firstIndex);
+    // The place of every word, with the row that owns its key.
+    const rowOfKey = new Map<string, string>();
+    for (const row of rows.values()) for (const key of row.keys) rowOfKey.set(key, row.id);
+    const tokens = split.tokens.map((token) => ({
+        start: token.index,
+        end: token.index + token.form.length,
+        rowId: rowOfKey.get(token.key)!,
+    }));
+    return { rows: result.sort((a, b) => a.firstIndex - b.firstIndex), tokens };
 }

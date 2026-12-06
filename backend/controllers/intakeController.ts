@@ -46,14 +46,14 @@ const resolveIntake = asyncHandler(async (req: any, res: any) => {
 // @route   POST /api/dictionary/intake/extract
 //          body { language, text }
 // @access  Private
-// @returns 200 { rows: [ExtractRow] } (text order)   400 "Invalid extract request"
+// @returns 200 { rows: [ExtractRow] (text order), tokens: [{ start, end, rowId }] (every word, text order) }   400 "Invalid extract request"
 const extractIntake = asyncHandler(async (req: any, res: any) => {
     const parsed = parseExtractRequest(req.body, req.user.languages ?? []);
     if (!parsed) {
         res.status(400);
         throw new Error('Invalid extract request');
     }
-    res.status(200).json({ rows: await extractWords(req.user.id, parsed.language, parsed.text) });
+    res.status(200).json(await extractWords(req.user.id, parsed.language, parsed.text));
 });
 
 // @desc    For the chosen meaning of each row: the forms per language, what stops a save, and the user's own

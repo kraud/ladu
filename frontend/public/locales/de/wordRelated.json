@@ -253,6 +253,12 @@
     "description": "Füge eine Textseite in einer Sprache ein. Ladu findet ihre Wörter, und du wählst aus, welche du hinzufügst.",
     "button": "Text einfügen"
   },
+  "textPanel": {
+    "title": "Dein Text",
+    "hint": {
+      "choose": "Tippe auf ein Wort, um es auszuwählen oder die Auswahl aufzuheben. Ausgewählte Wörter sind blau. Sehr häufige Wörter sind grau."
+    }
+  },
   "apiErrors": {
     "wordNotFound": "Dieses Wort konnte nicht gefunden werden.",
     "notAuthorized": "Du hast keinen Zugriff auf dieses Wort.",

@@ -1,6 +1,6 @@
 /** Thin transport layer for word intake; the hooks are in `hooks.ts`. */
 import { apiClient } from '@/api/client';
-import type { BatchBody, BatchResult, DraftedItem, DraftRequestItem, ExtractBody, ExtractRow, ResolveBody, ResolvedItem } from './types';
+import type { BatchBody, BatchResult, DraftedItem, DraftRequestItem, ExtractAnswer, ExtractBody, ResolveBody, ResolvedItem } from './types';
 
 /** For each word: its parts of speech, sense groups and best guess. Reads only; a POST because of the body. */
 export async function resolveIntake(body: ResolveBody): Promise<ResolvedItem[]> {
@@ -9,9 +9,10 @@ export async function resolveIntake(body: ResolveBody): Promise<ResolvedItem[]> 
 }
 
 /** The words of a pasted text, grouped by base form (common, not found, yours, new). Reads only. */
-export async function extractText(body: ExtractBody): Promise<ExtractRow[]> {
-    const { data } = await apiClient.post<{ rows: ExtractRow[] }>('/dictionary/intake/extract', body);
-    return data.rows;
+export async function extractText(body: ExtractBody): Promise<ExtractAnswer> {
+    const { data } = await apiClient.post<ExtractAnswer>('/dictionary/intake/extract', body);
+    // An older server answers only `rows`: then the text has no places.
+    return { rows: data.rows, tokens: data.tokens ?? [] };
 }
 
 /** For the chosen meaning of each row: the forms, what stops a save, and the user's matching words. Reads only. */

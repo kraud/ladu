@@ -9,16 +9,19 @@ import { ArrowLeftIcon, ArrowCounterClockwiseIcon, ListPlusIcon, TextAaIcon } fr
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { PageTitle } from '@/components/common/PageTitle';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { SidebarLayout, SidebarTrigger, type SidebarSection } from '@/components/layout/sidebar/SidebarLayout';
 import { getApiErrorMessage } from '@/api/types';
 import { demoCodeErrorKey } from '@/features/demo/errors';
 import { useIsDemo } from '@/features/demo/hooks';
 import { GENERIC_ERROR_KEY, tagErrorKey } from '@/features/tags/errors';
-import { SUPPORTED_LANGUAGE_LABELS } from '@/lib/language';
+import { SUPPORTED_LANGUAGE_LABELS, htmlLangByI18nCode, languageByLabel } from '@/lib/language';
+import { cn } from '@/lib/utils';
 import { resolveLoadingToastError, resolveLoadingToastSuccess, startLoadingToast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/authStore';
 import { IntakeStepper } from '../components/IntakeStepper';
-import { lookupRequest } from '../chooseWords';
+import { blockedRows, lookupRequest, selectedKeys } from '../chooseWords';
+import { TextPanel, type WordMark } from '../components/TextPanel';
 import { useBuildDrafts, useExtractText, useResolveIntake, useSaveBatch } from '../hooks';
 import { IntakeKindContext } from '../intakeKind';
 import { AUTO, draftRequest, initialState, isEmpty, useIntakeState } from '../intakeState';
@@ -72,7 +75,8 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
 
     function findWords() {
         if (isText) {
-            extract.mutate({ language: state.language, text: state.pasteText }, { onSuccess: (rows) => dispatch({ type: 'extracted', rows }) });
+            const text = state.pasteText;
+            extract.mutate({ language: state.language, text }, { onSuccess: ({ rows, tokens }) => dispatch({ type: 'extracted', rows, tokens, text }) });
             return;
         }
         const fixed = state.listPartOfSpeech === AUTO ? undefined : state.listPartOfSpeech;
@@ -152,30 +156,67 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
         setConfirming(false);
     }
 
-    return (
-        <IntakeKindContext.Provider value={mode}>
-        <div className="flex flex-col gap-4">
-            <header className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                        to="/addWord/{-$partOfSpeech}"
-                        className="icon-btn"
-                        aria-label={t('wordRelated:addWordsPage.back')}
-                        title={t('wordRelated:addWordsPage.back')}
-                    >
-                        <ArrowLeftIcon size={18} />
-                    </Link>
-                    <PageTitle icon={isText ? TextAaIcon : ListPlusIcon} className="flex-1">
-                        {t(`wordRelated:addWordsPage.${isText ? 'titleText' : 'title'}`)}
-                    </PageTitle>
-                    {!isEmpty(state) && (
-                        <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirming(true)}>
-                            <ArrowCounterClockwiseIcon weight="bold" />
-                            {t('wordRelated:addWordsPage.startOver')}
-                        </Button>
-                    )}
-                </div>
-            </header>
+    // The text panel: the pasted text, next to the stage. Only the text page has it, and only on the stages that use it.
+    const extractState = state.extract;
+    const panelSections: SidebarSection[] = [];
+    if (isText && state.stage === 'choose' && extractState?.text !== undefined && extractState.tokens) {
+        const rows = new Map(extractState.rows.map((row) => [row.id, row]));
+        const ticked = new Set(extractState.ticked);
+        const blocked = blockedRows(state);
+        const markOf = (rowId: string): WordMark => (ticked.has(rowId) ? 'selected' : rows.get(rowId)?.group === 'common' ? 'common' : 'plain');
+        panelSections.push({
+            id: 'text',
+            label: t('wordRelated:textPanel.title'),
+            icon: <TextAaIcon size={16} />,
+            count: selectedKeys(state).length,
+            content: (
+                <>
+                    <p className="text-sm text-(--muted)">{t('wordRelated:textPanel.hint.choose')}</p>
+                    <TextPanel
+                        text={extractState.text}
+                        tokens={extractState.tokens}
+                        lang={htmlLangByI18nCode(languageByLabel(state.language)?.i18n)}
+                        markOf={markOf}
+                        disabledOf={(rowId) => resolve.isPending || blocked(rows.get(rowId)!)}
+                        onWord={(rowId) => dispatch({ type: 'toggleTick', rowId })}
+                    />
+                </>
+            ),
+        });
+    }
+
+    const title = t(`wordRelated:addWordsPage.${isText ? 'titleText' : 'title'}`);
+    const header = (
+        <header className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+                <Link
+                    to="/addWord/{-$partOfSpeech}"
+                    className="icon-btn"
+                    aria-label={t('wordRelated:addWordsPage.back')}
+                    title={t('wordRelated:addWordsPage.back')}
+                >
+                    <ArrowLeftIcon size={18} />
+                </Link>
+                <PageTitle icon={isText ? TextAaIcon : ListPlusIcon} className="flex-1">
+                    {title}
+                </PageTitle>
+                {panelSections.length > 0 && (
+                    <SidebarTrigger label={t('wordRelated:textPanel.title')} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'gap-1.5')}>
+                        <TextAaIcon weight="bold" />
+                        {t('wordRelated:textPanel.title')}
+                    </SidebarTrigger>
+                )}
+                {!isEmpty(state) && (
+                    <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirming(true)}>
+                        <ArrowCounterClockwiseIcon weight="bold" />
+                        {t('wordRelated:addWordsPage.startOver')}
+                    </Button>
+                )}
+            </div>
+        </header>
+    );
+    const content = (
+        <>
 
             <IntakeStepper
                 stage={state.stage}
@@ -245,7 +286,28 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 confirmLabel={t('wordRelated:addWordsPage.startOverConfirm')}
                 onConfirm={startOver}
             />
-        </div>
+        </>
+    );
+
+    return (
+        <IntakeKindContext.Provider value={mode}>
+            {isText ? (
+                <SidebarLayout
+                    id="intakeText"
+                    width="wide"
+                    label={t('wordRelated:textPanel.title')}
+                    labelIcon={<TextAaIcon size={18} />}
+                    sections={panelSections}
+                    header={header}
+                >
+                    <div className="flex flex-col gap-4">{content}</div>
+                </SidebarLayout>
+            ) : (
+                <div className="flex flex-col gap-4">
+                    {header}
+                    {content}
+                </div>
+            )}
         </IntakeKindContext.Provider>
     );
 }

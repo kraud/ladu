@@ -223,6 +223,23 @@ export interface ExtractRow {
     group: ExtractGroup;
 }
 
+/**
+ * One word of the text, with its place: `start` is its character offset in the text sent (UTF-16 units, as a
+ * JavaScript string), `end` is after its last character, `rowId` is the row that owns it. A cut-off part (the
+ * French "l'" or the English "'s") is not inside the span. In text order.
+ */
+export interface ExtractToken {
+    start: number;
+    end: number;
+    rowId: string;
+}
+
+/** The answer of `intake/extract`: the rows, and the place of every word of the text. */
+export interface ExtractAnswer {
+    rows: ExtractRow[];
+    tokens: ExtractToken[];
+}
+
 /** The body of `intake/extract`: an account language and 1 to MAX_EXTRACT_TEXT_LENGTH characters. null for any problem. */
 export function parseExtractRequest(body: unknown, accountLanguages: string[]): { language: LanguageName; text: string } | null {
     const { language, text } = (body ?? {}) as Record<string, unknown>;

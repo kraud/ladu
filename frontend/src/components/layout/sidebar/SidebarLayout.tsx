@@ -104,6 +104,9 @@ interface SidebarContextValue {
     open: boolean;
     setOpen: (open: boolean) => void;
     panelId: string;
+    /** The width of the docked panel (the rail when collapsed): `0px` on a phone or with no panel. */
+    panelPx: string;
+    wide: boolean;
 }
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
@@ -112,6 +115,17 @@ export function useSidebar(): SidebarContextValue {
     const context = useContext(SidebarContext);
     if (!context) throw new Error('useSidebar must be used inside <SidebarLayout>');
     return context;
+}
+
+/**
+ * For a bar that is fixed to the bottom of the window inside the layout (`StickyFooter`): where it starts, so
+ * that it does not cover the docked panel, and the style that lines its content up with the content column.
+ * null: no docked panel (outside a layout, on a phone, or with no section).
+ */
+export function useDockedPanel(): { left: string; columnStyle: CSSProperties } | null {
+    const context = useContext(SidebarContext);
+    if (!context || context.isMobile || !context.hasPanel) return null;
+    return { left: context.panelPx, columnStyle: columnStyle(context.wide, context.panelPx) };
 }
 
 /** The button that opens the slide-in menu. Renders on a phone only, and only when the page has a panel. `label` is its accessible name; `children` is what shows. */
@@ -223,8 +237,8 @@ export function SidebarLayout({
     const panelPx = !isMobile && hasPanel ? (collapsed ? RAIL_PX : WIDTHS[width].px) : '0px';
     const column = columnStyle(wide, panelPx);
     const context = useMemo<SidebarContextValue>(
-        () => ({ isMobile, hasPanel, open, setOpen, panelId }),
-        [isMobile, hasPanel, open, panelId],
+        () => ({ isMobile, hasPanel, open, setOpen, panelId, panelPx, wide: Boolean(wide) }),
+        [isMobile, hasPanel, open, panelId, panelPx, wide],
     );
 
     // The panel's title (`label`) sits in the header row next to the collapse button on desktop, and is the

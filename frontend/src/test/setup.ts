@@ -19,7 +19,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 // work with its fields, so they start expanded. `SidebarFields.test.tsx` covers
 // the collapsed default explicitly.
 beforeEach(() => {
-    useUiStore.setState({ sidebarCollapsed: { review: false, tag: false, word: false, practice: false, practiceResults: false } });
+    useUiStore.setState({ sidebarCollapsed: { review: false, tag: false, word: false, practice: false, practiceResults: false, intakeText: false } });
 });
 
 afterEach(() => {

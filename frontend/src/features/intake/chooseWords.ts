@@ -68,6 +68,18 @@ export function tickAllIds(state: IntakeState, rows: ExtractRow[]): string[] {
     return ids;
 }
 
+/**
+ * Whether a row cannot be ticked now: at the limit of different base forms, a row with a new base form is off;
+ * a ticked row, and a row with a selected base form, are not. One function for the list and the text panel.
+ */
+export function blockedRows(state: IntakeState): (row: ExtractRow) => boolean {
+    const ticked = new Set(state.extract?.ticked);
+    const choices = state.extract?.choices ?? {};
+    const selected = selectedKeys(state);
+    const full = selected.length >= MAX_SELECTED;
+    return (row) => !ticked.has(row.id) && full && !selected.includes(baseKeyOf(row, choices));
+}
+
 /** What a row stands for: the key of its base form, or (not found) the key of its first form. Two rows can share it. */
 export const baseKeyOf = (row: ExtractRow, choices: Record<string, string>): string => searchKey(lemmaOf(row, choices) ?? row.forms[0]);
 

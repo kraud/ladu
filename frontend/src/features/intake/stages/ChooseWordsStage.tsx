@@ -16,7 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { CountTabsList } from '../components/CountTabsList';
-import { baseKeyOf, candidateOf, lemmaOf, MAX_SELECTED, selectedKeys, tickAllIds } from '../chooseWords';
+import { blockedRows, candidateOf, lemmaOf, MAX_SELECTED, selectedKeys, tickAllIds } from '../chooseWords';
 import type { IntakeAction } from '../intakeState';
 import { searchKey } from '../parseList';
 import type { ExtractGroup, ExtractRow, IntakeState } from '../types';
@@ -50,6 +50,7 @@ export function ChooseWordsStage({
     const { rows = [], ticked = [], choices = {} } = state.extract ?? {};
     const selected = selectedKeys(state);
     const full = selected.length >= MAX_SELECTED;
+    const isBlocked = blockedRows(state);
     const inTab = (group: ExtractGroup) => rows.filter((row) => row.group === group);
     const tabs = TABS.map(({ group, name, icon }) => ({ value: group, label: t(`wordRelated:addWordsPage.choose.${name}`), count: inTab(group).length, icon }));
 
@@ -59,7 +60,7 @@ export function ChooseWordsStage({
         const others = row.forms.filter((form) => searchKey(form) !== searchKey(lemma));
         const isTicked = ticked.includes(row.id);
         // At the limit, a word with a new base form cannot be added; a word with a selected base form can.
-        const blocked = !isTicked && full && !selected.includes(baseKeyOf(row, choices));
+        const blocked = isBlocked(row);
         return (
             <li key={row.id} data-testid="choose-row" className="card flex flex-wrap items-center gap-1 py-1.5 pr-1.5 pl-3">
                 <Checkbox

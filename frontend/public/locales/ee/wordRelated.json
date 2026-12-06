@@ -253,6 +253,12 @@
     "description": "Kleebi sisse üks lehekülg teksti ühes keeles. Ladu leiab selle sõnad ja sina valid, millised lisada.",
     "button": "Kleebi tekst"
   },
+  "textPanel": {
+    "title": "Sinu tekst",
+    "hint": {
+      "choose": "Puuduta sõna, et see valida või valik eemaldada. Valitud sõnad on sinised. Väga tavalised sõnad on hallid."
+    }
+  },
   "apiErrors": {
     "wordNotFound": "Seda sõna ei leitud.",
     "notAuthorized": "Sul pole juurdepääsu sellele sõnale.",

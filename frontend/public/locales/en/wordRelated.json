@@ -253,6 +253,12 @@
     "description": "Paste a page of text in one language. Ladu finds its words, and you choose which ones to add.",
     "button": "Paste a text"
   },
+  "textPanel": {
+    "title": "Your text",
+    "hint": {
+      "choose": "Tap a word to select it or clear it. Selected words are blue. Very common words are grey."
+    }
+  },
   "apiErrors": {
     "wordNotFound": "This word could not be found.",
     "notAuthorized": "You don't have access to this word.",

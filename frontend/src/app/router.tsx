@@ -226,6 +226,8 @@ const addWordsFromTextRoute = createRoute({
     getParentRoute: () => protectedLayoutRoute,
     path: '/add-words-from-text',
     component: AddWordsFromTextPage,
+    // The text panel is a docked sidebar: the page draws its own column in `SidebarLayout`.
+    staticData: { sidebar: true },
 });
 
 const wordRoute = createRoute({

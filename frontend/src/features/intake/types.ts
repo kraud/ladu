@@ -43,9 +43,25 @@ export interface ExtractRow {
     group: ExtractGroup;
 }
 
+/** The place of one word of the text: `start` to `end` (not included) in the text that was sent, and the row that owns it. */
+export interface ExtractToken {
+    start: number;
+    end: number;
+    rowId: string;
+}
+
+/** The answer of `extract`. */
+export interface ExtractAnswer {
+    rows: ExtractRow[];
+    tokens: ExtractToken[];
+}
+
 /** The "Choose words" stage: the answer of `extract`, what the user ticked and the base forms chosen for ambiguous rows. */
 export interface ExtractState {
     rows: ExtractRow[];
+    /** The place of every word, and the text that `extract` got (the places are in that text). Missing in an older stored state. */
+    tokens?: ExtractToken[];
+    text?: string;
     /** Ids of the ticked rows. */
     ticked: string[];
     /** Row id → the lemma of the chosen candidate; no entry: the first candidate. */

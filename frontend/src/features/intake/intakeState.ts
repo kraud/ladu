@@ -6,7 +6,7 @@
 import { useEffect, useReducer } from 'react';
 import { searchKey } from './parseList';
 import { defaultTicks } from './chooseWords';
-import type { DraftedItem, DraftRequestItem, ExtractRow, IntakeMode, IntakeRow, IntakeState, ResolvedItem, RowMerge, SenseGroup, Stage, TagChoice } from './types';
+import type { DraftedItem, DraftRequestItem, ExtractRow, ExtractToken, IntakeMode, IntakeRow, IntakeState, ResolvedItem, RowMerge, SenseGroup, Stage, TagChoice } from './types';
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -38,7 +38,7 @@ export function initialState(accountLanguages: readonly string[], rememberedLang
 export type IntakeAction =
     | { type: 'setText'; text: string }
     | { type: 'setPasteText'; text: string }
-    | { type: 'extracted'; rows: ExtractRow[] }
+    | { type: 'extracted'; rows: ExtractRow[]; tokens?: ExtractToken[]; text?: string }
     | { type: 'toggleTick'; rowId: string }
     | { type: 'setTicks'; rowIds: string[]; on: boolean }
     | { type: 'chooseCandidate'; rowId: string; lemma: string }
@@ -193,7 +193,7 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
                     return lemma !== undefined && row.candidates.some((candidate) => candidate.lemma === lemma) ? [[row.id, lemma]] : [];
                 }),
             );
-            return { ...state, stage: 'choose', extract: { rows: action.rows, ticked, choices } };
+            return { ...state, stage: 'choose', extract: { rows: action.rows, tokens: action.tokens, text: action.text, ticked, choices } };
         }
         case 'toggleTick': {
             if (!state.extract) return state;

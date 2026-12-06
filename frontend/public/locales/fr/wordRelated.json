@@ -258,6 +258,12 @@
     "description": "Colle une page de texte dans une seule langue. Ladu y trouve les mots, et tu choisis lesquels ajouter.",
     "button": "Coller un texte"
   },
+  "textPanel": {
+    "title": "Ton texte",
+    "hint": {
+      "choose": "Touche un mot pour le sélectionner ou le retirer. Les mots sélectionnés sont en bleu. Les mots très courants sont en gris."
+    }
+  },
   "apiErrors": {
     "wordNotFound": "Ce mot est introuvable.",
     "notAuthorized": "Tu n’as pas accès à ce mot.",

@@ -27,6 +27,7 @@ Paths are under `frontend/src/`.
 | One choice from a long list | `components/ui/select.tsx` | — |
 | Change the part of speech of a word in a list that is grouped by part of speech | `components/ui/select.tsx` with no value in its trigger, only the caret (`features/intake/stages/PartOfSpeechStage.tsx`; user request, 2026-12-05) | The value next to its own group title |
 | Pick one part of speech as the first step of a new word | `components/common/PartOfSpeechSelector.tsx` | — |
+| The pasted text with its words marked (the text page of word intake) | `features/intake/components/TextPanel.tsx`: the text, each word a button with a state (marker, grey italic; `aria-pressed`), inside a `SidebarLayout` section (`id="intakeText"`) (approved 2026-12-06). The bar at the bottom of a sidebar page is `StickyFooter`, which starts after the docked panel (`useDockedPanel`) | A second text view |
 | A card on the start row of Add word (icon, title, hint) | The heading: `features/words/start-from-word/StartCardHeading.tsx`. A card that only leads to another page: `StartFromTextCard.tsx` ("Start from a text", an outline button that is a link; approved 2026-12-06). Both sit in the row of `StartFromWord` (`aside`): two halves on a desktop, one under the other on a phone | A second copy of the heading |
 | Tick one option in a form | `components/ui/checkbox.tsx` | — |
 | A setting that applies at once | `components/ui/switch.tsx` | — |
@@ -50,7 +51,7 @@ Paths are under `frontend/src/`.
 | Confirm an action | `components/common/ConfirmDialog.tsx` | A new dialog |
 | Page title with an icon | `components/common/PageTitle.tsx` | — |
 | One action with variants of it ("Merge", with "My version" or "Tag's version") | `components/common/SplitButton.tsx` (a button with a joined caret that opens a menu; `side`, and `className`, `buttonClassName` and `caretClassName` to fill a column) | Two separate buttons for each variant |
-| Action bar at the bottom of a page | `components/common/StickyFooter.tsx`; on a sidebar page, the `footer` of `SidebarLayout` | A new fixed bar |
+| Action bar at the bottom of a page | `components/common/StickyFooter.tsx` (inside a `SidebarLayout` with a docked panel it starts after the panel, `useDockedPanel`); a sidebar page can also use the `footer` of `SidebarLayout` | A new fixed bar |
 | Empty, page error, loading | `components/common/EmptyState.tsx`, `ErrorState.tsx`, `LoadingScreen.tsx`, `components/ui/skeleton.tsx` | — |
 | Pages of a table | `components/common/TablePagination.tsx` | — |
 | Progress of a word or item | `components/common/CompletionRing.tsx` | — |

@@ -1367,6 +1367,51 @@ describe('AddWordsPage — "Choose words", complete', () => {
         expect(screen.getByRole('checkbox', { name: 'word100' })).not.toHaveAttribute('data-disabled');
     });
 
+    it('shows the text in the side panel: the ticked words are marked, and a tap ticks and clears a word', async () => {
+        const { user } = await toChoose();
+
+        const panel = within(screen.getByTestId('text-panel'));
+        expect(screen.getByTestId('text-panel')).toHaveTextContent('She wrote. I saw it.');
+        expect(panel.getByRole('button', { name: 'wrote' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('checkbox', { name: 'write' })).toBeChecked();
+
+        await user.click(panel.getByRole('button', { name: 'wrote' }));
+
+        expect(panel.getByRole('button', { name: 'wrote' })).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByRole('checkbox', { name: 'write' })).not.toBeChecked();
+        expect(screen.getByText('1 of 100 selected')).toBeInTheDocument();
+
+        // The checkbox of the list changes the panel too.
+        await user.click(screen.getByRole('checkbox', { name: 'write' }));
+        expect(panel.getByRole('button', { name: 'wrote' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('turns off a word of the panel that the limit blocks, as the checkbox of the list', async () => {
+        const many = Array.from({ length: 102 }, (_, i) => extractRow(`word${String(i).padStart(3, '0')}`, { count: 110 - i }));
+        const tokens = [
+            { start: 4, end: 9, rowId: 'lemma:word000' },
+            { start: 13, end: 16, rowId: 'lemma:word101' },
+        ];
+        await toChoose({ extractRows: many, extractTokens: tokens });
+
+        const panel = within(screen.getByTestId('text-panel'));
+        expect(panel.getByRole('button', { name: 'wrote' })).toBeEnabled();
+        expect(panel.getByRole('button', { name: 'saw' })).toBeDisabled();
+    });
+
+    it('has the panel only on this stage, and the list page has none', async () => {
+        const { user } = await toChoose({ resolved: { write: foundWord('Verb'), see: foundWord('Verb') } });
+        expect(screen.getByRole('complementary', { name: 'Your text' })).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
+        await screen.findByRole('heading', { name: 'Check the part of speech' });
+
+        expect(screen.queryByTestId('text-panel')).not.toBeInTheDocument();
+        cleanup();
+        await open();
+        expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    });
+
     it('says so when the text has no words', async () => {
         await toChoose({ extractRows: [] });
 

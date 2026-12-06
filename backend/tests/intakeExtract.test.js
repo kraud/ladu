@@ -142,6 +142,48 @@ describe('the text', () => {
     });
 });
 
+describe('the tokens', () => {
+    const tokensOf = async (text, language = 'English') => {
+        const res = await send({ language, text });
+        expect(res.statusCode).toBe(200);
+        return res.body.tokens;
+    };
+
+    it('gives the place of every word, in text order, with the row that owns it', async () => {
+        await seedForm('English', 'zzwrite', 'zzwrite', 'Verb', 50);
+        await seedForm('English', 'zzwrote', 'zzwrite', 'Verb', 50);
+        const text = 'She zzwrote, then zzwrite 2026 and the Zzqname.';
+
+        const tokens = await tokensOf(text);
+
+        expect(tokens.map((token) => [text.slice(token.start, token.end), token.rowId])).toEqual([
+            ['She', 'form:she'], ['zzwrote', 'lemma:zzwrite'], ['then', 'form:then'], ['zzwrite', 'lemma:zzwrite'],
+            ['and', 'form:and'], ['the', 'form:the'], ['Zzqname', 'form:zzqname'],
+        ]);
+        // Every token belongs to a row of the answer.
+        const res = await send({ language: 'English', text });
+        const ids = new Set(res.body.rows.map((row) => row.id));
+        expect(res.body.tokens.every((token) => ids.has(token.rowId))).toBe(true);
+    });
+
+    it('leaves a cut-off part out of the span: the French elision and the English "\'s"', async () => {
+        const french = "L'œil et j'ai vu l'homme.";
+        expect((await tokensOf(french, 'French')).map((t) => french.slice(t.start, t.end))).toEqual(['œil', 'et', 'ai', 'vu', 'homme']);
+
+        const english = "The teacher's book";
+        expect((await tokensOf(english)).map((t) => english.slice(t.start, t.end))).toEqual(['The', 'teacher', 'book']);
+    });
+
+    it('counts a character that needs two UTF-16 units as two', async () => {
+        const text = '😀 Zza zzb';
+        expect((await tokensOf(text)).map((t) => text.slice(t.start, t.end))).toEqual(['Zza', 'zzb']);
+    });
+
+    it('answers no tokens for a text of digits only', async () => {
+        expect(await tokensOf('2026 7/11 ...')).toEqual([]);
+    });
+});
+
 describe('the request', () => {
     it('takes 5,000 characters and refuses 5,001', async () => {
         expect((await send({ language: 'English', text: 'a'.repeat(5000) })).statusCode).toBe(200);

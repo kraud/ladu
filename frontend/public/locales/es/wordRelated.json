@@ -258,6 +258,12 @@
     "description": "Pega una página de texto en un solo idioma. Ladu encuentra sus palabras y tú eliges cuáles añadir.",
     "button": "Pegar un texto"
   },
+  "textPanel": {
+    "title": "Tu texto",
+    "hint": {
+      "choose": "Toca una palabra para seleccionarla o quitarla. Las palabras seleccionadas están en azul. Las palabras muy comunes están en gris."
+    }
+  },
   "apiErrors": {
     "wordNotFound": "No se pudo encontrar esta palabra.",
     "notAuthorized": "No tienes acceso a esta palabra.",
