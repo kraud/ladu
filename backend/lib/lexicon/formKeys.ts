@@ -7,7 +7,8 @@
  * The index takes the FORM_CASES only. A case key that is in neither list is not indexed: a missed
  * form, never a wrong base form.
  *
- * - A new case key goes into one of the two lists (tests/unit/lexiconFormKeys.test.js).
+ * - A new case key goes into FORM_CASES or METADATA_CASES (tests/unit/lexiconFormKeys.test.js).
+ * - A form that no field of the word form shows goes into FORM_CASES and into INDEX_ONLY_CASES.
  * - A change of FORM_CASES needs a new migration that fills `lexeme_forms` again.
  */
 
@@ -199,6 +200,15 @@ export const FORM_CASES: readonly string[] = [
     'superlativeES',
     'vowelFormFR',
 ];
+
+/**
+ * The cases of FORM_CASES that exist for the form index only (.context/plans/lexicon-text-forms.md,
+ * TF-1 and TF-2). No field of the word form has such a name. Sorted.
+ */
+export const INDEX_ONLY_CASES: readonly string[] = [];
+
+/** False for an index-only case: the autofill, the stub filter and the ingest ignore it. */
+export const isFieldCase = (caseName: string): boolean => !INDEX_ONLY_CASES.includes(caseName);
 
 /** The cases that hold a fact about the word: gender, auxiliary verb, separable prefix, the second part of a pair and others. Never indexed. Sorted. */
 export const METADATA_CASES: readonly string[] = [

@@ -9,6 +9,9 @@
  * and a main sense that lacks one field still does (modal "can": 20 fields vs 21 for "to can",
  * past "could", not "canned"). The type-ahead (Slice E) lets the user choose between meanings:
  * its suggestions carry the row id, and a lookup with that `entryId` returns that exact row.
+ *
+ * A case that is for the form index only (lib/lexicon/formKeys.ts) is not a field: it is not
+ * counted and not returned.
  */
 
 import type { DictionaryAdapter, LookupResult } from './types';
@@ -17,8 +20,10 @@ const { db }: typeof import('../../src/db') = require('../../src/db');
 const { lexemes }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { searchKey }: typeof import('../../lib/lexicon/searchKey') = require('../../lib/lexicon/searchKey');
 const { NOT_FOUND, toCases }: typeof import('./types') = require('./types');
+const { isFieldCase }: typeof import('../../lib/lexicon/formKeys') = require('../../lib/lexicon/formKeys');
 
-const filled = (forms: Record<string, string>) => Object.values(forms).filter((word) => word !== '').length;
+const fieldsOf = (forms: Record<string, string>) => Object.entries(forms).filter(([caseName]) => isFieldCase(caseName));
+const filled = (forms: Record<string, string>) => fieldsOf(forms).filter(([, word]) => word !== '').length;
 
 interface Row {
     forms: Record<string, string>;
@@ -60,7 +65,7 @@ export function lexiconAdapter(language: string, partOfSpeech: string): Dictiona
         if (rows.length === 0) return NOT_FOUND;
 
         const best = rows.find((row) => row.id === entryId) ?? chooseEntry(rows, genderCase, gender);
-        return { status: 'found', cases: toCases(Object.entries(best.forms)) };
+        return { status: 'found', cases: toCases(fieldsOf(best.forms)) };
     };
 }
 

@@ -9,8 +9,10 @@ const path = require('path');
 const request = require('./request');
 const app = require('../app');
 const db = require('./db');
-const { pool } = require('../src/db');
+const { pool, db: database } = require('../src/db');
 const { loadLexiconFile } = require('../scripts/lexicon/load');
+const { lexemes } = require('../src/db/schema');
+const { INDEX_ONLY_CASES } = require('../lib/lexicon/formKeys');
 
 const FIXTURE = path.join(__dirname, '../scripts/lexicon/fixtures/lexicon-de-fixture.jsonl');
 const ES_FIXTURE = path.join(__dirname, '../scripts/lexicon/fixtures/lexicon-es-fixture.jsonl');
@@ -193,6 +195,31 @@ describe('German (Slice B2: the lexicon first, the library as a partial fallback
             expect(res.statusCode).toBe(200);
             expect(res.body).toEqual({ status: 'not-found', cases: [] });
         });
+    });
+});
+
+describe('a case that is for the form index only (INDEX_ONLY_CASES)', () => {
+    // The real list can be empty: the test adds its own cases.
+    const fakes = Array.from({ length: 8 }, (_, i) => `testIndexOnly${i}DE`);
+    const row = (entryOrder, forms) => ({
+        language: 'German', partOfSpeech: 'Noun', lemma: 'Zorp', searchKey: 'zorp', forms, entryOrder,
+        source: 'test', licence: 'CC BY-SA 4.0', sourceVersion: '2026-01-01',
+    });
+    const mainSense = { genderDE: 'der', singularNominativDE: 'Zorp', pluralNominativDE: 'Zorpe' };
+    // A stub: one field. If its index-only cases counted, the main sense would look like the stub.
+    const stub = { genderDE: 'die', ...Object.fromEntries(fakes.map((name) => [name, 'Zorps'])) };
+
+    beforeAll(() => INDEX_ONLY_CASES.push(...fakes));
+    afterAll(() => INDEX_ONLY_CASES.splice(-fakes.length));
+    beforeEach(() => database.insert(lexemes).values([row(0, { ...mainSense, [fakes[0]]: 'Zorpen' }), row(1, stub)]));
+
+    it('the autofill does not return it', async () => {
+        expect(casesOf((await lookup('German/Noun/Zorp')).body)).toEqual(mainSense);
+    });
+
+    it('the stub filter does not count it, so the type-ahead does not list the stub', async () => {
+        const res = await request(app).get('/api/dictionary/German/Noun?prefix=zor').set('Authorization', `Bearer ${token}`);
+        expect(res.body.suggestions.map((s) => s.hint)).toEqual(['der']);
     });
 });
 
