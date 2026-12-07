@@ -278,6 +278,22 @@ The page `/add-words` ("Start from a list of words" on Add word). A learner past
 
 PL-1 is WI-29 of the roadmap, and PL-5 is WI-30.
 
+### The forms of the index
+
+The index holds the forms that a field of the word form shows, and the **index-only cases** (`INDEX_ONLY_CASES`, `lib/lexicon/formKeys.ts`): forms that a text needs and no field shows. The autofill, the stub filter and the "nothing beyond the lemma" skip of the ingest ignore them (`isFieldCase`).
+
+| Language | Index-only forms |
+|---|---|
+| English | present and past participle of verbs |
+| Spanish | present subjunctive, both imperfect subjunctives (`-ra`, `-se`), the vosotros forms |
+| French | conditional, present subjunctive, imperative, passé simple |
+| German | verbs: subjunctive I and II, imperative, present participle; adjectives: one strong form for each ending (-e, -er, -es, -em, -en) of each degree |
+| Estonian | none (idea I-29) |
+
+- **Last choice.** A base form that a word reaches only through an imperative, a subjunctive or the French passé simple (`LAST_CHOICE_CASES`, column `lexeme_forms.last_choice`) goes after the other base forms: "Haus" is the noun before "hausen", "tardes" is "tarde" before "tardar". It stays in the list. `extract` and `resolve` sort by it, and such a form does not move a German noun after the verb (PT-13).
+- A form that Wiktionary tags as rare, archaic, obsolete, dialectal, nonstandard, alternative or misspelled is not taken, nor a form of more than one word, a Spanish verb with a joined pronoun, or a `suppletive` participle ("able" for "can").
+- One source: the forms are in `lexemes.forms`. A second table for text forms was not chosen.
+
 ### API
 
 All need a signed-in user. The intake routes and the batch take 1 to 100 items (`MAX_INTAKE_ITEMS`).
@@ -318,7 +334,7 @@ The stages are listed at the top (`IntakeStepper`; when its column is at least 6
 - A case value is at most 500 characters in the database; a longer one answers 500 (also `POST /api/words`).
 - The e2e specs seed their own invented words, with an English dictionary entry and form rows for each, because a local e2e database and CI have different dictionaries. Each spec needs a prefix that no other spec's cleanup matches.
 - A form maps only to what the lexicon has: Estonian adjectives and adverbs (Ekilex only), German separable verbs that are split in a text ("stelle … vor") and idioms are not mapped.
-- A change of `FORM_CASES` needs a new migration that fills `lexeme_forms` again; a new lexicon load alone changes only its own language.
+- A new case in `FORM_CASES` needs a new lexicon file and its load. A change of the list for cases that a database already has needs a migration that fills `lexeme_forms` again.
 
 ## Paste a text
 

@@ -203,8 +203,8 @@ const FIELD_FORM_CASES: readonly string[] = [
 ];
 
 /**
- * The word forms that exist for the form index only (.context/plans/lexicon-text-forms.md, TF-1 and
- * TF-2). No field of the word form has such a name. Sorted.
+ * The word forms that exist for the form index only (.context/features/word-intake.md,
+ * "The forms of the index"). No field of the word form has such a name. Sorted.
  */
 export const INDEX_ONLY_CASES: readonly string[] = [
     'comparativeEndingEDE',
