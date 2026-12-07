@@ -46,8 +46,8 @@ async function extract(text, language = 'English') {
 }
 
 /** One invented row of the form index. */
-const seedForm = (language, form, lemma, partOfSpeech, frequencyRank = null) =>
-    database.insert(lexemeForms).values({ language, formKey: searchKey(form), lemma, lemmaKey: searchKey(lemma), partOfSpeech, frequencyRank });
+const seedForm = (language, form, lemma, partOfSpeech, frequencyRank = null, lastChoice = false) =>
+    database.insert(lexemeForms).values({ language, formKey: searchKey(form), lemma, lemmaKey: searchKey(lemma), partOfSpeech, frequencyRank, lastChoice });
 
 /** A noun of the user, English and German. */
 const saveNoun = (english, german) => request(app).post('/api/words').set('Authorization', `Bearer ${token}`).send({
@@ -118,6 +118,17 @@ describe('one row for each base form', () => {
         ]);
         expect(rows['form:zzsaw'].group).toBe('new');
         expect(rows['lemma:zzsee'].forms).toEqual(['zzsee']);
+    });
+});
+
+describe('a last choice', () => {
+    it('puts a base form that is a last choice after the others, also when it is more frequent', async () => {
+        await seedForm('English', 'zzhaus', 'zzhausen', 'Verb', 10, true);
+        await seedForm('English', 'zzhaus', 'zzhaus', 'Noun', 900);
+
+        const [row] = await extract('zzhaus');
+
+        expect(row.candidates.map((candidate) => candidate.lemma)).toEqual(['zzhaus', 'zzhausen']);
     });
 });
 

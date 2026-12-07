@@ -187,6 +187,15 @@ describe('loadLexiconFile fills the form index (lexeme_forms)', () => {
         expect(await lemmasOf('German', 'ginge')).toContain('gehen');
     });
 
+    it('marks a base form that only an imperative or a subjunctive gives as the last choice', async () => {
+        await loadLexiconFile(pool, FIXTURE);
+        const { rows } = await pool.query(
+            `SELECT form_key, last_choice FROM lexeme_forms WHERE language = 'German' AND lemma = 'gehen' AND form_key IN ('geh', 'gehst', 'ginge', 'gehe') ORDER BY 1`,
+        );
+        // "gehe" is also the present of the first person, so it is not a last choice.
+        expect(rows.map((row) => [row.form_key, row.last_choice])).toEqual([['geh', true], ['gehe', false], ['gehst', false], ['ginge', true]]);
+    });
+
     it('migration 0040 gives the same rows as the load, with the same form keys as searchKey', async () => {
         for (const fixture of LEXICON_FIXTURES) await loadLexiconFile(pool, fixture);
         // The migration is older than the index-only cases (its case list is frozen): compare without them.

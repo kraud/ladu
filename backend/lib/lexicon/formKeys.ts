@@ -289,6 +289,13 @@ export const INDEX_ONLY_CASES: readonly string[] = [
 /** The cases that hold a word form: the cases that the form index takes. */
 export const FORM_CASES: readonly string[] = [...FIELD_FORM_CASES, ...INDEX_ONLY_CASES];
 
+/**
+ * The index-only cases that give a "last choice": a base form that a word reaches only through them
+ * goes after its other base forms. An imperative, a subjunctive or the French passé simple is often
+ * written as a common word ("Haus" / "hausen", "tardes" / "tardar", "but" / "boire").
+ */
+export const LAST_CHOICE_CASES: readonly string[] = INDEX_ONLY_CASES.filter((name) => /^(subjunctive|imperative|indicativeSimplePast)/.test(name));
+
 /** False for an index-only case: the autofill, the stub filter and the ingest ignore it. */
 export const isFieldCase = (caseName: string): boolean => !INDEX_ONLY_CASES.includes(caseName);
 

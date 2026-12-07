@@ -1,6 +1,6 @@
 # Plan: word forms that a text needs (lexicon gaps)
 
-Status: written 2026-12-07. Slices TF-1 and TF-2 are built (2026-12-07). TF-3 and TF-4 are not built. Step 4b of the word intake (paste a text) found the first gap.
+Status: written 2026-12-07. Slices TF-1 and TF-2 are built (2026-12-07). TF-3 is measured (2026-12-07), decided in review 12 and 13. Slice TF-3b (order of the base forms) is built (2026-12-07). TF-4 is not built. Step 4b of the word intake (paste a text) found the first gap.
 
 Goal: a word in a pasted text finds its base form. Today "starving" does not find the verb "starve", because the lexicon has no "-ing" form of English verbs. The same type of gap is in Spanish, French and German.
 
@@ -78,9 +78,37 @@ Each slice ends with something that runs, and one commit that the user makes.
 - Report the sample of OP-3 (200 forms for each language, with the base forms found).
 - Check in the browser: the text "starving" gives the verb "starve" in the list of base forms.
 
+**Results (2026-12-07, local database, `VACUUM FULL` before each measure).** The files from before the change are in `backend/scripts/lexicon/.data/out-before-text-forms/`. The sample (200 new forms per language) is `.data/tf3-sample-new-forms.txt`.
+
+| | EN | ES | FR | DE |
+|---|---|---|---|---|
+| Rows of `lexeme_forms` before | 827,728 | 437,830 | 279,077 | 256,647 |
+| After | 869,651 | 595,490 | 360,154 | 408,166 |
+| Growth | +5% | +36% | +29% | **+59%** |
+| `lexemes` rows | +4 | 0 | 0 | +7 |
+| Load time, seconds | 25.6 → 25.7 | 6.5 → 7.6 | 4.7 → 5.5 | 6.1 → 6.3 |
+| `extract`, 5,000 characters, ms | 132 → 135 | 31 → 31 | 25 → 24 | 31 → 31 |
+| Top 5,000 words with no base form | 294 → 284 | 791 → 724 | 799 → 716 | 956 → 727 |
+| Top 5,000: the first base form changed | 291 | 34 | 20 | 141 |
+
+- `lexeme_forms`: 221 MB → 273 MB (+24%). `lexemes`: 341 MB → 341 MB (Postgres compresses the longer rows).
+- No row of the old index is lost.
+- Of the 117,648 new German adjective rows, 51,293 come from the comparative and superlative endings only.
+- Browser: "starving" gives "starve" (default, with a select).
+
+### Slice TF-3b: the order of the base forms
+
+**Done 2026-12-07.** Comes before TF-4 (review 13).
+
+- **Rule:** a base form that a word reaches only through an imperative, a subjunctive or the French passé simple (`LAST_CHOICE_CASES`) goes after the other base forms. It stays in the list. English has no such case.
+- Migration `0041` adds `lexeme_forms.last_choice` (default false); the lexicon load fills it. So the rule works only after a load (TF-4).
+- `extract` and `resolve` sort by it. In `resolve`, such a form also does not move a German noun after the verb (lower case "haus").
+- A participle that Wiktionary marks `suppletive` is not taken ("able" for "can"; the only one in the dump).
+- Local load: `lexeme_forms` 277 MB; extract times as in TF-3. "Haus", "tardes", "but", "able" give the expected first choice.
+
 ### Slice TF-4: release and docs
 
-- No migration (OP-1). Load by hand, in this order: deploy to staging; load staging only (`lexicon_environments`); check it; load prod only after prod runs the same release. `lexicon.yml` loads both by default. A rollback to an older release after the load shows the new cases in the autofill, so load the old files again; keep a copy of them (a new file can have the same name). The release note says this. The runbook line goes into `.context/guides/infrastructure-guide/` where the lexicon load is written.
+- No data migration (OP-1); migration `0041` (TF-3b) runs with the deploy. Load by hand, in this order: deploy to staging; load staging only (`lexicon_environments`); check it; load prod only after prod runs the same release. `lexicon.yml` loads both by default. A rollback to an older release after the load shows the new cases in the autofill, so load the old files again; keep a copy of them (a new file can have the same name). The release note says this. The runbook line goes into `.context/guides/infrastructure-guide/` where the lexicon load is written.
 - Docs: `features/word-intake.md` ("the form index": which forms it holds), a short record in `archive/`; delete this plan (folder rules in `.context/README.md`).
 
 ## Review log
@@ -98,6 +126,9 @@ Each slice ends with something that runs, and one commit that the user makes.
 | 9 | Minor | Spanish has two imperfect subjunctives. | Both (user, 2026-12-07). |
 | 10 | Minor | The plan expected about 40 German adjective cases with numbered names. 15 are enough. | Names by ending (user, 2026-12-07). |
 | 11 | Minor | The inflected past participle of a verb ("allée", "venus", "habladas") is in no case. | Not in this plan; look at it in the TF-3 sample. |
+| 12 | Moderate | German rows grow 59%, over the 50% limit of OP-2. | Decided (user, 2026-12-07): keep all adjective endings. |
+| 13 | Moderate | OP-3: the first base form of a common word can now be wrong. The order is by the rank of the base form, and the UI takes the first one. Examples: "Haus" → "hausen", "Spiel" → "spielen", "nombres" → "nombrar", "tardes" → "tardar", "but" → "boire". Others improve ("going" → "go", "würde" → "werden"). | Decided (user, 2026-12-07): fix before the release, slice TF-3b. The user sees the rule first. |
+| 14 | Minor | "able" → "can" is the first choice: Wiktionary lists "able" as a participle of the modal "can". | Fixed in TF-3b (user, 2026-12-07): a `suppletive` participle is not taken. |
 
 ## Decisions log
 
@@ -107,3 +138,5 @@ Each slice ends with something that runs, and one commit that the user makes.
 | 2026-12-07 | One source (`lexemes.forms`), no change of the form fields. |
 | 2026-12-07 | OP-1: no migration; load the lexicon by hand, staging first, prod only after prod has the release. |
 | 2026-12-07 | German adjective cases named by ending; Spanish vosotros and `-se` forms are indexed. |
+| 2026-12-07 | Keep all German adjective endings (+59% German rows). Fix the order of the base forms before the release. |
+| 2026-12-07 | TF-3b: the last-choice rule and the "able" fix. |

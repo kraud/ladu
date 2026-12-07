@@ -59,8 +59,8 @@ const seedRank = (partOfSpeech, word, frequencyRank) =>
     });
 
 /** One invented row of the form index. */
-const seedForm = (language, form, lemma, partOfSpeech, frequencyRank = null) =>
-    database.insert(lexemeForms).values({ language, formKey: searchKey(form), lemma, lemmaKey: searchKey(lemma), partOfSpeech, frequencyRank });
+const seedForm = (language, form, lemma, partOfSpeech, frequencyRank = null, lastChoice = false) =>
+    database.insert(lexemeForms).values({ language, formKey: searchKey(form), lemma, lemmaKey: searchKey(lemma), partOfSpeech, frequencyRank, lastChoice });
 
 describe('sense groups and the best guess', () => {
     it('answers one group, sure, for a word with one sense', async () => {
@@ -332,6 +332,28 @@ describe('an inflected word', () => {
 
         expect([lower.partsOfSpeech, lower.partOfSpeech, lower.chosen]).toEqual([['Verb', 'Noun'], 'Verb', 'Verb|write|to write']);
         expect([capital.partsOfSpeech, capital.chosen]).toEqual([['Noun', 'Verb'], 'Noun|missive|a letter']);
+    });
+
+    it('keeps a German noun first when the other base form is a last choice', async () => {
+        // As German "haus": the noun "Haus", and the imperative of "hausen".
+        await seedSense('Noun', 'missive', 'a letter', { German: 'Blum', Spanish: 'carta' });
+        await seedSense('Verb', 'write', 'to write', { German: 'blam', Spanish: 'escribir' });
+        await seedForm('German', 'blum', 'blam', 'Verb', 1, true);
+
+        const [item] = await resolve(['blum']);
+
+        expect([item.partsOfSpeech, item.chosen]).toEqual([['Noun', 'Verb'], 'Noun|missive|a letter']);
+    });
+
+    it('puts a last choice after the other base form, also when it is more frequent', async () => {
+        await seedSense('Verb', 'alpha', 'first', { German: 'blam', Spanish: 'uno' });
+        await seedSense('Verb', 'beta', 'second', { German: 'blim', Spanish: 'dos' });
+        await seedForm('German', 'blum', 'blam', 'Verb', 10, true);
+        await seedForm('German', 'blum', 'blim', 'Verb', 20);
+
+        const [item] = await resolve(['blum']);
+
+        expect(item.groups.map((group) => group.source.word)).toEqual(['blim', 'blam']);
     });
 
     it('maps an English form to the English base form', async () => {

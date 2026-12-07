@@ -12,13 +12,16 @@
  * without the forms, and the meanings through a form follow them. One exception, for German, which
  * writes each noun with a capital: a word pasted in lower case that is also a form of a word that is
  * not a noun ("schrieb") puts the noun ("Schrieb") after that meaning.
+ *
+ * A base form that is a last choice (an imperative, a subjunctive; lib/lexicon/formKeys.ts) goes after
+ * the other base forms, and does not move a German noun.
  */
 
 import type { LanguageName } from '../../lib/languages';
 import type { TranslationWord } from '../dictionary/translate';
 import type { Confidence, IntakeItem, ResolvedItem, SenseGroup } from './types';
 
-const { and, asc, eq, inArray, min, ne, or }: typeof import('drizzle-orm') = require('drizzle-orm');
+const { and, asc, eq, inArray, min, ne, or, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../../src/db') = require('../../src/db');
 const { lexemeForms, lexemes, lexemeTranslations }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { searchKey }: typeof import('../../lib/lexicon/searchKey') = require('../../lib/lexicon/searchKey');
@@ -41,6 +44,8 @@ interface Sense {
     source: TranslationWord;
     /** The sense lists a base form of the pasted word, not the pasted word. */
     viaForm: boolean;
+    /** That base form is a last choice (lib/lexicon/formKeys.ts, LAST_CHOICE_CASES). */
+    lastChoice: boolean;
 }
 
 /** One base form of a pasted word, in one part of speech. */
@@ -48,6 +53,7 @@ interface FormPair {
     lemmaKey: string;
     partOfSpeech: string;
     rank: number | null;
+    lastChoice: boolean;
 }
 
 interface Group {
@@ -87,7 +93,7 @@ const join = (...parts: string[]): string => parts.join('\u0000');
 async function formLemmas(language: LanguageName, keys: string[]): Promise<Map<string, FormPair[]>> {
     const t = lexemeForms;
     const rows = await db
-        .select({ formKey: t.formKey, lemmaKey: t.lemmaKey, partOfSpeech: t.partOfSpeech, rank: min(t.frequencyRank) })
+        .select({ formKey: t.formKey, lemmaKey: t.lemmaKey, partOfSpeech: t.partOfSpeech, rank: min(t.frequencyRank), lastChoice: sql<boolean>`bool_and(${t.lastChoice})` })
         .from(t)
         .where(and(eq(t.language, language), inArray(t.formKey, keys), ne(t.lemmaKey, t.formKey)))
         .groupBy(t.formKey, t.lemmaKey, t.partOfSpeech);
@@ -242,14 +248,14 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
         const key = searchKey(text);
         const forms = baseForm ? [] : formsByKey.get(key) ?? [];
         const listed = [
-            ...(rowsByKey.get(key) ?? []).map((row) => ({ row, viaForm: false })),
+            ...(rowsByKey.get(key) ?? []).map((row) => ({ row, viaForm: false, lastChoice: false })),
             ...forms.flatMap((pair) => (rowsByKey.get(pair.lemmaKey) ?? [])
                 .filter((row) => row.partOfSpeech === pair.partOfSpeech)
-                .map((row) => ({ row, viaForm: true }))),
+                .map((row) => ({ row, viaForm: true, lastChoice: pair.lastChoice }))),
         ];
 
         const byPartOfSpeech = new Map<string, Map<string, Sense>>();
-        for (const { row, viaForm } of listed) {
+        for (const { row, viaForm, lastChoice } of listed) {
             const senses = byPartOfSpeech.get(row.partOfSpeech) ?? new Map<string, Sense>();
             const id = senseId({ englishLemma: row.lemma, entryOrder: row.entryOrder, senseOrder: row.senseOrder });
             const known = senses.get(id);
@@ -259,6 +265,7 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
                     lemma: row.lemma, sense: row.sense, entryOrder: row.entryOrder, senseOrder: row.senseOrder, senseTags: row.senseTags, ownOrder: row.wordOrder,
                     source: row.gender ? { word: row.word, gender: row.gender } : { word: row.word },
                     viaForm,
+                    lastChoice,
                 });
             }
             byPartOfSpeech.set(row.partOfSpeech, senses);
@@ -266,7 +273,7 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
 
         // German writes a noun with a capital, so "schrieb" is not first the noun "Schrieb".
         const nounGoesLast = language === 'German' && startsLowerCase(text)
-            && [...byPartOfSpeech].some(([partOfSpeech, senses]) => partOfSpeech !== 'Noun' && [...senses.values()].some((sense) => sense.viaForm));
+            && [...byPartOfSpeech].some(([partOfSpeech, senses]) => partOfSpeech !== 'Noun' && [...senses.values()].some((sense) => sense.viaForm && !sense.lastChoice));
 
         return [...byPartOfSpeech]
             .map(([partOfSpeech, senses]) => {
@@ -278,7 +285,7 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
                             ...(targetLanguages.includes(HUB_LANGUAGE) ? { [HUB_LANGUAGE]: [{ word: sense.lemma }] } : {}),
                         } as Words,
                         // The word itself first; then as translate(): from English, the order is Wiktionary's own.
-                        order: [Number(sense.viaForm), ...senseSortKey(
+                        order: [Number(sense.viaForm), Number(sense.lastChoice), ...senseSortKey(
                             sense.senseTags,
                             sense.ownOrder,
                             language === HUB_LANGUAGE ? undefined : rankOf(HUB_LANGUAGE, partOfSpeech, searchKey(sense.lemma)),
@@ -305,6 +312,8 @@ export async function resolveItems(language: LanguageName, targetLanguages: Lang
                     // against), then the more frequent use, more senses and the fixed order.
                     order: [
                         nounGoesLast && partOfSpeech === 'Noun' ? 2 : Number(directSenses === 0),
+                        // Then a part of speech that has only last choices.
+                        Number(ordered.every((sense) => sense.lastChoice)),
                         Math.min(Number.MAX_SAFE_INTEGER, ...ranks),
                         -(directSenses || ordered.length),
                         (TRANSLATE_PARTS_OF_SPEECH as readonly string[]).indexOf(partOfSpeech),

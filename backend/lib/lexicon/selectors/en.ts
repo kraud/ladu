@@ -53,8 +53,18 @@ function past(slot: string, personTags: string[]): FormSelector {
     };
 }
 
-const participle = (caseName: string, time: 'present' | 'past'): FormSelector =>
-    ({ kind: 'form', caseName, tags: ['participle', time], excludeTags: ['multiword-construction', 'combined-form'] });
+/** A form that stands in from another word is not taken: "able" is marked `suppletive` for "can". */
+const participle = (caseName: string, time: 'present' | 'past'): CaseSelector => ({
+    kind: 'property',
+    caseName,
+    extract: (entry) => {
+        const standIns = (entry.forms ?? []).filter((row) => row.tags?.includes('suppletive')).map((row) => row.form);
+        return selectForm(
+            { ...entry, forms: entry.forms?.filter((row) => !standIns.includes(row.form)) },
+            { kind: 'form', caseName, tags: ['participle', time], excludeTags: ['multiword-construction', 'combined-form'] },
+        );
+    },
+});
 
 const bareVerb = (caseName: string): CaseSelector => ({ kind: 'property', caseName, extract: (entry) => entry.word });
 

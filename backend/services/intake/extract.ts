@@ -11,7 +11,7 @@ import type { LanguageName } from '../../lib/languages';
 import type { MatchDraft } from '../words/matcher';
 import type { ExtractAnswer, ExtractCandidate, ExtractGroup, ExtractRow } from './types';
 
-const { and, eq, inArray, min }: typeof import('drizzle-orm') = require('drizzle-orm');
+const { and, eq, inArray, min, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
 const { db }: typeof import('../../src/db') = require('../../src/db');
 const { lexemeForms }: typeof import('../../src/db/schema') = require('../../src/db/schema');
 const { splitText, contextOf }: typeof import('../../lib/lexicon/splitText') = require('../../lib/lexicon/splitText');
@@ -25,13 +25,15 @@ interface Base {
     lemma: string;
     partsOfSpeech: Set<string>;
     rank: number | null;
+    /** This base form goes after the others (lib/lexicon/formKeys.ts, LAST_CHOICE_CASES). */
+    lastChoice: boolean;
 }
 
 /** The base forms of each form key: one query for the whole text. */
 async function baseFormsOf(language: LanguageName, keys: string[]): Promise<Map<string, Base[]>> {
     const t = lexemeForms;
     const rows = await db
-        .select({ formKey: t.formKey, lemmaKey: t.lemmaKey, lemma: t.lemma, partOfSpeech: t.partOfSpeech, rank: min(t.frequencyRank) })
+        .select({ formKey: t.formKey, lemmaKey: t.lemmaKey, lemma: t.lemma, partOfSpeech: t.partOfSpeech, rank: min(t.frequencyRank), lastChoice: sql<boolean>`bool_and(${t.lastChoice})` })
         .from(t)
         .where(and(eq(t.language, language), inArray(t.formKey, keys)))
         .groupBy(t.formKey, t.lemmaKey, t.lemma, t.partOfSpeech);
@@ -41,9 +43,10 @@ async function baseFormsOf(language: LanguageName, keys: string[]): Promise<Map<
         const bases = byKey.get(row.formKey) ?? new Map<string, Base>();
         const base = bases.get(row.lemmaKey);
         if (!base) {
-            bases.set(row.lemmaKey, { lemmaKey: row.lemmaKey, lemma: row.lemma, partsOfSpeech: new Set([row.partOfSpeech]), rank: row.rank });
+            bases.set(row.lemmaKey, { lemmaKey: row.lemmaKey, lemma: row.lemma, partsOfSpeech: new Set([row.partOfSpeech]), rank: row.rank, lastChoice: row.lastChoice });
         } else {
             base.partsOfSpeech.add(row.partOfSpeech);
+            base.lastChoice &&= row.lastChoice;
             // The spelling of the best rank stands for the base form.
             if (row.rank !== null && (base.rank === null || row.rank < base.rank)) {
                 base.rank = row.rank;
@@ -54,7 +57,8 @@ async function baseFormsOf(language: LanguageName, keys: string[]): Promise<Map<
     }
     return new Map([...byKey].map(([key, bases]) => [
         key,
-        [...bases.values()].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.lemma.localeCompare(b.lemma)),
+        [...bases.values()].sort((a, b) => Number(a.lastChoice) - Number(b.lastChoice)
+            || (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.lemma.localeCompare(b.lemma)),
     ]));
 }
 

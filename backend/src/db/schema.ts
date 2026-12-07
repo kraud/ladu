@@ -1019,6 +1019,8 @@ export const lexemeForms = pgTable(
         partOfSpeech:  varchar('part_of_speech', { length: 16 }).notNull(),
         // The best (lowest) rank of the lexemes with this lemma and part of speech.
         frequencyRank: integer('frequency_rank'),
+        // Only LAST_CHOICE_CASES give this form: the base form goes after the others of the form.
+        lastChoice:    boolean('last_choice').notNull().default(false),
     },
     (table) => [
         index('lexeme_forms_lookup_idx').on(table.language, table.formKey),

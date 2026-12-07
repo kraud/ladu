@@ -129,4 +129,12 @@ describe('English forms for the text index only', () => {
         expect(verb('run')).toMatchObject({ presentParticipleEN: 'running', pastParticipleEN: 'run' });
         expect(verb('be')).toMatchObject({ presentParticipleEN: 'being', pastParticipleEN: 'been' });
     });
+
+    test('a form that stands in from another word is not taken ("able" for "can")', () => {
+        const can = { word: 'can', pos: 'verb', forms: [
+            { form: 'able', tags: ['participle', 'present', 'suppletive'] },
+            { form: 'able', tags: ['participle', 'present'] },
+        ] };
+        expect(Object.fromEntries(selectCases(can, VERB_SELECTORS_EN)).presentParticipleEN).toBeUndefined();
+    });
 });
