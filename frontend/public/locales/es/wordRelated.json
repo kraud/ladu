@@ -41,7 +41,6 @@
       "textCount": "{{current}} / {{max}} caracteres",
       "textOverLimit_one": "El texto es demasiado largo. Quita {{over}} carácter.",
       "textOverLimit_other": "El texto es demasiado largo. Quita {{over}} caracteres.",
-      "textFailed": "No se pudo leer tu texto.",
       "retry": "Reintentar",
       "count_many": "{{count}} palabras",
       "overLimit_many": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabras.",
@@ -207,6 +206,35 @@
       "lookUp_other": "Buscar {{count}} palabras",
       "failed": "No se pudieron buscar tus palabras.",
       "retry": "Intentar de nuevo"
+    },
+    "auto": {
+      "step": {
+        "extract": "Buscando palabras en tu texto…",
+        "resolve": "Buscando los significados…",
+        "drafts": "Creando las palabras…"
+      },
+      "failed": "Ladu no pudo terminar. No cambió nada.",
+      "retry": "Intentar de nuevo",
+      "title": "Resultado",
+      "toAdd_one": "{{count}} palabra para añadir",
+      "toAdd_other": "{{count}} palabras para añadir",
+      "guesses_one": "{{count}} significado es una suposición",
+      "guesses_other": "{{count}} significados son una suposición",
+      "have_one": "{{count}} palabra que ya tienes",
+      "have_other": "{{count}} palabras que ya tienes",
+      "more": "Se pueden añadir más palabras",
+      "moreNotFound_one": "{{count}} no encontrada o sin categoría gramatical",
+      "moreNotFound_other": "{{count}} no encontradas o sin categoría gramatical",
+      "moreFewLanguages_one": "{{count}} con menos de 2 idiomas",
+      "moreFewLanguages_other": "{{count}} con menos de 2 idiomas",
+      "moreLeftOut_one": "{{count}} traducción omitida",
+      "moreLeftOut_other": "{{count}} traducciones omitidas",
+      "moreOverLimit_one": "{{count}} palabra nueva por encima del límite de {{max}}",
+      "moreOverLimit_other": "{{count}} palabras nuevas por encima del límite de {{max}}",
+      "moreHint": "Sigue los pasos para añadirlas.",
+      "none": "Ladu no encontró palabras para añadir automáticamente.",
+      "toSteps": "Seguir los pasos",
+      "guessShort": "Suposición"
     }
   },
   "addWordPage": {

@@ -45,7 +45,7 @@ Paths are under `frontend/src/`.
 | The tag of a copy, or of a saved list | `features/tags/components/TagSectionCard.tsx`: a card with a large tag icon and the choice, the visibility in a second part (used by `KeepTagSection`). The tag of a saved list of word intake is not a card: `features/intake/components/FooterTagPicker.tsx`, in the bottom bar (user request, 2026-12-07) | A second tag card |
 | Big counts | `features/metrics/components/StatCard.tsx` (move it to `components/common/` at its next change) | — |
 | Pick or filter tags | `features/tags/components/TagCombobox.tsx` | A new combobox |
-| Confirm one item of a list ("Unconfirmed" / "Confirmed") | `features/intake/components/ConfirmMark.tsx`: a `.t-badge` that is a button (user request, 2026-12-05) | A checkbox in the card |
+| Confirm one item of a list ("Unconfirmed" / "Confirmed") | `features/intake/components/ConfirmMark.tsx`: a `.t-badge` that is a button (user request, 2026-12-05). `guess`: a meaning that the automatic run of the text page confirmed shows "Guess" (`.b-unavail`, a question icon); a press makes it the user's confirmation (user decision OP-10, 2026-12-07) | A checkbox in the card |
 | Show a tag, or the user's relation to a tag | `components/common/TagChip.tsx`, `features/tags/components/TagBadge.tsx` | — |
 | An icon that explains something (the reason of a warning, an information mark) | `components/common/IconTooltip.tsx`: a button with a tooltip on hover, focus and tap | A tooltip that a tap does not open; a native `title` |
 | The actions of one row of a table | `components/common/RowMenu.tsx`: a three-dots button with a menu (user request, 2026-12-05) | A text button below the row |

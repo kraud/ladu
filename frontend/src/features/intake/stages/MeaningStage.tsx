@@ -66,12 +66,13 @@ export function MeaningStage({
     const toConfirm = active(matching.check);
     /** The doubtful words that "Build words" waits for. */
     const unconfirmed = toConfirm.filter((row) => !row.confirmed);
-    const allConfirmed = toConfirm.length > 0 && unconfirmed.length === 0;
+    // A guess of the automatic run is not the user's confirmation: "Confirm all" then confirms it.
+    const allConfirmed = toConfirm.length > 0 && unconfirmed.length === 0 && !toConfirm.some((row) => row.autoConfirmed);
     const confirm = (rows: IntakeRow[], confirmed: boolean) =>
         dispatch({ type: 'confirm', rowIds: rows.map((row) => row.id), confirmed });
-    // The words to confirm first, else the first tab that has words.
+    // The words to confirm (or the guesses of the automatic run) first, else the first tab that has words.
     const [filter, setFilter] = useState<Tab>(() =>
-        unconfirmed.length > 0 ? 'check' : (TABS.find((tab) => matching[tab].length > 0) ?? 'ready'));
+        unconfirmed.length > 0 || toConfirm.some((row) => row.autoConfirmed) ? 'check' : (TABS.find((tab) => matching[tab].length > 0) ?? 'ready'));
     // A tap in the text panel: open the tab that has the card (the effect runs again after the tab changes), then show it.
     const shown = useRef(0);
     useEffect(() => {
@@ -149,6 +150,7 @@ export function MeaningStage({
                                     <ConfirmMark
                                         word={row.text}
                                         confirmed={Boolean(row.confirmed)}
+                                        guess={row.autoConfirmed}
                                         compact={compact}
                                         onChange={(confirmed) => confirm([row], confirmed)}
                                     />

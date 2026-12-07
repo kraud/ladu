@@ -6,12 +6,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { metricsKeys } from '@/features/metrics/keys';
 import { tagKeys } from '@/features/tags/keys';
 import { wordKeys } from '@/features/words/keys';
-import { buildDrafts, extractText, resolveIntake, saveBatch } from './api';
+import { buildDrafts, resolveIntake, saveBatch } from './api';
 import { storageKey, write } from './intakeState';
 import type { IntakeMode } from './types';
 
 export const useResolveIntake = () => useMutation({ mutationFn: resolveIntake });
-export const useExtractText = () => useMutation({ mutationFn: extractText });
 export const useBuildDrafts = () => useMutation({ mutationFn: buildDrafts });
 
 /** A saved list is done: its stored state goes, also when the user left the page during the save. */

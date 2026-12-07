@@ -41,7 +41,6 @@
       "textCount": "{{current}} / {{max}} märki",
       "textOverLimit_one": "Tekst on liiga pikk. Eemalda {{over}} märk.",
       "textOverLimit_other": "Tekst on liiga pikk. Eemalda {{over}} märki.",
-      "textFailed": "Teksti ei õnnestunud lugeda.",
       "retry": "Proovi uuesti",
       "toText": "Kleebi selle asemel tekst",
       "toList": "Kleebi selle asemel sõnade loend"
@@ -202,6 +201,35 @@
       "lookUp_other": "Otsi {{count}} sõna",
       "failed": "Sinu sõnu ei õnnestunud otsida.",
       "retry": "Proovi uuesti"
+    },
+    "auto": {
+      "step": {
+        "extract": "Sõnade otsimine sinu tekstist…",
+        "resolve": "Tähenduste otsimine…",
+        "drafts": "Sõnade loomine…"
+      },
+      "failed": "Ladu ei saanud lõpetada. Midagi ei muutunud.",
+      "retry": "Proovi uuesti",
+      "title": "Tulemus",
+      "toAdd_one": "{{count}} sõna lisamiseks",
+      "toAdd_other": "{{count}} sõna lisamiseks",
+      "guesses_one": "{{count}} tähendus on oletatud",
+      "guesses_other": "{{count}} tähendust on oletatud",
+      "have_one": "{{count}} sõna, mis sul juba on",
+      "have_other": "{{count}} sõna, mis sul juba on",
+      "more": "Võimalik on lisada rohkem sõnu",
+      "moreNotFound_one": "{{count}} ei leitud või sõnaliik puudub",
+      "moreNotFound_other": "{{count}} ei leitud või sõnaliik puudub",
+      "moreFewLanguages_one": "{{count}} vähem kui 2 keelega",
+      "moreFewLanguages_other": "{{count}} vähem kui 2 keelega",
+      "moreLeftOut_one": "{{count}} tõlge välja jäetud",
+      "moreLeftOut_other": "{{count}} tõlget välja jäetud",
+      "moreOverLimit_one": "{{count}} uus sõna üle {{max}} piiri",
+      "moreOverLimit_other": "{{count}} uut sõna üle {{max}} piiri",
+      "moreHint": "Nende lisamiseks käi sammud läbi.",
+      "none": "Ladu ei leidnud sõnu, mida automaatselt lisada.",
+      "toSteps": "Käi sammud läbi",
+      "guessShort": "Oletus"
     }
   },
   "addWordPage": {

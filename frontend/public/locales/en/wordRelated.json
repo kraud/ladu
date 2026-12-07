@@ -42,7 +42,6 @@
       "textCount": "{{current}} / {{max}} characters",
       "textOverLimit_one": "The text is too long. Remove {{over}} character.",
       "textOverLimit_other": "The text is too long. Remove {{over}} characters.",
-      "textFailed": "Could not read your text.",
       "toText": "Paste a text instead",
       "toList": "Paste a word list instead"
     },
@@ -202,6 +201,35 @@
       "lookUp_other": "Look up {{count}} words",
       "failed": "Could not look up your words.",
       "retry": "Try again"
+    },
+    "auto": {
+      "step": {
+        "extract": "Finding words in your text…",
+        "resolve": "Looking up meanings…",
+        "drafts": "Building words…"
+      },
+      "failed": "Ladu could not finish. Nothing changed.",
+      "retry": "Try again",
+      "title": "Result",
+      "toAdd_one": "{{count}} word to add",
+      "toAdd_other": "{{count}} words to add",
+      "guesses_one": "{{count}} meaning is a guess",
+      "guesses_other": "{{count}} meanings are a guess",
+      "have_one": "{{count}} word you already have",
+      "have_other": "{{count}} words you already have",
+      "more": "More words are possible",
+      "moreNotFound_one": "{{count}} not found, or with no part of speech",
+      "moreNotFound_other": "{{count}} not found, or with no part of speech",
+      "moreFewLanguages_one": "{{count}} with fewer than 2 languages",
+      "moreFewLanguages_other": "{{count}} with fewer than 2 languages",
+      "moreLeftOut_one": "{{count}} translation left out",
+      "moreLeftOut_other": "{{count}} translations left out",
+      "moreOverLimit_one": "{{count}} new word over the limit of {{max}}",
+      "moreOverLimit_other": "{{count}} new words over the limit of {{max}}",
+      "moreHint": "Go through the steps to add them.",
+      "none": "Ladu found no words to add automatically.",
+      "toSteps": "Go through the steps",
+      "guessShort": "Guess"
     }
   },
   "addWordPage": {

@@ -1,6 +1,7 @@
 /**
  * Stage 1 of `/add-words` and `/add-words-from-text` ("Input"): the language of the list, "Auto-select" or one
- * part of speech, the languages to add, and the words. "Find words" asks the dictionary (the page makes the call).
+ * part of speech, the languages to add, and the words. "Find words" asks the dictionary (the page makes the call;
+ * on the text page it starts the automatic run, and `progress` says which part of it runs).
  * The mode is the page: "Word list" (a box of words) or "Text" (a text box with a counter; a text always uses
  * "Auto-select", so the part-of-speech select is hidden). A link goes to the other page.
  */
@@ -31,6 +32,8 @@ export function PasteStage({
     pending,
     failed,
     onFind,
+    onRetry = onFind,
+    progress,
 }: {
     state: IntakeState;
     dispatch: (action: IntakeAction) => void;
@@ -38,6 +41,10 @@ export function PasteStage({
     pending: boolean;
     failed: boolean;
     onFind: () => void;
+    /** "Try again" of the alert; by default `onFind`. */
+    onRetry?: () => void;
+    /** Text mode, while the run works: the part that runs. */
+    progress?: string;
 }) {
     const { t, i18n } = useTranslation();
     const { words, overLimit, tooLong } = parseList(state.text);
@@ -183,9 +190,9 @@ export function PasteStage({
 
                     {failed && !pending && (
                         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-(--danger)">
-                            {t(isText ? 'wordRelated:addWordsPage.paste.textFailed' : 'wordRelated:addWordsPage.paste.failed')}
-                            <Button type="button" variant="outline" size="sm" onClick={onFind} disabled={!canFind}>
-                                {t('wordRelated:addWordsPage.paste.retry')}
+                            {t(isText ? 'wordRelated:addWordsPage.auto.failed' : 'wordRelated:addWordsPage.paste.failed')}
+                            <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={!canFind}>
+                                {t(isText ? 'wordRelated:addWordsPage.auto.retry' : 'wordRelated:addWordsPage.paste.retry')}
                             </Button>
                         </div>
                     )}
@@ -193,7 +200,9 @@ export function PasteStage({
             </section>
 
             <StickyFooter>
-                <Button type="button" className="ml-auto" onClick={onFind} disabled={!canFind}>
+                {/* The part of the run that works now (text mode); the button stays busy. */}
+                <span role="status" className="hint ml-auto min-w-0 text-sm">{progress}</span>
+                <Button type="button" onClick={onFind} disabled={!canFind} aria-busy={pending || undefined}>
                     <MagnifyingGlassIcon weight="bold" />
                     {pending ? t('wordRelated:addWordsPage.paste.finding') : t('wordRelated:addWordsPage.paste.find')}
                 </Button>

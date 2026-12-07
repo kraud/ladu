@@ -2,6 +2,8 @@
  * `/add-words`, "Add all words from a list", and `/add-words-from-text`, "Add all words from a text"
  * (.context/features/word-intake.md, "Paste a list", "Paste a text"): a wizard with one stage on the screen.
  * The two pages are this component with a `mode`; each has its own state in the browser (`intakeState.ts`).
+ * The text page has three views (`viewOf`): Input with no step list; the automatic result, after "Find words" ran
+ * the whole pipeline (`useAutoFinish`); and the stages with the step list ("Go through the steps").
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -23,10 +25,11 @@ import { useIsMobile } from '@/lib/useMediaQuery';
 import { IntakeStepper } from '../components/IntakeStepper';
 import { lookupRequest, selectedKeys } from '../chooseWords';
 import { StageTextPanel } from '../components/StageTextPanel';
-import { useBuildDrafts, useExtractText, useResolveIntake, useSaveBatch } from '../hooks';
+import { useBuildDrafts, useResolveIntake, useSaveBatch } from '../hooks';
 import { IntakeKindContext } from '../intakeKind';
-import { AUTO, draftRequest, initialState, isEmpty, useIntakeState } from '../intakeState';
+import { AUTO, draftRequest, initialState, isEmpty, useIntakeState, viewOf } from '../intakeState';
 import { parseList } from '../parseList';
+import { AutoResultView } from '../stages/AutoResultView';
 import { MeaningStage } from '../stages/MeaningStage';
 import { ChooseWordsStage } from '../stages/ChooseWordsStage';
 import { PartOfSpeechStage } from '../stages/PartOfSpeechStage';
@@ -35,6 +38,7 @@ import { SummaryStage } from '../stages/SummaryStage';
 import { batchItem } from '../saveBody';
 import { summarize } from '../summary';
 import type { BatchBody, IntakeMode } from '../types';
+import { useAutoFinish } from '../useAutoFinish';
 
 const LABEL_USED = 'You already have a tag with this label.';
 
@@ -51,7 +55,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     const [state, dispatch] = useIntakeState(user?.id ?? '', accountLanguages, mode);
     const phone = useIsMobile();
     const resolve = useResolveIntake();
-    const extract = useExtractText();
+    const auto = useAutoFinish(state, dispatch);
     const build = useBuildDrafts();
     const save = useSaveBatch(user?.id ?? '', mode);
     const isDemo = useIsDemo();
@@ -64,7 +68,9 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     if (focusRequest && focusRequest.stage !== state.stage) setFocusRequest(undefined);
     const { tag, linkMatches, dismissIncomplete, dismissNotFound } = state;
     const isText = mode === 'text';
-    const pending = resolve.isPending || extract.isPending || build.isPending || save.isPending;
+    /** The list page always shows the steps. */
+    const view = isText ? viewOf(state) : 'steps';
+    const pending = resolve.isPending || auto.running || build.isPending || save.isPending;
     /** A save can end after the user left the page: do not pull them back. */
     const onPage = useRef(true);
     useEffect(() => {
@@ -80,9 +86,9 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
         : 0;
 
     function findWords() {
+        // The text page runs the whole pipeline and opens the automatic result.
         if (isText) {
-            const text = state.pasteText;
-            extract.mutate({ language: state.language, text }, { onSuccess: ({ rows, tokens }) => dispatch({ type: 'extracted', rows, tokens, text }) });
+            auto.run('paste');
             return;
         }
         const fixed = state.listPartOfSpeech === AUTO ? undefined : state.listPartOfSpeech;
@@ -155,7 +161,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
 
     function startOver() {
         resolve.reset();
-        extract.reset();
+        auto.reset();
         build.reset();
         save.reset();
         dispatch({ type: 'reset', state: initialState(accountLanguages, state.language, mode) });
@@ -164,7 +170,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
 
     // The text panel: the pasted text, next to the stage. Only the text page has it, and only on the stages that use it.
     const panelSections: SidebarSection[] = [];
-    const hasPanel = state.stage !== 'paste';
+    const hasPanel = state.stage !== 'paste' && view === 'steps';
     if (isText && hasPanel && state.extract?.text !== undefined && state.extract.tokens) {
         panelSections.push({
             id: 'text',
@@ -175,7 +181,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 <StageTextPanel
                     state={state}
                     dispatch={dispatch}
-                    pending={resolve.isPending}
+                    pending={resolve.isPending || auto.running}
                     summary={summary}
                     onShow={(rowId) => setFocusRequest({ rowId, nonce: Date.now(), stage: state.stage })}
                 />
@@ -224,9 +230,22 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
             </div>
         </header>
     );
-    const content = (
-        <>
-
+    const pasteStage = (
+        <PasteStage
+            state={state}
+            dispatch={dispatch}
+            accountLanguages={accountLanguages}
+            pending={isText ? auto.running : resolve.isPending}
+            failed={isText ? auto.from === 'paste' : resolve.isError}
+            onFind={findWords}
+            onRetry={isText ? auto.retry : findWords}
+            progress={auto.part && t(`wordRelated:addWordsPage.auto.step.${auto.part}`)}
+        />
+    );
+    const steps = (
+        // During an automatic run no control of a stage works: the run gives the page its final state. Not
+        // `display: contents`: Chromium then gives the step list (a size container) no box.
+        <fieldset disabled={auto.running} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
             <IntakeStepper
                 stage={state.stage}
                 reached={state.reached ?? state.stage}
@@ -237,16 +256,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 onGo={(stage) => dispatch({ type: 'goTo', stage })}
             />
 
-            {state.stage === 'paste' && (
-                <PasteStage
-                    state={state}
-                    dispatch={dispatch}
-                    accountLanguages={accountLanguages}
-                    pending={isText ? extract.isPending : resolve.isPending}
-                    failed={isText ? extract.isError : resolve.isError}
-                    onFind={findWords}
-                />
-            )}
+            {state.stage === 'paste' && pasteStage}
             {state.stage === 'choose' && <ChooseWordsStage state={state} dispatch={dispatch} pending={resolve.isPending} failed={resolve.isError} onLookUp={lookUp} />}
             {state.stage === 'partOfSpeech' && <PartOfSpeechStage state={state} dispatch={dispatch} focusRequest={focusRequest} />}
             {state.stage === 'meaning' && (
@@ -276,6 +286,13 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                     marked={state.mode === 'text'}
                 />
             )}
+        </fieldset>
+    );
+    const content = (
+        <>
+            {view === 'input' && pasteStage}
+            {view === 'auto' && summary && <AutoResultView state={state} summary={summary} dispatch={dispatch} />}
+            {view === 'steps' && steps}
 
             <ConfirmDialog
                 open={confirmingMerge}

@@ -41,7 +41,6 @@
       "textCount": "{{current}} / {{max}} Zeichen",
       "textOverLimit_one": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
       "textOverLimit_other": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
-      "textFailed": "Dein Text konnte nicht gelesen werden.",
       "retry": "Erneut versuchen",
       "toText": "Stattdessen einen Text einfügen",
       "toList": "Stattdessen eine Wortliste einfügen"
@@ -202,6 +201,35 @@
       "lookUp_other": "{{count}} Wörter nachschlagen",
       "failed": "Deine Wörter konnten nicht nachgeschlagen werden.",
       "retry": "Erneut versuchen"
+    },
+    "auto": {
+      "step": {
+        "extract": "Wörter in deinem Text werden gesucht…",
+        "resolve": "Bedeutungen werden nachgeschlagen…",
+        "drafts": "Wörter werden erstellt…"
+      },
+      "failed": "Ladu konnte nicht fertig werden. Nichts wurde geändert.",
+      "retry": "Erneut versuchen",
+      "title": "Ergebnis",
+      "toAdd_one": "{{count}} Wort zum Hinzufügen",
+      "toAdd_other": "{{count}} Wörter zum Hinzufügen",
+      "guesses_one": "{{count}} Bedeutung ist geraten",
+      "guesses_other": "{{count}} Bedeutungen sind geraten",
+      "have_one": "{{count}} Wort, das du schon hast",
+      "have_other": "{{count}} Wörter, die du schon hast",
+      "more": "Weitere Wörter sind möglich",
+      "moreNotFound_one": "{{count}} nicht gefunden oder ohne Wortart",
+      "moreNotFound_other": "{{count}} nicht gefunden oder ohne Wortart",
+      "moreFewLanguages_one": "{{count}} mit weniger als 2 Sprachen",
+      "moreFewLanguages_other": "{{count}} mit weniger als 2 Sprachen",
+      "moreLeftOut_one": "{{count}} Übersetzung weggelassen",
+      "moreLeftOut_other": "{{count}} Übersetzungen weggelassen",
+      "moreOverLimit_one": "{{count}} neues Wort über dem Limit von {{max}}",
+      "moreOverLimit_other": "{{count}} neue Wörter über dem Limit von {{max}}",
+      "moreHint": "Geh die Schritte durch, um sie hinzuzufügen.",
+      "none": "Ladu hat keine Wörter gefunden, die es automatisch hinzufügen kann.",
+      "toSteps": "Schritte durchgehen",
+      "guessShort": "Geraten"
     }
   },
   "addWordPage": {

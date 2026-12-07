@@ -36,6 +36,14 @@ const rows = () => screen.getAllByTestId('intake-row');
 const currentStep = () => within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')
     .find((step) => step.getAttribute('aria-current') === 'step');
 
+/** A reached stage in the step list. */
+const stepButton = (name: string) => within(screen.getByRole('list', { name: 'Steps' })).getByRole('button', { name: new RegExp(name) });
+/** Text page: from the automatic result to a stage, with the step list. */
+async function throughSteps(user: ReturnType<typeof userEvent.setup>, stage?: string) {
+    await user.click(await screen.findByRole('button', { name: 'Go through the steps' }));
+    if (stage) await user.click(stepButton(stage));
+}
+
 async function choose(user: ReturnType<typeof userEvent.setup>, select: string, option: string) {
     await user.click(screen.getByRole('combobox', { name: select }));
     await user.click(await screen.findByRole('option', { name: option }));
@@ -1227,6 +1235,7 @@ describe('AddWordsPage — text mode', () => {
         const { user, fake } = await open({ extractRows: ROWS, resolved: { write: foundWord('Verb'), house: foundWord('Noun') } }, SESSION, 'text');
         await user.type(pasteBox(), 'She wrote a letter. The house is old.');
         await user.click(findButton());
+        await throughSteps(user, 'Choose words');
 
         await screen.findByRole('heading', { name: 'Choose words' });
         expect(fake.extractRequests).toEqual([{ language: 'German', text: 'She wrote a letter. The house is old.' }]);
@@ -1240,11 +1249,13 @@ describe('AddWordsPage — text mode', () => {
         await user.click(screen.getByRole('button', { name: 'Look up 1 word' }));
 
         await screen.findByRole('heading', { name: 'Check the part of speech' });
-        expect(fake.resolveRequests).toEqual([{
+        // The first lookup was the automatic run's.
+        expect(fake.resolveRequests).toHaveLength(2);
+        expect(fake.resolveRequests.at(-1)).toEqual({
             language: 'German',
             targetLanguages: ['English', 'Spanish'],
             items: [{ text: 'write', context: 'She wrote a letter.', baseForm: true }],
-        }]);
+        });
     });
 
     it('shows "Choose words" in the step list only in text mode, and goes back to it from the next stage', async () => {
@@ -1254,16 +1265,118 @@ describe('AddWordsPage — text mode', () => {
 
         await user.click(screen.getByRole('link', { name: 'Paste a text instead' }));
         await screen.findByRole('heading', { name: 'Add all words from a text' });
-        expect(steps()).toEqual(['1Input', '2Choose words', '3Part of speech', '4Meaning', '5Summary']);
+        // The Input view of the text page has no step list.
+        expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument();
 
         await user.type(pasteBox(), 'She wrote a letter.');
         await user.click(findButton());
+        await throughSteps(user);
+        expect(steps()).toEqual(['1Input', '2Choose words', '3Part of speech', '4Meaning', '5Summary']);
+        expect(currentStep()).toHaveTextContent('Summary');
+        await user.click(stepButton('Choose words'));
         await screen.findByRole('heading', { name: 'Choose words' });
         await user.click(screen.getByRole('button', { name: /^Look up/ }));
         await screen.findByRole('heading', { name: 'Check the part of speech' });
         await user.click(screen.getByRole('button', { name: 'Back' }));
 
         expect(await screen.findByRole('heading', { name: 'Choose words' })).toBeInTheDocument();
+    });
+
+    describe('the automatic run of "Find words"', () => {
+        const doubtful = { ...foundWord('Verb'), confidence: 'check' as const, confidenceByPartOfSpeech: { Verb: 'check' as const } };
+        // "zorp" is new in the text, but the lookup does not find it.
+        const RUN_ROWS = [...ROWS, extractRow('zorp', { context: 'A zorp.' })];
+        const RUN_RESOLVED = { write: doubtful, house: foundWord('Noun') };
+        const TEXT = 'She wrote a letter. The house is old. A zorp.';
+        const stored = () => JSON.parse(localStorage.getItem('ladu.intake.text.user-me') ?? 'null');
+
+        async function find(options: IntakeFakeOptions = {}) {
+            const app = await openText({ extractRows: RUN_ROWS, resolved: RUN_RESOLVED, ...options });
+            await app.user.type(pasteBox(), TEXT);
+            await app.user.click(findButton());
+            return app;
+        }
+
+        it('finds the words, looks them up and builds them, in this order, and shows the counts', async () => {
+            const { fake } = await find();
+
+            expect(await screen.findByText('2 words to add')).toBeInTheDocument();
+            expect(fake.calls).toEqual(['extract', 'resolve', 'drafts']);
+            expect(fake.extractRequests).toEqual([{ language: 'German', text: TEXT }]);
+            expect(fake.resolveRequests).toEqual([{
+                language: 'German',
+                targetLanguages: ['English', 'Spanish'],
+                items: [
+                    { text: 'write', context: 'She wrote a letter.', baseForm: true },
+                    { text: 'house', context: 'The house is old.', baseForm: true },
+                    { text: 'zorp', context: 'A zorp.', baseForm: true },
+                ],
+            }]);
+            expect(fake.draftRequests).toHaveLength(1);
+            expect(fake.draftRequests[0]!.map((item) => item.partOfSpeech)).toEqual(['Verb', 'Noun']);
+            // "write" was doubtful: the run chose its meaning.
+            expect(screen.getByText('1 meaning is a guess')).toBeInTheDocument();
+            expect(screen.getByText('1 not found, or with no part of speech')).toBeInTheDocument();
+            expect(screen.getByText('Go through the steps to add them.')).toBeInTheDocument();
+            expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument();
+        });
+
+        it('says which part runs, and the text cannot change meanwhile', async () => {
+            await find({ wait: 200 });
+
+            expect(await screen.findByText('Looking up meanings…')).toHaveAttribute('role', 'status');
+            expect(pasteBox()).toBeDisabled();
+            expect(await screen.findByText('2 words to add')).toBeInTheDocument();
+        });
+
+        it('changes nothing when a call fails, and "Try again" runs again from the start', async () => {
+            const app = await openText({ extractRows: RUN_ROWS, resolved: RUN_RESOLVED });
+            app.fake.failNext('drafts');
+            await app.user.type(pasteBox(), TEXT);
+            await app.user.click(findButton());
+
+            const alert = await screen.findByRole('alert');
+            expect(alert).toHaveTextContent('Ladu could not finish. Nothing changed.');
+            expect(pasteBox()).toHaveValue(TEXT);
+            expect(stored()).toMatchObject({ stage: 'paste', rows: [] });
+            expect(stored()).not.toHaveProperty('view');
+            expect(stored()).not.toHaveProperty('extract');
+
+            await app.user.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+            expect(await screen.findByText('2 words to add')).toBeInTheDocument();
+            expect(app.fake.extractRequests).toHaveLength(2);
+        });
+
+        it('says so when Ladu found no word to add', async () => {
+            const { user } = await openText({ extractRows: [] });
+            await user.type(pasteBox(), 'Und.');
+            await user.click(findButton());
+
+            expect(await screen.findByText('Ladu found no words to add automatically.')).toBeInTheDocument();
+            await throughSteps(user, 'Choose words');
+            expect(await screen.findByText('No words found in this text.')).toBeInTheDocument();
+        });
+
+        it('opens the summary with the step list from "Go through the steps"', async () => {
+            const { user } = await find();
+            await throughSteps(user);
+
+            expect(await screen.findByRole('heading', { name: 'Summary' })).toBeInTheDocument();
+            expect(currentStep()).toHaveTextContent('Summary');
+        });
+
+        it('shows the stored result again after a reload, with no call', async () => {
+            await find();
+            await screen.findByText('2 words to add');
+            await waitFor(() => expect(stored()).toMatchObject({ view: 'auto', stage: 'summary' }));
+            cleanup();
+
+            const { fake } = await openText();
+
+            expect(await screen.findByText('2 words to add')).toBeInTheDocument();
+            expect(fake.calls).toEqual([]);
+        });
     });
 
     it('keeps the list and the text apart: each page has its own stored state', async () => {
@@ -1309,6 +1422,8 @@ describe('AddWordsPage — "Choose words", complete', () => {
         const app = await open({ extractRows: ROWS, ...options }, SESSION, 'text');
         await app.user.type(screen.getByRole('textbox', { name: 'Text' }), 'She wrote. I saw it.');
         await app.user.click(findButton());
+        // "Find words" runs the automatic path: the steps start from its result.
+        await throughSteps(app.user, 'Choose words');
         await screen.findByRole('heading', { name: 'Choose words' });
         return app;
     }
@@ -1337,9 +1452,10 @@ describe('AddWordsPage — "Choose words", complete', () => {
         await user.click(screen.getByRole('checkbox', { name: 'Zzqname' }));
         await user.click(screen.getByRole('button', { name: 'Look up 4 words' }));
 
-        await waitFor(() => expect(fake.resolveRequests).toHaveLength(1));
-        expect(fake.resolveRequests[0]!.items.map((item) => item.text)).toEqual(['write', 'see', 'house', 'Zzqname']);
-        expect(fake.resolveRequests[0]!.items[3]).not.toHaveProperty('baseForm');
+        // The first lookup was the automatic run's.
+        await waitFor(() => expect(fake.resolveRequests).toHaveLength(2));
+        expect(fake.resolveRequests.at(-1)!.items.map((item) => item.text)).toEqual(['write', 'see', 'house', 'Zzqname']);
+        expect(fake.resolveRequests.at(-1)!.items[3]).not.toHaveProperty('baseForm');
     });
 
     it('changes the base form of an ambiguous row, which changes the item that "Look up" sends; the owned base form has a mark', async () => {
@@ -1354,8 +1470,8 @@ describe('AddWordsPage — "Choose words", complete', () => {
         expect(screen.getByRole('button', { name: 'You have this word.' })).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
 
-        await waitFor(() => expect(fake.resolveRequests).toHaveLength(1));
-        expect(fake.resolveRequests[0]!.items).toEqual([
+        await waitFor(() => expect(fake.resolveRequests).toHaveLength(2));
+        expect(fake.resolveRequests.at(-1)!.items).toEqual([
             { text: 'write', context: 'A sentence with wrote.', baseForm: true },
             { text: 'saw', context: 'I saw it.', baseForm: true },
         ]);
@@ -1517,12 +1633,30 @@ describe('AddWordsPage — "Choose words", complete', () => {
             await screen.findByRole('heading', { name: 'Check the meaning' });
             return app;
         }
+        /** The automatic run confirmed "see" as a guess: these tests start from an unconfirmed word. */
+        async function toMeaningUnconfirmed() {
+            const app = await toMeaning();
+            await app.user.click(screen.getByRole('button', { name: 'Guess: see' }));
+            await app.user.click(screen.getByRole('button', { name: 'Confirmed: see' }));
+            return app;
+        }
         const panel = () => within(screen.getByTestId('text-panel'));
         const legend = () =>
             within(screen.getByRole('list', { name: 'Statuses of the words' })).getAllByRole('listitem').map((item) => item.textContent);
 
+        it('shows a meaning that the automatic run chose as a guess, and a press makes it the user\'s confirmation', async () => {
+            const { user } = await toMeaning();
+            // The stage opens on the words to confirm, where the guess is.
+            expect(screen.getByRole('tab', { name: /^To confirm/ })).toHaveAttribute('aria-selected', 'true');
+
+            await user.click(screen.getByRole('button', { name: 'Guess: see' }));
+
+            expect(screen.getByRole('button', { name: 'Confirmed: see' })).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Guess: see' })).not.toBeInTheDocument();
+        });
+
         it('marks each word by the status of its card: the colour, a different line, the name, and a legend', async () => {
-            await toMeaning();
+            await toMeaningUnconfirmed();
 
             const ready = panel().getByRole('button', { name: 'wrote, Ready' });
             expect(ready.style.borderColor).toBe('var(--success)');
@@ -1534,7 +1668,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
         });
 
         it('turns a word from "to confirm" to "confirmed" when its card is confirmed', async () => {
-            const { user } = await toMeaning();
+            const { user } = await toMeaningUnconfirmed();
 
             await user.click(screen.getByRole('button', { name: 'Unconfirmed: see' }));
 
@@ -1543,7 +1677,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
         });
 
         it('opens the tab of the tapped word, and leads to its card', async () => {
-            const { user } = await toMeaning();
+            const { user } = await toMeaningUnconfirmed();
             // The stage opens on "To confirm"; "wrote" is ready.
             expect(screen.getByRole('tab', { name: /^To confirm/ })).toHaveAttribute('aria-selected', 'true');
             Element.prototype.scrollIntoView = vi.fn();
@@ -1556,7 +1690,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
         });
 
         it('marks a dropped word: grey, struck through, and the name says so', async () => {
-            const { user } = await toMeaning();
+            const { user } = await toMeaningUnconfirmed();
 
             await user.click(screen.getByRole('tab', { name: /^Ready/ }));
             await user.click(screen.getByRole('button', { name: 'Actions for write' }));
@@ -1634,7 +1768,9 @@ describe('AddWordsPage — "Choose words", complete', () => {
     });
 
     it('shows an alert with "Try again" when the lookup fails', async () => {
-        const { user, fake } = await toChoose({ resolveFailures: 1, resolved: { write: foundWord('Verb'), see: foundWord('Verb') } });
+        const { user, fake } = await toChoose({ resolved: { write: foundWord('Verb'), see: foundWord('Verb') } });
+        // The lookup of the automatic run worked; the next one fails.
+        fake.failNext('resolve');
         await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
 
         const alert = await screen.findByRole('alert');
@@ -1642,7 +1778,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
         await user.click(within(alert).getByRole('button', { name: 'Try again' }));
 
         await screen.findByRole('heading', { name: 'Check the part of speech' });
-        expect(fake.resolveRequests).toHaveLength(2);
+        expect(fake.resolveRequests).toHaveLength(3);
     });
 
     it('shows "wrote, writes → write" on the meaning stage for a word from a text', async () => {

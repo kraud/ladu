@@ -3,6 +3,8 @@
  * `resolve` answers the item that the test gives for it (none: "not found"); each row of `drafts`
  * answers a complete draft of its picks, or what the test gives for its first word. `POST /api/words/batch`
  * answers the saved rows. `extract` answers the rows of the test. The fake logs the request bodies.
+ * The failure options count from the first call; `failNext` makes the next call(s) of one kind fail, for a test
+ * whose earlier calls must succeed (the automatic run of the text page makes up to three calls).
  */
 import { delay, http, HttpResponse } from 'msw';
 import type { BatchBody, DraftedItem, DraftRequestItem, ExtractBody, ExtractRow, ExtractToken, ResolveBody, ResolvedItem } from '@/features/intake/types';
@@ -36,11 +38,14 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
     const draftRequests: DraftRequestItem[][] = [];
     let draftFailures = options.draftFailures ?? 0;
     const batchRequests: BatchBody[] = [];
+    /** The kinds of the calls, in the order they came. */
+    const calls: string[] = [];
     let saveFailure = options.saveFailure;
 
     const handlers = [
         http.post('*/dictionary/intake/extract', async ({ request }) => {
             extractRequests.push((await request.json()) as ExtractBody);
+            calls.push('extract');
             if (extractFailures > 0) {
                 extractFailures -= 1;
                 return HttpResponse.json({ message: 'Internal server error' }, { status: 500 });
@@ -52,6 +57,7 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
         http.post('*/dictionary/intake/resolve', async ({ request }) => {
             const body = (await request.json()) as ResolveBody;
             resolveRequests.push(body);
+            calls.push('resolve');
             if (options.wait) await delay(options.wait);
             if (failures > 0) {
                 failures -= 1;
@@ -74,6 +80,7 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
         http.post('*/dictionary/intake/drafts', async ({ request }) => {
             const { items } = (await request.json()) as { items: DraftRequestItem[] };
             draftRequests.push(items);
+            calls.push('drafts');
             if (options.draftWait) await delay(options.draftWait);
             if (draftFailures > 0) {
                 draftFailures -= 1;
@@ -92,6 +99,7 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
         http.post('*/words/batch', async ({ request }) => {
             const body = (await request.json()) as BatchBody;
             batchRequests.push(body);
+            calls.push('batch');
             if (saveFailure) {
                 const { status, message } = saveFailure;
                 saveFailure = undefined;
@@ -104,7 +112,14 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
         }),
     ];
 
-    return { handlers, resolveRequests, extractRequests, draftRequests, batchRequests };
+    /** The next `times` calls of `kind` fail with 500. */
+    function failNext(kind: 'extract' | 'resolve' | 'drafts', times = 1) {
+        if (kind === 'extract') extractFailures += times;
+        else if (kind === 'resolve') failures += times;
+        else draftFailures += times;
+    }
+
+    return { handlers, resolveRequests, extractRequests, draftRequests, batchRequests, calls, failNext };
 }
 
 /** A found word: one group for each given part of speech, best first. */

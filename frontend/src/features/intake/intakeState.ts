@@ -338,6 +338,17 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
     }
 }
 
+/**
+ * What the text page shows: the Input view (stage 1 with no step list), the automatic result, or the stages with
+ * the step list. A stored state with no `view` after the Input stage (stored before the automatic run existed)
+ * shows the steps.
+ */
+export function viewOf(state: IntakeState): 'input' | 'auto' | 'steps' {
+    if (state.view === 'auto' && state.stage === 'summary') return 'auto';
+    if (state.view === 'steps' || state.stage !== 'paste') return 'steps';
+    return 'input';
+}
+
 /** Nothing that a user would miss. */
 export const isEmpty = (state: IntakeState): boolean => state.text === '' && state.pasteText === '' && state.rows.length === 0;
 
