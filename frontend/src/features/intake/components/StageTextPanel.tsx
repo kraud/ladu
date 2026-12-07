@@ -169,6 +169,7 @@ export function StageTextPanel({
                             return card !== undefined && (stage !== 'summary' || summaryTabs.has(card.id));
                         }
                     }
+                    cardOf={choosing ? undefined : (rowId) => cardOf(rowId)?.id}
                     onWord={choosing ? (rowId) => dispatch({ type: 'toggleTick', rowId }) : (rowId) => go(cardOf(rowId)?.id)}
                 />
             )}

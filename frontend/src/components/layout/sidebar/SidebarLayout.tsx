@@ -23,7 +23,7 @@
  * hidden behind it.
  *
  * Collapse state lives in `uiStore.sidebarCollapsed[id]`: session-scoped, not
- * persisted. Two widths: `narrow` (16rem) and `wide` (24rem); rail is 3.5rem.
+ * persisted. Three widths: `narrow` (16rem), `wide` (24rem) and `fluid` (24rem, growing to 40rem on a big window); rail is 3.5rem.
  *
  * The content column lines up with the `AppHeader`'s content, which is centred in the whole window. The
  * column sits in the space right of the panel, so a plain `mx-auto` would centre it half the panel's
@@ -70,7 +70,7 @@ export interface SidebarSection {
 
 export interface SidebarLayoutProps {
     id: SidebarId;
-    width?: 'narrow' | 'wide';
+    width?: 'narrow' | 'wide' | 'fluid';
     /** Accessible name of the panel and the title of the slide-in menu. */
     label: string;
     /** Icon before the panel title in the header row (accent colour). */
@@ -158,7 +158,16 @@ export function SidebarTrigger({
     );
 }
 
-const WIDTHS = { narrow: { px: '16rem', cls: 'w-64' }, wide: { px: '24rem', cls: 'w-96' } } as const;
+/**
+ * `fluid` starts at the `wide` size and grows on a big window until it meets the content column (the column is
+ * centred in the window, so the space left of it is `(100vw - column) / 2`), up to 40rem. On a window of normal size
+ * it is the same as `wide`; on a big one there is no gap between the panel and the column.
+ */
+const WIDTHS = {
+    narrow: { px: '16rem', cls: 'w-64' },
+    wide: { px: '24rem', cls: 'w-96' },
+    fluid: { px: 'clamp(24rem, calc((100vw - 64rem) / 2), 40rem)', cls: '' },
+} as const;
 const RAIL_PX = '3.5rem';
 /** The two content column widths (`max-w-5xl`, `max-w-7xl`), as lengths the margin can be computed from. */
 const COLUMN_PX = { normal: '64rem', wide: '80rem' } as const;
@@ -307,6 +316,7 @@ export function SidebarLayout({
                         ref={panelRef}
                         aria-label={label}
                         data-collapsed={collapsed || undefined}
+                        style={collapsed || WIDTHS[width].cls ? undefined : { width: WIDTHS[width].px }}
                         className={cn(
                             'sticky top-(--app-header-h) flex h-[calc(100dvh-var(--app-header-h)-var(--sidebar-footer-h,0px))] shrink-0 flex-col gap-3 overflow-y-auto overflow-x-hidden border-r border-border bg-card p-3 transition-[width] duration-150',
                             collapsed ? 'w-14' : WIDTHS[width].cls,
@@ -440,6 +450,7 @@ export function SidebarLayout({
                                 {!isMobile && hasPanel && (
                                     <div
                                         aria-hidden="true"
+                                        style={collapsed || WIDTHS[width].cls ? undefined : { width: WIDTHS[width].px }}
                                         className={cn(
                                             'shrink-0 transition-[width] duration-150',
                                             collapsed ? 'w-14' : WIDTHS[width].cls,

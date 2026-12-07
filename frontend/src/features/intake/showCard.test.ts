@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { showCard } from './showCard';
+import { showCard, showWordInText } from './showCard';
 
 function card(id: string) {
     const element = document.createElement('li');
@@ -51,5 +51,52 @@ describe('showCard', () => {
         card('write');
 
         expect(showCard('missing')).toBe(false);
+    });
+});
+
+describe('showWordInText', () => {
+    function panel(...places: { row: string; card?: string }[]) {
+        const root = document.createElement('p');
+        root.dataset.testid = 'text-panel';
+        const words = places.map(({ row, card }) => {
+            const word = document.createElement('button');
+            word.dataset.row = row;
+            if (card) word.dataset.card = card;
+            word.scrollIntoView = vi.fn();
+            root.append(word);
+            return word;
+        });
+        document.body.append(root);
+        return words;
+    }
+
+    it('scrolls to the first place of the card and blinks all its places, and keeps the focus', () => {
+        vi.useFakeTimers();
+        const [first, second, other] = panel({ row: 'form:wrote', card: 'write' }, { row: 'lemma:write', card: 'write' }, { row: 'lemma:run', card: 'run' });
+
+        expect(showWordInText({ cardId: 'write' })).toBe(true);
+
+        expect(first.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+        expect(first).toHaveAttribute('data-flash');
+        expect(second).toHaveAttribute('data-flash');
+        expect(other).not.toHaveAttribute('data-flash');
+        expect(document.body).toHaveFocus();
+        vi.advanceTimersByTime(1500);
+        expect(first).not.toHaveAttribute('data-flash');
+    });
+
+    it('finds the places of an extract row by its id', () => {
+        const [first, second] = panel({ row: 'lemma:run' }, { row: 'lemma:write' });
+
+        expect(showWordInText({ rowId: 'lemma:write' })).toBe(true);
+
+        expect(first).not.toHaveAttribute('data-flash');
+        expect(second).toHaveAttribute('data-flash');
+    });
+
+    it('does nothing when the text has no such word', () => {
+        panel({ row: 'lemma:run', card: 'run' });
+
+        expect(showWordInText({ cardId: 'missing' })).toBe(false);
     });
 });

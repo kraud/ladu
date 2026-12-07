@@ -21,6 +21,7 @@ import type { PartOfSpeech } from '@/ts/enums';
 import { AUTO, isNotFound, type IntakeAction } from '../intakeState';
 import type { IntakeRow, IntakeState } from '../types';
 import { useWordColumns } from './useWordColumns';
+import { TextWordButton } from '../components/TextWordButton';
 
 export function PartOfSpeechStage({ state, dispatch }: { state: IntakeState; dispatch: (action: IntakeAction) => void }) {
     const { t } = useTranslation();
@@ -65,7 +66,7 @@ export function PartOfSpeechStage({ state, dispatch }: { state: IntakeState; dis
             >
                 <div data-word-box className="min-w-0 flex-1">
                     <span className={cn('break-words font-medium', row.dropped && 'text-(--muted) line-through')}>
-                        <span data-word>{row.text}</span>
+                        <span data-word><TextWordButton cardId={row.id}>{row.text}</TextWordButton></span>
                     </span>
                 </div>
                 {/* An icon, so that the word and its buttons keep one line. */}

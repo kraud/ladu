@@ -290,7 +290,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
             {isText ? (
                 <SidebarLayout
                     id="intakeText"
-                    width="wide"
+                    width="fluid"
                     label={t('wordRelated:textPanel.title')}
                     labelIcon={<TextAaIcon size={18} />}
                     sections={panelSections}

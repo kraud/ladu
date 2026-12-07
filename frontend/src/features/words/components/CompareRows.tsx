@@ -31,6 +31,8 @@ interface RowProps {
     hidePartOfSpeech?: boolean;
     /** A mark after the word of a language. */
     marks?: Partial<Record<Lang, ReactNode>>;
+    /** Wraps the word of a language (the intake summary makes one a button that leads to the text panel). */
+    renderWord?: (language: Lang, word: string) => ReactNode;
     /** The languages whose translation of this word is not in the result: shown struck through. */
     struck?: ReadonlySet<Lang>;
     /** The languages whose translation of this word is in the result: shown in italics. */
@@ -127,6 +129,7 @@ export function WordRow({
     crossed,
     actionCell,
     marks,
+    renderWord,
     hidePartOfSpeech,
 }: RowProps) {
     const { t } = useTranslation();
@@ -152,7 +155,7 @@ export function WordRow({
                         word.forms[language] && used?.has(language) ? ' italic' : ''
                     }${bold ? ' font-bold' : ''}`}
                 >
-                    {word.forms[language] ?? <Empty cross={!!crossed} />}
+                    {word.forms[language] == null ? <Empty cross={!!crossed} /> : (renderWord?.(language, word.forms[language]) ?? word.forms[language])}
                     {marks?.[language]}
                 </td>
             ))}

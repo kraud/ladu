@@ -133,6 +133,7 @@ export function MeaningStage({
                 {found ? (
                     <MeaningCard
                         word={row.text}
+                        rowId={row.id}
                         partOfSpeech={row.partOfSpeech!}
                         groups={row.resolved?.groups.filter((g) => g.partOfSpeech === row.partOfSpeech) ?? []}
                         chosen={group}

@@ -55,6 +55,8 @@ interface Props {
     headerMark?: ReactNode;
     /** A mark after a word of the second row. */
     secondMarks?: Partial<Record<Lang, ReactNode>>;
+    /** Wraps a word of the second row (see `renderWord` of `WordRow`). */
+    secondWord?: (language: Lang, word: string) => ReactNode;
     disabledChoices?: readonly CloneChoice[];
     /** With `choice` "merge": the result row and its buttons. */
     resolution?: {
@@ -81,6 +83,7 @@ export function CloneMatchCard({
     texts,
     secondUnsaved,
     secondMarks,
+    secondWord,
     headerMark,
     partOfSpeechInHeader,
     disabledChoices,
@@ -168,6 +171,7 @@ export function CloneMatchCard({
                                 own={false}
                                 linked={!secondUnsaved}
                                 marks={secondMarks}
+                                renderWord={secondWord}
                                 hidePartOfSpeech={partOfSpeechInHeader}
                                 bold={choice === 'clone'}
                                 struck={choice === 'skip' ? all : from('b', false)}

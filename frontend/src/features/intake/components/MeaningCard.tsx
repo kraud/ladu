@@ -26,6 +26,7 @@ import { partOfSpeechLabelKey } from '@/lib/words';
 import type { PartOfSpeech } from '@/ts/enums';
 import type { SenseGroup } from '../types';
 import { EstonianLater } from './EstonianLater';
+import { TextWordButton } from './TextWordButton';
 
 /**
  * The column widths: the first column (part of speech and the header mark), the last column (the menu and the
@@ -39,6 +40,7 @@ const LANGUAGE_MIN_WIDTH = 112;
 
 export function MeaningCard({
     word,
+    rowId,
     partOfSpeech,
     groups,
     chosen,
@@ -54,6 +56,8 @@ export function MeaningCard({
 }: {
     /** The pasted word, for the names of the controls. */
     word: string;
+    /** The id of the card: the word of the list language leads to the word in the text panel (a text page). */
+    rowId?: string;
     partOfSpeech: string;
     /** The groups of the row's part of speech, best first. */
     groups: SenseGroup[];
@@ -111,7 +115,7 @@ export function MeaningCard({
                         </span>
                     )}
                     {found ? (
-                        wordWithGender(found)
+                        name === language && rowId ? <TextWordButton cardId={rowId}>{wordWithGender(found)}</TextWordButton> : wordWithGender(found)
                     ) : name === 'Estonian' && group.ekilexNeeded ? (
                         <EstonianLater />
                     ) : (

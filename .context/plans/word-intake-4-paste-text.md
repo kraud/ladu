@@ -519,6 +519,7 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 6. Slice 4b-T3 (2026-12-06): the text panel on "Part of speech": colour by part of speech, legend, tap to the card with scroll, focus and blink (see the slice 4b-T3 block under "As built").
 7. Slice 4b-T4 (2026-12-06): the text panel on "Meaning": status marks, a tap that opens the card's tab; the card header keeps the mark and the menu, compact on a narrow card; the stepper and the title no longer widen the page (see the slice 4b-T4 block under "As built").
 8. Slice 4b-T5 (2026-12-06): the text panel on "Summary": group marks, a tap that opens the tab and leads to the row (see the slice 4b-T5 block under "As built"). With it the text panel is on stages 2 to 5.
+9. The way back and a wider panel (2026-12-06): `TextWordButton` makes the word of a row a button on the text page (stage 2 the base form next to the checkbox, stage 3 the word of the card, stages 4 and 5 the list-language cell of `MeaningCard` and `NewWordsTable`); a tap opens the panel when it is a rail or a sheet, scrolls the panel to the first place of the word and blinks all its places (`showWordInText` in `showCard.ts`; the panel words have `data-card`). The panel of the text page has `width="fluid"` in `SidebarLayout` (24rem to 40rem, it meets the column on a big window). The "Existing" cards have it too: `HaveRow` gives `secondWord` to `CloneMatchCard`, which passes it to `WordRow` as `renderWord`.
 
 **Suggested commit message.** Written at the end of the slice, from the log.
 

@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { formOrigin } from '../intakeState';
+import { TextWordButton } from './TextWordButton';
 import type { SummaryRow } from '../summary';
 
 /** One row of the table. */
@@ -161,7 +162,11 @@ export function NewWordsTable<Row extends WordTableRow>({
                                                     {entry.forms[name] || '—'}
                                                 </span>
                                             ) : (
-                                                entry.forms[name] || <span className="hint">—</span>
+                                                entry.forms[name] ? (
+                                                    name === language ? <TextWordButton cardId={entry.row.id}>{entry.forms[name]}</TextWordButton> : entry.forms[name]
+                                                ) : (
+                                                    <span className="hint">—</span>
+                                                )
                                             )}
                                             {from && <span className="sr-only"> {t('wordRelated:addWordsPage.fromForm', { form: from })}</span>}
                                             {entry.notes?.[name]}

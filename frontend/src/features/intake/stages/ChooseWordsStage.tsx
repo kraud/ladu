@@ -13,6 +13,7 @@ import { IconTooltip } from '@/components/common/IconTooltip';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { TextWordButton } from '../components/TextWordButton';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { CountTabsList } from '../components/CountTabsList';
@@ -70,7 +71,7 @@ export function ChooseWordsStage({
                     onCheckedChange={() => dispatch({ type: 'toggleTick', rowId: row.id })}
                 />
                 <div data-word-box className="ml-2 min-w-0 flex-1 break-words">
-                    <span data-word className="font-medium">{lemma}</span>
+                    <span data-word className="font-medium"><TextWordButton rowId={row.id}>{lemma}</TextWordButton></span>
                     {others.length > 0 && <span className="ml-2 text-sm text-(--muted)">{others.join(', ')}</span>}
                 </div>
                 {row.count > 1 && <span className="hint shrink-0 font-mono">{t('wordRelated:addWordsPage.choose.times', { count: row.count })}</span>}

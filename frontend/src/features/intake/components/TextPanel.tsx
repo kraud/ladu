@@ -62,6 +62,7 @@ export function TextPanel({
     markOf,
     disabledOf,
     interactiveOf,
+    cardOf,
     onWord,
 }: {
     text: string;
@@ -73,6 +74,8 @@ export function TextPanel({
     disabledOf?: (rowId: string) => boolean;
     /** false: the word has nothing to lead to; it is plain text with its mark. */
     interactiveOf?: (rowId: string) => boolean;
+    /** The id of the card that the word stands for (a stage with cards); it is `data-card`, for the way back. */
+    cardOf?: (rowId: string) => string | undefined;
     onWord: (rowId: string) => void;
 }) {
     const parts: { key: string; before: string; token?: ExtractToken }[] = [];
@@ -95,6 +98,7 @@ export function TextPanel({
                 const label = typeof mark === 'string' ? undefined : mark.label;
                 const shared = {
                     'data-row': token.rowId,
+                    'data-card': cardOf?.(token.rowId),
                     title: label,
                     style,
                     className: cn('rounded-[3px] border-b-2 px-0.5 py-1 align-baseline', className),

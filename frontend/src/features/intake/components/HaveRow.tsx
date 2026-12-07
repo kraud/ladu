@@ -19,6 +19,7 @@ import { kindSearch, useIntakeKind } from '../intakeKind';
 import { draftMergeBody, preferredMerge } from '../rowMerge';
 import type { SummaryRow } from '../summary';
 import { EkilexMark } from './EkilexMark';
+import { TextWordButton } from './TextWordButton';
 import { MeaningMark, type MarkedMeaning } from './MeaningMark';
 
 export function HaveRow({
@@ -73,6 +74,7 @@ export function HaveRow({
             secondUnsaved
             partOfSpeechInHeader
             headerMark={meanings.length > 0 && <MeaningMark word={entry.word} meanings={meanings} language={language} />}
+            secondWord={(name, word) => (name === language ? <TextWordButton cardId={entry.row.id}>{word}</TextWordButton> : undefined)}
             secondMarks={entry.fromEkilex ? { Estonian: <EkilexMark /> } : undefined}
             disabledChoices={entry.mergeTaken ? ['merge'] : undefined}
             texts={{
