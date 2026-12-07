@@ -184,7 +184,8 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     }
 
     const title = t(`wordRelated:addWordsPage.${isText ? 'titleText' : 'title'}`);
-    const textRow = phone && panelSections.length > 0;
+    // On a phone the header buttons have a row of their own, so the title keeps the width.
+    const buttonRow = phone && (panelSections.length > 0 || !isEmpty(state));
     const header = (
         <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -199,8 +200,8 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 <PageTitle icon={isText ? TextAaIcon : ListPlusIcon} className="flex-1">
                     {title}
                 </PageTitle>
-                {/* On a phone with the text button (a phone only), the two buttons share a row, half each. */}
-                <div className={textRow ? 'flex w-full gap-2 *:flex-1' : 'contents'}>
+                {/* On a phone: "Start over" takes the row, or shares it with the text button, half each. */}
+                <div className={buttonRow ? 'flex w-full gap-2 *:flex-1' : 'contents'}>
                     {panelSections.length > 0 && (
                         <SidebarTrigger label={t('wordRelated:textPanel.show')} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'gap-1.5')}>
                             <TextAaIcon weight="bold" />
@@ -210,8 +211,8 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                     {!isEmpty(state) && (
                         <Button
                             type="button"
-                            variant={textRow ? 'outline' : 'ghost'}
-                            size={textRow ? 'lg' : 'sm'}
+                            variant={buttonRow ? 'outline' : 'ghost'}
+                            size={buttonRow ? 'lg' : 'sm'}
                             disabled={pending}
                             onClick={() => setConfirming(true)}
                         >

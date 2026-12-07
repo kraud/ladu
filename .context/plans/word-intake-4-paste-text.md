@@ -528,7 +528,7 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 15. Open tab on "Choose words" (2026-12-07): the same bottom line as on the other stages (`CHOOSE_MARKS`).
 16. Abbreviations (2026-12-07): abbreviations, single letters before a dot, and web and mail addresses are not words, and their dots end no sentence (`lib/lexicon/abbreviations.ts`).
 17. The tag in the bottom bar of the summary (2026-12-07): the tag card is gone from this page (`FooterTagPicker`; `SplitButton` got `mainDisabled`, `middle`, a ticked item); the reason of a disabled "Save" is an icon on a phone or a narrow bar. On a phone, with a tag, the whole tag control is one row above "Save", which fills its row.
-18. Phone step list and titles (2026-12-07): the step list is always one row; "Show text" and "Start over" share a row on a phone; no stage title on the screen (`sr-only` headings); "Max 100" next to "Look up" replaces the counter of "Choose words".
+18. Phone step list and titles (2026-12-07): the step list is always one row; "Show text" and "Start over" share a row on a phone (alone, "Start over" takes the whole row); no stage title on the screen (`sr-only` headings); "Max 100" next to "Look up" replaces the counter of "Choose words".
 
 **Suggested commit message.** Written at the end of the slice, from the log.
 
