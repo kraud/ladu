@@ -1,6 +1,6 @@
 /**
- * The look of a colour mark: a marker and a bottom line. The words of the text panel, its legend and the group
- * titles of the "Part of speech" stage use it, so that the same mark looks the same everywhere.
+ * The look of a colour mark: a marker and a bottom line. The words of the text panel, its legend and the open tab of
+ * the stages use it, so that the same mark looks the same everywhere.
  */
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
@@ -34,3 +34,18 @@ export function markLook({ color, border = color ? 'solid' : 'dashed', faint, ba
         },
     };
 }
+
+/** The marks of the statuses of the "Meaning" stage, by tab. */
+export const MEANING_MARKS = {
+    ready: { color: 'var(--success)' },
+    check: { color: 'var(--warning)', border: 'dashed' },
+    notFound: { color: 'var(--danger)', border: 'dotted' },
+} satisfies Record<string, MarkShape>;
+
+/** The marks of the groups of the summary, by tab. */
+export const SUMMARY_MARKS = {
+    new: { color: 'var(--success)' },
+    have: { color: 'var(--accent)', border: 'double' },
+    incomplete: { color: 'var(--warning)', border: 'dashed' },
+    notFound: { color: 'var(--danger)', border: 'dotted' },
+} satisfies Record<string, MarkShape>;

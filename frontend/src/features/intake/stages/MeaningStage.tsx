@@ -25,6 +25,7 @@ import { ConfirmMark } from '../components/ConfirmMark';
 import { CountTabsList } from '../components/CountTabsList';
 import { MeaningCard } from '../components/MeaningCard';
 import { AUTO, chosenGroup, formOrigin, isNotFound, meaningTab, needsConfirm, type IntakeAction, type MeaningTab } from '../intakeState';
+import { MEANING_MARKS } from '../markLook';
 import { showCard } from '../showCard';
 import type { IntakeRow, IntakeState } from '../types';
 
@@ -90,7 +91,7 @@ export function MeaningStage({
         // The words left to confirm, as the tabs of the summary: a check mark when none is left.
         { value: 'check', label: t('wordRelated:addWordsPage.meaning.toConfirm'), count: unconfirmed.length, icon: WarningIcon, checkAtZero: true },
         { value: 'notFound', label: t('wordRelated:addWordsPage.meaning.notFoundOnly'), count: active(matching.notFound).length, icon: MagnifyingGlassIcon },
-    ];
+    ].map((tab) => ({ ...tab, mark: state.mode === 'text' ? MEANING_MARKS[tab.value as Tab] : undefined }));
     // The columns of the tables, in the order of the account.
     const used = [state.language, ...state.targetLanguages];
     const languages = initialOrder(accountLanguageOrder(userLanguages ?? []), UI_LANGUAGES.map((language) => language.key))

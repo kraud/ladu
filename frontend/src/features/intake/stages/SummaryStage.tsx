@@ -48,6 +48,7 @@ import type { IntakeAction } from '../intakeState';
 import { showCard } from '../showCard';
 import { completedForms, summaryTabOf, type Summary, type SummaryRow } from '../summary';
 import type { SummaryTab, TagChoice } from '../types';
+import { SUMMARY_MARKS } from '../markLook';
 
 /** The icon of each group, on its tab. */
 const GROUP_ICONS = { new: PlusCircleIcon, have: BooksIcon, incomplete: CircleDashedIcon, notFound: MagnifyingGlassIcon };
@@ -68,6 +69,7 @@ export function SummaryStage({
     saving,
     onSave,
     focusRequest,
+    marked,
 }: {
     summary: Summary;
     /** The list language. */
@@ -88,6 +90,8 @@ export function SummaryStage({
     onSave: () => void;
     /** A tap on a word of the text panel: open the tab of its row, and show the row (`showCard`). */
     focusRequest?: { rowId: string; nonce: number };
+    /** The text page: the open tab has the mark of its words in the text panel. */
+    marked?: boolean;
 }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -304,7 +308,7 @@ export function SummaryStage({
                 <IntakeTagPicker choice={tag} onChange={onTagChange} labelError={labelError} />
 
                 <Tabs value={tab} onValueChange={(next) => openTab(next as SummaryTab)}>
-                    <CountTabsList checkAtZero tabs={tabs.map((entry) => ({ ...entry, icon: GROUP_ICONS[entry.value] }))} />
+                    <CountTabsList checkAtZero tabs={tabs.map((entry) => ({ ...entry, icon: GROUP_ICONS[entry.value], mark: marked ? SUMMARY_MARKS[entry.value] : undefined }))} />
                     <TabsContent value="new">
                         {panel(
                             added.length,

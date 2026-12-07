@@ -131,20 +131,25 @@ describe('AddWordsPage — the part-of-speech stage', () => {
         return opened;
     }
 
-    /** The words under the title of a group, such as "Adverb (1)". */
+    /** The words of the open tab, by the name of the tab, such as "Adverb (1)". */
     const group = (title: string) => within(screen.getByRole('list', { name: title }));
     const caretOf = (word: string) => screen.queryByRole('combobox', { name: `Part of speech of ${word}` });
 
     it('groups the words by part of speech, the ones with none first, and moves a word to another group', async () => {
         const { user } = await openStage();
-        expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+        expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
             'No part of speech (1)', 'Noun (1)', 'Adjective (1)',
         ]);
+        // The first tab is open, with the hint for the words that the dictionary does not have.
+        expect(screen.getByText(/The dictionary does not have this word/)).toBeInTheDocument();
         expect(group('No part of speech (1)').getByText('zorplate')).toBeInTheDocument();
         // An icon marks it; its name and tooltip say why.
         expect(within(rows()[0]).getByRole('button', { name: 'Not found' })).toBeInTheDocument();
         // One possible part of speech: no caret.
+        await user.click(screen.getByRole('tab', { name: 'Noun (1)' }));
         expect(caretOf('Haus')).not.toBeInTheDocument();
+        expect(screen.queryByText(/The dictionary does not have this word/)).not.toBeInTheDocument();
+        await user.click(screen.getByRole('tab', { name: 'Adjective (1)' }));
 
         await user.click(caretOf('schnell')!);
         expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Adjective', 'Adverb']);
@@ -154,15 +159,20 @@ describe('AddWordsPage — the part-of-speech stage', () => {
         expect(screen.queryByRole('list', { name: /^Adjective/ })).not.toBeInTheDocument();
         await waitFor(() => expect(caretOf('schnell')).toHaveFocus());
 
+        // The last word of a tab takes the view with it.
+        await user.click(screen.getByRole('tab', { name: 'No part of speech (1)' }));
         await choose(user, 'Part of speech of zorplate', 'Noun');
         expect(group('Noun (2)').getByText('zorplate')).toBeInTheDocument();
     });
 
     it('drops a word and takes it back', async () => {
         const { user } = await openStage();
+        await user.click(screen.getByRole('tab', { name: 'Adjective (1)' }));
 
         await user.click(screen.getByRole('button', { name: 'Drop schnell' }));
         expect(screen.getByText('Dropped')).toBeInTheDocument();
+        // It stays in its tab, which does not count it.
+        expect(screen.getByRole('tab', { name: 'Adjective (0)' })).toBeInTheDocument();
         expect(caretOf('schnell')).not.toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Undo dropping schnell' }));
@@ -171,10 +181,12 @@ describe('AddWordsPage — the part-of-speech stage', () => {
 
     it('is still there after a reload, and Next and Back move between the stages', async () => {
         const first = await openStage();
+        await first.user.click(screen.getByRole('tab', { name: 'Adjective (1)' }));
         await choose(first.user, 'Part of speech of schnell', 'Adverb');
         cleanup();
 
         const { user } = await open();
+        await user.click(screen.getByRole('tab', { name: 'Adverb (1)' }));
         expect(within(screen.getByRole('list', { name: 'Adverb (1)' })).getByText('schnell')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Next' }));
         expect(currentStep()).toHaveTextContent('Meaning');

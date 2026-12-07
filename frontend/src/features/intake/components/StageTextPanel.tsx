@@ -24,6 +24,7 @@ import { meaningTab, type IntakeAction } from '../intakeState';
 import { summaryTabOf, type Summary } from '../summary';
 import { partOfSpeechColor, partOfSpeechRank } from '../partOfSpeechColor';
 import type { IntakeRow, IntakeState } from '../types';
+import { MEANING_MARKS, SUMMARY_MARKS } from '../markLook';
 import { MarkLegend, type LegendItem } from './MarkLegend';
 import { TextPanel, type ColoredMark, type WordMark } from './TextPanel';
 import { TextPanelBody } from './TextPanelBody';
@@ -41,7 +42,7 @@ export function StageTextPanel({
     pending: boolean;
     /** The summary stage: the groups of the rows. */
     summary?: Summary;
-    /** The meaning and summary stages: lead to the card or row of this row id (the stage opens its tab first). */
+    /** The stages with cards: lead to the card or row of this row id (the stage opens its tab first). */
     onShow: (rowId: string) => void;
 }) {
     const { t } = useTranslation();
@@ -65,10 +66,10 @@ export function StageTextPanel({
         const tab = meaningTab(card, state.listPartOfSpeech);
         const mark: ColoredMark =
             tab === 'notFound'
-                ? { color: 'var(--danger)', border: 'dotted', label: t('wordRelated:addWordsPage.meaning.notFoundOnly') }
+                ? { ...MEANING_MARKS.notFound, label: t('wordRelated:addWordsPage.meaning.notFoundOnly') }
                 : tab === 'check' && !card.confirmed
-                  ? { color: 'var(--warning)', border: 'dashed', label: t('wordRelated:addWordsPage.meaning.toConfirm') }
-                  : { color: 'var(--success)', label: t(`wordRelated:addWordsPage.meaning.${tab === 'check' ? 'confirmed' : 'ready'}`) };
+                  ? { ...MEANING_MARKS.check, label: t('wordRelated:addWordsPage.meaning.toConfirm') }
+                  : { ...MEANING_MARKS.ready, label: t(`wordRelated:addWordsPage.meaning.${tab === 'check' ? 'confirmed' : 'ready'}`) };
         return card.dropped ? { label: `${mark.label}, ${dropped}`, struck: true } : mark;
     };
 
@@ -95,11 +96,8 @@ export function StageTextPanel({
         const dismissed = (tab === 'incomplete' && state.dismissIncomplete && uncorrected.incomplete.has(card.id))
             || (tab === 'notFound' && state.dismissNotFound && uncorrected.notFound.has(card.id));
         if (dismissed) return { label: `${name}, ${t('wordRelated:addWordsPage.meaning.notSaved')}`, struck: true };
-        if (corrected.has(card.id)) return { color: 'var(--success)', label: `${name}, ${t('wordRelated:addWordsPage.summary.ready')}` };
-        if (tab === 'have') return { color: 'var(--accent)', border: 'double', label: name };
-        if (tab === 'incomplete') return { color: 'var(--warning)', border: 'dashed', label: name };
-        if (tab === 'notFound') return { color: 'var(--danger)', border: 'dotted', label: name };
-        return { color: 'var(--success)', label: name };
+        if (corrected.has(card.id)) return { ...SUMMARY_MARKS.new, label: `${name}, ${t('wordRelated:addWordsPage.summary.ready')}` };
+        return { ...SUMMARY_MARKS[tab as keyof typeof SUMMARY_MARKS], label: name };
     };
 
     /** The mark of a word that is not ticked on "Choose words": its group, as the name of its tab says. */
@@ -183,7 +181,7 @@ export function StageTextPanel({
         <TextPanelBody
             hint={t(`wordRelated:textPanel.hint.${stage === 'partOfSpeech' ? 'partOfSpeech' : stage}`)}
             legend={legend && <MarkLegend label={t(`wordRelated:textPanel.${stage === 'partOfSpeech' ? 'legend' : 'legendStatus'}`)} items={legend} />}
-            show={stage === 'meaning' || stage === 'summary' ? onShow : undefined}
+            show={choosing ? undefined : onShow}
         >
             {(go) => (
                 <TextPanel

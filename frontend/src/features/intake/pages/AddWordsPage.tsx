@@ -57,7 +57,9 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     const [confirming, setConfirming] = useState(false);
     const [confirmingMerge, setConfirmingMerge] = useState(false);
     /** A tap on a word of the text panel on the meaning or summary stage: the stage opens the tab of the card or row and shows it. */
-    const [focusRequest, setFocusRequest] = useState<{ rowId: string; nonce: number }>();
+    const [focusRequest, setFocusRequest] = useState<{ rowId: string; nonce: number; stage: string }>();
+    // A tap on the text counts for its own stage only: the next stage must not jump to that word.
+    if (focusRequest && focusRequest.stage !== state.stage) setFocusRequest(undefined);
     const { tag, linkMatches, dismissIncomplete, dismissNotFound } = state;
     const isText = mode === 'text';
     const pending = resolve.isPending || extract.isPending || build.isPending || save.isPending;
@@ -173,7 +175,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                     dispatch={dispatch}
                     pending={resolve.isPending}
                     summary={summary}
-                    onShow={(rowId) => setFocusRequest({ rowId, nonce: Date.now() })}
+                    onShow={(rowId) => setFocusRequest({ rowId, nonce: Date.now(), stage: state.stage })}
                 />
             ),
         });
@@ -234,7 +236,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 />
             )}
             {state.stage === 'choose' && <ChooseWordsStage state={state} dispatch={dispatch} pending={resolve.isPending} failed={resolve.isError} onLookUp={lookUp} />}
-            {state.stage === 'partOfSpeech' && <PartOfSpeechStage state={state} dispatch={dispatch} />}
+            {state.stage === 'partOfSpeech' && <PartOfSpeechStage state={state} dispatch={dispatch} focusRequest={focusRequest} />}
             {state.stage === 'meaning' && (
                 <MeaningStage state={state} dispatch={dispatch} pending={build.isPending} failed={build.isError} onBuild={buildWords} focusRequest={focusRequest} />
             )}
@@ -259,6 +261,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                     saving={save.isPending || save.isSuccess}
                     onSave={() => (historyLost > 0 ? setConfirmingMerge(true) : saveWords())}
                     focusRequest={focusRequest}
+                    marked={state.mode === 'text'}
                 />
             )}
 
