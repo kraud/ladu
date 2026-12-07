@@ -1,5 +1,5 @@
 /**
- * The card of the tag of a copy or of a saved list (`KeepTagSection`, `IntakeTagPicker`): a large tag icon
+ * The card of the tag of a copy (`KeepTagSection`): a large tag icon
  * (blue while there will be a tag, grey while not) with the choice next to it, and an optional second part for
  * the visibility. `columns`: that part is in the right half of the card (a page). `stacked`: it is under the
  * choice (a narrow dialog).

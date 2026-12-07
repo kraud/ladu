@@ -53,7 +53,8 @@ test('a user completes one pasted word and merges another, and one save stores b
     await page.getByRole('button', { name: 'Use mine' }).click();
     await expect(page.getByRole('button', { name: 'Use mine' })).toHaveAttribute('aria-pressed', 'true');
 
-    await page.getByRole('radio', { name: 'New tag' }).click();
+    await page.getByRole('button', { name: 'Tag', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'New tag' }).click();
     await page.getByRole('textbox', { name: 'Tag name' }).fill('Completed words');
 
     // Add word, list mode: the form is filled; only the German gender is missing.

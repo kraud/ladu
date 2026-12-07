@@ -39,7 +39,7 @@ import { kindSearch, useIntakeKind } from '../intakeKind';
 import { EkilexMark } from '../components/EkilexMark';
 import { HaveRow } from '../components/HaveRow';
 import { IncompleteTable, incompleteForms } from '../components/IncompleteTable';
-import { IntakeTagPicker } from '../components/IntakeTagPicker';
+import { FooterTagPicker } from '../components/FooterTagPicker';
 import { MeaningMark } from '../components/MeaningMark';
 import { NewWordsTable } from '../components/NewWordsTable';
 import { NotFoundTable } from '../components/NotFoundTable';
@@ -49,6 +49,10 @@ import { showCard } from '../showCard';
 import { completedForms, summaryTabOf, type Summary, type SummaryRow } from '../summary';
 import type { SummaryTab, TagChoice } from '../types';
 import { SUMMARY_MARKS } from '../markLook';
+import { IconTooltip } from '@/components/common/IconTooltip';
+import { useElementWidth } from '@/lib/useElementWidth';
+import { useIsMobile } from '@/lib/useMediaQuery';
+import { WarningCircleIcon } from '@phosphor-icons/react';
 
 /** The icon of each group, on its tab. */
 const GROUP_ICONS = { new: PlusCircleIcon, have: BooksIcon, incomplete: CircleDashedIcon, notFound: MagnifyingGlassIcon };
@@ -98,6 +102,10 @@ export function SummaryStage({
     const kind = useIntakeKind();
     const userLanguages = useAuthStore((s) => s.user?.languages);
     const { fresh, have, incomplete, notFound, rowIds } = summary;
+    const phone = useIsMobile();
+    // With no room for the sentence, the reason of "Save" is an icon. A width of 0 is unknown.
+    const { ref: footer, width: footerWidth } = useElementWidth();
+    const short = phone || (footerWidth > 0 && footerWidth < 800);
     /** A corrected word stays in its first tab: "New" has the words that were ready at once. */
     const added = fresh.filter((entry) => !entry.origin);
     const inOrder = <Entry,>(entries: Entry[], idOf: (entry: Entry) => string) =>
@@ -305,8 +313,6 @@ export function SummaryStage({
         <>
             <fieldset disabled={saving} className="flex min-w-0 flex-col gap-3">
                 <h2 className="h2">{t('wordRelated:addWordsPage.steps.summary')}</h2>
-                <IntakeTagPicker choice={tag} onChange={onTagChange} labelError={labelError} />
-
                 <Tabs value={tab} onValueChange={(next) => openTab(next as SummaryTab)}>
                     <CountTabsList checkAtZero tabs={tabs.map((entry) => ({ ...entry, icon: GROUP_ICONS[entry.value], mark: marked ? SUMMARY_MARKS[entry.value] : undefined }))} />
                     <TabsContent value="new">
@@ -390,23 +396,32 @@ export function SummaryStage({
             </fieldset>
 
             <StickyFooter>
-                {tag.kind !== 'none' && skippedOwn > 0 && (
-                    <label className="flex cursor-pointer items-center gap-2 text-sm">
-                        <Checkbox
-                            checked={linkMatches}
-                            onCheckedChange={(checked) => dispatch({ type: 'setSaveOptions', options: { linkMatches: Boolean(checked) } })}
-                        />
-                        {t('wordRelated:addWordsPage.summary.link')}
-                    </label>
-                )}
-                {/* One block: on a narrow screen the line and the button stay together at the right. */}
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                    {/* One line at a time: first what the tag needs, then the words. */}
-                    {waits && <span className="text-sm text-(--muted)">{waits}</span>}
-                    <Button type="button" disabled={saveCount === 0 || left > 0 || unresolved > 0 || tagMissing || saving} onClick={onSave}>
-                        <FloppyDiskIcon weight="bold" />
-                        {t('wordRelated:addWordsPage.summary.save', { count: saveCount })}
-                    </Button>
+                <div ref={footer} className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 max-sm:-mx-2 max-sm:w-[calc(100%+1rem)] max-sm:gap-x-1.5">
+                    <FooterTagPicker
+                        choice={tag}
+                        onChange={onTagChange}
+                        labelError={labelError}
+                        link={skippedOwn > 0
+                            ? { checked: linkMatches, onChange: (checked) => dispatch({ type: 'setSaveOptions', options: { linkMatches: checked } }) }
+                            : undefined}
+                        disabled={saving}
+                        phone={phone}
+                    />
+                    <div className="ml-auto flex items-center justify-end gap-1 sm:gap-2">
+                        {/* One reason at a time: first what the tag needs, then the words. */}
+                        {waits &&
+                            (short ? (
+                                <IconTooltip label={waits} text={waits} className="size-8 shrink-0 text-(--warning) max-sm:w-7">
+                                    <WarningCircleIcon size={18} aria-hidden />
+                                </IconTooltip>
+                            ) : (
+                                <span className="text-sm text-(--muted)">{waits}</span>
+                            ))}
+                        <Button type="button" disabled={saveCount === 0 || left > 0 || unresolved > 0 || tagMissing || saving} onClick={onSave}>
+                            <FloppyDiskIcon weight="bold" />
+                            {t('wordRelated:addWordsPage.summary.save', { count: saveCount })}
+                        </Button>
+                    </div>
                 </div>
             </StickyFooter>
         </>

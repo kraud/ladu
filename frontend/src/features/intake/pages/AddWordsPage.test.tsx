@@ -41,6 +41,12 @@ async function choose(user: ReturnType<typeof userEvent.setup>, select: string, 
     await user.click(await screen.findByRole('option', { name: option }));
 }
 
+/** The tag of the list, from the menu of the split button in the bottom bar. */
+async function chooseTag(user: ReturnType<typeof userEvent.setup>, kind: 'New tag' | 'Existing tag' | 'No tag') {
+    await user.click(screen.getByRole('button', { name: 'Tag' }));
+    await user.click(await screen.findByRole('menuitem', { name: kind }));
+}
+
 describe('AddWordsPage — the input stage', () => {
     it('sends the list with the ticked languages', async () => {
         const { user, fake } = await open();
@@ -889,7 +895,7 @@ describe('AddWordsPage — the summary and the save', () => {
     it('keeps the tag and the ticks after a reload', async () => {
         const first = await openSummary();
         await dismiss(first.user);
-        await first.user.click(screen.getByRole('radio', { name: 'New tag' }));
+        await chooseTag(first.user, 'New tag');
         await first.user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
         cleanup();
 
@@ -904,18 +910,21 @@ describe('AddWordsPage — the summary and the save', () => {
     it('says what the chosen tag option does', async () => {
         const { user } = await openSummary();
 
-        expect(screen.getByText('The words are saved with no tag.')).toBeInTheDocument();
+        // The hint is an icon; its name is the hint. With no tag, the main button is off.
+        expect(screen.getByRole('button', { name: 'The words are saved with no tag.' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'No tag' })).toBeDisabled();
         // A new tag has no hint: its name field and visibility say it.
-        await user.click(screen.getByRole('radio', { name: 'New tag' }));
-        expect(screen.queryByText(/^The words are/)).not.toBeInTheDocument();
-        await user.click(screen.getByRole('radio', { name: 'Existing tag' }));
-        expect(screen.getByText('The words are added to one of your tags.')).toBeInTheDocument();
+        await chooseTag(user, 'New tag');
+        expect(screen.queryByRole('button', { name: /^The words are/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Visibility: Private' })).toBeInTheDocument();
+        await chooseTag(user, 'Existing tag');
+        expect(screen.getByRole('button', { name: 'The words are added to one of your tags.' })).toBeInTheDocument();
     });
 
     it('saves the words to add, sends the skipped ones that the user has for the tag, and opens the new tag', async () => {
         const { user, fake, router } = await openSummary();
         await dismiss(user);
-        await user.click(screen.getByRole('radio', { name: 'New tag' }));
+        await chooseTag(user, 'New tag');
         expect(saveButton(2)).toBeDisabled(); // no name yet
         await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
         await user.click(saveButton(2));
@@ -946,12 +955,15 @@ describe('AddWordsPage — the summary and the save', () => {
     it('puts an existing tag on the words, with no "create" row in its search', async () => {
         const { user, fake } = await openSummary();
         await dismiss(user);
-        await user.click(screen.getByRole('radio', { name: 'Existing tag' }));
+        await chooseTag(user, 'Existing tag');
         const search = screen.getByRole('combobox', { name: 'Search tags to add…' });
         await user.type(search, 'Min');
         expect(screen.queryByRole('button', { name: /Create new tag/ })).not.toBeInTheDocument();
         await user.click(await screen.findByRole('option', { name: /Mine/ }));
-        await user.click(screen.getByRole('checkbox', { name: 'Add the tag to the words you already have' }));
+        // The tick is in the menu of the split button.
+        await user.click(screen.getByRole('button', { name: 'Tag' }));
+        await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Add the tag to the words you already have' }));
+        await user.keyboard('{Escape}');
         await user.click(saveButton(2));
 
         await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
@@ -963,7 +975,7 @@ describe('AddWordsPage — the summary and the save', () => {
             saveFailure: { status: 409, message: 'You already have a tag with this label.' },
         });
         await dismiss(user);
-        await user.click(screen.getByRole('radio', { name: 'New tag' }));
+        await chooseTag(user, 'New tag');
         await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Mine');
         await user.click(saveButton(2));
 
@@ -1106,9 +1118,9 @@ describe('AddWordsPage — the summary and the save', () => {
         const { user } = await openSummary();
         expect(screen.getByText('Complete or drop 2 words to save.')).toBeInTheDocument();
 
-        await user.click(screen.getByRole('radio', { name: 'Existing tag' }));
+        await chooseTag(user, 'Existing tag');
         expect(screen.getByText('Choose a tag to save.')).toBeInTheDocument();
-        await user.click(screen.getByRole('radio', { name: 'New tag' }));
+        await chooseTag(user, 'New tag');
         expect(screen.getByText('Name the new tag to save.')).toBeInTheDocument();
         expect(screen.queryByText('Complete or drop 2 words to save.')).not.toBeInTheDocument();
         await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
