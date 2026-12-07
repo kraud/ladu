@@ -205,6 +205,7 @@ Before any real user text is sent:
 Open (for the step plan):
 - The provider choice (from the research).
 - The quota numbers.
+- **One base form as two parts of speech (user, 2026-12-07).** A text with "a walk" and "he walked" gives one word, the verb. Step 4 knows only what each spelling can be, not what it is in its sentence, so no rule gets this right without the LLM. Check here whether the LLM answers the part of speech of each occurrence and the text gives two entries. A word is identified by its base form today (`intakeState.ts`, the row id), so two entries change that. Rejected for now: a manual "Also add as noun" action; a split by rule (it invents words that the text does not have).
 
 ## Step 6: Photo to text
 
