@@ -523,6 +523,8 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 10. Text panel on "Choose words" (2026-12-07): a word that is not ticked shows its group (Existing blue dotted, Not in the dictionary amber dashed, Common grey dotted; `groupMark` in `StageTextPanel`, `ColoredMark.pressed` keeps the toggle). The tab "You have" is now "Existing" in the five languages (the word of the summary).
 11. "Choose words" and "Part of speech" (2026-12-07): Existing has a lighter marker; a legend on "Choose words" (new string `textPanel.selected`; the hint lost its colour sentences); the counter on the title row; rows of one height; yes and no words and number words are "Common", ordinals stay (`stopwords/numbers.ts`); a number with joined letters is not a word ("10th" gave "th"); the group titles of "Part of speech" have the mark of their words (`markLook.ts`); no hover on a word that is not a button.
 12. Tabs (2026-12-07): "Part of speech" has one tab for each part of speech, with the not-found line under the tabs; on the text page the open tab of stages 3 to 5 has the mark of its words (`CountTabsList` `mark`); a tap in the text opens the tab on stage 3 too, and a tap no longer carries over to the next stage.
+13. The part of speech of a text form (2026-12-07): `extract` answers `formPartsOfSpeech` for each candidate; "Look up" sends `partOfSpeech` when all forms of a base form in the text allow only one, so "swollen" opens as the verb "swell".
+14. Open tab (2026-12-07): only the bottom line takes the mark; no background.
 
 **Suggested commit message.** Written at the end of the slice, from the log.
 

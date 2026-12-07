@@ -61,6 +61,16 @@ describe('lookupRequest', () => {
         expect(lookupRequest(state).items.map((item) => item.text)).toEqual(['see', 'saw']);
     });
 
+    it('sends the part of speech when all forms of the text allow only one', () => {
+        const base = (formPartsOfSpeech: string[]) => [{ lemma: 'swell', partsOfSpeech: ['Noun', 'Verb'], formPartsOfSpeech, rank: 60, owned: false }];
+        const verb = extractRow('swell', { id: 'form:swollen', candidates: base(['Verb']) }, ['swollen']);
+        const either = extractRow('swell', { candidates: base(['Noun', 'Verb']) });
+
+        // Two rows of one base form: what both allow.
+        expect(lookupRequest(extracted([either, verb])).items).toMatchObject([{ text: 'swell', partOfSpeech: 'Verb' }]);
+        expect(lookupRequest(extracted([either])).items[0]).not.toHaveProperty('partOfSpeech');
+    });
+
     it('sends a not-found word as its first form, with no baseForm', () => {
         const state = extracted([extractRow('Zzqname', { id: 'form:zzqname', candidates: [], group: 'not-found' }, ['Zzqname'])]);
 

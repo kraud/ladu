@@ -203,6 +203,8 @@ export function parseLanguages(
 export interface ExtractCandidate {
     lemma: string;
     partsOfSpeech: string[];
+    /** The parts of speech that every form of the row can be, as this base form ("swollen": only Verb). */
+    formPartsOfSpeech: string[];
     /** The best frequency rank of the base form; null when it has none. */
     rank: number | null;
     /** The user has a word with this base form. */

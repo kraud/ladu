@@ -73,7 +73,7 @@ describe('the groups', () => {
         expect(rows['form:the'].group).toBe('common');
         expect(rows['form:zzqname']).toMatchObject({ group: 'not-found', candidates: [], forms: ['Zzqname'] });
         expect(rows['lemma:zzhome']).toMatchObject({ group: 'owned', forms: ['zzhomes'] });
-        expect(rows['lemma:zzpet']).toMatchObject({ group: 'new', forms: ['zzpets'], candidates: [{ lemma: 'zzpet', partsOfSpeech: ['Noun'], rank: 900, owned: false }] });
+        expect(rows['lemma:zzpet']).toMatchObject({ group: 'new', forms: ['zzpets'], candidates: [{ lemma: 'zzpet', partsOfSpeech: ['Noun'], formPartsOfSpeech: ['Noun'], rank: 900, owned: false }] });
     });
 
     it('says "common" for an article that is not in the lexicon, not "not-found"', async () => {
@@ -103,6 +103,16 @@ describe('one row for each base form', () => {
         ]);
     });
 
+    it('says what every form of a row can be', async () => {
+        await seedForm('English', 'zzwalk', 'zzwalk', 'Noun', 50);
+        await seedForm('English', 'zzwalk', 'zzwalk', 'Verb', 50);
+        await seedForm('English', 'zzwalked', 'zzwalk', 'Verb', 50);
+
+        const rows = byId(await extract('A zzwalk. He zzwalked.'));
+
+        expect(rows['lemma:zzwalk'].candidates).toMatchObject([{ partsOfSpeech: ['Noun', 'Verb'], formPartsOfSpeech: ['Verb'] }]);
+    });
+
     it('gives a form with two base forms its own row, the more frequent base form first, with owned for each', async () => {
         await seedForm('English', 'zzsaw', 'zzsee', 'Verb', 60);
         await seedForm('English', 'zzsaw', 'zzsaw', 'Noun', 700);
@@ -113,8 +123,8 @@ describe('one row for each base form', () => {
         const rows = byId(await extract('I zzsaw it. Then zzsee.'));
 
         expect(rows['form:zzsaw'].candidates).toEqual([
-            { lemma: 'zzsee', partsOfSpeech: ['Verb'], rank: 60, owned: false },
-            { lemma: 'zzsaw', partsOfSpeech: ['Noun', 'Verb'], rank: 700, owned: true },
+            { lemma: 'zzsee', partsOfSpeech: ['Verb'], formPartsOfSpeech: ['Verb'], rank: 60, owned: false },
+            { lemma: 'zzsaw', partsOfSpeech: ['Noun', 'Verb'], formPartsOfSpeech: ['Noun', 'Verb'], rank: 700, owned: true },
         ]);
         expect(rows['form:zzsaw'].group).toBe('new');
         expect(rows['lemma:zzsee'].forms).toEqual(['zzsee']);

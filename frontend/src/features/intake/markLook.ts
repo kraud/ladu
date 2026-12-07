@@ -1,6 +1,6 @@
 /**
- * The look of a colour mark: a marker and a bottom line. The words of the text panel, its legend and the open tab of
- * the stages use it, so that the same mark looks the same everywhere.
+ * The look of a colour mark: a marker and a bottom line. The words of the text panel and its legend use it, so that the
+ * same mark looks the same everywhere. The open tab of a stage takes only the colour and the line style.
  */
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/utils';

@@ -2,13 +2,14 @@
  * The tab list of a stage of `/add-words`: each tab has an icon in the accent colour, its name and its count.
  * On a phone the tabs scroll sideways. It goes inside `Tabs`. `checkAtZero` (for the list, or for one tab):
  * a count of 0 shows as a check mark (nothing is left to do); the accessible name keeps the number.
- * `mark`: the open tab looks like the words of that tab in the text panel (the text page); an icon is optional.
+ * `mark`: the bottom line of the open tab has the colour and style of the words of that tab in the text panel (the
+ * text page); no marker behind it. An icon is optional.
  */
 import type { CSSProperties } from 'react';
 import { CheckIcon, type Icon } from '@phosphor-icons/react';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
-import { markLook, type MarkShape } from '../markLook';
+import type { MarkShape } from '../markLook';
 
 export interface CountTab {
     value: string;
@@ -20,19 +21,16 @@ export interface CountTab {
     checkAtZero?: boolean;
 }
 
-/** The colour and line of a mark, as variables that only the open tab reads. */
-function markStyle(mark: MarkShape): CSSProperties {
-    const { style } = markLook(mark);
-    const line = mark.border ?? (mark.color ? 'solid' : 'dashed');
+/** The line of a mark, as variables that only the open tab reads. */
+function markStyle({ color, border = color ? 'solid' : 'dashed' }: MarkShape): CSSProperties {
     return {
-        '--tab-bg': style.backgroundColor,
-        '--tab-line': mark.color ?? 'var(--muted)',
-        '--tab-style': line,
-        '--tab-width': line === 'double' ? '3px' : '2px',
+        '--tab-line': color ?? 'var(--muted)',
+        '--tab-style': border,
+        '--tab-width': border === 'double' ? '3px' : '2px',
     } as CSSProperties;
 }
 
-const MARKED = 'rounded-t-[3px] aria-selected:border-b-(--tab-line) aria-selected:bg-(--tab-bg) aria-selected:[border-bottom-style:var(--tab-style)] aria-selected:[border-bottom-width:var(--tab-width)]';
+const MARKED = 'aria-selected:border-b-(--tab-line) aria-selected:[border-bottom-style:var(--tab-style)] aria-selected:[border-bottom-width:var(--tab-width)]';
 
 export function CountTabsList({ tabs, label, checkAtZero }: { tabs: CountTab[]; label?: string; checkAtZero?: boolean }) {
     return (

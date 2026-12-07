@@ -111,9 +111,17 @@ export async function extractWords(userId: string, language: LanguageName, text:
     const result = [...rows.values()].map((row): ExtractRow => {
         const places = row.keys.map((key) => seen.get(key)!);
         const first = places.reduce((best, place) => (place.first.index < best.first.index ? place : best)).first;
-        const candidates: ExtractCandidate[] = row.bases.map((base) => ({
-            lemma: base.lemma, partsOfSpeech: [...base.partsOfSpeech], rank: base.rank, owned: owned.has(base.lemmaKey),
-        }));
+        const candidates: ExtractCandidate[] = row.bases.map((base) => {
+            // A row of one base form joins several forms: keep what all of them can be.
+            const perForm = row.keys.map((key) => basesByKey.get(key)!.find((other) => other.lemmaKey === base.lemmaKey)!.partsOfSpeech);
+            return {
+                lemma: base.lemma,
+                partsOfSpeech: [...base.partsOfSpeech],
+                formPartsOfSpeech: [...base.partsOfSpeech].filter((partOfSpeech) => perForm.every((parts) => parts.has(partOfSpeech))),
+                rank: base.rank,
+                owned: owned.has(base.lemmaKey),
+            };
+        });
         let group: ExtractGroup = 'new';
         if (isCommon(row)) group = 'common';
         else if (candidates.length === 0) group = 'not-found';

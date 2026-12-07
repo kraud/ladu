@@ -96,12 +96,14 @@ export function selectedKeys(state: IntakeState): string[] {
 /**
  * What "Look up" sends: one item for each different base key. A base form goes with `baseForm: true`; a
  * not-found word goes as its first form and becomes a "Not found" word, as in a list. `forms` maps each
- * base key to the spellings from the text.
+ * base key to the spellings from the text. When the forms of the text allow only one part of speech
+ * ("swollen" is a verb), the item says it, so the lookup does not open the more frequent one.
  */
 export function lookupRequest(state: IntakeState): { items: IntakeItem[]; forms: Record<string, string[]> } {
     const choices = state.extract?.choices ?? {};
     const items = new Map<string, IntakeItem>();
     const forms: Record<string, string[]> = {};
+    const shared: Record<string, string[]> = {};
     for (const row of tickedRows(state)) {
         const key = baseKeyOf(row, choices);
         const lemma = lemmaOf(row, choices);
@@ -109,6 +111,11 @@ export function lookupRequest(state: IntakeState): { items: IntakeItem[]; forms:
             items.set(key, lemma === undefined ? { text: row.forms[0], context: row.context } : { text: lemma, context: row.context, baseForm: true });
         }
         forms[key] = [...new Set([...(forms[key] ?? []), ...row.forms])];
+        const parts = row.candidates.find((candidate) => candidate.lemma === lemma)?.formPartsOfSpeech ?? [];
+        shared[key] = shared[key] ? shared[key].filter((partOfSpeech) => parts.includes(partOfSpeech)) : parts;
     }
-    return { items: [...items.values()], forms };
+    return {
+        items: [...items].map(([key, item]) => (shared[key].length === 1 ? { ...item, partOfSpeech: shared[key][0] } : item)),
+        forms,
+    };
 }

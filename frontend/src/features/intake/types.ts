@@ -26,6 +26,8 @@ export interface ExtractBody {
 export interface ExtractCandidate {
     lemma: string;
     partsOfSpeech: string[];
+    /** What every form of the text can be, as this base form. Missing in a state that was stored before. */
+    formPartsOfSpeech?: string[];
     rank: number | null;
     owned: boolean;
 }
