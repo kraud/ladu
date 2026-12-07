@@ -19,6 +19,8 @@ export interface SplitText {
 
 /** A run of letters and marks, with an inner hyphen or apostrophe ("E-Mail", "don't", "l'homme"). */
 const WORD = /[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*/gu;
+/** A number with the letters that are joined to it ("10th", "10º", "1er", "3.5"). Not a word. */
+const NUMBER = /\p{N}+(?:[.,]\p{N}+)*[\p{L}\p{M}]*/gu;
 /** A character that ends a sentence. A line break ends it too. */
 const SENTENCE_END = /[.!?…]/;
 /** French elision: l', d', j', qu', n', s', c', m', t' before a word. */
@@ -53,7 +55,8 @@ function sentenceRanges(text: string): { start: number; end: number }[] {
 
 /**
  * The words of the text: runs of letters and marks (`\p{L}\p{M}`), with an inner hyphen or apostrophe.
- * The curly apostrophe counts as `'`. Digits, punctuation and symbols are dropped.
+ * The curly apostrophe counts as `'`. Punctuation and symbols are dropped, and so is a number with the
+ * letters joined to it ("10th"; "10th-century" gives "century").
  * French: an elided l', d', j', qu', n', s', c', m', t' is cut off ("l'homme" gives "homme").
  * English: a final "'s" is cut off ("teacher's" gives "teacher").
  * `key` is `searchKey(form)`.
@@ -62,7 +65,9 @@ export function splitText(language: LanguageName, text: string): SplitText {
     const sentences = sentenceRanges(text);
     const tokens: TextToken[] = [];
     let sentence = 0;
-    for (const match of text.matchAll(WORD)) {
+    // Spaces of the same length, so that the places of the words stay.
+    const noNumbers = text.replace(NUMBER, (number) => ' '.repeat(number.length));
+    for (const match of noNumbers.matchAll(WORD)) {
         let form = match[0].replace(/’/g, "'");
         let index = match.index ?? 0;
         if (language === 'French') {

@@ -1,0 +1,36 @@
+/**
+ * The look of a colour mark: a marker and a bottom line. The words of the text panel, its legend and the group
+ * titles of the "Part of speech" stage use it, so that the same mark looks the same everywhere.
+ */
+import type { CSSProperties } from 'react';
+import { cn } from '@/lib/utils';
+
+export type MarkBorder = 'solid' | 'dashed' | 'dotted' | 'double';
+
+export interface MarkShape {
+    /** A CSS colour; none: the neutral, dashed mark of "no part of speech". */
+    color?: string;
+    /** The line under the word: a second signal besides the colour. `dashed` when there is no colour. */
+    border?: MarkBorder;
+    /** A lighter marker, so that it does not look like a marker of the same colour. */
+    faint?: boolean;
+    /** The background itself, in place of the mix of `color` (the marker of a selected word). */
+    background?: string;
+}
+
+/** The colour is mixed with the surface, so the text keeps its own ink in both themes. */
+export function markLook({ color, border = color ? 'solid' : 'dashed', faint, background }: MarkShape): { className: string; style: CSSProperties } {
+    return {
+        className: cn(
+            'rounded-[3px] border-b-2',
+            border === 'dashed' && 'border-dashed',
+            border === 'dotted' && 'border-dotted',
+            border === 'double' && 'border-double border-b-[3px]',
+            !color && 'border-(--muted)',
+        ),
+        style: {
+            backgroundColor: background ?? (color ? `color-mix(in oklch, ${color} ${faint ? 10 : 26}%, transparent)` : 'var(--fg-soft2)'),
+            borderColor: color,
+        },
+    };
+}

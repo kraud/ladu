@@ -21,6 +21,8 @@ import type { PartOfSpeech } from '@/ts/enums';
 import { AUTO, isNotFound, type IntakeAction } from '../intakeState';
 import type { IntakeRow, IntakeState } from '../types';
 import { useWordColumns } from './useWordColumns';
+import { markLook } from '../markLook';
+import { partOfSpeechColor } from '../partOfSpeechColor';
 import { TextWordButton } from '../components/TextWordButton';
 
 export function PartOfSpeechStage({ state, dispatch }: { state: IntakeState; dispatch: (action: IntakeAction) => void }) {
@@ -132,10 +134,14 @@ export function PartOfSpeechStage({ state, dispatch }: { state: IntakeState; dis
                 <div ref={container} className="flex flex-col gap-4">
                     {groups.map(({ partOfSpeech, rows }) => {
                         const headingId = `${id}-${partOfSpeech || 'none'}`;
+                        const mark = state.mode === 'text' ? markLook({ color: partOfSpeechColor(partOfSpeech) }) : undefined;
                         return (
                             <div key={partOfSpeech} className="flex flex-col gap-2">
                                 <h3 id={headingId} className="text-sm font-semibold">
-                                    {partOfSpeech ? name(partOfSpeech) : t('wordRelated:addWordsPage.partOfSpeech.unassigned')} ({rows.length})
+                                    {/* On the text page, the title has the mark of its words in the text panel. */}
+                                    <span className={cn(mark && 'px-1.5 py-0.5', mark?.className)} style={mark?.style}>
+                                        {partOfSpeech ? name(partOfSpeech) : t('wordRelated:addWordsPage.partOfSpeech.unassigned')} ({rows.length})
+                                    </span>
                                 </h3>
                                 <ul
                                     aria-labelledby={headingId}

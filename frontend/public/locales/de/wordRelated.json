@@ -256,13 +256,14 @@
   "textPanel": {
     "title": "Dein Text",
     "hint": {
-      "choose": "Tippe auf ein Wort, um es auszuwählen oder die Auswahl aufzuheben. Ausgewählte Wörter sind blau. Sehr häufige Wörter sind grau.",
+      "choose": "Tippe auf ein Wort, um es auszuwählen oder die Auswahl aufzuheben.",
       "partOfSpeech": "Jede Farbe ist eine Wortart. Tippe auf ein Wort, um zu seiner Karte zu gehen.",
       "meaning": "Jedes Wort zeigt seinen Status. Tippe auf ein Wort, um zu seiner Karte zu gehen.",
       "summary": "Jedes Wort zeigt seine Gruppe in der Übersicht. Tippe auf ein Wort, um zu seiner Zeile zu gehen."
     },
     "legend": "Farben der Wortarten",
-    "legendStatus": "Status der Wörter"
+    "legendStatus": "Status der Wörter",
+    "selected": "Ausgewählt"
   },
   "apiErrors": {
     "wordNotFound": "Dieses Wort konnte nicht gefunden werden.",

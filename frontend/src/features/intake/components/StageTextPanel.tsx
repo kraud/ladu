@@ -2,8 +2,8 @@
  * The content of the "Your text" panel for the stage that the text page is on: what each word of the text looks like,
  * and what a tap on it does.
  *
- * - "Choose words": ticked words are selected (blue marker); the others show their group: existing blue and dotted,
- *   not in the dictionary amber and dashed, common grey and dotted; a tap ticks or clears
+ * - "Choose words": ticked words are selected (blue marker); the others show their group: existing light blue and
+ *   dotted, not in the dictionary amber and dashed, common grey and dotted; with a legend; a tap ticks or clears
  *   the row, like its checkbox (the same limit of words, `blockedRows`).
  * - "Part of speech": the colour of the part of speech of the card (`--pos-*`), with a legend; a tap leads to the card.
  * - "Meaning": the status of the card (ready and confirmed green and solid, to confirm amber and dashed, not found red
@@ -106,7 +106,7 @@ export function StageTextPanel({
     const groupMark = (rowId: string): WordMark => {
         switch (rows.get(rowId)?.group) {
             case 'owned':
-                return { color: 'var(--accent)', border: 'dotted', label: t('wordRelated:addWordsPage.choose.tabHave'), pressed: false };
+                return { color: 'var(--accent)', border: 'dotted', faint: true, label: t('wordRelated:addWordsPage.choose.tabHave'), pressed: false };
             case 'not-found':
                 return { color: 'var(--warning)', border: 'dashed', label: t('wordRelated:addWordsPage.choose.tabNotFound'), pressed: false };
             case 'common':
@@ -125,7 +125,21 @@ export function StageTextPanel({
     };
 
     let legend: LegendItem[] | undefined;
-    if (stage === 'partOfSpeech') {
+    if (stage === 'choose') {
+        // The marks that the text has now, in the order of the tabs.
+        const ids = [...new Set(extract.tokens.map((token) => token.rowId))];
+        legend = [];
+        if (ids.some((id) => ticked.has(id))) {
+            legend.push({ key: 'selected', label: t('wordRelated:textPanel.selected'), color: 'var(--accent)', background: 'var(--accent-soft2)' });
+        }
+        for (const group of ['owned', 'common', 'not-found'] as const) {
+            const id = ids.find((rowId) => !ticked.has(rowId) && rows.get(rowId)?.group === group);
+            const mark = id === undefined ? undefined : groupMark(id);
+            if (typeof mark !== 'object') continue;
+            const { label, color, border, faint } = mark;
+            legend.push({ key: group, label, color, border, faint });
+        }
+    } else if (stage === 'partOfSpeech') {
         const present = [...new Set(state.rows.flatMap((row) => (row.partOfSpeech ? [row.partOfSpeech] : [])))].sort(
             (a, b) => partOfSpeechRank(a) - partOfSpeechRank(b),
         );

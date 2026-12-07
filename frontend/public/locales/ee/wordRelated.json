@@ -256,13 +256,14 @@
   "textPanel": {
     "title": "Sinu tekst",
     "hint": {
-      "choose": "Puuduta sõna, et see valida või valik eemaldada. Valitud sõnad on sinised. Väga tavalised sõnad on hallid.",
+      "choose": "Puuduta sõna, et see valida või valik eemaldada.",
       "partOfSpeech": "Iga värv on sõnaliik. Puuduta sõna, et minna selle kaardi juurde.",
       "meaning": "Iga sõna näitab oma olekut. Puuduta sõna, et minna selle kaardi juurde.",
       "summary": "Iga sõna näitab oma rühma kokkuvõttes. Puuduta sõna, et minna selle rea juurde."
     },
     "legend": "Sõnaliikide värvid",
-    "legendStatus": "Sõnade olekud"
+    "legendStatus": "Sõnade olekud",
+    "selected": "Valitud"
   },
   "apiErrors": {
     "wordNotFound": "Seda sõna ei leitud.",

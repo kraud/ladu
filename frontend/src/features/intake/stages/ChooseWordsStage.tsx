@@ -63,7 +63,7 @@ export function ChooseWordsStage({
         // At the limit, a word with a new base form cannot be added; a word with a selected base form can.
         const blocked = isBlocked(row);
         return (
-            <li key={row.id} data-testid="choose-row" className="card flex flex-wrap items-center gap-1 py-1.5 pr-1.5 pl-3">
+            <li key={row.id} data-testid="choose-row" className="card flex min-h-11 items-center gap-1 py-1.5 pr-1.5 pl-3">
                 <Checkbox
                     aria-label={lemma}
                     checked={isTicked}
@@ -118,21 +118,25 @@ export function ChooseWordsStage({
     return (
         <>
             <section className="flex flex-col gap-3">
-                <h2 className="h2">{t('wordRelated:addWordsPage.choose.title')}</h2>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h2 className="h2">{t('wordRelated:addWordsPage.choose.title')}</h2>
+                    {rows.length > 0 && (
+                        <p className="text-sm font-medium" aria-live="polite">
+                            {t('wordRelated:addWordsPage.choose.selected', { count: selected.length, max: MAX_SELECTED })}
+                            {full && <span className="ml-2 font-normal text-(--muted)">{t('wordRelated:addWordsPage.choose.limit')}</span>}
+                        </p>
+                    )}
+                </div>
                 {rows.length === 0 ? (
                     <p className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.choose.noWords')}</p>
                 ) : (
                     <Tabs value={tab} onValueChange={(next) => setTab(next as ExtractGroup)}>
                         <CountTabsList tabs={tabs} label={t('wordRelated:addWordsPage.choose.tabsLabel')} />
-                        <p className="mt-3 text-sm font-medium" aria-live="polite">
-                            {t('wordRelated:addWordsPage.choose.selected', { count: selected.length, max: MAX_SELECTED })}
-                            {full && <span className="ml-2 font-normal text-(--muted)">{t('wordRelated:addWordsPage.choose.limit')}</span>}
-                        </p>
                         {TABS.map(({ group }) => {
                             const list = inTab(group);
                             const allTicked = list.length > 0 && list.every((row) => ticked.includes(row.id));
                             return (
-                                <TabsContent key={group} value={group} className="flex flex-col gap-3">
+                                <TabsContent key={group} value={group} className="mt-3 flex flex-col gap-3">
                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                         <p className="min-w-48 flex-1 text-sm text-(--muted)">
                                             {t(`wordRelated:addWordsPage.choose.tabHint.${HINT[group]}`)}
@@ -157,7 +161,7 @@ export function ChooseWordsStage({
                                     </div>
                                     {list.length > 0 ? (
                                         <div ref={group === tab ? container : undefined}>
-                                            <ul className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+                                            <ul className="grid auto-rows-fr gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
                                                 {list.map(card)}
                                             </ul>
                                         </div>

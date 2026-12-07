@@ -40,6 +40,15 @@ describe('splitText', () => {
     });
 });
 
+describe('splitText and numbers', () => {
+    test('a number takes the letters that are joined to it; the places of the words stay', () => {
+        const text = 'The 10th-century home, 3D and 10º.';
+        const { tokens } = splitText('English', text);
+        expect(tokens.map((token) => token.form)).toEqual(['The', 'century', 'home', 'and']);
+        expect(tokens[1].index).toBe(text.indexOf('century'));
+    });
+});
+
 describe('contextOf', () => {
     test('the context is the sentence of the word', () => {
         const text = 'First one. Second here! Third?';
@@ -73,6 +82,16 @@ describe('stop lists', () => {
         expect(words.length).toBeLessThanOrEqual(250);
         for (const word of words) expect(word).toBe(searchKey(word));
         expect(new Set(words).size).toBe(words.length);
+    });
+
+    test('number words and the words for yes and no are common; ordinals are not', () => {
+        for (const [language, word] of [
+            ['English', 'yeah'], ['English', 'seven'], ['English', 'twenty-one'], ['German', 'dreiundzwanzig'],
+            ['French', 'vingt-et-un'], ['French', 'quatre-vingts'], ['Spanish', 'veinticinco'], ['Estonian', 'kolm'],
+        ]) expect([word, isStopWord(language, word)]).toEqual([word, true]);
+        for (const [language, word] of [
+            ['English', 'first'], ['English', 'tenth'], ['German', 'dritte'], ['French', 'premier'], ['French', 'et-un'],
+        ]) expect([word, isStopWord(language, word)]).toEqual([word, false]);
     });
 
     test('isStopWord answers by language', () => {

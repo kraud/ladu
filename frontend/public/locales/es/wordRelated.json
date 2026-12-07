@@ -261,13 +261,14 @@
   "textPanel": {
     "title": "Tu texto",
     "hint": {
-      "choose": "Toca una palabra para seleccionarla o quitarla. Las palabras seleccionadas están en azul. Las palabras muy comunes están en gris.",
+      "choose": "Toca una palabra para seleccionarla o quitarla.",
       "partOfSpeech": "Cada color es una categoría gramatical. Toca una palabra para ir a su tarjeta.",
       "meaning": "Cada palabra muestra su estado. Toca una palabra para ir a su tarjeta.",
       "summary": "Cada palabra muestra su grupo en el resumen. Toca una palabra para ir a su fila."
     },
     "legend": "Colores de las categorías gramaticales",
-    "legendStatus": "Estados de las palabras"
+    "legendStatus": "Estados de las palabras",
+    "selected": "Seleccionada"
   },
   "apiErrors": {
     "wordNotFound": "No se pudo encontrar esta palabra.",

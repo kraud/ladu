@@ -12,16 +12,14 @@
  */
 import { Fragment, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
+import { markLook, type MarkShape } from '../markLook';
 import type { ExtractToken } from '../types';
 
 /**
- * A state of a later stage. `color`: a CSS colour (none: the neutral, dashed mark of "no part of speech");
- * `border`: the line style; `label`: its name, for the title and the accessible name; `struck`: a dropped word.
+ * A state of a later stage (see `MarkShape` for the colour and the line). `label`: its name, for the title and the
+ * accessible name; `struck`: a dropped word.
  */
-export interface ColoredMark {
-    color?: string;
-    /** The line under the word: a second signal besides the colour. `dashed` when there is no colour. */
-    border?: 'solid' | 'dashed' | 'dotted' | 'double';
+export interface ColoredMark extends MarkShape {
     label: string;
     struck?: boolean;
     /** The word is a toggle (the stage "Choose words"): `aria-pressed` has this value. */
@@ -32,29 +30,16 @@ export interface ColoredMark {
 export type WordMark = 'selected' | 'common' | 'plain' | ColoredMark;
 
 const MARK = {
-    selected: 'border-(--accent) bg-(--accent-soft2)',
-    common: 'border-transparent text-(--muted) italic hover:bg-muted',
-    plain: 'border-transparent hover:bg-muted',
+    selected: 'rounded-[3px] border-b-2 border-(--accent) bg-(--accent-soft2)',
+    common: 'rounded-[3px] border-b-2 border-transparent text-(--muted) italic',
+    plain: 'rounded-[3px] border-b-2 border-transparent',
 };
 
-/** The class and style of a mark. A colour is mixed with the surface, so the text keeps its own ink in both themes. */
-function look(mark: WordMark): { className: string; style?: CSSProperties } {
-    if (typeof mark === 'string') return { className: MARK[mark] };
-    const color = mark.color;
-    const border = mark.border ?? (color ? 'solid' : 'dashed');
-    return {
-        className: cn(
-            'hover:brightness-95',
-            mark.struck && 'text-(--muted) line-through',
-            border === 'dashed' && 'border-dashed',
-            border === 'dotted' && 'border-dotted',
-            border === 'double' && 'border-double border-b-[3px]',
-            !color && 'border-(--muted)',
-        ),
-        style: color
-            ? { backgroundColor: `color-mix(in oklch, ${color} 26%, transparent)`, borderColor: color }
-            : { backgroundColor: 'var(--fg-soft2)' },
-    };
+/** The class and style of a mark, and the hover of the word when it is a button (text has no hover). */
+function look(mark: WordMark): { className: string; style?: CSSProperties; hover?: string } {
+    if (typeof mark === 'string') return { className: MARK[mark], hover: mark === 'selected' ? undefined : 'hover:bg-muted' };
+    const { className, style } = markLook(mark);
+    return { className: cn(className, mark.struck && 'text-(--muted) line-through'), style, hover: 'hover:brightness-95' };
 }
 
 export function TextPanel({
@@ -95,7 +80,7 @@ export function TextPanel({
             {parts.map(({ key, before, token }) => {
                 if (!token) return <Fragment key={key}>{before}</Fragment>;
                 const mark = markOf(token.rowId);
-                const { className, style } = look(mark);
+                const { className, style, hover } = look(mark);
                 const word = text.slice(token.start, token.end);
                 const label = typeof mark === 'string' ? undefined : mark.label;
                 const shared = {
@@ -103,7 +88,7 @@ export function TextPanel({
                     'data-card': cardOf?.(token.rowId),
                     title: label,
                     style,
-                    className: cn('rounded-[3px] border-b-2 px-0.5 py-1 align-baseline', className),
+                    className: cn('px-0.5 py-1 align-baseline', className),
                 };
                 return (
                     <Fragment key={key}>
@@ -121,7 +106,7 @@ export function TextPanel({
                                 aria-label={label && `${word}, ${label}`}
                                 disabled={disabledOf?.(token.rowId)}
                                 {...shared}
-                                className={cn(shared.className, 'cursor-pointer disabled:cursor-not-allowed disabled:opacity-60')}
+                                className={cn(shared.className, hover, 'cursor-pointer disabled:cursor-not-allowed disabled:opacity-60')}
                                 onClick={() => onWord(token.rowId)}
                             >
                                 {word}
