@@ -38,6 +38,12 @@ describe('lexicon case lists', () => {
         expect(INDEX_ONLY_CASES.filter((key) => !FORM_CASES.includes(key))).toEqual([]);
     });
 
+    test('a selector fills every index-only case (no typing error in the list)', () => {
+        const filled = ['en', 'es', 'de', 'fr'].flatMap((code) =>
+            Object.values(require(`../../lib/lexicon/selectors/${code}`)).flat().map((selector) => selector.caseName));
+        expect(INDEX_ONLY_CASES.filter((key) => !filled.includes(key))).toEqual([]);
+    });
+
     test('no field of the word form has the name of an index-only case', () => {
         const fields = Object.values(WORD_RULES).flatMap((languages) => Object.values(languages).flatMap((rules) => rules.cases));
         expect(fields.length).toBeGreaterThan(0);

@@ -6,6 +6,9 @@
 const { selectCases } = require('../../lib/lexicon/select');
 const { NOUN_SELECTORS_ES, VERB_SELECTORS_ES, ADJECTIVE_SELECTORS_ES, ADVERB_SELECTORS_ES, CONJUNCTION_SELECTORS_ES, PREPOSITION_SELECTORS_ES } = require('../../lib/lexicon/selectors/es');
 const { entries } = require('./fixtures/lexicon-es.json');
+const { isFieldCase } = require('../../lib/lexicon/formKeys');
+/** Only the cases that a field of the word form shows (not the index-only ones). */
+const fields = (cases) => Object.fromEntries(Object.entries(cases).filter(([name]) => isFieldCase(name)));
 
 const entry = (word) => entries.find((e) => e.word === word);
 const verb = (word) => Object.fromEntries(selectCases(entry(word), VERB_SELECTORS_ES));
@@ -15,7 +18,7 @@ const adverb = (word) => Object.fromEntries(selectCases(entry(word), ADVERB_SELE
 
 describe('Spanish verb selectors', () => {
     test('a regular verb fills every field of the v2 form, plus conditional and imperative', () => {
-        expect(verb('bailar')).toEqual({
+        expect(fields(verb('bailar'))).toEqual({
             regularityES: 'regular',
             reflexivityES: 'Not reflexive',
             infinitiveNonFiniteSimpleES: 'bailar',
@@ -179,5 +182,22 @@ describe('Spanish conjunction and preposition selectors', () => {
 
     test('a preposition gets the word and "Before the noun" (Spanish prepositions govern no case)', () => {
         expect(Object.fromEntries(selectCases(find('de', 'prep'), PREPOSITION_SELECTORS_ES))).toEqual({ prepositionES: 'de', positionES: 'Before the noun' });
+    });
+});
+
+describe('Spanish forms for the text index only', () => {
+    test('both subjunctives and vosotros', () => {
+        expect(verb('tener')).toMatchObject({
+            subjunctivePresent2sES: 'tengas',
+            subjunctiveImperfect1sES: 'tuviera',
+            subjunctiveImperfectSe1sES: 'tuviese',
+            indicativePresentVosotrosES: 'tenéis',
+            subjunctivePresentVosotrosES: 'tengáis',
+            imperativeVosotrosES: 'tened',
+        });
+    });
+
+    test('the field cases keep ustedes (D10)', () => {
+        expect(verb('tener').indicativePresent2plES).toBe('tienen');
     });
 });

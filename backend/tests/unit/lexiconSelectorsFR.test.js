@@ -6,6 +6,9 @@
 const { selectCases } = require('../../lib/lexicon/select');
 const { NOUN_SELECTORS_FR, VERB_SELECTORS_FR, ADJECTIVE_SELECTORS_FR, ADVERB_SELECTORS_FR, CONJUNCTION_SELECTORS_FR, PREPOSITION_SELECTORS_FR } = require('../../lib/lexicon/selectors/fr');
 const { entries } = require('./fixtures/lexicon-fr.json');
+const { isFieldCase } = require('../../lib/lexicon/formKeys');
+/** Only the cases that a field of the word form shows (not the index-only ones). */
+const fields = (cases) => Object.fromEntries(Object.entries(cases).filter(([name]) => isFieldCase(name)));
 
 const find = (word, pos) => entries.find((e) => e.word === word && e.pos === pos);
 const cases = (word, pos, selectors) => Object.fromEntries(selectCases(find(word, pos), selectors));
@@ -109,7 +112,7 @@ describe('French conjunction and preposition selectors', () => {
 
 describe('French verb selectors', () => {
     test('a regular -er verb fills every field of the v2 form: 18 tense boxes, 6 passé composé boxes, both participles', () => {
-        expect(verb('aimer')).toEqual({
+        expect(fields(verb('aimer'))).toEqual({
             infinitiveFR: 'aimer', verbGroupFR: '1er groupe', auxVerbFR: 'avoir', reflexivityFR: 'Not reflexive',
             pastParticipleFR: 'aimé', presentParticipleFR: 'aimant',
             indicativePresent1sFR: 'aime', indicativePresent2sFR: 'aimes', indicativePresent3sFR: 'aime',
@@ -195,5 +198,21 @@ describe('French verb selectors', () => {
     test('an entry with no conjugation table fills nothing but the reflexivity guess', () => {
         const stub = { word: 'peut', pos: 'verb', forms: [], senses: [{ tags: [] }] };
         expect(Object.fromEntries(selectCases(stub, VERB_SELECTORS_FR))).toEqual({ reflexivityFR: 'Not reflexive' });
+    });
+});
+
+describe('French forms for the text index only', () => {
+    test('conditional, subjunctive, imperative and passé simple', () => {
+        expect(verb('être')).toMatchObject({
+            conditionalPresent3sFR: 'serait',
+            subjunctivePresent1sFR: 'sois',
+            imperative1plFR: 'soyons',
+            indicativeSimplePast3plFR: 'furent',
+        });
+        expect(verb('être').imperative1sFR).toBeUndefined();
+    });
+
+    test('a pronominal verb loses the leading pronoun', () => {
+        expect(verb('se souvenir').subjunctivePresent1sFR).toBe('souvienne');
     });
 });

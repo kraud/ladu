@@ -1,6 +1,6 @@
 # Plan: word forms that a text needs (lexicon gaps)
 
-Status: written 2026-12-07. Slice TF-1 is built (2026-12-07). TF-2 to TF-4 are not built. Step 4b of the word intake (paste a text) found the first gap.
+Status: written 2026-12-07. Slices TF-1 and TF-2 are built (2026-12-07). TF-3 and TF-4 are not built. Step 4b of the word intake (paste a text) found the first gap.
 
 Goal: a word in a pasted text finds its base form. Today "starving" does not find the verb "starve", because the lexicon has no "-ing" form of English verbs. The same type of gap is in Spanish, French and German.
 
@@ -60,14 +60,14 @@ Each slice ends with something that runs, and one commit that the user makes.
 
 ### Slice TF-2: the selectors
 
-**Overview for the user.** The dump is read for the missing forms. Each language gets new cases, and they are index-only.
+**Done 2026-12-07.** 77 index-only cases (`INDEX_ONLY_CASES` in `formKeys.ts`; `FORM_CASES` includes them). Fixtures of EN, ES, FR and DE made again; the Estonian one does not change.
 
-- English (`selectors/en.ts`): `presentParticipleEN`, `pastParticipleEN` (tags `participle present`, `participle past`; TF-3).
-- Spanish (`selectors/es.ts`): subjunctive present and imperfect, 6 persons each (`subjunctivePresent1sES` … ).
-- French (`selectors/fr.ts`): conditional, subjunctive present, imperative, passé simple.
-- German (`selectors/de.ts`): adjective declension (one case for each combination of case, gender, number and strength is **too many**: take the distinct forms, for example `declined1DE` … `declined6DE`; decide the naming in this slice and show it to the user), subjunctive I and II, imperative, present participle.
-- `tests/lexiconLoad.test.js`, "migration 0040 gives the same rows as the load": it fails when a fixture has a new case, because the migration has a frozen list. Do not edit the migration; compare the two without the index-only cases (review 5).
-- `FORM_CASES` and `INDEX_ONLY_CASES` get the new names; the five fixtures are made again; tests for each selector with a real entry of the dump (the same style as the existing selector tests).
+- English: `presentParticipleEN`, `pastParticipleEN`.
+- Spanish: present subjunctive and both imperfect subjunctives (`-ra`, `-se`), 5 persons each (the ustedes slot equals 3pl); `…VosotrosES` for each tense and the imperative.
+- French: conditional, present subjunctive, imperative, passé simple.
+- German verbs: subjunctive I and II, imperative, present participle.
+- German adjectives: `<degree>Ending<E|Er|Es|Em|En>DE`, one strong form for each ending.
+- Not taken: forms that Wiktionary tags `rare` (many subjunctive II forms, "anriefe", "wüsche"), as for all other cases. A separable imperative ("ruf an") has a space and is not indexed.
 
 ### Slice TF-3: measure, then load
 
@@ -91,9 +91,13 @@ Each slice ends with something that runs, and one commit that the user makes.
 | 2 | Major | G-6 (Estonian): 3 of 14 noun cases stored. | Not in this plan; idea I-29 with the cost questions. |
 | 3 | Moderate | New cases reach the autofill and the stub filter. | TF-1 and TF-2: `INDEX_ONLY_CASES` (user decision TF-1). |
 | 4 | Moderate | `ingest.ts` keeps an entry that has any case beyond the lemma copies. An index-only case would keep an almost empty entry: the autofill answers "found" and the library fallback does not run. | Fixed in TF-1 (`isFieldCase`). No unit test of `ingest.ts`; TF-3 compares the row counts of `lexemes`. |
-| 5 | Moderate | The test of migration 0040 compares its frozen case list with the load. It will fail in TF-2. | Open, for TF-2 (see the slice). |
+| 5 | Moderate | The test of migration 0040 compares its frozen case list with the load. It will fail in TF-2. | Fixed in TF-2: the test removes the index-only cases before it compares. The migration is not changed. |
 | 6 | Moderate | A file with the new cases, loaded into a release without TF-1 and TF-2: the autofill returns the new cases, the stub filter counts them and they are not indexed. `lexicon.yml` loads staging **and** prod by default. | Decided (user, 2026-12-07): load by hand, staging first, prod only after its deploy (TF-4). |
 | 7 | Minor | The duplicate check of `ingest.ts` includes the index-only cases, so two homographs that differ only there stay two rows. The type-ahead shows them once. | Look at the row counts in TF-3. |
+| 8 | Moderate | Spanish vosotros forms were in no case (the field cases use ustedes). | In scope (user, 2026-12-07): index-only `…VosotrosES` cases. |
+| 9 | Minor | Spanish has two imperfect subjunctives. | Both (user, 2026-12-07). |
+| 10 | Minor | The plan expected about 40 German adjective cases with numbered names. 15 are enough. | Names by ending (user, 2026-12-07). |
+| 11 | Minor | The inflected past participle of a verb ("allée", "venus", "habladas") is in no case. | Not in this plan; look at it in the TF-3 sample. |
 
 ## Decisions log
 
@@ -102,3 +106,4 @@ Each slice ends with something that runs, and one commit that the user makes.
 | 2026-12-07 | Scope: English, Spanish, French and German. Estonian is a backlog idea (I-29). |
 | 2026-12-07 | One source (`lexemes.forms`), no change of the form fields. |
 | 2026-12-07 | OP-1: no migration; load the lexicon by hand, staging first, prod only after prod has the release. |
+| 2026-12-07 | German adjective cases named by ending; Spanish vosotros and `-se` forms are indexed. |

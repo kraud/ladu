@@ -53,6 +53,9 @@ function past(slot: string, personTags: string[]): FormSelector {
     };
 }
 
+const participle = (caseName: string, time: 'present' | 'past'): FormSelector =>
+    ({ kind: 'form', caseName, tags: ['participle', time], excludeTags: ['multiword-construction', 'combined-form'] });
+
 const bareVerb = (caseName: string): CaseSelector => ({ kind: 'property', caseName, extract: (entry) => entry.word });
 
 /**
@@ -118,6 +121,9 @@ export const VERB_SELECTORS_EN: CaseSelector[] = [
     ...SLOTS.map(([slot, tags]) => past(slot, tags)),
     ...SLOTS.map(([slot]) => bareVerb(`simpleFuture${slot}EN`)),
     ...SLOTS.map(([slot]) => bareVerb(`simpleConditional${slot}EN`)),
+    // For the form index only (INDEX_ONLY_CASES): "starving", "eaten".
+    participle('presentParticipleEN', 'present'),
+    participle('pastParticipleEN', 'past'),
 ];
 
 /** Conjunctions and adpositions (conjunctions-and-prepositions plan, slice 3b); see selectors/functionWords.ts. */

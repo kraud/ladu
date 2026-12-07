@@ -2,7 +2,7 @@
  * Spanish selector table: app case field → where its value is in a kaikki entry.
  * Case names: frontend/src/ts/enums.ts (NounCases, VerbCases). Engine: ../select.ts.
  *
- * - 2nd person is tú (singular) and USTEDES (plural), decision D10: vosotros is not used outside
+ * - 2nd person is tú (singular) and USTEDES (plural), decision D10 (the form index also has vosotros): vosotros is not used outside
  *   Spain, and ustedes takes the 3rd-person plural form ("bailan", imperative "bailen"). The form
  *   labels these slots "Tú" and "Ustedes". `vos-form` rows ("bailás"), clitic `combined-form` rows
  *   ("bailarlo") and `negative` imperatives ("no bailes") are excluded. A UI setting for the Spanish
@@ -95,6 +95,32 @@ function tense(prefix: string, tags: string[], slots = PERSONS, excludeTags: str
     }));
 }
 
+/*
+ * Forms for the index only (INDEX_ONLY_CASES): no field of the word form shows them.
+ * - The subjunctive: present, and both imperfects ("tuviera", "tuviese"). The persons of D10, without
+ *   the ustedes slot, which equals 3pl. The future subjunctive is not used today and is not here.
+ * - Vosotros ("tenéis", "tengáis", "tened"): the field cases use ustedes (D10), but a text from Spain has these.
+ */
+const INDEX_PERSONS = PERSONS.filter(([slot]) => slot !== '2pl');
+const VOSOTROS: [string, string[]][] = [['Vosotros', ['second-person', 'plural']]];
+
+const vosotros = (prefix: string, tags: string[]): FormSelector[] => tense(prefix, tags, VOSOTROS, ['formal']);
+
+const INDEX_ONLY_VERB_SELECTORS: FormSelector[] = [
+    ...tense('subjunctivePresent', ['subjunctive', 'present'], INDEX_PERSONS),
+    ...tense('subjunctiveImperfect', ['subjunctive', 'imperfect'], INDEX_PERSONS, ['imperfect-se']),
+    ...tense('subjunctiveImperfectSe', ['subjunctive', 'imperfect-se'], INDEX_PERSONS),
+    ...vosotros('indicativePresent', ['indicative', 'present']),
+    ...vosotros('indicativeImperfectPast', ['indicative', 'imperfect']),
+    ...vosotros('indicativePerfectSimplePast', ['indicative', 'preterite']),
+    ...vosotros('indicativeFuture', ['indicative', 'future']),
+    ...vosotros('indicativeConditional', ['indicative', 'conditional']),
+    ...vosotros('subjunctivePresent', ['subjunctive', 'present']),
+    ...tense('subjunctiveImperfect', ['subjunctive', 'imperfect'], VOSOTROS, ['imperfect-se']),
+    ...vosotros('subjunctiveImperfectSe', ['subjunctive', 'imperfect-se']),
+    ...vosotros('imperative', ['imperative']),
+];
+
 /**
  * Adjectives (Slice H). The form has two branches. A Neutral adjective has one shape for both
  * genders ("feliz, felices"): its senses are tagged feminine AND masculine, and its plural row
@@ -165,6 +191,7 @@ export const VERB_SELECTORS_ES: CaseSelector[] = [
     // 2pl and 3pl are both ustedes ("bailen", decision D10).
     ...tense('imperative', ['imperative'], PERSONS.filter(([slot]) => slot === '2s'), ['formal']),
     ...tense('imperative', ['imperative'], PERSONS.filter(([slot]) => slot !== '1s' && slot !== '2s')),
+    ...INDEX_ONLY_VERB_SELECTORS,
 ];
 
 /** Conjunctions and adpositions (conjunctions-and-prepositions plan, slice 3b); see selectors/functionWords.ts. */

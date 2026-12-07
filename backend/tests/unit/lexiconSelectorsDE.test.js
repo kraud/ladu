@@ -6,6 +6,9 @@
 const { selectCases, selectForm } = require('../../lib/lexicon/select');
 const { NOUN_SELECTORS_DE, VERB_SELECTORS_DE, ADJECTIVE_SELECTORS_DE, ADVERB_SELECTORS_DE, CONJUNCTION_SELECTORS_DE, PREPOSITION_SELECTORS_DE } = require('../../lib/lexicon/selectors/de');
 const { entries } = require('./fixtures/lexicon-de.json');
+const { isFieldCase } = require('../../lib/lexicon/formKeys');
+/** Only the cases that a field of the word form shows (not the index-only ones). */
+const fields = (cases) => Object.fromEntries(Object.entries(cases).filter(([name]) => isFieldCase(name)));
 
 const entry = (word, pos) => entries.find((e) => e.word === word && (!pos || e.pos === pos));
 const verb = (word) => Object.fromEntries(selectCases(entry(word), VERB_SELECTORS_DE));
@@ -15,7 +18,7 @@ const adverb = (word) => Object.fromEntries(selectCases(entry(word), ADVERB_SELE
 
 describe('German verb selectors', () => {
     test('a regular verb fills every tense and property field (no object case: "tanzen" has no valency tag)', () => {
-        expect(verb('tanzen')).toEqual({
+        expect(fields(verb('tanzen'))).toEqual({
             infinitiveDE: 'tanzen',
             auxVerbDE: 'haben',
             regularityDE: 'regular',
@@ -180,12 +183,12 @@ describe('German reflexivity, pronoun case and object case (D31, D32)', () => {
 
 describe('German adjective and adverb selectors', () => {
     test('an adjective takes the degrees from the head rows, and the superlative has no "am" (D25)', () => {
-        expect(adjective('gut')).toEqual({ positiveDE: 'gut', komparativDE: 'besser', superlativDE: 'besten' });
-        expect(adjective('schön')).toEqual({ positiveDE: 'schön', komparativDE: 'schöner', superlativDE: 'schönsten' });
+        expect(fields(adjective('gut'))).toEqual({ positiveDE: 'gut', komparativDE: 'besser', superlativDE: 'besten' });
+        expect(fields(adjective('schön'))).toEqual({ positiveDE: 'schön', komparativDE: 'schöner', superlativDE: 'schönsten' });
     });
 
     test('an adjective that cannot be compared keeps only the base word', () => {
-        expect(adjective('lila')).toEqual({ positiveDE: 'lila' });
+        expect(fields(adjective('lila'))).toEqual({ positiveDE: 'lila' });
     });
 
     test('an adverb with a comparative is gradable', () => {
@@ -241,5 +244,37 @@ describe('German preposition selectors', () => {
     test('the two entries of one word read their own category list ("zufolge": genitive before, dative after)', () => {
         expect(preposition('zufolge', 'prep')).toEqual({ prepositionDE: 'zufolge', positionDE: 'Before the noun', governedCaseDE: 'G' });
         expect(preposition('zufolge', 'postp')).toEqual({ prepositionDE: 'zufolge', positionDE: 'After the noun', governedCaseDE: 'D' });
+    });
+});
+
+describe('German forms for the text index only', () => {
+    test('an adjective: one form per ending and degree', () => {
+        expect(adjective('schön')).toMatchObject({
+            positiveEndingEDE: 'schöne',
+            positiveEndingErDE: 'schöner',
+            positiveEndingEsDE: 'schönes',
+            positiveEndingEmDE: 'schönem',
+            positiveEndingEnDE: 'schönen',
+            comparativeEndingEmDE: 'schönerem',
+            superlativeEndingEnDE: 'schönsten',
+        });
+        expect(adjective('gut').comparativeEndingEDE).toBe('bessere');
+        // "lila" has the declined forms "lilane" (not tagged rare) and "lilae" (rare).
+        expect(adjective('lila').positiveEndingEDE).toBe('lilane');
+    });
+
+    test('a verb: subjunctive I and II, imperative, present participle', () => {
+        expect(verb('gehen')).toMatchObject({
+            subjunctiveI2sDE: 'gehest',
+            subjunctiveII1sDE: 'ginge',
+            imperative2sDE: 'geh',
+            imperative2plDE: 'geht',
+            presentParticipleDE: 'gehend',
+        });
+    });
+
+    test('a separable verb takes the joined form; a rare form is not taken', () => {
+        expect(verb('anrufen').subjunctiveI2sDE).toBe('anrufest');
+        expect(verb('anrufen').subjunctiveII1sDE).toBeUndefined();
     });
 });

@@ -7,13 +7,14 @@
  * The index takes the FORM_CASES only. A case key that is in neither list is not indexed: a missed
  * form, never a wrong base form.
  *
- * - A new case key goes into FORM_CASES or METADATA_CASES (tests/unit/lexiconFormKeys.test.js).
- * - A form that no field of the word form shows goes into FORM_CASES and into INDEX_ONLY_CASES.
- * - A change of FORM_CASES needs a new migration that fills `lexeme_forms` again.
+ * - A new case key goes into one of the three lists (tests/unit/lexiconFormKeys.test.js).
+ * - A form that no field of the word form shows goes into INDEX_ONLY_CASES; FORM_CASES includes them.
+ * - A lexicon load fills `lexeme_forms` again with these lists. A new case needs a new lexicon file and
+ *   its load, no migration. A change of the list for cases that a database already has needs a migration.
  */
 
-/** The cases that hold a word form. Sorted. */
-export const FORM_CASES: readonly string[] = [
+/** The word forms that a field of the word form shows. Sorted. */
+const FIELD_FORM_CASES: readonly string[] = [
     'adverbDE',
     'adverbEN',
     'adverbES',
@@ -202,10 +203,91 @@ export const FORM_CASES: readonly string[] = [
 ];
 
 /**
- * The cases of FORM_CASES that exist for the form index only (.context/plans/lexicon-text-forms.md,
- * TF-1 and TF-2). No field of the word form has such a name. Sorted.
+ * The word forms that exist for the form index only (.context/plans/lexicon-text-forms.md, TF-1 and
+ * TF-2). No field of the word form has such a name. Sorted.
  */
-export const INDEX_ONLY_CASES: readonly string[] = [];
+export const INDEX_ONLY_CASES: readonly string[] = [
+    'comparativeEndingEDE',
+    'comparativeEndingEmDE',
+    'comparativeEndingEnDE',
+    'comparativeEndingErDE',
+    'comparativeEndingEsDE',
+    'conditionalPresent1plFR',
+    'conditionalPresent1sFR',
+    'conditionalPresent2plFR',
+    'conditionalPresent2sFR',
+    'conditionalPresent3plFR',
+    'conditionalPresent3sFR',
+    'imperative1plFR',
+    'imperative2plDE',
+    'imperative2plFR',
+    'imperative2sDE',
+    'imperative2sFR',
+    'imperativeVosotrosES',
+    'indicativeConditionalVosotrosES',
+    'indicativeFutureVosotrosES',
+    'indicativeImperfectPastVosotrosES',
+    'indicativePerfectSimplePastVosotrosES',
+    'indicativePresentVosotrosES',
+    'indicativeSimplePast1plFR',
+    'indicativeSimplePast1sFR',
+    'indicativeSimplePast2plFR',
+    'indicativeSimplePast2sFR',
+    'indicativeSimplePast3plFR',
+    'indicativeSimplePast3sFR',
+    'pastParticipleEN',
+    'positiveEndingEDE',
+    'positiveEndingEmDE',
+    'positiveEndingEnDE',
+    'positiveEndingErDE',
+    'positiveEndingEsDE',
+    'presentParticipleDE',
+    'presentParticipleEN',
+    'subjunctiveI1plDE',
+    'subjunctiveI1sDE',
+    'subjunctiveI2plDE',
+    'subjunctiveI2sDE',
+    'subjunctiveI3plDE',
+    'subjunctiveI3sDE',
+    'subjunctiveII1plDE',
+    'subjunctiveII1sDE',
+    'subjunctiveII2plDE',
+    'subjunctiveII2sDE',
+    'subjunctiveII3plDE',
+    'subjunctiveII3sDE',
+    'subjunctiveImperfect1plES',
+    'subjunctiveImperfect1sES',
+    'subjunctiveImperfect2sES',
+    'subjunctiveImperfect3plES',
+    'subjunctiveImperfect3sES',
+    'subjunctiveImperfectSe1plES',
+    'subjunctiveImperfectSe1sES',
+    'subjunctiveImperfectSe2sES',
+    'subjunctiveImperfectSe3plES',
+    'subjunctiveImperfectSe3sES',
+    'subjunctiveImperfectSeVosotrosES',
+    'subjunctiveImperfectVosotrosES',
+    'subjunctivePresent1plES',
+    'subjunctivePresent1plFR',
+    'subjunctivePresent1sES',
+    'subjunctivePresent1sFR',
+    'subjunctivePresent2plFR',
+    'subjunctivePresent2sES',
+    'subjunctivePresent2sFR',
+    'subjunctivePresent3plES',
+    'subjunctivePresent3plFR',
+    'subjunctivePresent3sES',
+    'subjunctivePresent3sFR',
+    'subjunctivePresentVosotrosES',
+    'superlativeEndingEDE',
+    'superlativeEndingEmDE',
+    'superlativeEndingEnDE',
+    'superlativeEndingErDE',
+    'superlativeEndingEsDE',
+];
+
+/** The cases that hold a word form: the cases that the form index takes. */
+export const FORM_CASES: readonly string[] = [...FIELD_FORM_CASES, ...INDEX_ONLY_CASES];
 
 /** False for an index-only case: the autofill, the stub filter and the ingest ignore it. */
 export const isFieldCase = (caseName: string): boolean => !INDEX_ONLY_CASES.includes(caseName);

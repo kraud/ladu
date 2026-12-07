@@ -123,3 +123,10 @@ describe('English conjunction and preposition selectors', () => {
         expect(preposition('ago', 'postp')).toEqual({ prepositionEN: 'ago', positionEN: 'After the noun' });
     });
 });
+
+describe('English forms for the text index only', () => {
+    test('present and past participle', () => {
+        expect(verb('run')).toMatchObject({ presentParticipleEN: 'running', pastParticipleEN: 'run' });
+        expect(verb('be')).toMatchObject({ presentParticipleEN: 'being', pastParticipleEN: 'been' });
+    });
+});

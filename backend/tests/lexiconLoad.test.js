@@ -8,6 +8,8 @@ const db = require('./db');
 const { pool } = require('../src/db');
 const { loadLexiconFile } = require('../scripts/lexicon/load');
 const { searchKey } = require('../lib/lexicon/searchKey');
+const { INDEX_ONLY_CASES } = require('../lib/lexicon/formKeys');
+const { refillLexemeForms } = require('../lib/lexicon/lexemeForms');
 
 const FIXTURE = path.join(__dirname, '../scripts/lexicon/fixtures/lexicon-de-fixture.jsonl');
 const MIGRATION = path.join(__dirname, '../src/db/migrations/0040_lexeme_forms.sql');
@@ -173,8 +175,23 @@ describe('loadLexiconFile fills the form index (lexeme_forms)', () => {
         expect(await rowsOfForm('sees')).toMatchObject([{ frequency_rank: 300 }]);
     });
 
+    it('indexes the forms that only a text needs: "running" leads to "run", "tenéis" to "tener"', async () => {
+        for (const fixture of LEXICON_FIXTURES) await loadLexiconFile(pool, fixture);
+        const lemmasOf = async (language, form) =>
+            (await formRows(language)).filter((row) => row.form_key === form).map((row) => row.lemma);
+        expect(await lemmasOf('English', 'running')).toContain('run');
+        expect(await lemmasOf('Spanish', 'tenéis')).toContain('tener');
+        expect(await lemmasOf('Spanish', 'tengas')).toContain('tener');
+        expect(await lemmasOf('French', 'serait')).toContain('être');
+        expect(await lemmasOf('German', 'schönem')).toContain('schön');
+        expect(await lemmasOf('German', 'ginge')).toContain('gehen');
+    });
+
     it('migration 0040 gives the same rows as the load, with the same form keys as searchKey', async () => {
         for (const fixture of LEXICON_FIXTURES) await loadLexiconFile(pool, fixture);
+        // The migration is older than the index-only cases (its case list is frozen): compare without them.
+        await pool.query('UPDATE lexemes SET forms = forms - $1::text[]', [INDEX_ONLY_CASES]);
+        for (const language of ['German', 'English', 'Spanish', 'Estonian', 'French']) await refillLexemeForms(pool, language);
         const loaded = await allFormRows();
 
         await pool.query('TRUNCATE lexeme_forms');
