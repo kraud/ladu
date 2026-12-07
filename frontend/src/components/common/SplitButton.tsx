@@ -2,6 +2,7 @@
  * A button with a caret button joined at its right: the button does its action; the caret opens a small
  * menu of variants of that action. With no `onClick`, the button shows the chosen variant and opens the menu
  * too. `middle` is a third part between the two. An item with `checked` is a tick, after a line.
+ * `variant="default"` is for the main action of a page; a line then parts the two buttons.
  */
 import { useState, type ReactNode } from 'react';
 import { CaretDownIcon } from '@phosphor-icons/react';
@@ -29,6 +30,9 @@ export function SplitButton({
     className,
     buttonClassName,
     caretClassName,
+    variant = 'outline',
+    size = 'sm',
+    busy,
 }: {
     /** The icon and text of the main button. */
     children: ReactNode;
@@ -49,16 +53,21 @@ export function SplitButton({
     className?: string;
     buttonClassName?: string;
     caretClassName?: string;
+    variant?: 'default' | 'outline';
+    size?: 'default' | 'sm';
+    /** The action of the main button runs. */
+    busy?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     return (
         <div className={cn('inline-flex', className)}>
             <Button
                 type="button"
-                size="sm"
-                variant="outline"
+                size={size}
+                variant={variant}
                 className={cn('rounded-r-none', buttonClassName)}
                 disabled={disabled || mainDisabled}
+                aria-busy={busy || undefined}
                 onClick={onClick ?? (() => setOpen(true))}
             >
                 {children}
@@ -69,10 +78,10 @@ export function SplitButton({
                     render={
                         <Button
                             type="button"
-                            size="sm"
-                            variant="outline"
+                            size={size}
+                            variant={variant}
                             // As high as the main button, also when its label takes two lines.
-                            className={cn('-ml-px h-auto self-stretch rounded-l-none px-1.5', caretClassName)}
+                            className={cn('-ml-px h-auto self-stretch rounded-l-none px-1.5', variant === 'default' && 'border-l-primary-foreground/35', caretClassName)}
                             aria-label={menuLabel}
                             disabled={disabled}
                         >

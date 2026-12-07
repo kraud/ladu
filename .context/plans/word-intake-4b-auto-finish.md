@@ -398,6 +398,10 @@ Word intake, text: "Finish automatically" in the header of the steps view runs t
 - The page title has a minimum width (R-17).
 Tests: `AddWordsPage.test.tsx` +5 new in "'Finish automatically'": not on stage 1, and an unticked word stays out of the run (the last resolve request, the count); a meaning that the user chose stays (the save body) and is not a guess; no call from the summary when nothing changed; a failure keeps the stage and the ticks, and "Try again" opens the result; "Start over" in the result opens the Input view. `countOf` and `result` moved to the top of the file. Intake: 182 tests in 12 files. `npm test`: 2433 tests in 165 files, green; `npm run typecheck` green; `npm run lint` 0 errors (4 old warnings). Browser (test account): result → steps → stage 2 → untick "Morgen" → "Finish automatically" (progress "Looking up meanings…", "Building words…"; no extract call; 56 words, "Morgen" gone); stage 4 → "Finish automatically" (no call; the result); stage 1 has "Find words" and no header button; "Start over" in the result (A3) and in the steps view; the phone header (R-14); 921 px light (R-17); 1440 px one header row; no sideways scroll; no console error. Nothing saved. No screenshot added to `design/assets/screens/`.
 
+### Slice A5: The manual path on the Input view (added 2026-12-08, user request)
+
+"Find words" of the text page is now a `SplitButton`: "Get words automatically" (sparkle icon) and, in its caret menu, "Go through the steps" (`extract` only, then "Choose words"). "Finish automatically" has the sparkle icon too. `/add-words` does not change. This changes AF-1: the automatic run is optional. Slice 4b-5 uses the new labels.
+
 ### After A4
 
 Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. Slice 4b-5 adds both paths to `e2e/tests/paste-text.spec.ts` (A1 wrote this into that plan). Slice 4b-6 also folds and deletes this plan.

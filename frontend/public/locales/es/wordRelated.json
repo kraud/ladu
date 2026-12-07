@@ -34,6 +34,8 @@
       "tooLong": "Esta entrada es demasiado larga (máximo {{max}} caracteres): «{{start}}…»",
       "find": "Buscar palabras",
       "finding": "Buscando palabras…",
+      "findAuto": "Obtener palabras automáticamente",
+      "moreWays": "Más formas de obtener palabras",
       "failed": "No se pudieron buscar tus palabras.",
       "textLabel": "Texto",
       "textHint": "Pega una página de texto en un solo idioma. Ladu encuentra las palabras que contiene.",

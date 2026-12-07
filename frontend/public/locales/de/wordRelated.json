@@ -34,6 +34,8 @@
       "tooLong": "Dieser Eintrag ist zu lang (höchstens {{max}} Zeichen): „{{start}}…“",
       "find": "Wörter suchen",
       "finding": "Wörter werden gesucht…",
+      "findAuto": "Wörter automatisch holen",
+      "moreWays": "Weitere Wege, Wörter zu holen",
       "failed": "Deine Wörter konnten nicht nachgeschlagen werden.",
       "textLabel": "Text",
       "textHint": "Füge eine Textseite in einer Sprache ein. Ladu findet die Wörter darin.",

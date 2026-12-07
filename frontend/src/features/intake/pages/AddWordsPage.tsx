@@ -2,12 +2,13 @@
  * `/add-words`, "Add all words from a list", and `/add-words-from-text`, "Add all words from a text"
  * (.context/features/word-intake.md, "Paste a list", "Paste a text"): a wizard with one stage on the screen.
  * The two pages are this component with a `mode`; each has its own state in the browser (`intakeState.ts`).
- * The text page has three views (`viewOf`): Input with no step list; the automatic result, after "Find words" ran
- * the whole pipeline (`useAutoFinish`); and the stages with the step list ("Go through the steps").
+ * The text page has three views (`viewOf`): Input with no step list; the automatic result, after "Get words
+ * automatically" ran the whole pipeline (`useAutoFinish`); and the stages with the step list ("Go through the
+ * steps", on the result or in the caret of the Input button).
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeftIcon, ArrowCounterClockwiseIcon, LightningIcon, ListPlusIcon, TextAaIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, ArrowCounterClockwiseIcon, ListPlusIcon, SparkleIcon, TextAaIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { PageTitle } from '@/components/common/PageTitle';
@@ -25,7 +26,7 @@ import { useIsMobile } from '@/lib/useMediaQuery';
 import { IntakeStepper } from '../components/IntakeStepper';
 import { lookupRequest, selectedKeys } from '../chooseWords';
 import { StageTextPanel } from '../components/StageTextPanel';
-import { useBuildDrafts, useResolveIntake, useSaveBatch } from '../hooks';
+import { useBuildDrafts, useExtractText, useResolveIntake, useSaveBatch } from '../hooks';
 import { IntakeKindContext } from '../intakeKind';
 import { AUTO, draftRequest, initialState, isEmpty, useIntakeState, viewOf } from '../intakeState';
 import { parseList } from '../parseList';
@@ -56,6 +57,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     const phone = useIsMobile();
     const resolve = useResolveIntake();
     const auto = useAutoFinish(state, dispatch);
+    const extract = useExtractText();
     const build = useBuildDrafts();
     const save = useSaveBatch(user?.id ?? '', mode);
     const isDemo = useIsDemo();
@@ -70,7 +72,9 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     const isText = mode === 'text';
     /** The list page always shows the steps. */
     const view = isText ? viewOf(state) : 'steps';
-    const pending = resolve.isPending || auto.running || build.isPending || save.isPending;
+    /** Text mode: the words of the text are on the way, by either path. */
+    const finding = auto.running || extract.isPending;
+    const pending = resolve.isPending || finding || build.isPending || save.isPending;
     /** A save can end after the user left the page: do not pull them back. */
     const onPage = useRef(true);
     useEffect(() => {
@@ -88,6 +92,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     function findWords() {
         // The text page runs the whole pipeline and opens the automatic result.
         if (isText) {
+            extract.reset();
             auto.run('paste');
             return;
         }
@@ -99,6 +104,22 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 items: parseList(state.text).words.map((text) => ({ text, ...(fixed ? { partOfSpeech: fixed } : {}) })),
             },
             { onSuccess: (items) => dispatch({ type: 'resolved', items }) },
+        );
+    }
+
+    /** Text mode, the manual path: find the words only, then "Choose words" with the step list. */
+    function findByHand() {
+        auto.reset();
+        const { language, pasteText: text } = state;
+        extract.mutate(
+            { language, text },
+            {
+                onSuccess: ({ rows, tokens }) => {
+                    dispatch({ type: 'extracted', rows, tokens, text });
+                    // Kept also on stage 1, so that a way back there still has the step list.
+                    dispatch({ type: 'setView', view: 'steps' });
+                },
+            },
         );
     }
 
@@ -172,6 +193,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     function startOver() {
         resolve.reset();
         auto.reset();
+        extract.reset();
         build.reset();
         save.reset();
         dispatch({ type: 'reset', state: initialState(accountLanguages, state.language, mode) });
@@ -202,9 +224,10 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     const title = t(`wordRelated:addWordsPage.${isText ? 'titleText' : 'title'}`);
     // On a phone the header buttons have a row of their own, so the title keeps the width.
     const buttonRow = phone && (panelSections.length > 0 || !isEmpty(state));
-    /** The steps view of a text, after stage 1: "Finish automatically" runs the pipeline from the current stage (stage 1 has "Find words"). */
+    /** The steps view of a text, after stage 1: "Finish automatically" runs the pipeline from the current stage (stage 1 has its own button). */
     const canFinish = isText && view === 'steps' && state.stage !== 'paste';
-    const progress = auto.part && t(`wordRelated:addWordsPage.auto.step.${auto.part}`);
+    const part = extract.isPending ? 'extract' : auto.part;
+    const progress = part && t(`wordRelated:addWordsPage.auto.step.${part}`);
     const header = (
         <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -231,7 +254,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                         aria-busy={auto.running || undefined}
                         onClick={() => auto.run(state.stage)}
                     >
-                        <LightningIcon weight="bold" />
+                        <SparkleIcon weight="bold" />
                         {t('wordRelated:addWordsPage.auto.finish')}
                     </Button>
                 )}
@@ -266,10 +289,12 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
             state={state}
             dispatch={dispatch}
             accountLanguages={accountLanguages}
-            pending={isText ? auto.running : resolve.isPending}
-            failed={isText ? auto.from === 'paste' : resolve.isError}
+            pending={isText ? finding : resolve.isPending}
+            failed={isText ? auto.from === 'paste' || extract.isError : resolve.isError}
             onFind={findWords}
-            onRetry={isText ? auto.retry : findWords}
+            onSteps={isText ? findByHand : undefined}
+            // The path that failed. The list page has one only.
+            onRetry={!isText ? findWords : extract.isError ? findByHand : auto.retry}
             progress={progress}
         />
     );
@@ -296,8 +321,8 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 </div>
             )}
 
-            {/* During an automatic run no control of a stage works: the run gives the page its final state. */}
-            <fieldset disabled={auto.running} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+            {/* While the words are found no control of a stage works: the answer replaces the state. */}
+            <fieldset disabled={finding} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
                 {state.stage === 'paste' && pasteStage}
                 {state.stage === 'choose' && <ChooseWordsStage state={state} dispatch={dispatch} pending={resolve.isPending} failed={resolve.isError} onLookUp={lookUp} />}
                 {state.stage === 'partOfSpeech' && <PartOfSpeechStage state={state} dispatch={dispatch} focusRequest={focusRequest} />}

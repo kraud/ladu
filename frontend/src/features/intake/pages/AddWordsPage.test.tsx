@@ -33,6 +33,8 @@ const textBox = () => screen.getByRole('textbox', { name: 'Words' });
 /** The finished words of the input stage. */
 const wordBoxes = () => screen.queryAllByRole('button', { name: /^Edit: / }).map((box) => box.textContent);
 const findButton = () => screen.getByRole('button', { name: 'Find words' });
+/** The main button of the text page. */
+const autoButton = () => screen.getByRole('button', { name: 'Get words automatically' });
 const rows = () => screen.getAllByTestId('intake-row');
 const currentStep = () => within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')
     .find((step) => step.getAttribute('aria-current') === 'step');
@@ -1220,26 +1222,26 @@ describe('AddWordsPage — text mode', () => {
         expect(screen.getByText('0 / 5,000 characters')).toBeInTheDocument();
         await user.type(pasteBox(), 'She wrote');
         expect(screen.getByText('9 / 5,000 characters')).toBeInTheDocument();
-        expect(findButton()).toBeEnabled();
+        expect(autoButton()).toBeEnabled();
     });
 
-    it('turns "Find words" off for a text over 5,000 characters or only white space', async () => {
+    it('turns "Get words automatically" off for a text over 5,000 characters or only white space', async () => {
         const { user } = await openText();
 
         await user.type(pasteBox(), '   ');
-        expect(findButton()).toBeDisabled();
+        expect(autoButton()).toBeDisabled();
 
         await user.clear(pasteBox());
         await user.click(pasteBox());
         await user.paste('a'.repeat(5001));
         expect(screen.getByText('The text is too long. Remove 1 character.')).toBeInTheDocument();
-        expect(findButton()).toBeDisabled();
+        expect(autoButton()).toBeDisabled();
     });
 
     it('sends the text to extract, shows the new words ticked, and looks up one item for each base form', async () => {
         const { user, fake } = await open({ extractRows: ROWS, resolved: { write: foundWord('Verb'), house: foundWord('Noun') } }, SESSION, 'text');
         await user.type(pasteBox(), 'She wrote a letter. The house is old.');
-        await user.click(findButton());
+        await user.click(autoButton());
         await throughSteps(user, 'Choose words');
 
         await screen.findByRole('heading', { name: 'Choose words' });
@@ -1274,7 +1276,7 @@ describe('AddWordsPage — text mode', () => {
         expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument();
 
         await user.type(pasteBox(), 'She wrote a letter.');
-        await user.click(findButton());
+        await user.click(autoButton());
         await throughSteps(user);
         expect(steps()).toEqual(['1Input', '2Choose words', '3Part of speech', '4Meaning', '5Summary']);
         expect(currentStep()).toHaveTextContent('Summary');
@@ -1287,7 +1289,40 @@ describe('AddWordsPage — text mode', () => {
         expect(await screen.findByRole('heading', { name: 'Choose words' })).toBeInTheDocument();
     });
 
-    describe('the automatic run of "Find words"', () => {
+    describe('"Go through the steps" in the caret of the input button', () => {
+        const byHand = async (user: ReturnType<typeof userEvent.setup>) => {
+            await user.click(screen.getByRole('button', { name: 'More ways to get words' }));
+            await user.click(await screen.findByRole('menuitem', { name: 'Go through the steps' }));
+        };
+
+        it('only finds the words, and opens "Choose words" with the step list', async () => {
+            const { user, fake } = await openText();
+            await user.type(pasteBox(), 'She wrote a letter.');
+            await byHand(user);
+
+            expect(await screen.findByRole('heading', { name: 'Choose words' })).toBeInTheDocument();
+            expect(fake.calls).toEqual(['extract']);
+            // Back on stage 1, the step list is still there.
+            await user.click(stepButton('Input'));
+            expect(screen.getByRole('list', { name: 'Steps' })).toBeInTheDocument();
+        });
+
+        it('keeps the text after a failure, and "Try again" takes the same path', async () => {
+            const { user, fake } = await openText();
+            fake.failNext('extract');
+            await user.type(pasteBox(), 'She wrote a letter.');
+            await byHand(user);
+
+            expect(await screen.findByRole('alert')).toHaveTextContent('Ladu could not finish. Nothing changed.');
+            expect(pasteBox()).toHaveValue('She wrote a letter.');
+            await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+            expect(await screen.findByRole('heading', { name: 'Choose words' })).toBeInTheDocument();
+            expect(fake.resolveRequests).toEqual([]);
+        });
+    });
+
+    describe('the automatic run of "Get words automatically"', () => {
         /** A found word whose source is the word itself, with an English word (the fake answers `drafts` by the source). */
         const own = (word: string, base: ReturnType<typeof foundWord>) => {
             const group = { ...base.groups[0]!, id: `${base.partOfSpeech}|${word}|x`, lemma: word, source: { word }, words: { English: [{ word: `${word}-en` }] } };
@@ -1312,7 +1347,7 @@ describe('AddWordsPage — text mode', () => {
         async function find(options: IntakeFakeOptions = {}) {
             const app = await openText({ extractRows: RUN_ROWS, resolved: RUN_RESOLVED, ...options });
             await app.user.type(pasteBox(), TEXT);
-            await app.user.click(findButton());
+            await app.user.click(autoButton());
             return app;
         }
 
@@ -1355,7 +1390,7 @@ describe('AddWordsPage — text mode', () => {
             const app = await openText({ extractRows: RUN_ROWS, resolved: RUN_RESOLVED });
             app.fake.failNext('drafts');
             await app.user.type(pasteBox(), TEXT);
-            await app.user.click(findButton());
+            await app.user.click(autoButton());
 
             const alert = await screen.findByRole('alert');
             expect(alert).toHaveTextContent('Ladu could not finish. Nothing changed.');
@@ -1373,7 +1408,7 @@ describe('AddWordsPage — text mode', () => {
         it('says so when Ladu found no word to add', async () => {
             const { user } = await openText({ extractRows: [] });
             await user.type(pasteBox(), 'Und.');
-            await user.click(findButton());
+            await user.click(autoButton());
 
             expect(await screen.findByText('Ladu found no words to add automatically.')).toBeInTheDocument();
             expect(screen.getByRole('button', { name: 'Save 0 words' })).toBeDisabled();
@@ -1538,8 +1573,8 @@ describe('AddWordsPage — "Choose words", complete', () => {
     async function toChoose(options: IntakeFakeOptions = {}) {
         const app = await open({ extractRows: ROWS, ...options }, SESSION, 'text');
         await app.user.type(screen.getByRole('textbox', { name: 'Text' }), 'She wrote. I saw it.');
-        await app.user.click(findButton());
-        // "Find words" runs the automatic path: the steps start from its result.
+        await app.user.click(autoButton());
+        // "Get words automatically" runs the automatic path: the steps start from its result.
         await throughSteps(app.user, 'Choose words');
         await screen.findByRole('heading', { name: 'Choose words' });
         return app;

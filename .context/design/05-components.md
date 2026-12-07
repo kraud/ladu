@@ -53,7 +53,7 @@ Paths are under `frontend/src/`.
 | The actions of one row of a table | `components/common/RowMenu.tsx`: a three-dots button with a menu (user request, 2026-12-05) | A text button below the row |
 | Confirm an action | `components/common/ConfirmDialog.tsx` | A new dialog |
 | Page title with an icon | `components/common/PageTitle.tsx` | — |
-| One action with variants of it ("Merge", with "My version" or "Tag's version") | `components/common/SplitButton.tsx` (a button with a joined caret that opens a menu; with no `onClick` the button shows the choice; `mainDisabled`, a `middle` part, an item with a tick; `side`, `align`, and `className`, `buttonClassName` and `caretClassName` to fill a column) | Two separate buttons for each variant |
+| One action with variants of it ("Merge", with "My version" or "Tag's version") | `components/common/SplitButton.tsx` (a button with a joined caret that opens a menu; with no `onClick` the button shows the choice; `mainDisabled`, a `middle` part, an item with a tick; `variant="default"` with `size` for the main action of a page, as "Get words automatically" and its manual path on `/add-words-from-text`; `busy`; `side`, `align`, and `className`, `buttonClassName` and `caretClassName` to fill a column) | Two separate buttons for each variant |
 | Action bar at the bottom of a page | `components/common/StickyFooter.tsx` (inside a `SidebarLayout` with a docked panel it starts after the panel, `useDockedPanel`); a sidebar page can also use the `footer` of `SidebarLayout` | A new fixed bar |
 | Empty, page error, loading | `components/common/EmptyState.tsx`, `ErrorState.tsx`, `LoadingScreen.tsx`, `components/ui/skeleton.tsx` | — |
 | Pages of a table | `components/common/TablePagination.tsx` | — |

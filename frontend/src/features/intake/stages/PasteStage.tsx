@@ -1,15 +1,17 @@
 /**
  * Stage 1 of `/add-words` and `/add-words-from-text` ("Input"): the language of the list, "Auto-select" or one
- * part of speech, the languages to add, and the words. "Find words" asks the dictionary (the page makes the call;
- * on the text page it starts the automatic run, and `progress` says which part of it runs).
+ * part of speech, the languages to add, and the words. The main button asks the dictionary (the page makes the
+ * call). List page: "Find words". Text page: "Get words automatically" starts the automatic run, and its caret has
+ * "Go through the steps", which only finds the words; `progress` says which part runs.
  * The mode is the page: "Word list" (a box of words) or "Text" (a text box with a counter; a text always uses
  * "Auto-select", so the part-of-speech select is hidden). A link goes to the other page.
  */
 import { Link } from '@tanstack/react-router';
-import { ListPlusIcon, MagnifyingGlassIcon, TextAaIcon, WarningIcon } from '@phosphor-icons/react';
+import { ListPlusIcon, MagnifyingGlassIcon, SparkleIcon, TextAaIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { FlagIcon } from '@/components/common/FlagIcon';
 import { LanguagePicker } from '@/components/common/LanguagePicker';
+import { SplitButton } from '@/components/common/SplitButton';
 import { StickyFooter } from '@/components/common/StickyFooter';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -32,6 +34,7 @@ export function PasteStage({
     pending,
     failed,
     onFind,
+    onSteps,
     onRetry = onFind,
     progress,
 }: {
@@ -41,9 +44,11 @@ export function PasteStage({
     pending: boolean;
     failed: boolean;
     onFind: () => void;
+    /** Text mode: find the words only, and go on by hand. */
+    onSteps?: () => void;
     /** "Try again" of the alert; by default `onFind`. */
     onRetry?: () => void;
-    /** Text mode, while the run works: the part that runs. */
+    /** Text mode, while the words are found: the part that runs. */
     progress?: string;
 }) {
     const { t, i18n } = useTranslation();
@@ -202,10 +207,25 @@ export function PasteStage({
             <StickyFooter>
                 {/* The part of the run that works now (text mode); the button stays busy. */}
                 <span role="status" className="hint ml-auto min-w-0 text-sm">{progress}</span>
-                <Button type="button" onClick={onFind} disabled={!canFind} aria-busy={pending || undefined}>
-                    <MagnifyingGlassIcon weight="bold" />
-                    {pending ? t('wordRelated:addWordsPage.paste.finding') : t('wordRelated:addWordsPage.paste.find')}
-                </Button>
+                {isText && onSteps ? (
+                    <SplitButton
+                        variant="default"
+                        size="default"
+                        onClick={onFind}
+                        disabled={!canFind}
+                        busy={pending}
+                        menuLabel={t('wordRelated:addWordsPage.paste.moreWays')}
+                        items={[{ label: t('wordRelated:addWordsPage.auto.toSteps'), onSelect: onSteps }]}
+                    >
+                        <SparkleIcon weight="bold" />
+                        {pending ? t('wordRelated:addWordsPage.paste.finding') : t('wordRelated:addWordsPage.paste.findAuto')}
+                    </SplitButton>
+                ) : (
+                    <Button type="button" onClick={onFind} disabled={!canFind} aria-busy={pending || undefined}>
+                        <MagnifyingGlassIcon weight="bold" />
+                        {pending ? t('wordRelated:addWordsPage.paste.finding') : t('wordRelated:addWordsPage.paste.find')}
+                    </Button>
+                )}
             </StickyFooter>
         </>
     );

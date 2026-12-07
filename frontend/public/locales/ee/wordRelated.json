@@ -34,6 +34,8 @@
       "tooLong": "See kirje on liiga pikk (kuni {{max}} tähemärki): „{{start}}…“",
       "find": "Otsi sõnu",
       "finding": "Sõnade otsimine…",
+      "findAuto": "Hangi sõnad automaatselt",
+      "moreWays": "Veel viise sõnade hankimiseks",
       "failed": "Sinu sõnu ei õnnestunud otsida.",
       "textLabel": "Tekst",
       "textHint": "Kleebi sisse üks lehekülg teksti ühes keeles. Ladu leiab sellest sõnad.",

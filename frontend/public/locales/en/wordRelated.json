@@ -34,6 +34,8 @@
       "tooLong": "This entry is too long ({{max}} characters at most): “{{start}}…”",
       "find": "Find words",
       "finding": "Finding words…",
+      "findAuto": "Get words automatically",
+      "moreWays": "More ways to get words",
       "failed": "Could not look up your words.",
       "retry": "Retry",
       "textLabel": "Text",
