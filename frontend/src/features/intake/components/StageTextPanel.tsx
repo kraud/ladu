@@ -24,7 +24,7 @@ import { meaningTab, type IntakeAction } from '../intakeState';
 import { summaryTabOf, type Summary } from '../summary';
 import { partOfSpeechColor, partOfSpeechRank } from '../partOfSpeechColor';
 import type { IntakeRow, IntakeState } from '../types';
-import { MEANING_MARKS, SUMMARY_MARKS } from '../markLook';
+import { CHOOSE_MARKS, MEANING_MARKS, SUMMARY_MARKS } from '../markLook';
 import { MarkLegend, type LegendItem } from './MarkLegend';
 import { TextPanel, type ColoredMark, type WordMark } from './TextPanel';
 import { TextPanelBody } from './TextPanelBody';
@@ -104,11 +104,11 @@ export function StageTextPanel({
     const groupMark = (rowId: string): WordMark => {
         switch (rows.get(rowId)?.group) {
             case 'owned':
-                return { color: 'var(--accent)', border: 'dotted', faint: true, label: t('wordRelated:addWordsPage.choose.tabHave'), pressed: false };
+                return { ...CHOOSE_MARKS.owned, label: t('wordRelated:addWordsPage.choose.tabHave'), pressed: false };
             case 'not-found':
-                return { color: 'var(--warning)', border: 'dashed', label: t('wordRelated:addWordsPage.choose.tabNotFound'), pressed: false };
+                return { ...CHOOSE_MARKS['not-found'], label: t('wordRelated:addWordsPage.choose.tabNotFound'), pressed: false };
             case 'common':
-                return { color: 'var(--muted)', border: 'dotted', label: t('wordRelated:addWordsPage.choose.tabCommon'), pressed: false };
+                return { ...CHOOSE_MARKS.common, label: t('wordRelated:addWordsPage.choose.tabCommon'), pressed: false };
             default:
                 return 'plain';
         }

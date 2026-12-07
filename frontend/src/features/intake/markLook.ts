@@ -35,6 +35,14 @@ export function markLook({ color, border = color ? 'solid' : 'dashed', faint, ba
     };
 }
 
+/** The marks of the groups of "Choose words", by tab. "New" has the mark of a selected word: its words start so. */
+export const CHOOSE_MARKS = {
+    new: { color: 'var(--accent)' },
+    owned: { color: 'var(--accent)', border: 'dotted', faint: true },
+    common: { color: 'var(--muted)', border: 'dotted' },
+    'not-found': { color: 'var(--warning)', border: 'dashed' },
+} satisfies Record<string, MarkShape>;
+
 /** The marks of the statuses of the "Meaning" stage, by tab. */
 export const MEANING_MARKS = {
     ready: { color: 'var(--success)' },

@@ -525,6 +525,7 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 12. Tabs (2026-12-07): "Part of speech" has one tab for each part of speech, with the not-found line under the tabs; on the text page the open tab of stages 3 to 5 has the mark of its words (`CountTabsList` `mark`); a tap in the text opens the tab on stage 3 too, and a tap no longer carries over to the next stage.
 13. The part of speech of a text form (2026-12-07): `extract` answers `formPartsOfSpeech` for each candidate; "Look up" sends `partOfSpeech` when all forms of a base form in the text allow only one, so "swollen" opens as the verb "swell".
 14. Open tab (2026-12-07): only the bottom line takes the mark; no background.
+15. Open tab on "Choose words" (2026-12-07): the same bottom line as on the other stages (`CHOOSE_MARKS`).
 
 **Suggested commit message.** Written at the end of the slice, from the log.
 

@@ -17,6 +17,7 @@ import { TextWordButton } from '../components/TextWordButton';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { CountTabsList } from '../components/CountTabsList';
+import { CHOOSE_MARKS } from '../markLook';
 import { blockedRows, candidateOf, lemmaOf, MAX_SELECTED, selectedKeys, tickAllIds } from '../chooseWords';
 import type { IntakeAction } from '../intakeState';
 import { searchKey } from '../parseList';
@@ -53,7 +54,7 @@ export function ChooseWordsStage({
     const full = selected.length >= MAX_SELECTED;
     const isBlocked = blockedRows(state);
     const inTab = (group: ExtractGroup) => rows.filter((row) => row.group === group);
-    const tabs = TABS.map(({ group, name, icon }) => ({ value: group, label: t(`wordRelated:addWordsPage.choose.${name}`), count: inTab(group).length, icon }));
+    const tabs = TABS.map(({ group, name, icon }) => ({ value: group, label: t(`wordRelated:addWordsPage.choose.${name}`), count: inTab(group).length, icon, mark: CHOOSE_MARKS[group] }));
 
     const card = (row: ExtractRow) => {
         const lemma = lemmaOf(row, choices) ?? row.forms[0];
