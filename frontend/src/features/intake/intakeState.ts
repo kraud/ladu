@@ -53,13 +53,18 @@ export type IntakeAction =
     | { type: 'sawMoves'; rowIds: string[] }
     | { type: 'choose'; rowId: string; groupId: string }
     | { type: 'confirm'; rowIds: string[]; confirmed: boolean }
+    /** The automatic run confirms the chosen meaning: a guess (`autoConfirmed`). */
+    | { type: 'autoConfirm'; rowIds: string[] }
     | { type: 'drafted'; sent: SentRow[]; answers: DraftedItem[] }
     | { type: 'decide'; rowIds: string[]; decision: 'add' | 'skip' | 'merge' }
     /** `version`: the row as it was when its preview was asked; `undefined` removes the merge. */
     | { type: 'setMerge'; rowId: string; version: number; merge: RowMerge | undefined }
     | { type: 'setSaveOptions'; options: Partial<Pick<IntakeState, 'tag' | 'linkMatches' | 'dismissIncomplete' | 'dismissNotFound' | 'summaryTab'>> }
     | { type: 'goTo'; stage: Stage }
-    | { type: 'reset'; state: IntakeState };
+    | { type: 'setView'; view: 'auto' | 'steps' }
+    | { type: 'reset'; state: IntakeState }
+    /** The end of the automatic run: its final state, as one change (the run is atomic). */
+    | { type: 'autoFinished'; state: IntakeState };
 
 /** The best group of a part of speech: the server's choice when it is one of them, else the first. */
 function bestGroup(resolved: ResolvedItem, partOfSpeech: string | undefined): string | undefined {
@@ -86,6 +91,8 @@ function rowOf(answer: ResolvedItem, listPartOfSpeech: string, old: IntakeRow | 
         partOfSpeech,
         chosen: keep ? old.chosen : bestGroup(answer, partOfSpeech),
         ...(keep && old.confirmed ? { confirmed: true } : {}),
+        // A guess stays a guess: a new lookup is not a look of the user.
+        ...(keep && old.confirmed && old.autoConfirmed ? { autoConfirmed: true } : {}),
         ...(old?.dropped ? { dropped: true } : {}),
         ...(completed ? { completed } : {}),
     };
@@ -163,6 +170,12 @@ export function draftRequest(state: IntakeState): { sent: SentRow[]; items: Draf
     return { sent, items };
 }
 
+/** A user action on a row: its meaning is no longer a guess. */
+function withoutGuess(row: IntakeRow): IntakeRow {
+    const { autoConfirmed: _guess, ...rest } = row;
+    return rest;
+}
+
 const changeRow = (state: IntakeState, rowId: string, change: (row: IntakeRow) => IntakeRow): IntakeState => ({
     ...state,
     rows: state.rows.map((row) => (row.id === rowId ? change(row) : row)),
@@ -180,7 +193,7 @@ const sourceOf = ({ mode, text, pasteText, extract, language, listPartOfSpeech, 
 
 export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeState {
     const next = apply(state, action);
-    if (action.type === 'reset') return next;
+    if (action.type === 'reset' || action.type === 'autoFinished') return next;
     // New answers of the lookup: nothing after their stage is reached.
     if (action.type === 'resolved' || action.type === 'extracted') return { ...next, reached: next.stage };
     const reached = sourceOf(next) === sourceOf(state) ? (state.reached ?? state.stage) : state.stage;
@@ -254,7 +267,7 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
         }
         case 'setPartOfSpeech':
             return changeRow(state, action.rowId, (row) => ({
-                ...row,
+                ...withoutGuess(row),
                 partOfSpeech: action.partOfSpeech,
                 chosen: row.resolved && bestGroup(row.resolved, action.partOfSpeech),
                 version: row.version + 1,
@@ -279,11 +292,16 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
                 row.chosen === action.groupId
                     ? row
                     // Another meaning by hand is a confirmation too.
-                    : { ...row, chosen: action.groupId, confirmed: true, version: row.version + 1, completed: undefined, asIs: undefined, merge: undefined });
+                    : { ...withoutGuess(row), chosen: action.groupId, confirmed: true, version: row.version + 1, completed: undefined, asIs: undefined, merge: undefined });
         case 'sawMoves':
             return { ...state, rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...row, movedSeen: true } : row)) };
         case 'confirm':
-            return { ...state, rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...row, confirmed: action.confirmed } : row)) };
+            return { ...state, rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...withoutGuess(row), confirmed: action.confirmed } : row)) };
+        case 'autoConfirm':
+            return {
+                ...state,
+                rows: state.rows.map((row) => (action.rowIds.includes(row.id) ? { ...row, confirmed: true, autoConfirmed: true } : row)),
+            };
         case 'drafted': {
             // An answer belongs to a row only while the row is as it was sent.
             const current = new Map(
@@ -312,7 +330,10 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
             return { ...state, ...action.options };
         case 'goTo':
             return { ...state, stage: action.stage };
+        case 'setView':
+            return { ...state, view: action.view };
         case 'reset':
+        case 'autoFinished':
             return action.state;
     }
 }

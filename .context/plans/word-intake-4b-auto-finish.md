@@ -1,6 +1,6 @@
 # Plan: Word intake 4b, automatic finish (text to words in one step)
 
-Status: **Planned on 2026-12-07. Not started.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged). Slices 4b-5 (e2e, docs) and 4b-6 (close) of that plan run after this plan.
+Status: **In progress. Planned on 2026-12-07. Slice A1 built on 2026-12-07.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged). Slices 4b-5 (e2e, docs) and 4b-6 (close) of that plan run after this plan.
 
 Goal: a fast path from a pasted text to saved words. A user who trusts Ladu accepts the automatic result in one step. A careful user goes through the five steps. Later an LLM will make the part-of-speech and meaning guesses better, so most users will accept. This plan builds the automatic pipeline now, with the current rules (no LLM).
 
@@ -206,7 +206,14 @@ The run starts at the current stage (`from`). It works on a local copy and dispa
 Word intake, text: the rules of the automatic run as pure functions (autoFinish.ts): confirm the doubtful meanings with the first choice and mark them as a guess, keep an incomplete word as is when 2 languages are good, and leave out the words that are not ready with the "Dismiss all" ticks; no merge. autoSummary gives the counts of the result, and saveGate is the one rule of "Save". A user action on a row removes the guess mark; a new lookup keeps it. Word intake 4b, slice A1.
 ```
 
-**As built.** (Add after the slice.)
+**As built (A1, 2026-12-07).** OP-3, OP-4, OP-5 and OP-11 closed with the recommended options (Review log R-1 to R-4). Differences from the plan:
+- `summaryRule(summary)` has no `state` parameter: the rule reads only the summary (`tsc` refused the unused parameter). A2 calls `summaryRule(summarize(copy))`.
+- `saveGate` returns more than the plan's five fields: also `openIncomplete`, `openNotFound`, `unfinishedIncomplete`, `unfinishedNotFound` (the tabs and "Dismiss all" of `SummaryStage` use them) and `blocked` (the whole Save rule without `saving`). Its second argument is `{ tag, dismissIncomplete, dismissNotFound }`. `SummaryStage` computes none of these itself now.
+- `autoSummary.more.leftOut` counts only the rows that the save adds or merges (a skipped row saves nothing, the same reason as OP-5).
+- `more.overLimit` counts different base forms (not extract rows), and not a base form that a ticked row already selects.
+- `withoutGuess` (private, `intakeState.ts`) removes the mark; `choose` of the chosen group keeps it (correction 6, tested).
+- The `.context/README.md` row of this plan exists.
+Tests: new `autoFinish.test.ts` (8); `summary.test.ts` +4 (`saveGate` 2, `autoSummary` 2); `intakeState.test.ts` +6 (the guess mark 5, `autoFinished` 1). Intake: 164 tests in 12 files. `npm test`: 2415 tests in 165 files, green. `npm run typecheck` green; `npm run lint` 0 errors (4 old warnings in `TagViewPage.tsx` and `ReviewPage.tsx`).
 
 ### Slice A2: The run from the Input view
 
@@ -382,21 +389,21 @@ Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. Slice 
 |---|---|---|---|---|
 | OP-1 | Moderate | A2 | The design puts "Go through the steps" in A4. But in A2 "Find words" no longer stops at "Choose words". Without the button, a user (and the tests) cannot reach stages 2 to 5 between the commits of A2 and A4, and the slice is not runnable for the step path. | (a) **Recommended:** add a plain "Go through the steps" to the A2 result (A3 styles it in the bottom bar; A4 keeps the rest). (b) Keep it in A4; in A2 the tests seed a stored state at each stage, and the step path does not work in the app until A4. |
 | OP-2 | Moderate | A3 | Keyboard reach. The word buttons have `tabIndex={-1}` (`TextPanel.tsx:104`), because the stages have a list for the keyboard. View 2 has no such list, so a keyboard user cannot open the tooltips ("focus opens the tooltip" is then not possible). | (a) **Recommended:** with `tooltipOf`, the first place of each marked word is in the tab order (at most 100 stops); the other places stay at -1. (b) All marked places in the tab order (can be hundreds). (c) No change; the keyboard user goes through the steps. |
-| OP-3 | Minor | A1 | "Over the limit of 100" = "`new` extract rows that are not ticked" also counts a word that the user unticked on stage 2, which is not over the limit. | (a) **Recommended:** count only the `new` rows that `defaultTicks` left out and that are not ticked. A word that the user unticked is in no line (the user chose it). (b) Keep the design rule; the line says "not chosen" instead of "over the limit". |
-| OP-4 | Minor | A1 | A dropped word (only possible after the steps) is in `summary.notFound` (`summary.ts:134` to `:136`) and could count as "more words are possible". | (a) **Recommended:** a dropped row is in no "more" line (the user chose it). (b) Count it. |
-| OP-5 | Minor | A1 | A `fresh` row with `skip` (same meaning as an earlier row, PL-12, or a Skip of the user) is saved nowhere and gets no tag. The design does not say where it counts. | (a) **Recommended:** in no count. (b) Count it with "you already have" (wrong: it gets no tag). |
 | OP-6 | Minor | A3 | Card 3 says the words "get the tag". That is true only with a tag and the tick of PL-17 on (`linkMatches`). | (a) **Recommended:** two sub lines: "Ladu skips them and adds the tag to them." with a tag and the tick on; else "Ladu skips them." (b) One line, "Ladu skips them." |
 | OP-7 | Minor | A3 | Phone bottom bar: the tag control, "Save N words" and "Go through the steps" in one bar at 375 px. | (a) **Recommended:** row 1 the tag control (always its own row in view 2); row 2 "Go through the steps" and "Save" half each. (b) "Go through the steps" moves under the cards on a phone (not in the bar). |
 | OP-8 | Minor | A4 | Phone header of the steps view: "Show text" and "Start over" share one row today. A third button ("Finish automatically") does not fit at 375 px. | (a) **Recommended:** "Finish automatically" has its own full-width row under the title; "Show text" and "Start over" share the next row. (b) The three buttons are icons with a title on a phone. |
 | OP-9 | Minor | A4 | On stage 1 of the steps view, "Finish automatically" would do the same as "Find words". | (a) **Recommended:** do not show the header button on stage 1. (b) Show it, and run from extract. |
 | OP-10 | Minor | A2 | In the steps view a guess looks as "Confirmed" on the Meaning stage and in its text panel (AF-17: stages 2 to 5 do not change). A user who goes through the steps cannot see which meanings Ladu chose. | (a) **Recommended:** keep the design; view 2 counts the guesses; a later step can add a "Guess" mark. (b) `ConfirmMark` shows "Guess" for an `autoConfirmed` row (a change of stage 4). |
-| OP-11 | Minor | A3 | "12 nouns, 8 verbs" needs plural names of six parts of speech in five languages; the app has only singular names (`common:partOfSpeech.*`). | (a) **Recommended:** one line for each part of speech, "Noun: 12" (one new string). (b) 12 new plural keys (`_one`, `_other`) in five languages. |
 | OP-12 | Minor | A3 | Words in an extract row of group `owned` (the user has them) are not ticked (PT-9). The run does not look them up, so they get no tag and are in no count. | (a) **Recommended:** keep (the counts say what the save does). (b) A fifth "more" line (the user chose four lines). |
 
 ## Review log
 
 | # | Severity | Finding | Resolution |
 |---|---|---|---|
+| R-1 | Minor | OP-3: "over the limit of 100" would count a word that the user unticked. | 2026-12-07, A1: count only the `new` base forms that `defaultTicks` left out and that are not selected. A word that the user unticked is in no line. |
+| R-2 | Minor | OP-4: a dropped word is in `summary.notFound` and could count as "more words are possible". | 2026-12-07, A1: a dropped row is in no "more" line. |
+| R-3 | Minor | OP-5: a `fresh` row with Skip (`sameAs` or the user's Skip) is saved nowhere. | 2026-12-07, A1: in no count. |
+| R-4 | Minor | OP-11: the app has no plural names of the parts of speech. | 2026-12-07, A1: one line for each part of speech, "Noun: 12" (string `auto.partOfSpeechCount` in A3). |
 
 ## Decisions log
 

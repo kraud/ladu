@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { htmlLangByI18nCode, languageByLabel } from '@/lib/language';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { PartOfSpeech } from '@/ts/enums';
-import { baseKeyOf, blockedRows } from '../chooseWords';
+import { blockedRows, intakeRowOfToken } from '../chooseWords';
 import { meaningTab, type IntakeAction } from '../intakeState';
 import { summaryTabOf, type Summary } from '../summary';
 import { partOfSpeechColor, partOfSpeechRank } from '../partOfSpeechColor';
@@ -51,12 +51,8 @@ export function StageTextPanel({
 
     const rows = new Map(extract.rows.map((row) => [row.id, row]));
     const ticked = new Set(extract.ticked);
-    const intakeRows = new Map(state.rows.map((row) => [row.id, row]));
     /** The card of the stage that a word leads to: the row of its base form, when it is ticked and was looked up. */
-    const cardOf = (rowId: string) => {
-        const row = rows.get(rowId);
-        return row && ticked.has(rowId) ? intakeRows.get(baseKeyOf(row, extract.choices)) : undefined;
-    };
+    const cardOf = intakeRowOfToken(state);
     const unmarked = (rowId: string): WordMark => (rows.get(rowId)?.group === 'common' ? 'common' : 'plain');
     const dropped = t('wordRelated:addWordsPage.partOfSpeech.dropped');
     const stage = state.stage;

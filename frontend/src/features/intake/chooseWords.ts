@@ -3,7 +3,7 @@
  * stand for, and what "Look up" sends to `resolve`.
  */
 import { searchKey } from './parseList';
-import type { ExtractRow, IntakeItem, IntakeState } from './types';
+import type { ExtractRow, IntakeItem, IntakeRow, IntakeState } from './types';
 
 /** The longest text that `extract` takes (`MAX_EXTRACT_TEXT_LENGTH` of backend/services/intake/types.ts). */
 export const MAX_TEXT_CHARACTERS = 5000;
@@ -82,6 +82,21 @@ export function blockedRows(state: IntakeState): (row: ExtractRow) => boolean {
 
 /** What a row stands for: the key of its base form, or (not found) the key of its first form. Two rows can share it. */
 export const baseKeyOf = (row: ExtractRow, choices: Record<string, string>): string => searchKey(lemmaOf(row, choices) ?? row.forms[0]);
+
+/**
+ * The intake row that a word of the text leads to (a token has the id of an extract row): the row of its base
+ * form, when the extract row is ticked and was looked up. The text panels use this one rule.
+ */
+export function intakeRowOfToken(state: IntakeState): (extractRowId: string) => IntakeRow | undefined {
+    const rows = new Map(state.extract?.rows.map((row) => [row.id, row]));
+    const ticked = new Set(state.extract?.ticked);
+    const choices = state.extract?.choices ?? {};
+    const intakeRows = new Map(state.rows.map((row) => [row.id, row]));
+    return (extractRowId) => {
+        const row = rows.get(extractRowId);
+        return row && ticked.has(extractRowId) ? intakeRows.get(baseKeyOf(row, choices)) : undefined;
+    };
+}
 
 /** The ticked rows, in text order. */
 const tickedRows = (state: IntakeState): ExtractRow[] =>

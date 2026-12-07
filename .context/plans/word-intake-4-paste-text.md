@@ -1,6 +1,6 @@
 # Plan: Word intake step 4, paste a text (no LLM)
 
-Status: **in progress. PR 4a built on 2026-12-05. Planned on 2026-12-05.** This is step 4 of the roadmap ("Step 4: Paste text (no LLM)", `.context/plans/word-intake-roadmap.md`). It needs step 3, which is built (`.context/features/word-intake.md`, "Paste a list"). In slice 4a-1, link this plan in the roadmap status table (row 4: "In progress", link to this file). The row in `.context/README.md`, "Plans in flight", was added on 2026-12-05.
+Status: **in progress. PR 4a built on 2026-12-05. Planned on 2026-12-05.** This is step 4 of the roadmap ("Step 4: Paste text (no LLM)", `.context/plans/word-intake-roadmap.md`). It needs step 3, which is built (`.context/features/word-intake.md`, "Paste a list"). In slice 4a-1, link this plan in the roadmap status table (row 4: "In progress", link to this file). The row in `.context/README.md`, "Plans in flight", was added on 2026-12-05. Slices 4b-5 and 4b-6 wait for `.context/plans/word-intake-4b-auto-finish.md` (the automatic path).
 
 Goal: a learner pastes a paragraph (a book page, a poster, song lyrics) in one language. Ladu finds the useful words in it, with their base forms. The learner chooses the words and saves them with a tag, in the same review-and-save flow as step 3 on `/add-words`. The list mode of step 3 also maps an inflected form to its base form ("wrote" → "write"). Today such a word shows "Not found".
 
@@ -570,7 +570,7 @@ Rules for all five: colour is never the only signal (each state also has a text 
 **Overview for the user (say this first).** The e2e spec of PR 4b walks the headline journey: a short text with an inflected form, a stop word, a word the account has and an unknown name; choose; save with a tag. It seeds its own invented words. Then the feature docs and the full gate.
 
 **Files.**
-1. New `e2e/tests/paste-text.spec.ts` (header comment: why it seeds rows). Account languages English, German, Spanish. Seed `zzintakepet` (plural `zzintakepets`) and `zzintakehome` with real target nouns; `createNoun` gives the user `zzintakehome`. Text: "The zzintakepets and the zzintakehome of Zzqname." Check: New has "zzintakepet" (with "zzintakepets"), ticked; You have has "zzintakehome", not ticked; Common has "the", "and", "of"; Not in the dictionary has "zzqname". "Look up 1 word" → Part of speech → Meaning ("zzintakepets → zzintakepet") → Summary → save with a new tag → the tag page lists "zzintakepet".
+1. New `e2e/tests/paste-text.spec.ts` (header comment: why it seeds rows). Account languages English, German, Spanish. Seed `zzintakepet` (plural `zzintakepets`) and `zzintakehome` with real target nouns; `createNoun` gives the user `zzintakehome`. Text: "The zzintakepets and the zzintakehome of Zzqname." Check: New has "zzintakepet" (with "zzintakepets"), ticked; You have has "zzintakehome", not ticked; Common has "the", "and", "of"; Not in the dictionary has "zzqname". "Look up 1 word" → Part of speech → Meaning ("zzintakepets → zzintakepet") → Summary → save with a new tag → the tag page lists "zzintakepet". The spec walks both paths: (1) the automatic path: the text, "Find words", the cards, Save with a new tag, the tag page lists "zzintakepet"; (2) the step path: "Go through the steps", the step list to "Choose words", then as written.
 2. Docs (below).
 
 **Done check.** From the root: `npm run test:e2e` (full run). In `backend/` and `frontend/`: `npm test`, `npm run typecheck`, `npm run lint`.
@@ -594,6 +594,7 @@ Added the e2e spec paste-text: a text with an inflected form, a stop word, a wor
 - `.context/plans/word-intake-roadmap.md`: status row 4 → "Built <date> ([record](../archive/2026-12-word-intake-4-paste-text.md)). PR 4a (form index, list mode) and PR 4b (paste a text)"; the step 4 section becomes a short "Built" paragraph that points to `features/word-intake.md`, "Paste a text"; the header status line.
 - `.context/README.md`: remove the row of this plan from "Plans in flight"; update the roadmap row (step 4 built).
 - Delete `.context/plans/word-intake-4-paste-text.md`. Point any code comment that names this plan to the feature file.
+- Also fold `word-intake-4b-auto-finish.md` into `features/word-intake.md`, name it in the archive record, and delete it.
 
 **Done check.** `grep -rn "word-intake-4-paste-text" .context backend frontend e2e` finds only the archive record and its links.
 

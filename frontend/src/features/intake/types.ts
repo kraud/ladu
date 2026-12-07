@@ -205,6 +205,11 @@ export interface IntakeRow {
     chosen?: string;
     /** The user confirmed the meaning of a doubtful word, or chose another one. */
     confirmed?: boolean;
+    /**
+     * The automatic run confirmed the meaning (a guess): nobody looked at it. A user action on the row
+     * (confirm, choose another meaning, set the part of speech) removes it.
+     */
+    autoConfirmed?: true;
     drafted?: DraftedItem;
     /** "Keep as is": an incomplete word is saved without the languages that have a problem. */
     asIs?: boolean;
@@ -243,5 +248,10 @@ export interface IntakeState {
     dismissNotFound: boolean;
     /** The tab of the summary, so that a return from Add word or the merge screen opens it again. */
     summaryTab?: SummaryTab;
+    /**
+     * Text mode only: what the page shows. `auto`: the automatic result; `steps`: the stages with the step
+     * list; none: the Input view (a run sets `auto`, "Go through the steps" sets `steps`, "Start over" clears it).
+     */
+    view?: 'auto' | 'steps';
     savedAt: number;
 }

@@ -46,7 +46,7 @@ import { NotFoundTable } from '../components/NotFoundTable';
 import { SetAllRow } from '../components/SetAllRow';
 import type { IntakeAction } from '../intakeState';
 import { showCard } from '../showCard';
-import { completedForms, summaryTabOf, type Summary, type SummaryRow } from '../summary';
+import { completedForms, saveGate, summaryTabOf, type Summary, type SummaryRow } from '../summary';
 import type { SummaryTab, TagChoice } from '../types';
 import { SUMMARY_MARKS } from '../markLook';
 import { IconTooltip } from '@/components/common/IconTooltip';
@@ -117,19 +117,13 @@ export function SummaryStage({
         [...notFound, ...fresh.filter((entry) => entry.origin === 'notFound')],
         (entry) => ('forms' in entry ? entry.row.id : entry.id),
     );
-    /** The words of each of those tabs that the user did not drop. */
-    const openIncomplete = incomplete.filter((entry) => !entry.row.dropped).length;
-    const openNotFound = notFound.filter((row) => !row.dropped).length;
-    /** The words that are not finished: not corrected, dropped or dismissed. Their tabs count them. */
-    const unfinishedIncomplete = dismissIncomplete ? 0 : openIncomplete;
-    const unfinishedNotFound = dismissNotFound ? 0 : openNotFound;
-    /** The save waits for them. */
-    const left = unfinishedIncomplete + unfinishedNotFound;
-
-    const decided = [...fresh, ...have];
-    // A merge saves too: its word goes into one of the user's.
-    const saveCount = decided.filter((entry) => entry.decision !== 'skip').length;
-    const unresolved = have.filter((entry) => entry.decision === 'merge' && !entry.merge).length;
+    /**
+     * The rule of "Save". The words of "Incomplete" and "Not found" that are not finished (not corrected, dropped
+     * or dismissed) are counted on their tabs, and the save waits for them.
+     */
+    const {
+        openIncomplete, openNotFound, unfinishedIncomplete, unfinishedNotFound, left, saveCount, unresolved, tagMissing, skippedOwn, blocked,
+    } = saveGate(summary, { tag, dismissIncomplete, dismissNotFound });
     /** One column for each language that a word of these rows has, in the order of the account. */
     const columns = (words: SummaryRow['forms'][]) => {
         const used = new Set(words.flatMap((forms) => Object.keys(forms)));
@@ -153,8 +147,6 @@ export function SummaryStage({
         Object.fromEntries([language, ...targetLanguages].map((name) => [name, ''])),
         ...notFoundEntries.map((entry) => ('forms' in entry ? entry.forms : entry.completed ? completedForms(entry.completed) : {})),
     ]);
-    const skippedOwn = have.filter((entry) => entry.decision === 'skip').length;
-    const tagMissing = (tag.kind === 'new' && tag.label.trim() === '') || (tag.kind === 'existing' && !tag.tag);
     /** Why "Save" waits. */
     const waits = tagMissing
         ? t(`wordRelated:addWordsPage.summary.${tag.kind === 'new' ? 'nameTag' : 'chooseTag'}`)
@@ -425,7 +417,7 @@ export function SummaryStage({
                             ) : (
                                 <span className="text-sm text-(--muted)">{waits}</span>
                             ))}
-                        <Button type="button" className={cn(wideSave && 'flex-1')} disabled={saveCount === 0 || left > 0 || unresolved > 0 || tagMissing || saving} onClick={onSave}>
+                        <Button type="button" className={cn(wideSave && 'flex-1')} disabled={blocked || saving} onClick={onSave}>
                             <FloppyDiskIcon weight="bold" />
                             {t('wordRelated:addWordsPage.summary.save', { count: saveCount })}
                         </Button>
