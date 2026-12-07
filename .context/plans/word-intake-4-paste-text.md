@@ -526,6 +526,7 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 13. The part of speech of a text form (2026-12-07): `extract` answers `formPartsOfSpeech` for each candidate; "Look up" sends `partOfSpeech` when all forms of a base form in the text allow only one, so "swollen" opens as the verb "swell".
 14. Open tab (2026-12-07): only the bottom line takes the mark; no background.
 15. Open tab on "Choose words" (2026-12-07): the same bottom line as on the other stages (`CHOOSE_MARKS`).
+16. Abbreviations (2026-12-07): abbreviations, single letters before a dot, and web and mail addresses are not words, and their dots end no sentence (`lib/lexicon/abbreviations.ts`).
 
 **Suggested commit message.** Written at the end of the slice, from the log.
 

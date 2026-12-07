@@ -49,6 +49,32 @@ describe('splitText and numbers', () => {
     });
 });
 
+describe('splitText and abbreviations', () => {
+    const forms = (language, text) => splitText(language, text).tokens.map((token) => token.form);
+
+    test.each([
+        ['English', 'Mr. Smith and Mrs Jones, e.g. J. K. Rowling, etc.', ['Smith', 'and', 'Jones', 'Rowling']],
+        ['German', 'Dr. Weber kommt z. B. um ca. 3 Uhr, d.h. bzw. später.', ['Weber', 'kommt', 'um', 'Uhr', 'später']],
+        ['Spanish', 'La Sra. López, p. ej., vive en EE.UU. aprox.', ['La', 'López', 'vive', 'en']],
+        ['French', 'Mme Dupont, p. ex., c.-à-d. M. Martin, etc.', ['Dupont', 'Martin']],
+        ['Estonian', 'Pr. Tamm tuli nt eile jne.', ['Tamm', 'tuli', 'eile']],
+    ])('%s: an abbreviation is not a word', (language, text, words) => {
+        expect(forms(language, text)).toEqual(words);
+    });
+
+    test('a real word that looks like an abbreviation stays, and addresses are dropped', () => {
+        expect(forms('English', 'I ate a fig. Stop at the strand.')).toEqual(['I', 'ate', 'a', 'fig', 'Stop', 'at', 'the', 'strand']);
+        expect(forms('English', 'Write to a.b@mail.com or see https://ladu.ee/words.')).toEqual(['Write', 'to', 'or', 'see']);
+    });
+
+    test('the dot of an abbreviation ends no sentence', () => {
+        const text = 'We met Mr. Smith. He left.';
+        const split = splitText('English', text);
+
+        expect(contextOf(text, split, split.tokens[0])).toBe('We met Mr. Smith.');
+    });
+});
+
 describe('contextOf', () => {
     test('the context is the sentence of the word', () => {
         const text = 'First one. Second here! Third?';
