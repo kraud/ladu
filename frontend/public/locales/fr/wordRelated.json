@@ -240,7 +240,8 @@
       "guessesHint": "Ladu a choisi le sens le plus probable. Une ligne en tirets marque ces mots.",
       "partOfSpeechCount": "{{partOfSpeech}} : {{count}}",
       "textHint": "Touche un mot marqué pour voir son sens.",
-      "guess": "Supposition : vérifie le sens"
+      "guess": "Supposition : vérifie le sens",
+      "finish": "Terminer automatiquement"
     }
   },
   "addWordPage": {

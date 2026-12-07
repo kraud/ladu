@@ -235,7 +235,8 @@
       "guessesHint": "Ladu valis kõige tõenäolisema tähenduse. Katkendjoon märgib neid sõnu.",
       "partOfSpeechCount": "{{partOfSpeech}}: {{count}}",
       "textHint": "Puuduta märgitud sõna, et näha selle tähendust.",
-      "guess": "Oletus: kontrolli tähendust"
+      "guess": "Oletus: kontrolli tähendust",
+      "finish": "Lõpeta automaatselt"
     }
   },
   "addWordPage": {

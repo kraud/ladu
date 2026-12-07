@@ -240,7 +240,8 @@
       "guessesHint": "Ladu eligió el significado más probable. Una línea discontinua marca estas palabras.",
       "partOfSpeechCount": "{{partOfSpeech}}: {{count}}",
       "textHint": "Toca una palabra marcada para ver su significado.",
-      "guess": "Suposición: revisa el significado"
+      "guess": "Suposición: revisa el significado",
+      "finish": "Terminar automáticamente"
     }
   },
   "addWordPage": {

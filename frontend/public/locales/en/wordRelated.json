@@ -235,7 +235,8 @@
       "guessesHint": "Ladu chose the most likely meaning. A dashed line marks these words.",
       "partOfSpeechCount": "{{partOfSpeech}}: {{count}}",
       "textHint": "Tap a marked word to see its meaning.",
-      "guess": "Guess: check the meaning"
+      "guess": "Guess: check the meaning",
+      "finish": "Finish automatically"
     }
   },
   "addWordPage": {

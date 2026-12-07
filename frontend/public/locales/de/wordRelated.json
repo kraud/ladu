@@ -235,7 +235,8 @@
       "guessesHint": "Ladu hat die wahrscheinlichste Bedeutung gewählt. Eine gestrichelte Linie markiert diese Wörter.",
       "partOfSpeechCount": "{{partOfSpeech}}: {{count}}",
       "textHint": "Tippe auf ein markiertes Wort, um seine Bedeutung zu sehen.",
-      "guess": "Geraten: prüfe die Bedeutung"
+      "guess": "Geraten: prüfe die Bedeutung",
+      "finish": "Automatisch abschließen"
     }
   },
   "addWordPage": {

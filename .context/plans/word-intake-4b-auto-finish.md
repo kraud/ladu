@@ -1,6 +1,6 @@
 # Plan: Word intake 4b, automatic finish (text to words in one step)
 
-Status: **In progress. Planned on 2026-12-07. Slices A1 to A3 built on 2026-12-07.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged). Slices 4b-5 (e2e, docs) and 4b-6 (close) of that plan run after this plan.
+Status: **In progress. Planned on 2026-12-07. Slices A1 to A4 built on 2026-12-07; next: slices 4b-5 and 4b-6 of the step-4 plan.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged). Slices 4b-5 (e2e, docs) and 4b-6 (close) of that plan run after this plan.
 
 Goal: a fast path from a pasted text to saved words. A user who trusts Ladu accepts the automatic result in one step. A careful user goes through the five steps. Later an LLM will make the part-of-speech and meaning guesses better, so most users will accept. This plan builds the automatic pipeline now, with the current rules (no LLM).
 
@@ -392,7 +392,11 @@ Tests: `AddWordsPage.test.tsx` +6 new (the marks and the legend, the tooltip of 
 Word intake, text: "Finish automatically" in the header of the steps view runs the pipeline from the current stage, keeps every choice of the user and opens the result; a failure shows "Try again" in the steps view and changes nothing. "Find words" on the first stage of the steps view opens the result too. Docs: the automatic result, its rules, its counts and its traps in features/word-intake.md. Word intake 4b, slice A4.
 ```
 
-**As built.** (Add after the slice.)
+**As built (A4, 2026-12-07).** OP-8 and OP-9 closed (Review log R-14, R-15); the string as proposed. Differences from the plan:
+- The step list and the failure alert of a run from stages 2 to 5 are outside the fieldset that disables the stages (R-16, a Chromium defect); the alert is under the step list, as planned.
+- The progress line under the header is always in the page while the button shows (screen-reader only while nothing runs), so a screen reader hears each part.
+- The page title has a minimum width (R-17).
+Tests: `AddWordsPage.test.tsx` +5 new in "'Finish automatically'": not on stage 1, and an unticked word stays out of the run (the last resolve request, the count); a meaning that the user chose stays (the save body) and is not a guess; no call from the summary when nothing changed; a failure keeps the stage and the ticks, and "Try again" opens the result; "Start over" in the result opens the Input view. `countOf` and `result` moved to the top of the file. Intake: 182 tests in 12 files. `npm test`: 2433 tests in 165 files, green; `npm run typecheck` green; `npm run lint` 0 errors (4 old warnings). Browser (test account): result → steps → stage 2 → untick "Morgen" → "Finish automatically" (progress "Looking up meanings…", "Building words…"; no extract call; 56 words, "Morgen" gone); stage 4 → "Finish automatically" (no call; the result); stage 1 has "Find words" and no header button; "Start over" in the result (A3) and in the steps view; the phone header (R-14); 921 px light (R-17); 1440 px one header row; no sideways scroll; no console error. Nothing saved. No screenshot added to `design/assets/screens/`.
 
 ### After A4
 
@@ -402,8 +406,6 @@ Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. Slice 
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
-| OP-8 | Minor | A4 | Phone header of the steps view: "Show text" and "Start over" share one row today. A third button ("Finish automatically") does not fit at 375 px. | (a) **Recommended:** "Finish automatically" has its own full-width row under the title; "Show text" and "Start over" share the next row. (b) The three buttons are icons with a title on a phone. |
-| OP-9 | Minor | A4 | On stage 1 of the steps view, "Finish automatically" would do the same as "Find words". | (a) **Recommended:** do not show the header button on stage 1. (b) Show it, and run from extract. |
 
 ## Review log
 
@@ -421,7 +423,11 @@ Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. Slice 
 | R-11 | Minor | OP-12: owned words that are not ticked get no tag and are in no count. | 2026-12-07, A3: kept (the counts say what the save does). |
 | R-12 | Minor | Found in A3: on a `StatCard` the number is big above the label, but the A2 labels `toAdd`, `guesses`, `have` held `{{count}}` ("57" then "57 words to add"). | 2026-12-07, A3, user decision: the three labels have no number ("words to add"), still plural by count, in the five files. |
 | R-13 | Minor | Found in the A3 browser check: `.stat-card .s-sub` is a flex row, so the lines of a card stood side by side; the word buttons had the browser's focus outline, not the app ring. | 2026-12-07, A3: the lines go in one column element inside `sub`; the word buttons have `focus-visible:ring-3 focus-visible:ring-ring/50` (also in the side panel). |
-| R-7 | Moderate | Found in the A2 browser check: with the steps wrapped in a `display: contents` fieldset, Chromium gave the step list (`@container`) no box on the Meaning stage (`getBoundingClientRect` 0 × 0). | 2026-12-07, A2: the fieldset is a flex column with no border, margin or padding (`m-0 flex min-w-0 flex-col gap-4 border-0 p-0`). Trap 5 in the feature doc. |
+| R-14 | Minor | OP-8: three header buttons do not fit in one row at 375 px. | 2026-12-07, A4: "Finish automatically" has its own full-width row under the title; "Show text" and "Start over" share the next row. |
+| R-15 | Minor | OP-9: on stage 1, "Finish automatically" would do the same as "Find words". | 2026-12-07, A4: not on stage 1. |
+| R-16 | Moderate | Found in the A4 browser check: the step list still lost its box, after every second change of the stage (also at 375 px), with the fieldset of R-7 as a flex column. The real cause is the step list inside the fieldset; the A2 check passed only because a hot reload made a new layout. | 2026-12-07, A4: `IntakeStepper` and the failure alert are outside the fieldset; the fieldset holds only the stage content. The step list is off during a run through `pending`. Checked: 9 stage changes at 375 px and 4 at 1440 px, each with a box. Trap 5 in the feature doc. |
+| R-17 | Minor | Found in the A4 browser check: at 921 px with the text panel docked, the new header button made the title four lines high. | 2026-12-07, A4: the page title has `min-w-[min(100%,20rem)]`, so the header buttons wrap under it in a narrow column; at 1440 px all stay in one row. |
+| R-7 | Moderate | Found in the A2 browser check: with the steps wrapped in a `display: contents` fieldset, Chromium gave the step list (`@container`) no box on the Meaning stage (`getBoundingClientRect` 0 × 0). | 2026-12-07, A2: the fieldset is a flex column with no border, margin or padding (`m-0 flex min-w-0 flex-col gap-4 border-0 p-0`). Not the real fix: see R-16. |
 
 ## Decisions log
 

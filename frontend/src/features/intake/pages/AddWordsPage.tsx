@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeftIcon, ArrowCounterClockwiseIcon, ListPlusIcon, TextAaIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, ArrowCounterClockwiseIcon, LightningIcon, ListPlusIcon, TextAaIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { PageTitle } from '@/components/common/PageTitle';
@@ -202,6 +202,9 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     const title = t(`wordRelated:addWordsPage.${isText ? 'titleText' : 'title'}`);
     // On a phone the header buttons have a row of their own, so the title keeps the width.
     const buttonRow = phone && (panelSections.length > 0 || !isEmpty(state));
+    /** The steps view of a text, after stage 1: "Finish automatically" runs the pipeline from the current stage (stage 1 has "Find words"). */
+    const canFinish = isText && view === 'steps' && state.stage !== 'paste';
+    const progress = auto.part && t(`wordRelated:addWordsPage.auto.step.${auto.part}`);
     const header = (
         <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -213,9 +216,25 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 >
                     <ArrowLeftIcon size={18} />
                 </Link>
-                <PageTitle icon={isText ? TextAaIcon : ListPlusIcon} className="flex-1">
+                {/* A minimum width: in a narrow column (the text panel docked) the buttons go under the title. */}
+                <PageTitle icon={isText ? TextAaIcon : ListPlusIcon} className="min-w-[min(100%,20rem)] flex-1">
                     {title}
                 </PageTitle>
+                {/* On a phone it has its own full-width row under the title. */}
+                {canFinish && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        className={cn(phone && 'w-full')}
+                        disabled={pending}
+                        aria-busy={auto.running || undefined}
+                        onClick={() => auto.run(state.stage)}
+                    >
+                        <LightningIcon weight="bold" />
+                        {t('wordRelated:addWordsPage.auto.finish')}
+                    </Button>
+                )}
                 {/* On a phone: "Start over" takes the row, or shares it with the text button, half each. */}
                 <div className={buttonRow ? 'flex w-full gap-2 *:flex-1' : 'contents'}>
                     {panelSections.length > 0 && (
@@ -238,6 +257,8 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                     )}
                 </div>
             </div>
+            {/* The part of the run that works now; hidden, but still in the page, while nothing runs. */}
+            {canFinish && <p role="status" className={cn('hint text-sm', !progress && 'sr-only')}>{progress}</p>}
         </header>
     );
     const pasteStage = (
@@ -249,13 +270,13 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
             failed={isText ? auto.from === 'paste' : resolve.isError}
             onFind={findWords}
             onRetry={isText ? auto.retry : findWords}
-            progress={auto.part && t(`wordRelated:addWordsPage.auto.step.${auto.part}`)}
+            progress={progress}
         />
     );
     const steps = (
-        // During an automatic run no control of a stage works: the run gives the page its final state. Not
-        // `display: contents`: Chromium then gives the step list (a size container) no box.
-        <fieldset disabled={auto.running} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+        <>
+            {/* Not inside the fieldset below: there, Chromium gives the step list (a size container) no box after
+                every second change of the stage. It is off during a run through `pending`. */}
             <IntakeStepper
                 stage={state.stage}
                 reached={state.reached ?? state.stage}
@@ -265,34 +286,46 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 disabled={pending || save.isSuccess}
                 onGo={(stage) => dispatch({ type: 'goTo', stage })}
             />
+            {/* A run of "Finish automatically" failed: nothing changed. (Stage 1 shows its own alert.) */}
+            {auto.from !== undefined && auto.from !== 'paste' && (
+                <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-(--danger)">
+                    {t('wordRelated:addWordsPage.auto.failed')}
+                    <Button type="button" variant="outline" size="sm" onClick={auto.retry}>
+                        {t('wordRelated:addWordsPage.auto.retry')}
+                    </Button>
+                </div>
+            )}
 
-            {state.stage === 'paste' && pasteStage}
-            {state.stage === 'choose' && <ChooseWordsStage state={state} dispatch={dispatch} pending={resolve.isPending} failed={resolve.isError} onLookUp={lookUp} />}
-            {state.stage === 'partOfSpeech' && <PartOfSpeechStage state={state} dispatch={dispatch} focusRequest={focusRequest} />}
-            {state.stage === 'meaning' && (
-                <MeaningStage state={state} dispatch={dispatch} pending={build.isPending} failed={build.isError} onBuild={buildWords} focusRequest={focusRequest} />
-            )}
-            {summary && (
-                <SummaryStage
-                    summary={summary}
-                    language={state.language}
-                    targetLanguages={state.targetLanguages}
-                    dispatch={dispatch}
-                    tag={tag}
-                    onTagChange={onTagChange}
-                    labelError={labelError}
-                    linkMatches={linkMatches}
-                    dismissIncomplete={dismissIncomplete}
-                    dismissNotFound={dismissNotFound}
-                    summaryTab={state.summaryTab}
-                    choosePartOfSpeech={state.listPartOfSpeech === AUTO}
-                    saving={saving}
-                    onSave={onSave}
-                    focusRequest={focusRequest}
-                    marked={state.mode === 'text'}
-                />
-            )}
-        </fieldset>
+            {/* During an automatic run no control of a stage works: the run gives the page its final state. */}
+            <fieldset disabled={auto.running} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+                {state.stage === 'paste' && pasteStage}
+                {state.stage === 'choose' && <ChooseWordsStage state={state} dispatch={dispatch} pending={resolve.isPending} failed={resolve.isError} onLookUp={lookUp} />}
+                {state.stage === 'partOfSpeech' && <PartOfSpeechStage state={state} dispatch={dispatch} focusRequest={focusRequest} />}
+                {state.stage === 'meaning' && (
+                    <MeaningStage state={state} dispatch={dispatch} pending={build.isPending} failed={build.isError} onBuild={buildWords} focusRequest={focusRequest} />
+                )}
+                {summary && (
+                    <SummaryStage
+                        summary={summary}
+                        language={state.language}
+                        targetLanguages={state.targetLanguages}
+                        dispatch={dispatch}
+                        tag={tag}
+                        onTagChange={onTagChange}
+                        labelError={labelError}
+                        linkMatches={linkMatches}
+                        dismissIncomplete={dismissIncomplete}
+                        dismissNotFound={dismissNotFound}
+                        summaryTab={state.summaryTab}
+                        choosePartOfSpeech={state.listPartOfSpeech === AUTO}
+                        saving={saving}
+                        onSave={onSave}
+                        focusRequest={focusRequest}
+                        marked={state.mode === 'text'}
+                    />
+                )}
+            </fieldset>
+        </>
     );
     const content = (
         <>

@@ -37,6 +37,10 @@ const rows = () => screen.getAllByTestId('intake-row');
 const currentStep = () => within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')
     .find((step) => step.getAttribute('aria-current') === 'step');
 
+/** Text page: the big number of the count card of the automatic result with this label. */
+const countOf = (label: string) => screen.getByText(label).closest('.stat-card')?.querySelector('.s-num')?.textContent;
+/** Text page: the automatic result is on the screen. */
+const result = () => screen.findByText(/^words? to add$/);
 /** A reached stage in the step list. */
 const stepButton = (name: string) => within(screen.getByRole('list', { name: 'Steps' })).getByRole('button', { name: new RegExp(name) });
 /** Text page: from the automatic result to a stage, with the step list. */
@@ -1295,10 +1299,6 @@ describe('AddWordsPage — text mode', () => {
         const RUN_RESOLVED = { write: own('write', doubtful), house: own('house', foundWord('Noun')) };
         const TEXT = 'She wrote a letter. The house is old. A zorp.';
         const stored = () => JSON.parse(localStorage.getItem('ladu.intake.text.user-me') ?? 'null');
-        /** The big number of the count card with this label. */
-        const countOf = (label: string) => screen.getByText(label).closest('.stat-card')?.querySelector('.s-num')?.textContent;
-        /** The result is on the screen. */
-        const result = () => screen.findByText(/^words? to add$/);
         /** The user has "house" (a strong match): the save skips it. */
         const HAVE_HOUSE: IntakeFakeOptions['drafted'] = {
             house: {
@@ -1896,6 +1896,97 @@ describe('AddWordsPage — "Choose words", complete', () => {
 
         await screen.findByRole('heading', { name: 'Check the part of speech' });
         expect(fake.resolveRequests).toHaveLength(3);
+    });
+
+    describe('"Finish automatically"', () => {
+        const finishButton = () => screen.getByRole('button', { name: 'Finish automatically' });
+        /** A found verb whose source is the word itself, with one meaning for each lemma; doubtful with two. */
+        function verb(word: string, ...lemmas: string[]) {
+            const base = foundWord('Verb');
+            const groups = (lemmas.length > 0 ? lemmas : [word]).map((lemma) => ({
+                ...base.groups[0]!, id: `Verb|${lemma}|x`, lemma, sense: `${lemma} sense`, source: { word }, words: { English: [{ word: lemma }] },
+            }));
+            return {
+                ...base, groups, chosen: groups[0]!.id,
+                ...(groups.length > 1 ? { confidence: 'check' as const, confidenceByPartOfSpeech: { Verb: 'check' as const } } : {}),
+            };
+        }
+
+        it('is not on stage 1, and keeps a word that the user unticked out of the run', async () => {
+            const { user, fake } = await toChoose({ resolved: { write: verb('write'), see: verb('see') } });
+            await user.click(screen.getByRole('checkbox', { name: 'write' }));
+
+            await user.click(finishButton());
+
+            await result();
+            expect(fake.resolveRequests.at(-1)!.items.map((item) => item.text)).toEqual(['see']);
+            expect(countOf('word to add')).toBe('1');
+            await throughSteps(user, 'Input');
+            expect(screen.queryByRole('button', { name: 'Finish automatically' })).not.toBeInTheDocument();
+        });
+
+        it('keeps a meaning that the user chose, and does not count it as a guess', async () => {
+            const { user, fake } = await toChoose({ resolved: { write: verb('write'), see: verb('see', 'see', 'date') } });
+            await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
+            await user.click(await screen.findByRole('button', { name: 'Next' }));
+            await screen.findByRole('heading', { name: 'Check the meaning' });
+            await user.click(screen.getByRole('button', { name: 'Show the meanings of see' }));
+            await user.click(within(screen.getByRole('radiogroup', { name: 'Meaning of see' })).getByRole('radio', { name: /date/ }));
+
+            await user.click(finishButton());
+
+            await result();
+            expect(countOf('words to add')).toBe('2');
+            expect(screen.queryByText(/^meanings? (is|are) a guess$/)).not.toBeInTheDocument();
+            await user.click(screen.getByRole('button', { name: 'Save 2 words' }));
+            await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
+            expect(fake.batchRequests[0]!.items.map((item) => item.meaning?.lemma)).toEqual(['write', 'date']);
+        });
+
+        it('makes no call from the summary when nothing changed, and opens the result', async () => {
+            const { user, fake } = await toChoose({ resolved: { write: verb('write'), see: verb('see') } });
+            await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
+            await user.click(await screen.findByRole('button', { name: 'Next' }));
+            await user.click(await screen.findByRole('button', { name: 'Build words' }));
+            await screen.findByRole('heading', { name: 'Summary' });
+            const calls = fake.calls.length;
+
+            await user.click(finishButton());
+
+            await result();
+            expect(fake.calls).toHaveLength(calls);
+        });
+
+        it('changes nothing when a call fails, and "Try again" opens the result', async () => {
+            const { user, fake } = await toChoose({ resolved: { write: verb('write'), see: verb('see') } });
+            await user.click(screen.getByRole('checkbox', { name: 'write' }));
+            fake.failNext('resolve');
+
+            await user.click(finishButton());
+
+            const alert = await screen.findByRole('alert');
+            expect(alert).toHaveTextContent('Ladu could not finish. Nothing changed.');
+            expect(screen.getByRole('heading', { name: 'Choose words' })).toBeInTheDocument();
+            expect(screen.getByRole('checkbox', { name: 'write' })).not.toBeChecked();
+            expect(screen.getByRole('checkbox', { name: 'see' })).toBeChecked();
+
+            await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+            await result();
+            expect(countOf('word to add')).toBe('1');
+        });
+
+        it('"Start over" in the result opens the Input view with no step list', async () => {
+            const { user } = await toChoose({ resolved: { write: verb('write'), see: verb('see') } });
+            await user.click(finishButton());
+            await result();
+
+            await user.click(screen.getByRole('button', { name: 'Start over' }));
+            await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /Start over|Clear/ }));
+
+            expect(await screen.findByRole('textbox', { name: 'Text' })).toHaveValue('');
+            expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument();
+        });
     });
 
     it('shows "wrote, writes → write" on the meaning stage for a word from a text', async () => {
