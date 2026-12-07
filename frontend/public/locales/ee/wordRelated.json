@@ -190,7 +190,7 @@
       },
       "emptyTab": "Siin pole sõnu.",
       "noWords": "Selles tekstis ei leitud sõnu.",
-      "selected": "{{count}} / {{max}} valitud",
+      "max": "Kuni {{max}}",
       "limit": "Eemalda üks sõna, et teist lisada.",
       "selectAll": "Vali kõik",
       "ambiguous": "See vorm võib pärineda mitmest sõnast.",
@@ -255,6 +255,7 @@
   },
   "textPanel": {
     "title": "Sinu tekst",
+    "show": "Näita teksti",
     "hint": {
       "choose": "Puuduta sõna, et see valida või valik eemaldada.",
       "partOfSpeech": "Iga värv on sõnaliik. Puuduta sõna, et minna selle kaardi juurde.",

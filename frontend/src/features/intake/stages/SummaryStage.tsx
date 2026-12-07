@@ -314,7 +314,8 @@ export function SummaryStage({
     return (
         <>
             <fieldset disabled={saving} className="flex min-w-0 flex-col gap-3">
-                <h2 className="h2">{t('wordRelated:addWordsPage.steps.summary')}</h2>
+                {/* The step list shows the stage; the heading is for a screen reader. */}
+                <h2 className="sr-only">{t('wordRelated:addWordsPage.steps.summary')}</h2>
                 <Tabs value={tab} onValueChange={(next) => openTab(next as SummaryTab)}>
                     <CountTabsList checkAtZero tabs={tabs.map((entry) => ({ ...entry, icon: GROUP_ICONS[entry.value], mark: marked ? SUMMARY_MARKS[entry.value] : undefined }))} />
                     <TabsContent value="new">

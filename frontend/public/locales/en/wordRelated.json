@@ -190,7 +190,7 @@
       },
       "emptyTab": "No words here.",
       "noWords": "No words found in this text.",
-      "selected": "{{count}} of {{max}} selected",
+      "max": "Max {{max}}",
       "limit": "Remove a word to add another.",
       "selectAll": "Select all",
       "ambiguous": "This form can come from more than one word.",
@@ -255,6 +255,7 @@
   },
   "textPanel": {
     "title": "Your text",
+    "show": "Show text",
     "hint": {
       "choose": "Tap a word to select it or clear it.",
       "partOfSpeech": "Each colour is a part of speech. Tap a word to go to its card.",

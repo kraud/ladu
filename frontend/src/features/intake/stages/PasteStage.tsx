@@ -60,7 +60,8 @@ export function PasteStage({
     return (
         <>
             <section className="flex flex-col gap-3">
-                <h2 className="h2">{t('wordRelated:addWordsPage.paste.title')}</h2>
+                {/* The step list shows the stage; the heading is for a screen reader. */}
+                <h2 className="sr-only">{t('wordRelated:addWordsPage.paste.title')}</h2>
                 <p className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.paste.hint')}</p>
                 {/* While the words are looked up, nothing changes: the answer belongs to what was sent. */}
                 <fieldset disabled={pending} className="card card-pad flex min-w-0 flex-col gap-5">

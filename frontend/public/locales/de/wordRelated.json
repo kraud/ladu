@@ -190,7 +190,7 @@
       },
       "emptyTab": "Hier sind keine Wörter.",
       "noWords": "In diesem Text wurden keine Wörter gefunden.",
-      "selected": "{{count}} von {{max}} ausgewählt",
+      "max": "Max. {{max}}",
       "limit": "Entferne ein Wort, um ein anderes hinzuzufügen.",
       "selectAll": "Alle auswählen",
       "ambiguous": "Diese Form kann von mehr als einem Wort kommen.",
@@ -255,6 +255,7 @@
   },
   "textPanel": {
     "title": "Dein Text",
+    "show": "Text anzeigen",
     "hint": {
       "choose": "Tippe auf ein Wort, um es auszuwählen oder die Auswahl aufzuheben.",
       "partOfSpeech": "Jede Farbe ist eine Wortart. Tippe auf ein Wort, um zu seiner Karte zu gehen.",

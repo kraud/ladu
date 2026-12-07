@@ -1321,7 +1321,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
         expect(tabName('Existing')).toHaveTextContent('(1)');
         expect(tabName('Common')).toHaveTextContent('(1)');
         expect(tabName('Not in the dictionary')).toHaveTextContent('(1)');
-        expect(screen.getByText('2 of 100 selected')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Look up 2 words' })).toBeInTheDocument();
 
         await user.click(tabName('Existing'));
         expect(screen.getByRole('checkbox', { name: 'house' })).not.toBeChecked();
@@ -1370,18 +1370,20 @@ describe('AddWordsPage — "Choose words", complete', () => {
         await user.click(all);
         expect(screen.getByRole('checkbox', { name: 'the' })).toBeChecked();
         expect(all).toHaveAttribute('aria-pressed', 'true');
-        expect(screen.getByText('3 of 100 selected')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Look up 3 words' })).toBeInTheDocument();
 
         await user.click(all);
         expect(screen.getByRole('checkbox', { name: 'the' })).not.toBeChecked();
     });
 
-    it('stops at 100 different base forms: the other boxes are off, with the line', async () => {
+    it('stops at 100 different base forms: the other boxes are off, with the reason', async () => {
         const many = Array.from({ length: 102 }, (_, i) => extractRow(`word${String(i).padStart(3, '0')}`, { count: 110 - i }));
         const { user } = await toChoose({ extractRows: many });
 
-        expect(screen.getByText('100 of 100 selected')).toBeInTheDocument();
-        expect(screen.getByText('Remove a word to add another.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Look up 100 words' })).toBeInTheDocument();
+        expect(screen.getByText('Max 100')).toBeInTheDocument();
+        // At the limit, an icon says why a box is off.
+        expect(screen.getByRole('button', { name: 'Remove a word to add another.' })).toBeInTheDocument();
         // The two rarest-count words are not ticked, and cannot be.
         expect(screen.getByRole('checkbox', { name: 'word100' })).toHaveAttribute('data-disabled');
         expect(screen.getByRole('checkbox', { name: 'word101' })).toHaveAttribute('data-disabled');
@@ -1403,7 +1405,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
 
         expect(panel.getByRole('button', { name: 'wrote' })).toHaveAttribute('aria-pressed', 'false');
         expect(screen.getByRole('checkbox', { name: 'write' })).not.toBeChecked();
-        expect(screen.getByText('1 of 100 selected')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Look up 1 word' })).toBeInTheDocument();
 
         // The checkbox of the list changes the panel too.
         await user.click(screen.getByRole('checkbox', { name: 'write' }));

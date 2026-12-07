@@ -19,6 +19,7 @@ import { SUPPORTED_LANGUAGE_LABELS } from '@/lib/language';
 import { cn } from '@/lib/utils';
 import { resolveLoadingToastError, resolveLoadingToastSuccess, startLoadingToast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/authStore';
+import { useIsMobile } from '@/lib/useMediaQuery';
 import { IntakeStepper } from '../components/IntakeStepper';
 import { lookupRequest, selectedKeys } from '../chooseWords';
 import { StageTextPanel } from '../components/StageTextPanel';
@@ -48,6 +49,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     const user = useAuthStore((s) => s.user);
     const accountLanguages = (user?.languages ?? []).filter((label) => SUPPORTED_LANGUAGE_LABELS.includes(label));
     const [state, dispatch] = useIntakeState(user?.id ?? '', accountLanguages, mode);
+    const phone = useIsMobile();
     const resolve = useResolveIntake();
     const extract = useExtractText();
     const build = useBuildDrafts();
@@ -182,6 +184,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     }
 
     const title = t(`wordRelated:addWordsPage.${isText ? 'titleText' : 'title'}`);
+    const textRow = phone && panelSections.length > 0;
     const header = (
         <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -193,22 +196,30 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 >
                     <ArrowLeftIcon size={18} />
                 </Link>
-                {/* With the "Your text" button in the row, the title keeps room for its words and the buttons wrap below it. */}
-                <PageTitle icon={isText ? TextAaIcon : ListPlusIcon} className={cn('flex-1', panelSections.length > 0 && 'min-w-56')}>
+                <PageTitle icon={isText ? TextAaIcon : ListPlusIcon} className="flex-1">
                     {title}
                 </PageTitle>
-                {panelSections.length > 0 && (
-                    <SidebarTrigger label={t('wordRelated:textPanel.title')} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'gap-1.5')}>
-                        <TextAaIcon weight="bold" />
-                        {t('wordRelated:textPanel.title')}
-                    </SidebarTrigger>
-                )}
-                {!isEmpty(state) && (
-                    <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirming(true)}>
-                        <ArrowCounterClockwiseIcon weight="bold" />
-                        {t('wordRelated:addWordsPage.startOver')}
-                    </Button>
-                )}
+                {/* On a phone with the text button (a phone only), the two buttons share a row, half each. */}
+                <div className={textRow ? 'flex w-full gap-2 *:flex-1' : 'contents'}>
+                    {panelSections.length > 0 && (
+                        <SidebarTrigger label={t('wordRelated:textPanel.show')} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'gap-1.5')}>
+                            <TextAaIcon weight="bold" />
+                            {t('wordRelated:textPanel.show')}
+                        </SidebarTrigger>
+                    )}
+                    {!isEmpty(state) && (
+                        <Button
+                            type="button"
+                            variant={textRow ? 'outline' : 'ghost'}
+                            size={textRow ? 'lg' : 'sm'}
+                            disabled={pending}
+                            onClick={() => setConfirming(true)}
+                        >
+                            <ArrowCounterClockwiseIcon weight="bold" />
+                            {t('wordRelated:addWordsPage.startOver')}
+                        </Button>
+                    )}
+                </div>
             </div>
         </header>
     );

@@ -183,7 +183,8 @@ export function MeaningStage({
     return (
         <>
             <section className="flex flex-col gap-3">
-                <h2 className="h2">{t('wordRelated:addWordsPage.meaning.title')}</h2>
+                {/* The step list shows the stage; the heading is for a screen reader. */}
+                <h2 className="sr-only">{t('wordRelated:addWordsPage.meaning.title')}</h2>
                 <Tabs value={filter} onValueChange={(next) => setFilter(next as Tab)}>
                     <CountTabsList tabs={tabs} label={t('wordRelated:addWordsPage.meaning.filter')} />
                     {TABS.map((value) => (

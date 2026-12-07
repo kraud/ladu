@@ -164,7 +164,8 @@ export function PartOfSpeechStage({
     return (
         <>
             <section className="flex flex-col gap-3">
-                <h2 className="h2">{t('wordRelated:addWordsPage.partOfSpeech.title')}</h2>
+                {/* The step list shows the stage; the heading is for a screen reader. */}
+                <h2 className="sr-only">{t('wordRelated:addWordsPage.partOfSpeech.title')}</h2>
                 <div ref={container}>
                     <Tabs value={tabValue(tab)} onValueChange={(next) => setChosen(next === 'none' ? '' : String(next))}>
                         <CountTabsList

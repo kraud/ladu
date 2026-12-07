@@ -195,7 +195,7 @@
       },
       "emptyTab": "Aucun mot ici.",
       "noWords": "Aucun mot trouvé dans ce texte.",
-      "selected": "{{count}} sur {{max}} sélectionnés",
+      "max": "Max. {{max}}",
       "limit": "Retire un mot pour en ajouter un autre.",
       "selectAll": "Tout sélectionner",
       "ambiguous": "Cette forme peut venir de plusieurs mots.",
@@ -260,6 +260,7 @@
   },
   "textPanel": {
     "title": "Ton texte",
+    "show": "Afficher le texte",
     "hint": {
       "choose": "Touche un mot pour le sélectionner ou le retirer.",
       "partOfSpeech": "Chaque couleur est une classe grammaticale. Touche un mot pour aller à sa carte.",

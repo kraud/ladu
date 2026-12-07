@@ -7,7 +7,7 @@
  * The words are in a grid, like the part-of-speech stage: 3 columns on a large screen, fewer when a word wraps.
  */
 import { useRef, useState } from 'react';
-import { ChecksIcon, PlusCircleIcon, QuestionIcon, StackIcon, UserIcon, type Icon } from '@phosphor-icons/react';
+import { ChecksIcon, PlusCircleIcon, QuestionIcon, StackIcon, UserIcon, WarningCircleIcon, type Icon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconTooltip } from '@/components/common/IconTooltip';
 import { StickyFooter } from '@/components/common/StickyFooter';
@@ -119,15 +119,8 @@ export function ChooseWordsStage({
     return (
         <>
             <section className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h2 className="h2">{t('wordRelated:addWordsPage.choose.title')}</h2>
-                    {rows.length > 0 && (
-                        <p className="text-sm font-medium" aria-live="polite">
-                            {t('wordRelated:addWordsPage.choose.selected', { count: selected.length, max: MAX_SELECTED })}
-                            {full && <span className="ml-2 font-normal text-(--muted)">{t('wordRelated:addWordsPage.choose.limit')}</span>}
-                        </p>
-                    )}
-                </div>
+                {/* The step list shows the stage; the heading is for a screen reader. */}
+                <h2 className="sr-only">{t('wordRelated:addWordsPage.choose.title')}</h2>
                 {rows.length === 0 ? (
                     <p className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.choose.noWords')}</p>
                 ) : (
@@ -188,14 +181,22 @@ export function ChooseWordsStage({
                 <Button type="button" variant="outline" disabled={pending} onClick={() => dispatch({ type: 'goTo', stage: 'paste' })}>
                     {t('wordRelated:addWordsPage.choose.back')}
                 </Button>
-                <Button
-                    type="button"
-                    className="ml-auto"
-                    disabled={selected.length === 0 || pending}
-                    onClick={onLookUp}
-                >
-                    {pending ? t('wordRelated:addWordsPage.paste.finding') : t('wordRelated:addWordsPage.choose.lookUp', { count: selected.length })}
-                </Button>
+                <div className="ml-auto flex items-center gap-2">
+                    {/* At the limit, the icon says why a box is off. */}
+                    {full && (
+                        <IconTooltip
+                            label={t('wordRelated:addWordsPage.choose.limit')}
+                            text={t('wordRelated:addWordsPage.choose.limit')}
+                            className="size-8 shrink-0 text-(--warning)"
+                        >
+                            <WarningCircleIcon size={18} aria-hidden />
+                        </IconTooltip>
+                    )}
+                    <span className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.choose.max', { max: MAX_SELECTED })}</span>
+                    <Button type="button" disabled={selected.length === 0 || pending} onClick={onLookUp}>
+                        {pending ? t('wordRelated:addWordsPage.paste.finding') : t('wordRelated:addWordsPage.choose.lookUp', { count: selected.length })}
+                    </Button>
+                </div>
             </StickyFooter>
         </>
     );
