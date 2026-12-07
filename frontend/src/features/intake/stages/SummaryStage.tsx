@@ -106,6 +106,8 @@ export function SummaryStage({
     // With no room for the sentence, the reason of "Save" is an icon. A width of 0 is unknown.
     const { ref: footer, width: footerWidth } = useElementWidth();
     const short = phone || (footerWidth > 0 && footerWidth < 800);
+    // On a phone, with a tag, the tag has its own row, so "Save" fills the other one.
+    const wideSave = phone && tag.kind !== 'none';
     /** A corrected word stays in its first tab: "New" has the words that were ready at once. */
     const added = fresh.filter((entry) => !entry.origin);
     const inOrder = <Entry,>(entries: Entry[], idOf: (entry: Entry) => string) =>
@@ -407,17 +409,22 @@ export function SummaryStage({
                         disabled={saving}
                         phone={phone}
                     />
-                    <div className="ml-auto flex items-center justify-end gap-1 sm:gap-2">
+                    <div className={cn('ml-auto flex items-center justify-end gap-1 sm:gap-2', wideSave && 'w-full')}>
                         {/* One reason at a time: first what the tag needs, then the words. */}
                         {waits &&
                             (short ? (
-                                <IconTooltip label={waits} text={waits} className="size-8 shrink-0 text-(--warning) max-sm:w-7">
+                                <IconTooltip
+                                    label={waits}
+                                    text={waits}
+                                    // At the right of a wide "Save", under the hint icon of the tag.
+                                    className={cn('size-8 shrink-0 text-(--warning) max-sm:w-7', wideSave && 'order-last')}
+                                >
                                     <WarningCircleIcon size={18} aria-hidden />
                                 </IconTooltip>
                             ) : (
                                 <span className="text-sm text-(--muted)">{waits}</span>
                             ))}
-                        <Button type="button" disabled={saveCount === 0 || left > 0 || unresolved > 0 || tagMissing || saving} onClick={onSave}>
+                        <Button type="button" className={cn(wideSave && 'flex-1')} disabled={saveCount === 0 || left > 0 || unresolved > 0 || tagMissing || saving} onClick={onSave}>
                             <FloppyDiskIcon weight="bold" />
                             {t('wordRelated:addWordsPage.summary.save', { count: saveCount })}
                         </Button>

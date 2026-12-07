@@ -3,7 +3,8 @@
  * tag, grey while not), a split button that says the choice and changes it, then what the choice needs.
  * "No tag": the main button is off. "New tag": a visibility button inside the split button, and the name field.
  * "Existing tag": the tag search. A hint icon says what "No tag" and "Existing tag" do. The tick "Add the tag to
- * the words you already have" is in the menu. On a phone the field has its own row, above the buttons.
+ * the words you already have" is in the menu. On a phone, with a tag, all of this is one row above "Save"; with
+ * "No tag" it shares the row of "Save".
  */
 import { GlobeIcon, InfoIcon, LockIcon, PlusIcon, ProhibitIcon, TagIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -58,79 +59,74 @@ export function FooterTagPicker({
     const chosen = kinds.find((entry) => entry.kind === choice.kind)!;
     const visibility = VISIBILITIES.find((entry) => entry.value === choice.visibility)!;
     const hint = choice.kind === 'new' ? undefined : summary(`tagHint.${choice.kind}`);
-    const hintIcon = hint && (
-        <IconTooltip label={hint} text={hint} className="size-8 shrink-0 text-(--muted) max-sm:w-7">
-            <InfoIcon size={18} aria-hidden />
-        </IconTooltip>
-    );
 
     return (
         <fieldset disabled={disabled} className="contents">
-            <div className="flex items-center gap-1 sm:gap-2" data-testid="intake-tag-section">
-                <TagIcon
-                    size={phone ? 22 : 28}
-                    weight="duotone"
-                    aria-hidden="true"
-                    data-testid="intake-tag-icon"
-                    className={cn('shrink-0 transition-colors', choice.kind === 'none' ? 'text-(--muted)' : 'text-primary')}
-                />
-                <SplitButton
-                    menuLabel={summary('tag')}
-                    align="start"
-                    disabled={disabled}
-                    mainDisabled={choice.kind === 'none'}
-                    items={[
-                        ...kinds.map(({ kind, label, icon }) => ({ label, icon, onSelect: () => onChange({ ...choice, kind }) })),
-                        ...(choice.kind !== 'none' && link
-                            ? [{ label: summary('link'), checked: link.checked, onSelect: () => link.onChange(!link.checked) }]
-                            : []),
-                    ]}
-                    middle={
-                        choice.kind === 'new' &&
-                        !isDemo && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            className="-ml-px h-auto self-stretch rounded-none px-2"
-                                            aria-label={`${t('tags:form.visibilityField')}: ${t(visibility.name)}`}
-                                            disabled={disabled}
+            {/* The same elements in both layouts, so a field keeps its focus. */}
+            <div className={phone && choice.kind !== 'none' ? 'order-first flex w-full items-center gap-1.5' : 'contents'}>
+                <div className="flex shrink-0 items-center gap-1 sm:gap-2" data-testid="intake-tag-section">
+                    <TagIcon
+                        size={phone ? 22 : 28}
+                        weight="duotone"
+                        aria-hidden="true"
+                        data-testid="intake-tag-icon"
+                        className={cn('shrink-0 transition-colors', choice.kind === 'none' ? 'text-(--muted)' : 'text-primary')}
+                    />
+                    <SplitButton
+                        menuLabel={summary('tag')}
+                        align="start"
+                        disabled={disabled}
+                        mainDisabled={choice.kind === 'none'}
+                        items={[
+                            ...kinds.map(({ kind, label, icon }) => ({ label, icon, onSelect: () => onChange({ ...choice, kind }) })),
+                            ...(choice.kind !== 'none' && link
+                                ? [{ label: summary('link'), checked: link.checked, onSelect: () => link.onChange(!link.checked) }]
+                                : []),
+                        ]}
+                        middle={
+                            choice.kind === 'new' &&
+                            !isDemo && (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                className="-ml-px h-auto self-stretch rounded-none px-2"
+                                                aria-label={`${t('tags:form.visibilityField')}: ${t(visibility.name)}`}
+                                                disabled={disabled}
+                                            >
+                                                <visibility.icon size={16} aria-hidden="true" />
+                                            </Button>
+                                        }
+                                    />
+                                    <DropdownMenuContent side="top" align="start" className="w-max max-w-72">
+                                        <DropdownMenuRadioGroup
+                                            value={choice.visibility}
+                                            onValueChange={(next) => onChange({ ...choice, visibility: next as TagVisibility })}
                                         >
-                                            <visibility.icon size={16} aria-hidden="true" />
-                                        </Button>
-                                    }
-                                />
-                                <DropdownMenuContent side="top" align="start" className="w-max max-w-72">
-                                    <DropdownMenuRadioGroup
-                                        value={choice.visibility}
-                                        onValueChange={(next) => onChange({ ...choice, visibility: next as TagVisibility })}
-                                    >
-                                        {VISIBILITIES.map(({ value, name, hint: about, icon: VisibilityIcon }) => (
-                                            <DropdownMenuRadioItem key={value} value={value} closeOnClick className="items-start">
-                                                <VisibilityIcon size={16} aria-hidden="true" className="mt-0.5" />
-                                                <span className="flex flex-col">
-                                                    <span>{t(name)}</span>
-                                                    <span className="text-xs text-(--muted)">{t(about)}</span>
-                                                </span>
-                                            </DropdownMenuRadioItem>
-                                        ))}
-                                    </DropdownMenuRadioGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        )
-                    }
-                >
-                    {chosen.label}
-                </SplitButton>
-            </div>
+                                            {VISIBILITIES.map(({ value, name, hint: about, icon: VisibilityIcon }) => (
+                                                <DropdownMenuRadioItem key={value} value={value} closeOnClick className="items-start">
+                                                    <VisibilityIcon size={16} aria-hidden="true" className="mt-0.5" />
+                                                    <span className="flex flex-col">
+                                                        <span>{t(name)}</span>
+                                                        <span className="text-xs text-(--muted)">{t(about)}</span>
+                                                    </span>
+                                                </DropdownMenuRadioItem>
+                                            ))}
+                                        </DropdownMenuRadioGroup>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            )
+                        }
+                    >
+                        {chosen.label}
+                    </SplitButton>
+                </div>
 
-            {choice.kind !== 'none' && (
-                // On a phone: a row of its own, above the buttons, with the hint (the row of the buttons has no room).
-                <div className={cn('flex min-w-0 items-center gap-1', phone ? 'order-first w-full' : 'w-56')}>
-                    <div className="min-w-0 flex-1">
+                {choice.kind !== 'none' && (
+                    <div className={cn('min-w-0', phone ? 'flex-1' : 'w-56')}>
                         {choice.kind === 'new' ? (
                             <Input
                                 aria-label={summary('tagName')}
@@ -143,17 +139,21 @@ export function FooterTagPicker({
                             <TagCombobox
                                 mode="add"
                                 allowCreate={false}
+                                oneLine
                                 selected={choice.tag ? [choice.tag] : []}
                                 // One tag: the last pick replaces the one before it.
                                 onSelectedChange={(next) => onChange({ ...choice, tag: next.at(-1) })}
                             />
                         )}
                     </div>
-                    {phone && hintIcon}
-                </div>
-            )}
+                )}
 
-            {(!phone || choice.kind === 'none') && hintIcon}
+                {hint && (
+                    <IconTooltip label={hint} text={hint} className="size-8 shrink-0 text-(--muted) max-sm:w-7">
+                        <InfoIcon size={18} aria-hidden />
+                    </IconTooltip>
+                )}
+            </div>
             {choice.kind === 'new' && labelError && (
                 <span role="alert" className="order-first w-full text-xs text-(--danger)">{labelError}</span>
             )}
