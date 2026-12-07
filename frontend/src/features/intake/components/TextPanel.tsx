@@ -24,6 +24,8 @@ export interface ColoredMark {
     border?: 'solid' | 'dashed' | 'dotted' | 'double';
     label: string;
     struck?: boolean;
+    /** The word is a toggle (the stage "Choose words"): `aria-pressed` has this value. */
+    pressed?: boolean;
 }
 
 /** `selected`: ticked; `common`: a very common word that is not ticked; `plain`: any other word. */
@@ -115,7 +117,7 @@ export function TextPanel({
                             <button
                                 type="button"
                                 tabIndex={-1}
-                                aria-pressed={typeof mark === 'string' ? mark === 'selected' : undefined}
+                                aria-pressed={typeof mark === 'string' ? mark === 'selected' : mark.pressed}
                                 aria-label={label && `${word}, ${label}`}
                                 disabled={disabledOf?.(token.rowId)}
                                 {...shared}

@@ -2,7 +2,8 @@
  * The content of the "Your text" panel for the stage that the text page is on: what each word of the text looks like,
  * and what a tap on it does.
  *
- * - "Choose words": ticked words are selected (blue marker); a common word is grey and italic; a tap ticks or clears
+ * - "Choose words": ticked words are selected (blue marker); the others show their group: existing blue and dotted,
+ *   not in the dictionary amber and dashed, common grey and dotted; a tap ticks or clears
  *   the row, like its checkbox (the same limit of words, `blockedRows`).
  * - "Part of speech": the colour of the part of speech of the card (`--pos-*`), with a legend; a tap leads to the card.
  * - "Meaning": the status of the card (ready and confirmed green and solid, to confirm amber and dashed, not found red
@@ -101,8 +102,22 @@ export function StageTextPanel({
         return { color: 'var(--success)', label: name };
     };
 
+    /** The mark of a word that is not ticked on "Choose words": its group, as the name of its tab says. */
+    const groupMark = (rowId: string): WordMark => {
+        switch (rows.get(rowId)?.group) {
+            case 'owned':
+                return { color: 'var(--accent)', border: 'dotted', label: t('wordRelated:addWordsPage.choose.tabHave'), pressed: false };
+            case 'not-found':
+                return { color: 'var(--warning)', border: 'dashed', label: t('wordRelated:addWordsPage.choose.tabNotFound'), pressed: false };
+            case 'common':
+                return { color: 'var(--muted)', border: 'dotted', label: t('wordRelated:addWordsPage.choose.tabCommon'), pressed: false };
+            default:
+                return 'plain';
+        }
+    };
+
     const markOf = (rowId: string): WordMark => {
-        if (stage === 'choose') return ticked.has(rowId) ? 'selected' : unmarked(rowId);
+        if (stage === 'choose') return ticked.has(rowId) ? 'selected' : groupMark(rowId);
         if (stage === 'partOfSpeech') return partOfSpeechMark(rowId);
         const card = cardOf(rowId);
         if (!card) return unmarked(rowId);

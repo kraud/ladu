@@ -1294,12 +1294,12 @@ describe('AddWordsPage — "Choose words", complete', () => {
 
         expect(tabName('New')).toHaveTextContent('New (2)');
         expect(tabName('New')).toHaveAttribute('aria-selected', 'true');
-        expect(tabName('You have')).toHaveTextContent('(1)');
+        expect(tabName('Existing')).toHaveTextContent('(1)');
         expect(tabName('Common')).toHaveTextContent('(1)');
         expect(tabName('Not in the dictionary')).toHaveTextContent('(1)');
         expect(screen.getByText('2 of 100 selected')).toBeInTheDocument();
 
-        await user.click(tabName('You have'));
+        await user.click(tabName('Existing'));
         expect(screen.getByRole('checkbox', { name: 'house' })).not.toBeChecked();
         await user.click(tabName('Not in the dictionary'));
         expect(screen.getByRole('checkbox', { name: 'Zzqname' })).not.toBeChecked();
@@ -1307,7 +1307,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
 
     it('sends a ticked word of another tab, and a not-found word as its first form', async () => {
         const { user, fake } = await toChoose();
-        await user.click(tabName('You have'));
+        await user.click(tabName('Existing'));
         await user.click(screen.getByRole('checkbox', { name: 'house' }));
         await user.click(tabName('Not in the dictionary'));
         await user.click(screen.getByRole('checkbox', { name: 'Zzqname' }));
@@ -1384,6 +1384,16 @@ describe('AddWordsPage — "Choose words", complete', () => {
         // The checkbox of the list changes the panel too.
         await user.click(screen.getByRole('checkbox', { name: 'write' }));
         expect(panel.getByRole('button', { name: 'wrote' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('names the group of a word that is not ticked, and keeps it a toggle', async () => {
+        const { user } = await toChoose({ extractTokens: [{ start: 0, end: 3, rowId: 'form:the' }, { start: 4, end: 9, rowId: 'lemma:write' }] });
+
+        const common = within(screen.getByTestId('text-panel')).getByRole('button', { name: 'She, Common' });
+        expect(common).toHaveAttribute('aria-pressed', 'false');
+
+        await user.click(common);
+        expect(within(screen.getByTestId('text-panel')).getByRole('button', { name: 'She' })).toHaveAttribute('aria-pressed', 'true');
     });
 
     it('turns off a word of the panel that the limit blocks, as the checkbox of the list', async () => {

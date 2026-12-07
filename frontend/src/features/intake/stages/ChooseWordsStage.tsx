@@ -1,6 +1,6 @@
 /**
  * Stage 2 of `/add-words` in text mode ("Choose words"): the words of the pasted text, one box for each base
- * form, each with a checkbox. Four tabs: New (ticked at first), You have, Common and Not in the dictionary
+ * form, each with a checkbox. Four tabs: New (ticked at first), Existing, Common and Not in the dictionary
  * (not ticked: the user can tick them). At most 100 different base forms. A form that can come from more than
  * one word has a caret select of its base forms. "Look up N words" sends the ticked words to `resolve` (the
  * page makes the call); the step list then goes on as with a word list.
