@@ -216,12 +216,12 @@
       "failed": "Ladu no pudo terminar. No cambió nada.",
       "retry": "Intentar de nuevo",
       "title": "Resultado",
-      "toAdd_one": "{{count}} palabra para añadir",
-      "toAdd_other": "{{count}} palabras para añadir",
-      "guesses_one": "{{count}} significado es una suposición",
-      "guesses_other": "{{count}} significados son una suposición",
-      "have_one": "{{count}} palabra que ya tienes",
-      "have_other": "{{count}} palabras que ya tienes",
+      "toAdd_one": "palabra para añadir",
+      "toAdd_other": "palabras para añadir",
+      "guesses_one": "significado es una suposición",
+      "guesses_other": "significados son una suposición",
+      "have_one": "palabra que ya tienes",
+      "have_other": "palabras que ya tienes",
       "more": "Se pueden añadir más palabras",
       "moreNotFound_one": "{{count}} no encontrada o sin categoría gramatical",
       "moreNotFound_other": "{{count}} no encontradas o sin categoría gramatical",
@@ -234,7 +234,13 @@
       "moreHint": "Sigue los pasos para añadirlas.",
       "none": "Ladu no encontró palabras para añadir automáticamente.",
       "toSteps": "Seguir los pasos",
-      "guessShort": "Suposición"
+      "guessShort": "Suposición",
+      "haveTag": "Ladu las omite y les añade el tag.",
+      "haveNoTag": "Ladu las omite.",
+      "guessesHint": "Ladu eligió el significado más probable. Una línea discontinua marca estas palabras.",
+      "partOfSpeechCount": "{{partOfSpeech}}: {{count}}",
+      "textHint": "Toca una palabra marcada para ver su significado.",
+      "guess": "Suposición: revisa el significado"
     }
   },
   "addWordPage": {

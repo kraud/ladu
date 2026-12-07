@@ -219,6 +219,17 @@ export function saveGate(
     };
 }
 
+/**
+ * Why "Save" waits, one reason at a time: first what the tag needs, then the words to complete or drop, then the
+ * merges. The key of the string (group `wordRelated:addWordsPage`) and its count; none when nothing waits.
+ */
+export function saveWaitReason({ tagMissing, left, unresolved }: SaveGate, tag: TagChoice): { key: string; count?: number } | undefined {
+    if (tagMissing) return { key: `summary.${tag.kind === 'new' ? 'nameTag' : 'chooseTag'}` };
+    if (left > 0) return { key: 'summary.left', count: left };
+    if (unresolved > 0) return { key: 'merge.left', count: unresolved };
+    return undefined;
+}
+
 /** The counts of the automatic result of the text page. */
 export interface AutoSummary {
     /** The words that the save adds or merges. */

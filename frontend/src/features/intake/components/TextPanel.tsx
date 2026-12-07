@@ -9,8 +9,13 @@
  * every reader (see `--pos-*` in `styles/tokens.css`), so the name is always there. The word buttons are not in the
  * tab order (a page has hundreds): a keyboard user works with the list or the cards, which do the same. A screen
  * reader and a tap still reach them. A word that has no card (`interactiveOf` false) is plain text with its mark.
+ *
+ * `tooltipOf` (the automatic result): a word with content has a tooltip (text only) that opens on hover, focus and a
+ * tap, as `IconTooltip`. That view has no list for the keyboard, so the first place of each such word (by `cardOf`,
+ * else by row) is in the tab order; its other places are not. Only a word with content gets a tooltip.
  */
-import { Fragment, type CSSProperties } from 'react';
+import { Fragment, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { markLook, type MarkShape } from '../markLook';
 import type { ExtractToken } from '../types';
@@ -42,6 +47,17 @@ function look(mark: WordMark): { className: string; style?: CSSProperties; hover
     return { className: cn(className, mark.struck && 'text-(--muted) line-through'), style, hover: 'hover:brightness-95' };
 }
 
+/** A word button with a tooltip: hover and focus open it, and so does a tap (a phone has no hover). */
+function WordTooltip({ content, trigger }: { content: ReactNode; trigger: (onTap: () => void) => ReactElement }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <Tooltip open={open} onOpenChange={setOpen}>
+            <TooltipTrigger closeOnClick={false} render={trigger(() => setOpen(true))} />
+            <TooltipContent className="max-w-72 text-left">{content}</TooltipContent>
+        </Tooltip>
+    );
+}
+
 export function TextPanel({
     text,
     tokens,
@@ -50,6 +66,7 @@ export function TextPanel({
     disabledOf,
     interactiveOf,
     cardOf,
+    tooltipOf,
     onWord,
 }: {
     text: string;
@@ -63,6 +80,8 @@ export function TextPanel({
     interactiveOf?: (rowId: string) => boolean;
     /** The id of the card that the word stands for (a stage with cards); it is `data-card`, for the way back. */
     cardOf?: (rowId: string) => string | undefined;
+    /** The text of the tooltip of a word; none: no tooltip. With it, the first place of each such word is in the tab order. */
+    tooltipOf?: (rowId: string) => ReactNode | undefined;
     onWord: (rowId: string) => void;
 }) {
     const parts: { key: string; before: string; token?: ExtractToken }[] = [];
@@ -74,6 +93,8 @@ export function TextPanel({
         at = token.end;
     }
     parts.push({ key: 'end', before: text.slice(at) });
+    /** The words that already have a place in the tab order. */
+    const reached = new Set<string>();
 
     return (
         <p lang={lang} data-testid="text-panel" className="text-[15px] leading-8 break-words whitespace-pre-wrap">
@@ -90,28 +111,46 @@ export function TextPanel({
                     style,
                     className: cn('px-0.5 py-1 align-baseline', className),
                 };
-                return (
-                    <Fragment key={key}>
-                        {before}
-                        {interactiveOf && !interactiveOf(token.rowId) ? (
+                if (interactiveOf && !interactiveOf(token.rowId)) {
+                    return (
+                        <Fragment key={key}>
+                            {before}
                             <span {...shared}>
                                 {word}
                                 {label && <span className="sr-only">, {label}</span>}
                             </span>
-                        ) : (
-                            <button
-                                type="button"
-                                tabIndex={-1}
-                                aria-pressed={typeof mark === 'string' ? mark === 'selected' : mark.pressed}
-                                aria-label={label && `${word}, ${label}`}
-                                disabled={disabledOf?.(token.rowId)}
-                                {...shared}
-                                className={cn(shared.className, hover, 'cursor-pointer disabled:cursor-not-allowed disabled:opacity-60')}
-                                onClick={() => onWord(token.rowId)}
-                            >
-                                {word}
-                            </button>
+                        </Fragment>
+                    );
+                }
+                const tooltip = tooltipOf?.(token.rowId);
+                const stop = cardOf?.(token.rowId) ?? token.rowId;
+                const first = tooltip !== undefined && !reached.has(stop);
+                if (first) reached.add(stop);
+                const button = (onTap?: () => void) => (
+                    <button
+                        type="button"
+                        tabIndex={first ? 0 : -1}
+                        aria-pressed={typeof mark === 'string' ? mark === 'selected' : mark.pressed}
+                        aria-label={label && `${word}, ${label}`}
+                        disabled={disabledOf?.(token.rowId)}
+                        {...shared}
+                        className={cn(
+                            shared.className,
+                            hover,
+                            'cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60',
                         )}
+                        onClick={() => {
+                            onWord(token.rowId);
+                            onTap?.();
+                        }}
+                    >
+                        {word}
+                    </button>
+                );
+                return (
+                    <Fragment key={key}>
+                        {before}
+                        {tooltip === undefined ? button() : <WordTooltip content={tooltip} trigger={button} />}
                     </Fragment>
                 );
             })}

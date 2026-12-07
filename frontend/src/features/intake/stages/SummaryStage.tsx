@@ -46,7 +46,7 @@ import { NotFoundTable } from '../components/NotFoundTable';
 import { SetAllRow } from '../components/SetAllRow';
 import type { IntakeAction } from '../intakeState';
 import { showCard } from '../showCard';
-import { completedForms, saveGate, summaryTabOf, type Summary, type SummaryRow } from '../summary';
+import { completedForms, saveGate, saveWaitReason, summaryTabOf, type Summary, type SummaryRow } from '../summary';
 import type { SummaryTab, TagChoice } from '../types';
 import { SUMMARY_MARKS } from '../markLook';
 import { IconTooltip } from '@/components/common/IconTooltip';
@@ -121,9 +121,8 @@ export function SummaryStage({
      * The rule of "Save". The words of "Incomplete" and "Not found" that are not finished (not corrected, dropped
      * or dismissed) are counted on their tabs, and the save waits for them.
      */
-    const {
-        openIncomplete, openNotFound, unfinishedIncomplete, unfinishedNotFound, left, saveCount, unresolved, tagMissing, skippedOwn, blocked,
-    } = saveGate(summary, { tag, dismissIncomplete, dismissNotFound });
+    const gate = saveGate(summary, { tag, dismissIncomplete, dismissNotFound });
+    const { openIncomplete, openNotFound, unfinishedIncomplete, unfinishedNotFound, saveCount, skippedOwn, blocked } = gate;
     /** One column for each language that a word of these rows has, in the order of the account. */
     const columns = (words: SummaryRow['forms'][]) => {
         const used = new Set(words.flatMap((forms) => Object.keys(forms)));
@@ -148,11 +147,8 @@ export function SummaryStage({
         ...notFoundEntries.map((entry) => ('forms' in entry ? entry.forms : entry.completed ? completedForms(entry.completed) : {})),
     ]);
     /** Why "Save" waits. */
-    const waits = tagMissing
-        ? t(`wordRelated:addWordsPage.summary.${tag.kind === 'new' ? 'nameTag' : 'chooseTag'}`)
-        : left > 0
-          ? t('wordRelated:addWordsPage.summary.left', { count: left })
-          : unresolved > 0 && t('wordRelated:addWordsPage.merge.left', { count: unresolved });
+    const reason = saveWaitReason(gate, tag);
+    const waits = reason && t(`wordRelated:addWordsPage.${reason.key}`, { count: reason.count });
 
     /** The tabs, in their order. `words`: what the tab shows; `count`: the number on it. */
     const tabs = [

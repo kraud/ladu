@@ -211,12 +211,12 @@
       "failed": "Ladu konnte nicht fertig werden. Nichts wurde geändert.",
       "retry": "Erneut versuchen",
       "title": "Ergebnis",
-      "toAdd_one": "{{count}} Wort zum Hinzufügen",
-      "toAdd_other": "{{count}} Wörter zum Hinzufügen",
-      "guesses_one": "{{count}} Bedeutung ist geraten",
-      "guesses_other": "{{count}} Bedeutungen sind geraten",
-      "have_one": "{{count}} Wort, das du schon hast",
-      "have_other": "{{count}} Wörter, die du schon hast",
+      "toAdd_one": "Wort zum Hinzufügen",
+      "toAdd_other": "Wörter zum Hinzufügen",
+      "guesses_one": "Bedeutung ist geraten",
+      "guesses_other": "Bedeutungen sind geraten",
+      "have_one": "Wort, das du schon hast",
+      "have_other": "Wörter, die du schon hast",
       "more": "Weitere Wörter sind möglich",
       "moreNotFound_one": "{{count}} nicht gefunden oder ohne Wortart",
       "moreNotFound_other": "{{count}} nicht gefunden oder ohne Wortart",
@@ -229,7 +229,13 @@
       "moreHint": "Geh die Schritte durch, um sie hinzuzufügen.",
       "none": "Ladu hat keine Wörter gefunden, die es automatisch hinzufügen kann.",
       "toSteps": "Schritte durchgehen",
-      "guessShort": "Geraten"
+      "guessShort": "Geraten",
+      "haveTag": "Ladu überspringt sie und fügt ihnen den Tag hinzu.",
+      "haveNoTag": "Ladu überspringt sie.",
+      "guessesHint": "Ladu hat die wahrscheinlichste Bedeutung gewählt. Eine gestrichelte Linie markiert diese Wörter.",
+      "partOfSpeechCount": "{{partOfSpeech}}: {{count}}",
+      "textHint": "Tippe auf ein markiertes Wort, um seine Bedeutung zu sehen.",
+      "guess": "Geraten: prüfe die Bedeutung"
     }
   },
   "addWordPage": {

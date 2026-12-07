@@ -37,7 +37,7 @@ import { PasteStage } from '../stages/PasteStage';
 import { SummaryStage } from '../stages/SummaryStage';
 import { batchItem } from '../saveBody';
 import { summarize } from '../summary';
-import type { BatchBody, IntakeMode } from '../types';
+import type { BatchBody, IntakeMode, TagChoice } from '../types';
 import { useAutoFinish } from '../useAutoFinish';
 
 const LABEL_USED = 'You already have a tag with this label.';
@@ -159,6 +159,16 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
         );
     }
 
+    /** The save of the summary and of the automatic result: one rule for both. */
+    const onTagChange = (next: TagChoice) => {
+        save.reset();
+        dispatch({ type: 'setSaveOptions', options: { tag: next } });
+    };
+    const labelError = getApiErrorMessage(save.error) === LABEL_USED ? t('tags:apiErrors.labelAlreadyInUse') : undefined;
+    // `isSuccess`: the page is still on the screen while the next one loads.
+    const saving = save.isPending || save.isSuccess;
+    const onSave = () => (historyLost > 0 ? setConfirmingMerge(true) : saveWords());
+
     function startOver() {
         resolve.reset();
         auto.reset();
@@ -269,19 +279,15 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                     targetLanguages={state.targetLanguages}
                     dispatch={dispatch}
                     tag={tag}
-                    onTagChange={(next) => {
-                        save.reset();
-                        dispatch({ type: 'setSaveOptions', options: { tag: next } });
-                    }}
-                    labelError={getApiErrorMessage(save.error) === LABEL_USED ? t('tags:apiErrors.labelAlreadyInUse') : undefined}
+                    onTagChange={onTagChange}
+                    labelError={labelError}
                     linkMatches={linkMatches}
                     dismissIncomplete={dismissIncomplete}
                     dismissNotFound={dismissNotFound}
                     summaryTab={state.summaryTab}
                     choosePartOfSpeech={state.listPartOfSpeech === AUTO}
-                    // `isSuccess`: the page is still on the screen while the next one loads.
-                    saving={save.isPending || save.isSuccess}
-                    onSave={() => (historyLost > 0 ? setConfirmingMerge(true) : saveWords())}
+                    saving={saving}
+                    onSave={onSave}
                     focusRequest={focusRequest}
                     marked={state.mode === 'text'}
                 />
@@ -291,7 +297,17 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     const content = (
         <>
             {view === 'input' && pasteStage}
-            {view === 'auto' && summary && <AutoResultView state={state} summary={summary} dispatch={dispatch} />}
+            {view === 'auto' && summary && (
+                <AutoResultView
+                    state={state}
+                    summary={summary}
+                    dispatch={dispatch}
+                    onTagChange={onTagChange}
+                    labelError={labelError}
+                    saving={saving}
+                    onSave={onSave}
+                />
+            )}
             {view === 'steps' && steps}
 
             <ConfirmDialog

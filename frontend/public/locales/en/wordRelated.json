@@ -211,12 +211,12 @@
       "failed": "Ladu could not finish. Nothing changed.",
       "retry": "Try again",
       "title": "Result",
-      "toAdd_one": "{{count}} word to add",
-      "toAdd_other": "{{count}} words to add",
-      "guesses_one": "{{count}} meaning is a guess",
-      "guesses_other": "{{count}} meanings are a guess",
-      "have_one": "{{count}} word you already have",
-      "have_other": "{{count}} words you already have",
+      "toAdd_one": "word to add",
+      "toAdd_other": "words to add",
+      "guesses_one": "meaning is a guess",
+      "guesses_other": "meanings are a guess",
+      "have_one": "word you already have",
+      "have_other": "words you already have",
       "more": "More words are possible",
       "moreNotFound_one": "{{count}} not found, or with no part of speech",
       "moreNotFound_other": "{{count}} not found, or with no part of speech",
@@ -229,7 +229,13 @@
       "moreHint": "Go through the steps to add them.",
       "none": "Ladu found no words to add automatically.",
       "toSteps": "Go through the steps",
-      "guessShort": "Guess"
+      "guessShort": "Guess",
+      "haveTag": "Ladu skips them and adds the tag to them.",
+      "haveNoTag": "Ladu skips them.",
+      "guessesHint": "Ladu chose the most likely meaning. A dashed line marks these words.",
+      "partOfSpeechCount": "{{partOfSpeech}}: {{count}}",
+      "textHint": "Tap a marked word to see its meaning.",
+      "guess": "Guess: check the meaning"
     }
   },
   "addWordPage": {

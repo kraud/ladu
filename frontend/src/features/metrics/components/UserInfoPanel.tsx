@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useUserMetrics } from '../hooks';
 import { practicedPercent, totalTranslations, translationsPerWord, wordsAddedThisMonth } from '../selectors';
 import { QuickActions } from './QuickActions';
-import { StatCard, StatCardSkeleton } from './StatCard';
+import { StatCard, StatCardSkeleton } from '@/components/common/StatCard';
 
 /**
  * The `dash-grid`'s left column: three `StatCard`s over `useUserMetrics()`.

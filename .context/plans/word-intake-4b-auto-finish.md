@@ -1,6 +1,6 @@
 # Plan: Word intake 4b, automatic finish (text to words in one step)
 
-Status: **In progress. Planned on 2026-12-07. Slices A1 and A2 built on 2026-12-07.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged). Slices 4b-5 (e2e, docs) and 4b-6 (close) of that plan run after this plan.
+Status: **In progress. Planned on 2026-12-07. Slices A1 to A3 built on 2026-12-07.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged). Slices 4b-5 (e2e, docs) and 4b-6 (close) of that plan run after this plan.
 
 Goal: a fast path from a pasted text to saved words. A user who trusts Ladu accepts the automatic result in one step. A careful user goes through the five steps. Later an LLM will make the part-of-speech and meaning guesses better, so most users will accept. This plan builds the automatic pipeline now, with the current rules (no LLM).
 
@@ -351,7 +351,13 @@ Word intake, text: "Find words" runs the whole automatic pipeline (find words, l
 Word intake, text: the automatic result. On a desktop the text and the counts are two equal columns; on a phone the counts come first. A word to save has the colour of its part of speech, a guess has a dashed line, and a hover, focus or tap shows its base form, part of speech and meaning (TextPanel tooltipOf). The counts are StatCards (moved to components/common). The bottom bar has the tag, "Save N words" (the same save and merge confirm as the summary) and "Go through the steps". Word intake 4b, slice A3.
 ```
 
-**As built.** (Add after the slice.)
+**As built (A3, 2026-12-07).** OP-2, OP-6, OP-7, OP-12 closed (Review log R-8 to R-11); strings as proposed, and the three card labels without the number (R-12). Differences from the plan:
+- `saveWaitReason(gate, tag)` in `summary.ts` (the key and count of the reason of a disabled "Save"); `SummaryStage` and `AutoResultView` use it.
+- `AutoTextPanel` does not use `TextPanelBody`: that part reads the sidebar and closes the sheet before it shows a card, and view 2 has no sheet and no cards. It has the same three parts (hint, legend, text) in a card, with the heading `textPanel.title`.
+- `TextPanel`: an inner `WordTooltip` (`Tooltip` with controlled `open`, `closeOnClick={false}`, a tap sets `open`), and the app focus ring on the word buttons (R-13).
+- The first card shows `auto.none` in its sub line when nothing is added.
+- The tests read the big number of a card through `.stat-card .s-num` (a locator, no style check).
+Tests: `AddWordsPage.test.tsx` +6 new (the marks and the legend, the tooltip of a tapped word, Save with a new tag and the tag page, the practice-history confirm with a stored merge, a failed save, the counts before the text on a phone); 4 A2 tests read the cards now; "says so when Ladu found no word to add" also checks that "Save 0 words" is off. `StatCard.test.tsx` moved and green. Focused run (`src/features/intake src/components/common src/features/metrics`): 293 tests in 29 files. `npm test`: 2428 tests in 165 files, green; `npm run typecheck` green; `npm run lint` 0 errors (4 old warnings). Browser (test account, the German text of A2): 1440 px two columns; hover, keyboard focus (Tab from "Start over" to "Morgen", then "ging"; 57 stops for 57 words) and a tap on the phone open the tooltip, which stays on the screen; the legend; the tag menu (New tag shows the name field and the reason "Name the new tag to save."); 921 px two columns; 375 px counts first, tag row, two buttons; dark and light; no sideways scroll; no console error. A text of 4,696 characters (812 words, 406 marked places): one long task of 250 ms (dev build), no visible delay. Nothing saved. No screenshot added to `design/assets/screens/` (ask the user).
 
 ### Slice A4: The way between the views
 
@@ -396,12 +402,8 @@ Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. Slice 
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
-| OP-2 | Moderate | A3 | Keyboard reach. The word buttons have `tabIndex={-1}` (`TextPanel.tsx:104`), because the stages have a list for the keyboard. View 2 has no such list, so a keyboard user cannot open the tooltips ("focus opens the tooltip" is then not possible). | (a) **Recommended:** with `tooltipOf`, the first place of each marked word is in the tab order (at most 100 stops); the other places stay at -1. (b) All marked places in the tab order (can be hundreds). (c) No change; the keyboard user goes through the steps. |
-| OP-6 | Minor | A3 | Card 3 says the words "get the tag". That is true only with a tag and the tick of PL-17 on (`linkMatches`). | (a) **Recommended:** two sub lines: "Ladu skips them and adds the tag to them." with a tag and the tick on; else "Ladu skips them." (b) One line, "Ladu skips them." |
-| OP-7 | Minor | A3 | Phone bottom bar: the tag control, "Save N words" and "Go through the steps" in one bar at 375 px. | (a) **Recommended:** row 1 the tag control (always its own row in view 2); row 2 "Go through the steps" and "Save" half each. (b) "Go through the steps" moves under the cards on a phone (not in the bar). |
 | OP-8 | Minor | A4 | Phone header of the steps view: "Show text" and "Start over" share one row today. A third button ("Finish automatically") does not fit at 375 px. | (a) **Recommended:** "Finish automatically" has its own full-width row under the title; "Show text" and "Start over" share the next row. (b) The three buttons are icons with a title on a phone. |
 | OP-9 | Minor | A4 | On stage 1 of the steps view, "Finish automatically" would do the same as "Find words". | (a) **Recommended:** do not show the header button on stage 1. (b) Show it, and run from extract. |
-| OP-12 | Minor | A3 | Words in an extract row of group `owned` (the user has them) are not ticked (PT-9). The run does not look them up, so they get no tag and are in no count. | (a) **Recommended:** keep (the counts say what the save does). (b) A fifth "more" line (the user chose four lines). |
 
 ## Review log
 
@@ -413,6 +415,12 @@ Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. Slice 
 | R-4 | Minor | OP-11: the app has no plural names of the parts of speech. | 2026-12-07, A1: one line for each part of speech, "Noun: 12" (string `auto.partOfSpeechCount` in A3). |
 | R-5 | Moderate | OP-1: without "Go through the steps" in A2, nobody can reach stages 2 to 5 between A2 and A4. | 2026-12-07, A2: a plain outline "Go through the steps" in the A2 result; A3 moves it to the bottom bar. |
 | R-6 | Minor | OP-10: in the steps view a guess looked as "Confirmed". | 2026-12-07, A2, user chose option (b): `ConfirmMark` shows "Guess" for an `autoConfirmed` row (string `auto.guessShort`, added in A2 instead of A3); a press makes it the user's confirmation. Also (follows from it): the Meaning stage opens on "To confirm" when a guess is there, and "Confirm all" is not "all confirmed" while a guess is left. The text panel does not change. This changes AF-17 for stage 4. |
+| R-8 | Moderate | OP-2: the word buttons have `tabIndex={-1}`, so a keyboard user could not open the tooltips of view 2. | 2026-12-07, A3: with `tooltipOf`, the first place of each marked word (by intake row) is in the tab order; the other places stay at -1. |
+| R-9 | Minor | OP-6: "they get the tag" is true only with a tag and the tick on. | 2026-12-07, A3: two sub lines, `auto.haveTag` and `auto.haveNoTag`. |
+| R-10 | Minor | OP-7: the phone bottom bar with three controls. | 2026-12-07, A3: row 1 the tag control (always its own row in view 2); row 2 "Go through the steps" and "Save" half each. |
+| R-11 | Minor | OP-12: owned words that are not ticked get no tag and are in no count. | 2026-12-07, A3: kept (the counts say what the save does). |
+| R-12 | Minor | Found in A3: on a `StatCard` the number is big above the label, but the A2 labels `toAdd`, `guesses`, `have` held `{{count}}` ("57" then "57 words to add"). | 2026-12-07, A3, user decision: the three labels have no number ("words to add"), still plural by count, in the five files. |
+| R-13 | Minor | Found in the A3 browser check: `.stat-card .s-sub` is a flex row, so the lines of a card stood side by side; the word buttons had the browser's focus outline, not the app ring. | 2026-12-07, A3: the lines go in one column element inside `sub`; the word buttons have `focus-visible:ring-3 focus-visible:ring-ring/50` (also in the side panel). |
 | R-7 | Moderate | Found in the A2 browser check: with the steps wrapped in a `display: contents` fieldset, Chromium gave the step list (`@container`) no box on the Meaning stage (`getBoundingClientRect` 0 × 0). | 2026-12-07, A2: the fieldset is a flex column with no border, margin or padding (`m-0 flex min-w-0 flex-col gap-4 border-0 p-0`). Trap 5 in the feature doc. |
 
 ## Decisions log

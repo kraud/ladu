@@ -8,6 +8,7 @@ import { makeTagHandlers } from '@/test/msw/tagHandlers';
 import { makeWordHandlers } from '@/test/msw/wordHandlers';
 import { server } from '@/test/msw/server';
 import { renderApp } from '@/test/render';
+import { mockMobileViewport } from '@/test/viewport';
 import { futureToken } from '@/test/tokens';
 import { Lang, PartOfSpeech } from '@/ts/enums';
 import type { DraftMergeBody } from '@/features/words/types';
@@ -1283,12 +1284,30 @@ describe('AddWordsPage — text mode', () => {
     });
 
     describe('the automatic run of "Find words"', () => {
+        /** A found word whose source is the word itself, with an English word (the fake answers `drafts` by the source). */
+        const own = (word: string, base: ReturnType<typeof foundWord>) => {
+            const group = { ...base.groups[0]!, id: `${base.partOfSpeech}|${word}|x`, lemma: word, source: { word }, words: { English: [{ word: `${word}-en` }] } };
+            return { ...base, groups: [group], chosen: group.id };
+        };
         const doubtful = { ...foundWord('Verb'), confidence: 'check' as const, confidenceByPartOfSpeech: { Verb: 'check' as const } };
         // "zorp" is new in the text, but the lookup does not find it.
         const RUN_ROWS = [...ROWS, extractRow('zorp', { context: 'A zorp.' })];
-        const RUN_RESOLVED = { write: doubtful, house: foundWord('Noun') };
+        const RUN_RESOLVED = { write: own('write', doubtful), house: own('house', foundWord('Noun')) };
         const TEXT = 'She wrote a letter. The house is old. A zorp.';
         const stored = () => JSON.parse(localStorage.getItem('ladu.intake.text.user-me') ?? 'null');
+        /** The big number of the count card with this label. */
+        const countOf = (label: string) => screen.getByText(label).closest('.stat-card')?.querySelector('.s-num')?.textContent;
+        /** The result is on the screen. */
+        const result = () => screen.findByText(/^words? to add$/);
+        /** The user has "house" (a strong match): the save skips it. */
+        const HAVE_HOUSE: IntakeFakeOptions['drafted'] = {
+            house: {
+                matches: [{
+                    word: { id: 'own-house', partOfSpeech: PartOfSpeech.noun, forms: { [Lang.DE]: 'Haus' }, meaning: null },
+                    strength: 'strong', matchedLanguages: [Lang.DE],
+                }],
+            },
+        };
 
         async function find(options: IntakeFakeOptions = {}) {
             const app = await openText({ extractRows: RUN_ROWS, resolved: RUN_RESOLVED, ...options });
@@ -1300,7 +1319,8 @@ describe('AddWordsPage — text mode', () => {
         it('finds the words, looks them up and builds them, in this order, and shows the counts', async () => {
             const { fake } = await find();
 
-            expect(await screen.findByText('2 words to add')).toBeInTheDocument();
+            await result();
+            expect(countOf('words to add')).toBe('2');
             expect(fake.calls).toEqual(['extract', 'resolve', 'drafts']);
             expect(fake.extractRequests).toEqual([{ language: 'German', text: TEXT }]);
             expect(fake.resolveRequests).toEqual([{
@@ -1314,8 +1334,10 @@ describe('AddWordsPage — text mode', () => {
             }]);
             expect(fake.draftRequests).toHaveLength(1);
             expect(fake.draftRequests[0]!.map((item) => item.partOfSpeech)).toEqual(['Verb', 'Noun']);
+            expect(screen.getByText('Noun: 1')).toBeInTheDocument();
+            expect(screen.getByText('Verb: 1')).toBeInTheDocument();
             // "write" was doubtful: the run chose its meaning.
-            expect(screen.getByText('1 meaning is a guess')).toBeInTheDocument();
+            expect(countOf('meaning is a guess')).toBe('1');
             expect(screen.getByText('1 not found, or with no part of speech')).toBeInTheDocument();
             expect(screen.getByText('Go through the steps to add them.')).toBeInTheDocument();
             expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument();
@@ -1326,7 +1348,7 @@ describe('AddWordsPage — text mode', () => {
 
             expect(await screen.findByText('Looking up meanings…')).toHaveAttribute('role', 'status');
             expect(pasteBox()).toBeDisabled();
-            expect(await screen.findByText('2 words to add')).toBeInTheDocument();
+            expect(await result()).toBeInTheDocument();
         });
 
         it('changes nothing when a call fails, and "Try again" runs again from the start', async () => {
@@ -1344,7 +1366,7 @@ describe('AddWordsPage — text mode', () => {
 
             await app.user.click(within(alert).getByRole('button', { name: 'Try again' }));
 
-            expect(await screen.findByText('2 words to add')).toBeInTheDocument();
+            expect(await result()).toBeInTheDocument();
             expect(app.fake.extractRequests).toHaveLength(2);
         });
 
@@ -1354,6 +1376,7 @@ describe('AddWordsPage — text mode', () => {
             await user.click(findButton());
 
             expect(await screen.findByText('Ladu found no words to add automatically.')).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Save 0 words' })).toBeDisabled();
             await throughSteps(user, 'Choose words');
             expect(await screen.findByText('No words found in this text.')).toBeInTheDocument();
         });
@@ -1368,14 +1391,108 @@ describe('AddWordsPage — text mode', () => {
 
         it('shows the stored result again after a reload, with no call', async () => {
             await find();
-            await screen.findByText('2 words to add');
+            await result();
             await waitFor(() => expect(stored()).toMatchObject({ view: 'auto', stage: 'summary' }));
             cleanup();
 
             const { fake } = await openText();
 
-            expect(await screen.findByText('2 words to add')).toBeInTheDocument();
+            await result();
+            expect(countOf('words to add')).toBe('2');
             expect(fake.calls).toEqual([]);
+        });
+
+        it('marks each word to save with its part of speech and a guess with a dashed line, and leaves the others plain', async () => {
+            await find();
+            await result();
+
+            const panel = within(screen.getByTestId('text-panel'));
+            const wrote = panel.getByRole('button', { name: 'wrote, Verb, Guess' });
+            expect(wrote).toHaveAttribute('tabindex', '0');
+            expect(panel.getByRole('button', { name: 'house, Noun' })).toBeInTheDocument();
+            // "zorp" is not saved, and "the" is common: text only.
+            expect(panel.queryByRole('button', { name: /^zorp/ })).not.toBeInTheDocument();
+            expect(panel.queryByRole('button', { name: /^The/ })).not.toBeInTheDocument();
+            expect(within(screen.getByRole('list', { name: 'Colours of the parts of speech' })).getAllByRole('listitem').map((item) => item.textContent))
+                .toEqual(['Noun', 'Verb', 'Guess']);
+        });
+
+        it('shows the base form, the part of speech, the words and the meaning of a tapped word, and says when it is a guess', async () => {
+            const { user } = await find();
+            await result();
+
+            await user.click(within(screen.getByTestId('text-panel')).getByRole('button', { name: 'wrote, Verb, Guess' }));
+
+            expect(await screen.findByText('Guess: check the meaning')).toBeInTheDocument();
+            const tooltip = screen.getByText('Guess: check the meaning').parentElement!;
+            expect(within(tooltip).getByText('write').tagName).toBe('STRONG');
+            expect(tooltip).toHaveTextContent('Verb');
+            expect(tooltip).toHaveTextContent('EN write-en');
+        });
+
+        it('saves the words to add, sends a word that the user has for the tag, and opens the new tag', async () => {
+            server.use(
+                ...makeTagHandlers({ callerId: SESSION.id }).handlers,
+                ...makeWordHandlers({ callerId: SESSION.id }).handlers,
+            );
+            const { user, fake, router } = await find({ drafted: HAVE_HOUSE });
+            await result();
+            expect(countOf('word to add')).toBe('1');
+            expect(countOf('word you already have')).toBe('1');
+            expect(screen.getByText('Ladu skips them.')).toBeInTheDocument();
+
+            await chooseTag(user, 'New tag');
+            expect(screen.getByText('Ladu skips them and adds the tag to them.')).toBeInTheDocument();
+            await user.type(screen.getByRole('textbox', { name: 'Tag name' }), 'Pasted');
+            await user.click(screen.getByRole('button', { name: 'Save 1 word' }));
+
+            await waitFor(() => expect(router.state.location.pathname).toBe('/tag/tag-new'));
+            const [body] = fake.batchRequests;
+            expect(body!.tag).toEqual({ label: 'Pasted', visibility: 'Private' });
+            expect(body!.linkMatches).toBe(true);
+            expect(body!.items.map((item) => [item.partOfSpeech, item.decision])).toEqual([['Verb', 'add'], ['Noun', 'skip']]);
+        });
+
+        it('asks before a save that deletes practice history, as the summary does', async () => {
+            const first = await find({ drafted: HAVE_HOUSE });
+            await result();
+            await waitFor(() => expect(stored()).toMatchObject({ view: 'auto' }));
+            // The user chose a merge on the summary before: it deletes the history of 1 translation.
+            const state = stored();
+            state.rows = state.rows.map((row: { id: string }) => (row.id === 'house'
+                ? { ...row, decision: 'merge', merge: { matchId: 'own-house', kind: 'mine', choices: { languages: {} }, historyLost: 1 } }
+                : row));
+            localStorage.setItem('ladu.intake.text.user-me', JSON.stringify(state));
+            first.unmount();
+            cleanup();
+
+            const { user, fake } = await openText();
+            await result();
+            await user.click(screen.getByRole('button', { name: 'Save 2 words' }));
+
+            const dialog = within(await screen.findByRole('alertdialog'));
+            expect(dialog.getByText('Your practice history of 1 translation will be deleted.')).toBeInTheDocument();
+            expect(fake.batchRequests).toHaveLength(0);
+        });
+
+        it('stays on the result when the save fails', async () => {
+            const { user } = await find({ saveFailure: { status: 500, message: 'Internal server error' } });
+            await result();
+
+            await user.click(screen.getByRole('button', { name: 'Save 2 words' }));
+
+            expect(await screen.findByText('Could not save your words.')).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Go through the steps' })).toBeInTheDocument();
+            expect(countOf('words to add')).toBe('2');
+        });
+
+        it('puts the counts before the text on a phone', async () => {
+            mockMobileViewport();
+            await find();
+            await result();
+
+            const counts = screen.getByTestId('auto-counts');
+            expect(counts.compareDocumentPosition(screen.getByTestId('text-panel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         });
     });
 

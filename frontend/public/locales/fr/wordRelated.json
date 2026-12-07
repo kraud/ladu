@@ -216,12 +216,12 @@
       "failed": "Ladu n’a pas pu terminer. Rien n’a changé.",
       "retry": "Réessayer",
       "title": "Résultat",
-      "toAdd_one": "{{count}} mot à ajouter",
-      "toAdd_other": "{{count}} mots à ajouter",
-      "guesses_one": "{{count}} sens est une supposition",
-      "guesses_other": "{{count}} sens sont des suppositions",
-      "have_one": "{{count}} mot que tu as déjà",
-      "have_other": "{{count}} mots que tu as déjà",
+      "toAdd_one": "mot à ajouter",
+      "toAdd_other": "mots à ajouter",
+      "guesses_one": "sens est une supposition",
+      "guesses_other": "sens sont des suppositions",
+      "have_one": "mot que tu as déjà",
+      "have_other": "mots que tu as déjà",
       "more": "D’autres mots sont possibles",
       "moreNotFound_one": "{{count}} non trouvé ou sans classe grammaticale",
       "moreNotFound_other": "{{count}} non trouvés ou sans classe grammaticale",
@@ -234,7 +234,13 @@
       "moreHint": "Passe par les étapes pour les ajouter.",
       "none": "Ladu n’a trouvé aucun mot à ajouter automatiquement.",
       "toSteps": "Passer par les étapes",
-      "guessShort": "Supposition"
+      "guessShort": "Supposition",
+      "haveTag": "Ladu les ignore et leur ajoute l’étiquette.",
+      "haveNoTag": "Ladu les ignore.",
+      "guessesHint": "Ladu a choisi le sens le plus probable. Une ligne en tirets marque ces mots.",
+      "partOfSpeechCount": "{{partOfSpeech}} : {{count}}",
+      "textHint": "Touche un mot marqué pour voir son sens.",
+      "guess": "Supposition : vérifie le sens"
     }
   },
   "addWordPage": {
