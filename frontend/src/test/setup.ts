@@ -6,6 +6,10 @@ import { queryClient } from '@/app/query-client';
 import { useAuthStore } from '@/stores/authStore';
 import { useUiStore } from '@/stores/uiStore';
 import { restoreViewport } from './viewport';
+import { autoRunTiming } from '@/features/intake/autoRunTiming';
+
+// The automatic run of a pasted text waits no shortest time in tests; one test sets its own.
+autoRunTiming.minMs = 0;
 
 // jsdom's scrollTo throws "Not implemented"; TanStack Router's scroll
 // restoration calls it on every navigation. Replace it with a no-op.
@@ -19,7 +23,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 // work with its fields, so they start expanded. `SidebarFields.test.tsx` covers
 // the collapsed default explicitly.
 beforeEach(() => {
-    useUiStore.setState({ sidebarCollapsed: { review: false, tag: false, word: false, practice: false, practiceResults: false } });
+    useUiStore.setState({ sidebarCollapsed: { review: false, tag: false, word: false, practice: false, practiceResults: false, intakeText: false } });
 });
 
 afterEach(() => {

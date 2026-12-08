@@ -15,9 +15,11 @@ import { formsLabel } from '@/features/words/formsLabel';
 import { useAuthStore } from '@/stores/authStore';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import type { IntakeAction } from '../intakeState';
+import { kindSearch, useIntakeKind } from '../intakeKind';
 import { draftMergeBody, preferredMerge } from '../rowMerge';
 import type { SummaryRow } from '../summary';
 import { EkilexMark } from './EkilexMark';
+import { TextWordButton } from './TextWordButton';
 import { MeaningMark, type MarkedMeaning } from './MeaningMark';
 
 export function HaveRow({
@@ -33,6 +35,7 @@ export function HaveRow({
     dispatch: (action: IntakeAction) => void;
 }) {
     const { t } = useTranslation();
+    const kind = useIntakeKind();
     const user = useAuthStore((s) => s.user);
     const match = entry.match!;
     const { merge } = entry;
@@ -71,6 +74,7 @@ export function HaveRow({
             secondUnsaved
             partOfSpeechInHeader
             headerMark={meanings.length > 0 && <MeaningMark word={entry.word} meanings={meanings} language={language} />}
+            secondWord={(name, word) => (name === language ? <TextWordButton cardId={entry.row.id}>{word}</TextWordButton> : undefined)}
             secondMarks={entry.fromEkilex ? { Estonian: <EkilexMark /> } : undefined}
             disabledChoices={entry.mergeTaken ? ['merge'] : undefined}
             texts={{
@@ -98,7 +102,7 @@ export function HaveRow({
                 manual: (
                     <Link
                         to="/merge"
-                        search={{ a: match.word.id, from: 'list', row: entry.row.id }}
+                        search={{ a: match.word.id, from: 'list', row: entry.row.id, ...kindSearch(kind) }}
                         className={buttonVariants({ size: 'sm', variant: merge?.kind === 'manual' ? 'default' : 'outline', className: 'w-full' })}
                     >
                         {merge?.kind === 'manual' ? <CheckIcon size={14} weight="bold" aria-hidden /> : <WrenchIcon size={14} aria-hidden />}

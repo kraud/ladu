@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { formOrigin } from '../intakeState';
+import { TextWordButton } from './TextWordButton';
 import type { SummaryRow } from '../summary';
 
 /** One row of the table. */
@@ -80,7 +81,7 @@ export function NewWordsTable<Row extends WordTableRow>({
     const headerOnly = !aside && Boolean(asideHeader);
     const headerOnlyWidth = HEADER_ONLY_WIDTH - (meanings ? MEANING_WIDTH : 0);
     return (
-        <div className="@container overflow-x-auto">
+        <div className="@container relative overflow-x-auto">
             <table className="dtable flat table-fixed" style={{ minWidth: firstWidth + (menus ? MENU_WIDTH : 0) + (meanings ? MEANING_WIDTH : 0) + languages.length * languageMinWidth + (aside ? ASIDE_WIDTH : 0) + (headerOnly ? headerOnlyWidth : 0) }}>
                 <colgroup>
                     <col style={{ width: firstWidth }} />
@@ -113,8 +114,10 @@ export function NewWordsTable<Row extends WordTableRow>({
                         <tbody
                             key={entry.row.id}
                             data-testid="summary-row"
+                            data-intake-row={entry.row.id}
+                            tabIndex={-1}
                             className={cn(
-                                '[&>tr:last-child>td]:!border-b [&>tr:last-child>td]:!border-(--border) [&:last-child>tr:last-child>td]:!border-b-0',
+                                'scroll-my-28 outline-none [&>tr:last-child>td]:!border-b [&>tr:last-child>td]:!border-(--border) [&:last-child>tr:last-child>td]:!border-b-0',
                                 entry.done && 'bg-(--success-soft)',
                             )}
                         >
@@ -159,7 +162,11 @@ export function NewWordsTable<Row extends WordTableRow>({
                                                     {entry.forms[name] || '—'}
                                                 </span>
                                             ) : (
-                                                entry.forms[name] || <span className="hint">—</span>
+                                                entry.forms[name] ? (
+                                                    name === language ? <TextWordButton cardId={entry.row.id}>{entry.forms[name]}</TextWordButton> : entry.forms[name]
+                                                ) : (
+                                                    <span className="hint">—</span>
+                                                )
                                             )}
                                             {from && <span className="sr-only"> {t('wordRelated:addWordsPage.fromForm', { form: from })}</span>}
                                             {entry.notes?.[name]}

@@ -54,6 +54,16 @@
   --lang-ee: #2265a8;
   /* French: the tricolour has no hue left that is distinct from the other four, so this violet is chosen for contrast in charts */
   --lang-fr: #6a3fa0;
+
+  /* parts of speech: the word markers of the text panel in word intake. The six validated chart hues with the best
+     separation for normal vision (ΔE 12.4 light, 10.9 dark; the all-pairs gate is 15). They are NOT colour-blind
+     safe (red-green pairs are close): the panel also gives each word a title and an accessible name. */
+  --pos-noun: #257de0;
+  --pos-verb: #f47230;
+  --pos-adjective: #ee7fac;
+  --pos-adverb: #008a17;
+  --pos-conjunction: #6a4ce2;
+  --pos-preposition: #00b894;
 }
 
 /* Dark theme (Phase 3.9). `lib/theme.ts` sets `data-theme` on <html>; only the
@@ -84,6 +94,13 @@
   --lang-es: #ef7d76;
   --lang-ee: #6fb0ec;
   --lang-fr: #b79af0;
+
+  --pos-noun: #338ced;
+  --pos-verb: #e76624;
+  --pos-adjective: #e24d8b;
+  --pos-adverb: #0aac23;
+  --pos-conjunction: #9887ef;
+  --pos-preposition: #00a888;
 }
 
 /* ------------------------------------------------------------

@@ -9,6 +9,7 @@
  * has it, so an outside source can never store a meaning that does not exist.
  */
 
+import type { MatchResponse } from '../words/matcher';
 import type { MeaningKey, MeaningTranslation } from '../dictionary/meaning';
 import type { TranslationWord } from '../dictionary/translate';
 import type { LanguageName } from '../../lib/languages';
@@ -22,9 +23,18 @@ const { BASE_FORM_CASES }: typeof import('../../lib/baseForms') = require('../..
 const { isUuid }: typeof import('../exercises') = require('../exercises');
 const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../lib/languages');
 
-export const MAX_INTAKE_ITEMS = 50;
+/**
+ * The most items of one `resolve` or `drafts` request. A run of the browser can have up to MAX_BATCH_ITEMS
+ * words: it sends them in groups (.context/features/word-intake.md, LM-4). 100 items keep the body under the
+ * default limit of 100 kB and the time of one request well under the 100 s of the proxy.
+ */
+export const MAX_INTAKE_ITEMS = 100;
+/** The most words of one `POST /api/words/batch`: one transaction (about 560 kB of its 1 MB body limit). */
+export const MAX_BATCH_ITEMS = 250;
 export const MAX_TEXT_LENGTH = 100;
 export const MAX_CONTEXT_LENGTH = 500;
+/** The longest text that `extract` takes (`text.length`). */
+export const MAX_EXTRACT_TEXT_LENGTH = 3000;
 
 export interface IntakeItem {
     text: string;
@@ -32,6 +42,8 @@ export interface IntakeItem {
     meaning?: MeaningKey;
     /** The sentence that the word came from. Step 3 does not use it. */
     context?: string;
+    /** The text is already a base form (text mode chose it): `resolve` does not map it to the base form of another word. */
+    baseForm?: true;
 }
 
 /** Senses that give the same words in the target languages: the user chooses between groups. */
@@ -74,14 +86,16 @@ const isPartOfSpeech = (value: unknown): value is string => (TRANSLATE_PARTS_OF_
 
 function parseItem(value: unknown): IntakeItem | null {
     if (typeof value !== 'object' || value === null) return null;
-    const { text, partOfSpeech, meaning, context } = value as Record<string, unknown>;
+    const { text, partOfSpeech, meaning, context, baseForm } = value as Record<string, unknown>;
     const trimmed = typeof text === 'string' ? text.trim() : '';
     if (trimmed === '' || trimmed.length > MAX_TEXT_LENGTH) return null;
     if (partOfSpeech !== undefined && !isPartOfSpeech(partOfSpeech)) return null;
     if (meaning !== undefined && !isPickedMeaning(meaning)) return null;
     if (context !== undefined && (typeof context !== 'string' || context.length > MAX_CONTEXT_LENGTH)) return null;
+    if (baseForm !== undefined && baseForm !== true) return null;
     return {
         text: trimmed,
+        ...(baseForm === true ? { baseForm } : {}),
         ...(partOfSpeech === undefined ? {} : { partOfSpeech }),
         ...(meaning === undefined ? {} : { meaning: { lemma: meaning.lemma, sense: meaning.sense } }),
         ...(context === undefined ? {} : { context }),
@@ -154,7 +168,7 @@ export function parseBatch(body: unknown): Batch | 'meaning' | null {
     const { items, tag, linkMatches } = (body ?? {}) as Record<string, unknown>;
     const parsedTag = parseBatchTag(tag);
     if (parsedTag === undefined || (linkMatches !== undefined && typeof linkMatches !== 'boolean')) return null;
-    if (!Array.isArray(items) || items.length === 0 || items.length > MAX_INTAKE_ITEMS) return null;
+    if (!Array.isArray(items) || items.length === 0 || items.length > MAX_BATCH_ITEMS) return null;
 
     const parsed: BatchItem[] = [];
     for (const item of items) {
@@ -191,4 +205,57 @@ export function parseLanguages(
     if (new Set(targets).size !== targets.length) return null;
     if (!targets.every((t): t is LanguageName => isLanguage(t) && t !== language && accountLanguages.includes(t))) return null;
     return { language, targetLanguages: targets };
+}
+
+/** One base form that a word of a text can come from. */
+export interface ExtractCandidate {
+    lemma: string;
+    partsOfSpeech: string[];
+    /** The parts of speech that every form of the row can be, as this base form ("swollen": only Verb). */
+    formPartsOfSpeech: string[];
+    /** The best frequency rank of the base form; null when it has none. */
+    rank: number | null;
+    /** The user has a word with this base form. */
+    owned: boolean;
+    /** That word (the best match), when `owned`. */
+    own?: MatchResponse['word'];
+}
+
+export type ExtractGroup = 'common' | 'not-found' | 'owned' | 'new';
+
+/** One base form of a text (`lemma:<key>`), or one form that has 2 or more base forms or none (`form:<key>`). */
+export interface ExtractRow {
+    id: string;
+    /** The spellings from the text, the first spelling of each key, in text order. */
+    forms: string[];
+    count: number;
+    firstIndex: number;
+    context: string;
+    candidates: ExtractCandidate[];
+    group: ExtractGroup;
+}
+
+/**
+ * One word of the text, with its place: `start` is its character offset in the text sent (UTF-16 units, as a
+ * JavaScript string), `end` is after its last character, `rowId` is the row that owns it. A cut-off part (the
+ * French "l'" or the English "'s") is not inside the span. In text order.
+ */
+export interface ExtractToken {
+    start: number;
+    end: number;
+    rowId: string;
+}
+
+/** The answer of `intake/extract`: the rows, and the place of every word of the text. */
+export interface ExtractAnswer {
+    rows: ExtractRow[];
+    tokens: ExtractToken[];
+}
+
+/** The body of `intake/extract`: an account language and 1 to MAX_EXTRACT_TEXT_LENGTH characters. null for any problem. */
+export function parseExtractRequest(body: unknown, accountLanguages: string[]): { language: LanguageName; text: string } | null {
+    const { language, text } = (body ?? {}) as Record<string, unknown>;
+    if (!(LANGUAGE_NAMES as unknown[]).includes(language) || !accountLanguages.includes(language as string)) return null;
+    if (typeof text !== 'string' || text.trim() === '' || text.length > MAX_EXTRACT_TEXT_LENGTH) return null;
+    return { language: language as LanguageName, text };
 }

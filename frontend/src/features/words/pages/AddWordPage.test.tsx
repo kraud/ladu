@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -64,6 +64,20 @@ describe('AddWordPage', () => {
 
         expect(await screen.findByRole('heading', { name: 'Add all words from a list' })).toBeInTheDocument();
         expect(router.state.location.pathname).toBe('/add-words');
+    });
+
+    it('has the card "Start from a text" next to "Start from a word", with a link to the text page', async () => {
+        const { router } = await renderApp({ initialEntry: '/addWord', session: SESSION });
+
+        const card = await screen.findByTestId('start-from-text');
+        expect(within(card).getByRole('heading', { name: 'Start from a text' })).toBeInTheDocument();
+        expect(within(card).getByText(/^Paste a page of text in one language/)).toBeInTheDocument();
+        expect(screen.getByTestId('start-from-word')).toBeInTheDocument();
+
+        await userEvent.setup().click(within(card).getByRole('link', { name: 'Paste a text' }));
+
+        expect(await screen.findByRole('heading', { name: 'Add all words from a text' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/add-words-from-text');
     });
 
     it('is the normal page when "intake" names no word of a stored list', async () => {

@@ -1,6 +1,7 @@
 /**
- * Add word in list mode (`/addWord?intake=<row id>`): one word of a pasted list. "Add to list" saves
- * nothing: it keeps the word in the stored list, checks it for duplicates, and returns to `/add-words`.
+ * Add word in list mode (`/addWord?intake=<row id>`, with `kind=text` for a text): one word of a pasted list or text.
+ * "Add to list" saves nothing: it keeps the word in the stored list, checks it for duplicates, and returns to
+ * `/add-words` (or `/add-words-from-text`).
  */
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -16,16 +17,17 @@ import { partOfSpeechLabelKey } from '@/lib/words';
 import type { PartOfSpeech } from '@/ts/enums';
 import { useAuthStore } from '@/stores/authStore';
 import { completeRow, type Handoff } from '../handoff';
+import { intakePath } from '../intakeKind';
 import type { CompletedWord } from '../types';
 
 export function CompleteWordPage({ handoff }: { handoff: Handoff }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const userId = useAuthStore((s) => s.user?.id) ?? '';
-    const { rowId, draft, completed } = handoff;
+    const { rowId, mode, draft, completed } = handoff;
     const partOfSpeech = handoff.partOfSpeech as PartOfSpeech;
     const meaning = draft?.meaning ?? completed?.meaning;
-    const backToList = () => void navigate({ to: '/add-words' });
+    const backToList = () => void navigate({ to: intakePath(mode) });
 
     const addToList = useMutation({
         mutationFn: async (word: Omit<CompletedWord, 'matches'>) => {
@@ -33,7 +35,7 @@ export function CompleteWordPage({ handoff }: { handoff: Handoff }) {
             return { ...word, matches: body ? (await findWordMatches(body)).matches : [] };
         },
         onSuccess: (word) => {
-            completeRow(userId, rowId, word);
+            completeRow(userId, rowId, word, mode);
             toast.success(t('wordRelated:addWordsPage.complete.added'));
             backToList();
         },

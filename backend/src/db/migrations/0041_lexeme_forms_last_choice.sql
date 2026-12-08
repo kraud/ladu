@@ -1,0 +1,1 @@
+ALTER TABLE "lexeme_forms" ADD COLUMN "last_choice" boolean DEFAULT false NOT NULL;

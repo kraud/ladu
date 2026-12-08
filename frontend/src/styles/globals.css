@@ -1515,6 +1515,34 @@
     align-items: center;
     gap: 5px;
   }
+  /* Two columns of a fixed first width, so the numbers of stacked cards are in line. */
+  .stat-card.split {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+  .stat-card.split .s-num {
+    font-size: 48px;
+  }
+  /* The margin puts the top of the icon at the top of the digits. */
+  .stat-card.split .s-icon {
+    color: var(--accent);
+    margin-top: 6px;
+  }
+  .stat-card.split .s-icon > svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+  /* The details are between a title and a caption: the body font, in the full ink. */
+  .stat-card.split .s-sub {
+    margin-top: 0;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--fg);
+  }
   .stat-card.warn .s-num {
     color: var(--warning);
   }
@@ -2198,6 +2226,23 @@
     font-size: 10.5px;
     flex-wrap: wrap;
   }
+  .stat-card.split {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .stat-card.split .s-num {
+    font-size: 40px;
+  }
+  .stat-card.split .s-icon {
+    margin-top: 5px;
+  }
+  .stat-card.split .s-icon > svg {
+    width: 18px;
+    height: 18px;
+  }
+  .stat-card.split .s-sub {
+    font-size: 13.5px;
+  }
   .sk-num {
     width: 100%;
     max-width: 60px;
@@ -2239,9 +2284,9 @@
   }
 }
 
-/* The demo start transition (features/demo/components/DemoTransition.tsx, demo-access.md D18):
-   full screen over the app, one line at a time, then a fade out over the dashboard. */
-.demo-transition {
+/* The full-screen loading (components/common/LoadingStory.tsx): over the app, one line at a time.
+   The demo start (demo-access.md D18) fades it out over the dashboard. */
+.loading-story {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -2256,35 +2301,54 @@
   transition-property: opacity;
   transition-timing-function: ease;
 }
-.demo-transition[data-phase='leaving'] {
+.loading-story-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+/* Over a page area only: under the app header and a bottom bar, and in the middle of what the window shows. */
+.loading-story.loading-story-inline {
+  position: absolute;
+  z-index: 10;
+  justify-content: flex-start;
+  padding: 0 16px;
+}
+.loading-story-inline .loading-story-body {
+  position: sticky;
+  top: var(--app-header-h);
+  min-height: min(60dvh, 100%);
+}
+.loading-story[data-phase='leaving'] {
   opacity: 0;
   pointer-events: none;
 }
 /* The loading bar: fills to 90% in the screen's shortest time (inline animation-duration), then to
    100% when the screen leaves. */
-.demo-transition-bar {
+.loading-story-bar {
   width: min(240px, 70vw);
   height: 4px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--fg-soft);
 }
-.demo-transition-bar > span {
+.loading-story-bar > span {
   display: block;
   height: 100%;
   width: 90%;
   border-radius: inherit;
   background: var(--accent);
-  animation-name: demo-progress;
+  animation-name: loading-story-progress;
   animation-timing-function: ease-out;
   animation-fill-mode: both;
 }
-.demo-transition[data-phase='leaving'] .demo-transition-bar > span {
+.loading-story[data-phase='leaving'] .loading-story-bar > span {
   width: 100%;
   animation: none;
   transition: width 0.2s ease;
 }
-@keyframes demo-progress {
+@keyframes loading-story-progress {
   from {
     width: 0;
   }
@@ -2292,19 +2356,77 @@
     width: 90%;
   }
 }
-.demo-transition-line {
+.loading-story-bar[data-endless] {
+  position: relative;
+}
+.loading-story-bar[data-endless]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fg) 45%, transparent), transparent);
+  animation: loading-story-sweep 1.1s linear infinite;
+}
+@keyframes loading-story-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+.loading-story-line {
   min-height: 1.5em;
   font-size: 15px;
   color: var(--muted);
   text-align: center;
   animation: page-in 0.3s ease;
 }
+/* A measured bar (`value`): its width is the work that is done, not the time. */
+.loading-story-bar[data-measured] > span {
+  animation: none;
+  transition: width 0.3s ease;
+}
+/* A line that stays under the changing line, for example the Estonian warning of word intake. */
+.loading-story-note {
+  max-width: min(28rem, 85vw);
+  font-size: 14px;
+  color: var(--fg);
+  text-align: center;
+}
 @media (prefers-reduced-motion: reduce) {
-  .demo-transition {
+  .loading-story {
     transition: none;
   }
-  .demo-transition-line,
-  .demo-transition-bar > span {
+  .loading-story-line,
+  .loading-story-bar[data-endless]::after,
+  .loading-story-bar > span {
     animation: none;
+  }
+  .loading-story-bar[data-measured] > span {
+    transition: none;
+  }
+}
+
+/* The blink that finds a card or a table row after a tap on a word of the text panel in word intake (`showCard`): an outline and a background pulse (a table row draws no shadow reliably). With reduced motion it is steady. */
+@keyframes card-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  35%,
+  65% {
+    box-shadow: 0 0 0 3px var(--accent);
+    /* Only here: at 0% and 100% the element keeps its own background (a card has one). */
+    background-color: var(--accent-soft2);
+  }
+}
+[data-flash] {
+  animation: card-flash 0.7s ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-flash] {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--accent);
+    background-color: var(--accent-soft2);
   }
 }

@@ -54,7 +54,8 @@ test('a pasted plural finds its base form, which is saved into a new tag', async
     await expect(page.getByRole('tab', { name: 'New (1)' })).toBeVisible();
     await expect(origin).toContainText(`${PLURAL} →`);
 
-    await page.getByRole('radio', { name: 'New tag' }).click();
+    await page.getByRole('button', { name: 'Tag', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'New tag' }).click();
     await page.getByRole('textbox', { name: 'Tag name' }).fill('Plurals');
     await page.getByRole('button', { name: 'Save 1 word' }).click();
 

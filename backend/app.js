@@ -33,7 +33,7 @@ if (corsOrigins.length > 0) {
 // A saved practice session (up to 100 exercises) can be larger than the 100 KB default. Registered first:
 // body-parser skips a body that is already parsed, so the global parser below leaves it alone.
 app.use('/api/practice/sessions', express.json({ limit: '1mb' }))
-// So can a word batch: 50 words with the verb forms of 5 languages (word intake step 3).
+// So can a word batch: 100 words with the verb forms of 5 languages (word intake steps 3 and 4).
 app.use('/api/words/batch', express.json({ limit: '1mb' }))
 // And a clone with many manual merges. The tag id is part of the path.
 app.use(/^\/api\/tags\/[^/]+\/clone\/?$/, express.json({ limit: '1mb' }))

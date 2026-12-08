@@ -2,17 +2,19 @@
  * Which cases of `lexemes.forms` hold a word form, and which hold a fact about the word (metadata).
  * Only a word form goes into the reverse index `lexeme_forms` (form -> base form). A metadata value
  * would give wrong base forms: "das" would point to every neuter noun and "vor" to "vorstellen"
- * (.context/plans/word-intake-4-paste-text.md, PT-12).
+ * (.context/features/word-intake.md, PT-12).
  *
  * The index takes the FORM_CASES only. A case key that is in neither list is not indexed: a missed
  * form, never a wrong base form.
  *
- * - A new case key goes into one of the two lists (tests/unit/lexiconFormKeys.test.js).
- * - A change of FORM_CASES needs a new migration that fills `lexeme_forms` again.
+ * - A new case key goes into one of the three lists (tests/unit/lexiconFormKeys.test.js).
+ * - A form that no field of the word form shows goes into INDEX_ONLY_CASES; FORM_CASES includes them.
+ * - A lexicon load fills `lexeme_forms` again with these lists. A new case needs a new lexicon file and
+ *   its load, no migration. A change of the list for cases that a database already has needs a migration.
  */
 
-/** The cases that hold a word form. Sorted. */
-export const FORM_CASES: readonly string[] = [
+/** The word forms that a field of the word form shows. Sorted. */
+const FIELD_FORM_CASES: readonly string[] = [
     'adverbDE',
     'adverbEN',
     'adverbES',
@@ -199,6 +201,103 @@ export const FORM_CASES: readonly string[] = [
     'superlativeES',
     'vowelFormFR',
 ];
+
+/**
+ * The word forms that exist for the form index only (.context/features/word-intake.md,
+ * "The forms of the index"). No field of the word form has such a name. Sorted.
+ */
+export const INDEX_ONLY_CASES: readonly string[] = [
+    'comparativeEndingEDE',
+    'comparativeEndingEmDE',
+    'comparativeEndingEnDE',
+    'comparativeEndingErDE',
+    'comparativeEndingEsDE',
+    'conditionalPresent1plFR',
+    'conditionalPresent1sFR',
+    'conditionalPresent2plFR',
+    'conditionalPresent2sFR',
+    'conditionalPresent3plFR',
+    'conditionalPresent3sFR',
+    'imperative1plFR',
+    'imperative2plDE',
+    'imperative2plFR',
+    'imperative2sDE',
+    'imperative2sFR',
+    'imperativeVosotrosES',
+    'indicativeConditionalVosotrosES',
+    'indicativeFutureVosotrosES',
+    'indicativeImperfectPastVosotrosES',
+    'indicativePerfectSimplePastVosotrosES',
+    'indicativePresentVosotrosES',
+    'indicativeSimplePast1plFR',
+    'indicativeSimplePast1sFR',
+    'indicativeSimplePast2plFR',
+    'indicativeSimplePast2sFR',
+    'indicativeSimplePast3plFR',
+    'indicativeSimplePast3sFR',
+    'pastParticipleEN',
+    'positiveEndingEDE',
+    'positiveEndingEmDE',
+    'positiveEndingEnDE',
+    'positiveEndingErDE',
+    'positiveEndingEsDE',
+    'presentParticipleDE',
+    'presentParticipleEN',
+    'subjunctiveI1plDE',
+    'subjunctiveI1sDE',
+    'subjunctiveI2plDE',
+    'subjunctiveI2sDE',
+    'subjunctiveI3plDE',
+    'subjunctiveI3sDE',
+    'subjunctiveII1plDE',
+    'subjunctiveII1sDE',
+    'subjunctiveII2plDE',
+    'subjunctiveII2sDE',
+    'subjunctiveII3plDE',
+    'subjunctiveII3sDE',
+    'subjunctiveImperfect1plES',
+    'subjunctiveImperfect1sES',
+    'subjunctiveImperfect2sES',
+    'subjunctiveImperfect3plES',
+    'subjunctiveImperfect3sES',
+    'subjunctiveImperfectSe1plES',
+    'subjunctiveImperfectSe1sES',
+    'subjunctiveImperfectSe2sES',
+    'subjunctiveImperfectSe3plES',
+    'subjunctiveImperfectSe3sES',
+    'subjunctiveImperfectSeVosotrosES',
+    'subjunctiveImperfectVosotrosES',
+    'subjunctivePresent1plES',
+    'subjunctivePresent1plFR',
+    'subjunctivePresent1sES',
+    'subjunctivePresent1sFR',
+    'subjunctivePresent2plFR',
+    'subjunctivePresent2sES',
+    'subjunctivePresent2sFR',
+    'subjunctivePresent3plES',
+    'subjunctivePresent3plFR',
+    'subjunctivePresent3sES',
+    'subjunctivePresent3sFR',
+    'subjunctivePresentVosotrosES',
+    'superlativeEndingEDE',
+    'superlativeEndingEmDE',
+    'superlativeEndingEnDE',
+    'superlativeEndingErDE',
+    'superlativeEndingEsDE',
+];
+
+/** The cases that hold a word form: the cases that the form index takes. */
+export const FORM_CASES: readonly string[] = [...FIELD_FORM_CASES, ...INDEX_ONLY_CASES];
+
+/**
+ * The index-only cases that give a "last choice": a base form that a word reaches only through them
+ * goes after its other base forms. An imperative, a subjunctive or the French passé simple is often
+ * written as a common word ("Haus" / "hausen", "tardes" / "tardar", "but" / "boire").
+ */
+export const LAST_CHOICE_CASES: readonly string[] = INDEX_ONLY_CASES.filter((name) => /^(subjunctive|imperative|indicativeSimplePast)/.test(name));
+
+/** False for an index-only case: the autofill, the stub filter and the ingest ignore it. */
+export const isFieldCase = (caseName: string): boolean => !INDEX_ONLY_CASES.includes(caseName);
 
 /** The cases that hold a fact about the word: gender, auxiliary verb, separable prefix, the second part of a pair and others. Never indexed. Sorted. */
 export const METADATA_CASES: readonly string[] = [

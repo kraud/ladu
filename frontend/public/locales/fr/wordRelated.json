@@ -2,6 +2,7 @@
   "addWordsPage": {
     "link": "Partir d’une liste de mots",
     "title": "Ajouter tous les mots d’une liste",
+    "titleText": "Ajouter tous les mots d’un texte",
     "back": "Retour à l’ajout d’un mot",
     "startOver": "Recommencer",
     "startOverTitle": "Effacer cette liste ?",
@@ -33,14 +34,29 @@
       "tooLong": "Cette entrée est trop longue ({{max}} caractères au maximum) : « {{start}}… »",
       "find": "Chercher les mots",
       "finding": "Recherche des mots…",
+      "findAuto": "Obtenir les mots automatiquement",
+      "moreWays": "Autres façons d’obtenir les mots",
       "failed": "Impossible de chercher tes mots.",
+      "textLabel": "Texte",
+      "textHint": "Colle une page de texte dans une seule langue. Ladu y trouve les mots.",
+      "textPlaceholder": "Colle ton texte",
+      "textCount": "{{current}} / {{max}} caractères",
+      "textOverLimit_one": "Le texte est trop long. Retire {{over}} caractère.",
+      "textOverLimit_other": "Le texte est trop long. Retire {{over}} caractères.",
       "retry": "Réessayer",
       "count_many": "{{count}} mots",
-      "overLimit_many": "Seuls les {{max}} premiers mots sont utilisés. Retire {{count}} mots."
+      "overLimit_many": "Seuls les {{max}} premiers mots sont utilisés. Retire {{count}} mots.",
+      "backToSummary": "Retour au résumé",
+      "toText": "Coller plutôt un texte",
+      "toList": "Coller plutôt une liste de mots"
     },
     "meaning": {
       "title": "Vérifie le sens",
-      "tabHint": { "ready": "Rien à confirmer : chacun de ces mots a un seul sens, ou un sens clairement plus probable.", "check": "Ces mots ont plus d’un sens probable. Confirmez chacun, ou choisissez un autre sens.", "notFound": "Le dictionnaire n’a pas ces mots. Complétez-les dans le résumé, sinon ils ne sont pas enregistrés." },
+      "tabHint": {
+        "ready": "Rien à confirmer : chacun de ces mots a un seul sens, ou un sens clairement plus probable.",
+        "check": "Ces mots ont plus d’un sens probable. Confirmez chacun, ou choisissez un autre sens.",
+        "notFound": "Le dictionnaire n’a pas ces mots. Complétez-les dans le résumé, sinon ils ne sont pas enregistrés."
+      },
       "toConfirm": "À confirmer",
       "unconfirmed": "Non confirmé",
       "confirmed": "Confirmé",
@@ -63,6 +79,7 @@
       "notSaved": "Non enregistré",
       "build": "Créer les mots",
       "building": "Création des mots…",
+      "buildingCount": "Création des mots : {{done}} sur {{total}}",
       "failed": "Impossible de vérifier tes mots."
     },
     "summary": {
@@ -80,7 +97,10 @@
       "needTwo": "Un mot a besoin de 2 langues ou plus",
       "nameTag": "Nommez la nouvelle étiquette pour enregistrer.",
       "chooseTag": "Choisissez une étiquette pour enregistrer.",
-      "tagHint": { "existing": "Les mots sont ajoutés à une de vos étiquettes.", "none": "Les mots sont enregistrés sans étiquette." },
+      "tagHint": {
+        "existing": "Les mots sont ajoutés à une de vos étiquettes.",
+        "none": "Les mots sont enregistrés sans étiquette."
+      },
       "existing": "Existants",
       "empty": "Aucun mot ici.",
       "keep": "Garder tel quel",
@@ -147,7 +167,8 @@
       "paste": "Saisie",
       "partOfSpeech": "Classe grammaticale",
       "meaning": "Sens",
-      "summary": "Résumé"
+      "summary": "Résumé",
+      "choose": "Choisir les mots"
     },
     "partOfSpeech": {
       "title": "Vérifie la classe grammaticale",
@@ -161,7 +182,88 @@
       "undo": "Annuler",
       "undoWord": "Reprendre {{word}}",
       "dropped": "Écarté"
-    }
+    },
+    "choose": {
+      "title": "Choisir les mots",
+      "tabsLabel": "Groupes de mots",
+      "tabNew": "Nouveaux",
+      "tabHave": "Existants",
+      "tabCommon": "Courants",
+      "tabNotFound": "Pas dans le dictionnaire",
+      "tabHint": {
+        "new": "Ladu a trouvé ces nouveaux mots. Décoche les mots que tu ne veux pas.",
+        "have": "Tu as déjà ces mots. Ils ne sont pas cochés.",
+        "common": "Ces mots sont très courants. Ils ne sont pas cochés.",
+        "notFound": "Le dictionnaire n'a pas ces mots. Si tu en coches un, tu peux le compléter dans le résumé."
+      },
+      "emptyTab": "Aucun mot ici.",
+      "noWords": "Aucun mot trouvé dans ce texte.",
+      "max": "Max. {{max}}",
+      "limit": "Retire un mot pour en ajouter un autre.",
+      "selectAll": "Tout sélectionner",
+      "ambiguous": "Cette forme peut venir de plusieurs mots.",
+      "chooseBase": "Choisir la forme de base de {{word}}",
+      "owned": "Tu as déjà ce mot.",
+      "times": "×{{count}}",
+      "back": "Retour",
+      "lookUp_one": "Chercher {{count}} mot",
+      "lookUp_other": "Chercher {{count}} mots",
+      "failed": "Impossible de chercher tes mots.",
+      "retry": "Réessayer"
+    },
+    "auto": {
+      "step": {
+        "extract": "Recherche des mots dans ton texte…",
+        "resolve": "Recherche des sens…",
+        "drafts": "Création des mots…",
+        "resolveCount": "Recherche des sens : {{done}} mots sur {{total}}",
+        "draftsCount": "Création des mots : {{done}} sur {{total}}"
+      },
+      "failed": "Ladu n’a pas pu terminer. Rien n’a changé.",
+      "retry": "Réessayer",
+      "title": "Résultat",
+      "toAdd_one": "nouveau mot",
+      "toAdd_other": "nouveaux mots",
+      "guesses_one": "sens supposé",
+      "guesses_other": "sens supposés",
+      "have_one": "mot que tu as déjà",
+      "have_other": "mots que tu as déjà",
+      "discarded_one": "mot écarté",
+      "discarded_other": "mots écartés",
+      "existing": "Existants",
+      "showExisting": "Afficher les mots existants",
+      "discardedShort": "Écartés",
+      "noPartOfSpeech": "Aucune classe grammaticale trouvée.",
+      "noMeaning": "Aucun sens trouvé.",
+      "showMore": "(plus)",
+      "showLess": "(moins)",
+      "moreIncomplete_one": "Et {{count}} traduction incomplète peut être ajoutée.",
+      "moreIncomplete_other": "Et {{count}} traductions incomplètes peuvent être ajoutées.",
+      "moreHint": "Passe par les étapes pour les ajouter.",
+      "overLimit_one": "Et {{count}} nouveau mot de plus dépasse la limite de {{max}}. Passe par les étapes pour le choisir.",
+      "overLimit_other": "Et {{count}} nouveaux mots de plus dépassent la limite de {{max}}. Passe par les étapes pour les choisir.",
+      "none": "Ladu n’a trouvé aucun mot à ajouter automatiquement.",
+      "toSteps": "Passer par les étapes",
+      "lines": {
+        "line1": "Lecture entre tes lignes…",
+        "line2": "On demande aux verbes de bien se tenir…",
+        "line3": "À la recherche des trémas perdus…",
+        "line4": "On réveille poliment le dictionnaire…",
+        "line5": "On secoue le texte pour faire tomber les mots…",
+        "line6": "On compte les virgules, juste pour le plaisir…",
+        "line7": "On soudoie un verbe irrégulier…",
+        "line8": "On associe les noms à leur genre…"
+      },
+      "guessShort": "Supposition",
+      "haveTag": "Ladu les ignore et leur ajoute l’étiquette.",
+      "haveNoTag": "Ladu les ignore.",
+      "guessesWhy_one": "Ce mot a plusieurs sens possibles.",
+      "guessesWhy_other": "Ces mots ont plusieurs sens possibles.",
+      "textHint": "Touche un mot marqué pour voir son sens.",
+      "finish": "Terminer automatiquement",
+      "estonianSlow": "L’estonien peut rendre cela plus lent, car Ladu consulte aussi un dictionnaire en ligne."
+    },
+    "notStored": "Ladu n’a pas pu garder cette liste sur cet appareil. Termine-la avant de fermer la page."
   },
   "addWordPage": {
     "title": "Nouveau mot ({{currentPoS}})",
@@ -206,6 +308,24 @@
     "draftFailed": "Impossible de créer le brouillon. Réessaie.",
     "noneSelected": "Choisis un mot pour au moins une langue.",
     "draftLookupFailed": "Impossible de rechercher les formes de ce mot. Remplis la carte à la main, ou réessaie la saisie automatique."
+  },
+  "startFromText": {
+    "title": "Partir d’un texte",
+    "description": "Colle une page de texte dans une seule langue. Ladu y trouve les mots, et tu choisis lesquels ajouter.",
+    "button": "Coller un texte"
+  },
+  "textPanel": {
+    "title": "Ton texte",
+    "show": "Afficher le texte",
+    "hint": {
+      "choose": "Touche un mot pour le sélectionner ou le retirer.",
+      "partOfSpeech": "Chaque couleur est une classe grammaticale. Touche un mot pour aller à sa carte.",
+      "meaning": "Chaque mot montre son état. Touche un mot pour aller à sa carte.",
+      "summary": "Chaque mot montre son groupe dans le résumé. Touche un mot pour aller à sa ligne."
+    },
+    "legend": "Couleurs des classes grammaticales",
+    "legendStatus": "États des mots",
+    "selected": "Sélectionné"
   },
   "apiErrors": {
     "wordNotFound": "Ce mot est introuvable.",

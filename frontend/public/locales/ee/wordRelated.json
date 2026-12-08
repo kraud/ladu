@@ -2,6 +2,7 @@
   "addWordsPage": {
     "link": "Alusta sõnade loendist",
     "title": "Lisa kõik sõnad loendist",
+    "titleText": "Lisa kõik sõnad tekstist",
     "back": "Tagasi sõna lisamise juurde",
     "startOver": "Alusta uuesti",
     "startOverTitle": "Kas tühjendada see loend?",
@@ -33,12 +34,27 @@
       "tooLong": "See kirje on liiga pikk (kuni {{max}} tähemärki): „{{start}}…“",
       "find": "Otsi sõnu",
       "finding": "Sõnade otsimine…",
+      "findAuto": "Hangi sõnad automaatselt",
+      "moreWays": "Veel viise sõnade hankimiseks",
       "failed": "Sinu sõnu ei õnnestunud otsida.",
-      "retry": "Proovi uuesti"
+      "textLabel": "Tekst",
+      "textHint": "Kleebi sisse üks lehekülg teksti ühes keeles. Ladu leiab sellest sõnad.",
+      "textPlaceholder": "Kleebi oma tekst",
+      "textCount": "{{current}} / {{max}} märki",
+      "textOverLimit_one": "Tekst on liiga pikk. Eemalda {{over}} märk.",
+      "textOverLimit_other": "Tekst on liiga pikk. Eemalda {{over}} märki.",
+      "retry": "Proovi uuesti",
+      "backToSummary": "Tagasi kokkuvõtte juurde",
+      "toText": "Kleebi selle asemel tekst",
+      "toList": "Kleebi selle asemel sõnade loend"
     },
     "meaning": {
       "title": "Kontrolli tähendust",
-      "tabHint": { "ready": "Siin pole midagi kinnitada: igal neist sõnadest on üks tähendus või üks, mis on selgelt kõige tõenäolisem.", "check": "Neil sõnadel on mitu tõenäolist tähendust. Kinnita igaüks või vali teine tähendus.", "notFound": "Sõnaraamatus neid sõnu ei ole. Täienda neid kokkuvõttes, muidu neid ei salvestata." },
+      "tabHint": {
+        "ready": "Siin pole midagi kinnitada: igal neist sõnadest on üks tähendus või üks, mis on selgelt kõige tõenäolisem.",
+        "check": "Neil sõnadel on mitu tõenäolist tähendust. Kinnita igaüks või vali teine tähendus.",
+        "notFound": "Sõnaraamatus neid sõnu ei ole. Täienda neid kokkuvõttes, muidu neid ei salvestata."
+      },
       "toConfirm": "Kinnitada",
       "unconfirmed": "Kinnitamata",
       "confirmed": "Kinnitatud",
@@ -60,6 +76,7 @@
       "notSaved": "Ei salvestata",
       "build": "Koosta sõnad",
       "building": "Sõnade koostamine…",
+      "buildingCount": "Sõnade koostamine: {{done}} / {{total}}",
       "failed": "Sinu sõnu ei õnnestunud kontrollida."
     },
     "summary": {
@@ -77,7 +94,10 @@
       "needTwo": "Sõna vajab vähemalt 2 keelt",
       "nameTag": "Salvestamiseks anna uuele Tagile nimi.",
       "chooseTag": "Salvestamiseks vali Tag.",
-      "tagHint": { "existing": "Sõnad lisatakse ühele sinu Tagidest.", "none": "Sõnad salvestatakse ilma Tagita." },
+      "tagHint": {
+        "existing": "Sõnad lisatakse ühele sinu Tagidest.",
+        "none": "Sõnad salvestatakse ilma Tagita."
+      },
       "existing": "Olemas",
       "empty": "Siin pole sõnu.",
       "keep": "Jäta nii",
@@ -142,7 +162,8 @@
       "paste": "Sisestus",
       "partOfSpeech": "Sõnaliik",
       "meaning": "Tähendus",
-      "summary": "Kokkuvõte"
+      "summary": "Kokkuvõte",
+      "choose": "Vali sõnad"
     },
     "partOfSpeech": {
       "title": "Kontrolli sõnaliiki",
@@ -156,7 +177,88 @@
       "undo": "Võta tagasi",
       "undoWord": "Taasta: {{word}}",
       "dropped": "Välja jäetud"
-    }
+    },
+    "choose": {
+      "title": "Vali sõnad",
+      "tabsLabel": "Sõnarühmad",
+      "tabNew": "Uued",
+      "tabHave": "Olemas",
+      "tabCommon": "Tavalised",
+      "tabNotFound": "Pole sõnastikus",
+      "tabHint": {
+        "new": "Ladu leidis need uued sõnad. Eemalda linnuke sõnadelt, mida sa ei taha.",
+        "have": "Need sõnad on sul juba olemas. Need pole märgitud.",
+        "common": "Need sõnad on väga tavalised. Need pole märgitud.",
+        "notFound": "Sõnastikus pole neid sõnu. Kui märgid ühe, saad selle kokkuvõttes täiendada."
+      },
+      "emptyTab": "Siin pole sõnu.",
+      "noWords": "Selles tekstis ei leitud sõnu.",
+      "max": "Kuni {{max}}",
+      "limit": "Eemalda üks sõna, et teist lisada.",
+      "selectAll": "Vali kõik",
+      "ambiguous": "See vorm võib pärineda mitmest sõnast.",
+      "chooseBase": "Vali sõna {{word}} algvorm",
+      "owned": "See sõna on sul juba olemas.",
+      "times": "×{{count}}",
+      "back": "Tagasi",
+      "lookUp_one": "Otsi {{count}} sõna",
+      "lookUp_other": "Otsi {{count}} sõna",
+      "failed": "Sinu sõnu ei õnnestunud otsida.",
+      "retry": "Proovi uuesti"
+    },
+    "auto": {
+      "step": {
+        "extract": "Sõnade otsimine sinu tekstist…",
+        "resolve": "Tähenduste otsimine…",
+        "drafts": "Sõnade loomine…",
+        "resolveCount": "Tähenduste otsimine: {{done}} / {{total}} sõna",
+        "draftsCount": "Sõnade loomine: {{done}} / {{total}}"
+      },
+      "failed": "Ladu ei saanud lõpetada. Midagi ei muutunud.",
+      "retry": "Proovi uuesti",
+      "title": "Tulemus",
+      "toAdd_one": "uus sõna",
+      "toAdd_other": "uut sõna",
+      "guesses_one": "oletatud tähendus",
+      "guesses_other": "oletatud tähendust",
+      "have_one": "sõna, mis sul juba on",
+      "have_other": "sõna, mis sul juba on",
+      "discarded_one": "kõrvale jäetud sõna",
+      "discarded_other": "kõrvale jäetud sõna",
+      "existing": "Olemasolevad",
+      "showExisting": "Näita olemasolevaid sõnu",
+      "discardedShort": "Kõrvale jäetud",
+      "noPartOfSpeech": "Sõnaliiki ei leitud.",
+      "noMeaning": "Tähendust ei leitud.",
+      "showMore": "(veel)",
+      "showLess": "(vähem)",
+      "moreIncomplete_one": "Lisada saab veel {{count}} mittetäieliku tõlke.",
+      "moreIncomplete_other": "Lisada saab veel {{count}} mittetäielikku tõlget.",
+      "moreHint": "Nende lisamiseks käi sammud läbi.",
+      "overLimit_one": "Ja veel {{count}} uus sõna ületab {{max}} sõna piiri. Selle valimiseks käi sammud läbi.",
+      "overLimit_other": "Ja veel {{count}} uut sõna ületab {{max}} sõna piiri. Nende valimiseks käi sammud läbi.",
+      "none": "Ladu ei leidnud sõnu, mida automaatselt lisada.",
+      "toSteps": "Käi sammud läbi",
+      "lines": {
+        "line1": "Loeme ridade vahelt…",
+        "line2": "Palume tegusõnadel viisakalt käituda…",
+        "line3": "Otsime kadunud täpitähti…",
+        "line4": "Äratame viisakalt sõnaraamatut…",
+        "line5": "Raputame teksti, kuni sõnad välja kukuvad…",
+        "line6": "Loeme komasid, niisama lõbu pärast…",
+        "line7": "Pistame ebareeglipärasele tegusõnale altkäemaksu…",
+        "line8": "Sobitame nimisõnu nende käänetega…"
+      },
+      "guessShort": "Oletus",
+      "haveTag": "Ladu jätab need vahele ja lisab neile Tagi.",
+      "haveNoTag": "Ladu jätab need vahele.",
+      "guessesWhy_one": "Sellel sõnal on mitu võimalikku tähendust.",
+      "guessesWhy_other": "Neil sõnadel on mitu võimalikku tähendust.",
+      "textHint": "Puuduta märgitud sõna, et näha selle tähendust.",
+      "finish": "Lõpeta automaatselt",
+      "estonianSlow": "Eesti keel võib seda aeglustada, sest Ladu küsib ka veebisõnastikult."
+    },
+    "notStored": "Ladu ei saanud seda loendit selles seadmes hoida. Lõpeta see enne, kui lehe sulged."
   },
   "addWordPage": {
     "title": "Uus {{currentPoS}}",
@@ -201,6 +303,24 @@
     "draftFailed": "Mustandit ei õnnestunud luua. Proovi uuesti.",
     "noneSelected": "Vali sõna vähemalt ühe keele jaoks.",
     "draftLookupFailed": "Selle sõna vorme ei õnnestunud leida. Täida kaart käsitsi või proovi automaattäitmist uuesti."
+  },
+  "startFromText": {
+    "title": "Alusta tekstist",
+    "description": "Kleebi sisse üks lehekülg teksti ühes keeles. Ladu leiab selle sõnad ja sina valid, millised lisada.",
+    "button": "Kleebi tekst"
+  },
+  "textPanel": {
+    "title": "Sinu tekst",
+    "show": "Näita teksti",
+    "hint": {
+      "choose": "Puuduta sõna, et see valida või valik eemaldada.",
+      "partOfSpeech": "Iga värv on sõnaliik. Puuduta sõna, et minna selle kaardi juurde.",
+      "meaning": "Iga sõna näitab oma olekut. Puuduta sõna, et minna selle kaardi juurde.",
+      "summary": "Iga sõna näitab oma rühma kokkuvõttes. Puuduta sõna, et minna selle rea juurde."
+    },
+    "legend": "Sõnaliikide värvid",
+    "legendStatus": "Sõnade olekud",
+    "selected": "Valitud"
   },
   "apiErrors": {
     "wordNotFound": "Seda sõna ei leitud.",

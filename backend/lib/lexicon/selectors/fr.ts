@@ -105,7 +105,8 @@ export const PREPOSITION_SELECTORS_FR: CaseSelector[] = prepositionSelectors('FR
  * - Verb group: derived from the infinitive (Wiktionary has no group): -er → 1er (aller → 3e), -ir with a present
  *   participle in -issant → 2e, all others → 3e (review-log A4).
  * - The passé composé has no row per person. All six boxes get the masculine singular past participle (decision Q2).
- * - Only what the form uses is stored: present, imperfect and simple future, both participles (decision Q3).
+ * - The form uses present, imperfect and simple future, and both participles (decision Q3). The conditional,
+ *   the present subjunctive, the imperative and the passé simple are stored for the form index only (INDEX_ONLY_CASES).
  */
 type FormRow = NonNullable<LexiconEntry['forms']>[number];
 
@@ -195,8 +196,8 @@ const PERSONS_FR: [slot: string, tags: string[]][] = [
     ['1pl', ['first-person', 'plural']], ['2pl', ['second-person', 'plural']], ['3pl', ['third-person', 'plural']],
 ];
 
-function tenseFR(prefix: string, tags: string[]): CaseSelector[] {
-    return PERSONS_FR.map(([slot, person]) => ({
+function tenseFR(prefix: string, tags: string[], persons = PERSONS_FR): CaseSelector[] {
+    return persons.map(([slot, person]) => ({
         kind: 'property',
         caseName: `${prefix}${slot}FR`,
         extract: (entry: LexiconEntry) => verbForm(entry, [...tags, ...person]),
@@ -215,4 +216,9 @@ export const VERB_SELECTORS_FR: CaseSelector[] = [
     ...tenseFR('indicativeSimpleFuture', ['indicative', 'future']),
     // The passé composé: the participle in each person's box; the auxiliary is the form's adornment.
     ...PERSONS_FR.map(([slot]): CaseSelector => ({ kind: 'property', caseName: `indicativePerfect${slot}FR`, extract: pastParticipleFR })),
+    // For the form index only.
+    ...tenseFR('conditionalPresent', ['conditional']),
+    ...tenseFR('subjunctivePresent', ['subjunctive', 'present']),
+    ...tenseFR('imperative', ['imperative'], PERSONS_FR.filter(([slot]) => ['2s', '1pl', '2pl'].includes(slot))),
+    ...tenseFR('indicativeSimplePast', ['historic', 'indicative', 'past']),
 ];

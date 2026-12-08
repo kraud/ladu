@@ -5,7 +5,7 @@
  * dropped, or the "Dismiss all" tick of its tab is on. A corrected word stays in its tab, marked as ready;
  * one that the user already has goes to "Existing", with a toast that says so.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
     BooksIcon,
@@ -35,17 +35,24 @@ import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { CountTabsList } from '../components/CountTabsList';
+import { kindSearch, useIntakeKind } from '../intakeKind';
 import { EkilexMark } from '../components/EkilexMark';
 import { HaveRow } from '../components/HaveRow';
 import { IncompleteTable, incompleteForms } from '../components/IncompleteTable';
-import { IntakeTagPicker } from '../components/IntakeTagPicker';
+import { FooterTagPicker } from '../components/FooterTagPicker';
 import { MeaningMark } from '../components/MeaningMark';
 import { NewWordsTable } from '../components/NewWordsTable';
 import { NotFoundTable } from '../components/NotFoundTable';
 import { SetAllRow } from '../components/SetAllRow';
 import type { IntakeAction } from '../intakeState';
-import { completedForms, type Summary, type SummaryRow } from '../summary';
+import { showCard } from '../showCard';
+import { completedForms, saveGate, saveWaitReason, summaryTabOf, type Summary, type SummaryRow } from '../summary';
 import type { SummaryTab, TagChoice } from '../types';
+import { SUMMARY_MARKS } from '../markLook';
+import { IconTooltip } from '@/components/common/IconTooltip';
+import { useElementWidth } from '@/lib/useElementWidth';
+import { useIsMobile } from '@/lib/useMediaQuery';
+import { WarningCircleIcon } from '@phosphor-icons/react';
 
 /** The icon of each group, on its tab. */
 const GROUP_ICONS = { new: PlusCircleIcon, have: BooksIcon, incomplete: CircleDashedIcon, notFound: MagnifyingGlassIcon };
@@ -65,6 +72,8 @@ export function SummaryStage({
     choosePartOfSpeech,
     saving,
     onSave,
+    focusRequest,
+    marked,
 }: {
     summary: Summary;
     /** The list language. */
@@ -83,11 +92,22 @@ export function SummaryStage({
     choosePartOfSpeech: boolean;
     saving: boolean;
     onSave: () => void;
+    /** A tap on a word of the text panel: open the tab of its row, and show the row (`showCard`). */
+    focusRequest?: { rowId: string; nonce: number };
+    /** The text page: the open tab has the mark of its words in the text panel. */
+    marked?: boolean;
 }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const kind = useIntakeKind();
     const userLanguages = useAuthStore((s) => s.user?.languages);
     const { fresh, have, incomplete, notFound, rowIds } = summary;
+    const phone = useIsMobile();
+    // With no room for the sentence, the reason of "Save" is an icon. A width of 0 is unknown.
+    const { ref: footer, width: footerWidth } = useElementWidth();
+    const short = phone || (footerWidth > 0 && footerWidth < 800);
+    // On a phone, with a tag, the tag has its own row, so "Save" fills the other one.
+    const wideSave = phone && tag.kind !== 'none';
     /** A corrected word stays in its first tab: "New" has the words that were ready at once. */
     const added = fresh.filter((entry) => !entry.origin);
     const inOrder = <Entry,>(entries: Entry[], idOf: (entry: Entry) => string) =>
@@ -97,19 +117,12 @@ export function SummaryStage({
         [...notFound, ...fresh.filter((entry) => entry.origin === 'notFound')],
         (entry) => ('forms' in entry ? entry.row.id : entry.id),
     );
-    /** The words of each of those tabs that the user did not drop. */
-    const openIncomplete = incomplete.filter((entry) => !entry.row.dropped).length;
-    const openNotFound = notFound.filter((row) => !row.dropped).length;
-    /** The words that are not finished: not corrected, dropped or dismissed. Their tabs count them. */
-    const unfinishedIncomplete = dismissIncomplete ? 0 : openIncomplete;
-    const unfinishedNotFound = dismissNotFound ? 0 : openNotFound;
-    /** The save waits for them. */
-    const left = unfinishedIncomplete + unfinishedNotFound;
-
-    const decided = [...fresh, ...have];
-    // A merge saves too: its word goes into one of the user's.
-    const saveCount = decided.filter((entry) => entry.decision !== 'skip').length;
-    const unresolved = have.filter((entry) => entry.decision === 'merge' && !entry.merge).length;
+    /**
+     * The rule of "Save". The words of "Incomplete" and "Not found" that are not finished (not corrected, dropped
+     * or dismissed) are counted on their tabs, and the save waits for them.
+     */
+    const gate = saveGate(summary, { tag, dismissIncomplete, dismissNotFound });
+    const { openIncomplete, openNotFound, unfinishedIncomplete, unfinishedNotFound, saveCount, skippedOwn, blocked } = gate;
     /** One column for each language that a word of these rows has, in the order of the account. */
     const columns = (words: SummaryRow['forms'][]) => {
         const used = new Set(words.flatMap((forms) => Object.keys(forms)));
@@ -133,14 +146,9 @@ export function SummaryStage({
         Object.fromEntries([language, ...targetLanguages].map((name) => [name, ''])),
         ...notFoundEntries.map((entry) => ('forms' in entry ? entry.forms : entry.completed ? completedForms(entry.completed) : {})),
     ]);
-    const skippedOwn = have.filter((entry) => entry.decision === 'skip').length;
-    const tagMissing = (tag.kind === 'new' && tag.label.trim() === '') || (tag.kind === 'existing' && !tag.tag);
     /** Why "Save" waits. */
-    const waits = tagMissing
-        ? t(`wordRelated:addWordsPage.summary.${tag.kind === 'new' ? 'nameTag' : 'chooseTag'}`)
-        : left > 0
-          ? t('wordRelated:addWordsPage.summary.left', { count: left })
-          : unresolved > 0 && t('wordRelated:addWordsPage.merge.left', { count: unresolved });
+    const reason = saveWaitReason(gate, tag);
+    const waits = reason && t(`wordRelated:addWordsPage.${reason.key}`, { count: reason.count });
 
     /** The tabs, in their order. `words`: what the tab shows; `count`: the number on it. */
     const tabs = [
@@ -157,6 +165,21 @@ export function SummaryStage({
         setTab(next);
         dispatch({ type: 'setSaveOptions', options: { summaryTab: next } });
     }
+
+    // A tap in the text panel: open the tab that has the row (the effect runs again after the tab changes), then show it.
+    const shown = useRef(0);
+    useEffect(() => {
+        if (!focusRequest || shown.current === focusRequest.nonce) return;
+        const wanted = summaryTabOf(summary).get(focusRequest.rowId);
+        if (!wanted) return;
+        if (wanted !== tab) {
+            setTab(wanted);
+            dispatch({ type: 'setSaveOptions', options: { summaryTab: wanted } });
+            return;
+        }
+        shown.current = focusRequest.nonce;
+        showCard(focusRequest.rowId);
+    }, [focusRequest, tab, summary, dispatch]);
 
     /** The corrected words that went to "Existing", and that no toast named yet. */
     const moved = have.filter((entry) => entry.origin && !entry.row.movedSeen);
@@ -188,7 +211,7 @@ export function SummaryStage({
             <Link
                 to="/addWord/{-$partOfSpeech}"
                 params={{ partOfSpeech: partOfSpeechToRouteParam(entry.partOfSpeech as PartOfSpeech) }}
-                search={{ intake: entry.row.id }}
+                search={{ intake: entry.row.id, ...kindSearch(kind) }}
                 aria-label={t('wordRelated:addWordsPage.complete.editWord', { word: entry.word })}
                 className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'ml-auto')}
             >
@@ -229,7 +252,7 @@ export function SummaryStage({
                         void navigate({
                             to: '/addWord/{-$partOfSpeech}',
                             params: { partOfSpeech: partOfSpeechToRouteParam(entry.partOfSpeech as PartOfSpeech) },
-                            search: { intake: entry.row.id },
+                            search: { intake: entry.row.id, ...kindSearch(kind) },
                         }),
                 }]}
             />
@@ -279,11 +302,10 @@ export function SummaryStage({
     return (
         <>
             <fieldset disabled={saving} className="flex min-w-0 flex-col gap-3">
-                <h2 className="h2">{t('wordRelated:addWordsPage.steps.summary')}</h2>
-                <IntakeTagPicker choice={tag} onChange={onTagChange} labelError={labelError} />
-
+                {/* The step list shows the stage; the heading is for a screen reader. */}
+                <h2 className="sr-only">{t('wordRelated:addWordsPage.steps.summary')}</h2>
                 <Tabs value={tab} onValueChange={(next) => openTab(next as SummaryTab)}>
-                    <CountTabsList checkAtZero tabs={tabs.map((entry) => ({ ...entry, icon: GROUP_ICONS[entry.value] }))} />
+                    <CountTabsList checkAtZero tabs={tabs.map((entry) => ({ ...entry, icon: GROUP_ICONS[entry.value], mark: marked ? SUMMARY_MARKS[entry.value] : undefined }))} />
                     <TabsContent value="new">
                         {panel(
                             added.length,
@@ -310,7 +332,13 @@ export function SummaryStage({
                                     <SetAllRow have={have} dispatch={dispatch} />
                                 </li>
                                 {have.map((entry) => (
-                                    <li key={entry.row.id} data-testid="summary-row" className="border-(--border-strong) not-last:border-b-2">
+                                    <li
+                                        key={entry.row.id}
+                                        data-testid="summary-row"
+                                        data-intake-row={entry.row.id}
+                                        tabIndex={-1}
+                                        className="scroll-my-28 border-(--border-strong) outline-none not-last:border-b-2"
+                                    >
                                         <HaveRow entry={entry} language={language} languages={languages} dispatch={dispatch} />
                                         {/* Only when there is something to say about the word, or to open. */}
                                         {(editable(entry) || entry.leftOut || entry.sameAs !== undefined || entry.mergeTaken) && (
@@ -359,23 +387,37 @@ export function SummaryStage({
             </fieldset>
 
             <StickyFooter>
-                {tag.kind !== 'none' && skippedOwn > 0 && (
-                    <label className="flex cursor-pointer items-center gap-2 text-sm">
-                        <Checkbox
-                            checked={linkMatches}
-                            onCheckedChange={(checked) => dispatch({ type: 'setSaveOptions', options: { linkMatches: Boolean(checked) } })}
-                        />
-                        {t('wordRelated:addWordsPage.summary.link')}
-                    </label>
-                )}
-                {/* One block: on a narrow screen the line and the button stay together at the right. */}
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                    {/* One line at a time: first what the tag needs, then the words. */}
-                    {waits && <span className="text-sm text-(--muted)">{waits}</span>}
-                    <Button type="button" disabled={saveCount === 0 || left > 0 || unresolved > 0 || tagMissing || saving} onClick={onSave}>
-                        <FloppyDiskIcon weight="bold" />
-                        {t('wordRelated:addWordsPage.summary.save', { count: saveCount })}
-                    </Button>
+                <div ref={footer} className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 max-sm:-mx-2 max-sm:w-[calc(100%+1rem)] max-sm:gap-x-1.5">
+                    <FooterTagPicker
+                        choice={tag}
+                        onChange={onTagChange}
+                        labelError={labelError}
+                        link={skippedOwn > 0
+                            ? { checked: linkMatches, onChange: (checked) => dispatch({ type: 'setSaveOptions', options: { linkMatches: checked } }) }
+                            : undefined}
+                        disabled={saving}
+                        phone={phone}
+                    />
+                    <div className={cn('ml-auto flex items-center justify-end gap-1 sm:gap-2', wideSave && 'w-full')}>
+                        {/* One reason at a time: first what the tag needs, then the words. */}
+                        {waits &&
+                            (short ? (
+                                <IconTooltip
+                                    label={waits}
+                                    text={waits}
+                                    // At the right of a wide "Save", under the hint icon of the tag.
+                                    className={cn('size-8 shrink-0 text-(--warning) max-sm:w-7', wideSave && 'order-last')}
+                                >
+                                    <WarningCircleIcon size={18} aria-hidden />
+                                </IconTooltip>
+                            ) : (
+                                <span className="text-sm text-(--muted)">{waits}</span>
+                            ))}
+                        <Button type="button" className={cn(wideSave && 'flex-1')} disabled={blocked || saving} onClick={onSave}>
+                            <FloppyDiskIcon weight="bold" />
+                            {t('wordRelated:addWordsPage.summary.save', { count: saveCount })}
+                        </Button>
+                    </div>
                 </div>
             </StickyFooter>
         </>

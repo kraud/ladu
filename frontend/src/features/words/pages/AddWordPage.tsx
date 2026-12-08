@@ -13,6 +13,9 @@ import { ArrowLeftIcon, ListPlusIcon } from '@phosphor-icons/react';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { handoffOf } from '@/features/intake/handoff';
+import { StartFromTextCard } from '../start-from-word/StartFromTextCard';
+import { kindOfSearch } from '@/features/intake/intakeKind';
+import type { IntakeMode } from '@/features/intake/types';
 import { CompleteWordPage } from '@/features/intake/pages/CompleteWordPage';
 import { useAuthStore } from '@/stores/authStore';
 import { WordForm } from '../form-engine/WordForm';
@@ -27,16 +30,16 @@ import { resolveLoadingToastError, resolveLoadingToastSuccess, startLoadingToast
 const route = getRouteApi('/_protected/addWord/{-$partOfSpeech}');
 
 export function AddWordPage() {
-    const { intake } = route.useSearch();
+    const { intake, kind } = route.useSearch();
     // The key: another row, or no row, starts a new form.
-    return <AddWordOrListWord key={intake ?? ''} intake={intake} />;
+    return <AddWordOrListWord key={`${kind ?? ''}:${intake ?? ''}`} intake={intake} kind={kindOfSearch(kind)} />;
 }
 
-function AddWordOrListWord({ intake }: { intake: string | undefined }) {
+function AddWordOrListWord({ intake, kind }: { intake: string | undefined; kind: IntakeMode }) {
     const userId = useAuthStore((s) => s.user?.id) ?? '';
     // Read once: "Add to list" changes the stored row while the form is still on the screen.
     // A row that is gone, dropped or complete: the normal page.
-    const [handoff] = useState(() => (intake ? handoffOf(userId, intake) : undefined));
+    const [handoff] = useState(() => (intake ? handoffOf(userId, intake, kind) : undefined));
     return handoff ? <CompleteWordPage handoff={handoff} /> : <NewWordPage />;
 }
 
@@ -125,6 +128,7 @@ function NewWordPage() {
                     {t('wordRelated:addWordsPage.link')}
                 </Link>
             }
+            startAside={<StartFromTextCard />}
             initialDraft={draft}
             submitting={createWord.isPending}
             header={({ requestChangePartOfSpeech }) => (

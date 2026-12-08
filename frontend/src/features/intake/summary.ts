@@ -3,14 +3,17 @@
  * or not found. The save waits until the user drops (or dismisses) the words of the last two kinds (PL-20).
  * A word that the user completed in Add word counts as complete. So does an incomplete word that the user
  * keeps as is: it goes without the languages that have a problem. Such a corrected word has its first tab
- * in `origin`. Pure functions of the wizard state.
+ * in `origin`. Pure functions of the wizard state: also the rule of "Save" (`saveGate`) and the counts of the
+ * automatic result of the text page (`autoSummary`).
  */
 import type { DraftTranslation } from '@/features/autocomplete/types';
 import type { WordMatch } from '@/features/words/types';
 import { primaryCaseWord } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
+import { baseKeyOf, defaultTicks, selectedKeys } from './chooseWords';
 import { chosenGroup, isNotFound } from './intakeState';
-import type { CompletedWord, DraftedItem, IntakeRow, IntakeState, RowMerge } from './types';
+import { partOfSpeechRank } from './partOfSpeechColor';
+import type { CompletedWord, DraftedItem, IntakeRow, IntakeState, RowMerge, SummaryTab, TagChoice } from './types';
 
 export interface SummaryRow {
     row: IntakeRow;
@@ -75,6 +78,20 @@ function goodLanguages(drafted: DraftedItem | undefined) {
 /** One display word for each language of a completed word. */
 export const completedForms = ({ partOfSpeech, translations }: CompletedWord): Partial<Record<Lang, string>> =>
     Object.fromEntries(translations.map((translation) => [translation.language, primaryCaseWord(partOfSpeech as PartOfSpeech, translation)]));
+
+/**
+ * The tab of the summary that each row is in. A corrected word stays in the tab where it was not ready (`origin`);
+ * a word that the user already has is in "Existing". The stage and the text panel use this one rule. A row that is
+ * in no group (a dropped word that was never built) has no tab.
+ */
+export function summaryTabOf({ fresh, have, incomplete, notFound }: Summary): Map<string, SummaryTab> {
+    const tabs = new Map<string, SummaryTab>();
+    for (const entry of fresh) tabs.set(entry.row.id, entry.origin ?? 'new');
+    for (const entry of have) tabs.set(entry.row.id, 'have');
+    for (const entry of incomplete) tabs.set(entry.row.id, 'incomplete');
+    for (const row of notFound) tabs.set(row.id, 'notFound');
+    return tabs;
+}
 
 export function summarize(state: IntakeState): Summary {
     const summary: Summary = { fresh: [], have: [], incomplete: [], notFound: [], rowIds: state.rows.map((row) => row.id) };
@@ -152,4 +169,121 @@ export function summarize(state: IntakeState): Summary {
     }
     for (const entry of summary.have) entry.mergeTaken = entry.decision !== 'merge' && mergedInto.has(entry.match!.word.id);
     return summary;
+}
+
+/** The rule of "Save", for the summary and the automatic result. */
+export interface SaveGate {
+    /** The words that the save adds or merges. */
+    saveCount: number;
+    /** The words of "Incomplete" and "Not found" that the user did not drop. */
+    openIncomplete: number;
+    openNotFound: number;
+    /** Of those, the words that "Dismiss all" does not leave out: the save waits for them. */
+    unfinishedIncomplete: number;
+    unfinishedNotFound: number;
+    left: number;
+    /** "Merge" rows with no merge chosen. */
+    unresolved: number;
+    /** A new tag with no name, or "Existing tag" with no tag. */
+    tagMissing: boolean;
+    /** The words that the user has and that the save skips. */
+    skippedOwn: number;
+    /** "Save" is off (also while a save runs, which the page knows). */
+    blocked: boolean;
+}
+
+export function saveGate(
+    { fresh, have, incomplete, notFound }: Summary,
+    { tag, dismissIncomplete, dismissNotFound }: { tag: TagChoice; dismissIncomplete: boolean; dismissNotFound: boolean },
+): SaveGate {
+    const openIncomplete = incomplete.filter((entry) => !entry.row.dropped).length;
+    const openNotFound = notFound.filter((row) => !row.dropped).length;
+    const unfinishedIncomplete = dismissIncomplete ? 0 : openIncomplete;
+    const unfinishedNotFound = dismissNotFound ? 0 : openNotFound;
+    const left = unfinishedIncomplete + unfinishedNotFound;
+    // A merge saves too: its word goes into one of the user's.
+    const saveCount = [...fresh, ...have].filter((entry) => entry.decision !== 'skip').length;
+    const unresolved = have.filter((entry) => entry.decision === 'merge' && !entry.merge).length;
+    const tagMissing = (tag.kind === 'new' && tag.label.trim() === '') || (tag.kind === 'existing' && !tag.tag);
+    return {
+        saveCount,
+        openIncomplete,
+        openNotFound,
+        unfinishedIncomplete,
+        unfinishedNotFound,
+        left,
+        unresolved,
+        tagMissing,
+        skippedOwn: have.filter((entry) => entry.decision === 'skip').length,
+        blocked: saveCount === 0 || left > 0 || unresolved > 0 || tagMissing,
+    };
+}
+
+/**
+ * Why "Save" waits, one reason at a time: first what the tag needs, then the words to complete or drop, then the
+ * merges. The key of the string (group `wordRelated:addWordsPage`) and its count; none when nothing waits.
+ */
+export function saveWaitReason({ tagMissing, left, unresolved }: SaveGate, tag: TagChoice): { key: string; count?: number } | undefined {
+    if (tagMissing) return { key: `summary.${tag.kind === 'new' ? 'nameTag' : 'chooseTag'}` };
+    if (left > 0) return { key: 'summary.left', count: left };
+    if (unresolved > 0) return { key: 'merge.left', count: unresolved };
+    return undefined;
+}
+
+/** The counts of the automatic result of the text page. */
+export interface AutoSummary {
+    /** The words that the save adds or merges. */
+    toAdd: number;
+    /** `toAdd` for each part of speech, in the order of the app. */
+    byPartOfSpeech: { partOfSpeech: string; count: number }[];
+    /** The words of `toAdd` whose meaning the automatic run chose (`autoConfirmed`). */
+    guesses: number;
+    /** The words that the user has and that the save skips. */
+    have: number;
+    /** What the steps can still add. A word that the user dropped or unticked is in no line: the user chose it. */
+    more: {
+        /** Not-found words of the text that are not ticked, and looked-up words with no meaning or part of speech. */
+        notFound: number;
+        /** Incomplete words that cannot be kept as is (fewer than 2 good languages). */
+        fewLanguages: number;
+        /** The languages that the words of `toAdd` are saved without ("Keep as is"). */
+        leftOut: number;
+        /**
+         * New base forms that the default ticks left out (over MAX_SELECTED) and that are not selected (.context/features/word-intake.md,
+         * "The counts"). A word that the user unticked is not here.
+         */
+        overLimit: number;
+    };
+}
+
+export function autoSummary(state: IntakeState, summary: Summary): AutoSummary {
+    const added = [...summary.fresh, ...summary.have].filter((entry) => entry.decision !== 'skip');
+    const counts = new Map<string, number>();
+    for (const entry of added) counts.set(entry.partOfSpeech, (counts.get(entry.partOfSpeech) ?? 0) + 1);
+    const extract = state.extract;
+    const ticked = new Set(extract?.ticked);
+    const choices = extract?.choices ?? {};
+    const ticks = new Set(defaultTicks(extract?.rows ?? []));
+    const selected = new Set(selectedKeys(state));
+    const overLimit = new Set(
+        (extract?.rows ?? [])
+            .filter((row) => row.group === 'new' && !ticks.has(row.id) && !ticked.has(row.id))
+            .map((row) => baseKeyOf(row, choices))
+            .filter((key) => !selected.has(key)),
+    );
+    return {
+        toAdd: added.length,
+        byPartOfSpeech: [...counts]
+            .map(([partOfSpeech, count]) => ({ partOfSpeech, count }))
+            .sort((a, b) => partOfSpeechRank(a.partOfSpeech) - partOfSpeechRank(b.partOfSpeech) || a.partOfSpeech.localeCompare(b.partOfSpeech)),
+        guesses: added.filter((entry) => entry.row.autoConfirmed).length,
+        have: summary.have.filter((entry) => entry.decision === 'skip').length,
+        more: {
+            notFound: (extract?.rows ?? []).filter((row) => row.group === 'not-found' && !ticked.has(row.id)).length
+                + summary.notFound.filter((row) => !row.dropped).length,
+            fewLanguages: summary.incomplete.filter((entry) => !entry.row.dropped).length,
+            leftOut: added.reduce((sum, entry) => sum + (entry.leftOut?.length ?? 0), 0),
+            overLimit: overLimit.size,
+        },
+    };
 }

@@ -2,6 +2,7 @@
   "addWordsPage": {
     "link": "Empezar desde una lista de palabras",
     "title": "Añadir todas las palabras de una lista",
+    "titleText": "Añadir todas las palabras de un texto",
     "back": "Volver a Añadir palabra",
     "startOver": "Empezar de nuevo",
     "startOverTitle": "¿Borrar esta lista?",
@@ -33,14 +34,29 @@
       "tooLong": "Esta entrada es demasiado larga (máximo {{max}} caracteres): «{{start}}…»",
       "find": "Buscar palabras",
       "finding": "Buscando palabras…",
+      "findAuto": "Obtener palabras automáticamente",
+      "moreWays": "Más formas de obtener palabras",
       "failed": "No se pudieron buscar tus palabras.",
+      "textLabel": "Texto",
+      "textHint": "Pega una página de texto en un solo idioma. Ladu encuentra las palabras que contiene.",
+      "textPlaceholder": "Pega tu texto",
+      "textCount": "{{current}} / {{max}} caracteres",
+      "textOverLimit_one": "El texto es demasiado largo. Quita {{over}} carácter.",
+      "textOverLimit_other": "El texto es demasiado largo. Quita {{over}} caracteres.",
       "retry": "Reintentar",
       "count_many": "{{count}} palabras",
-      "overLimit_many": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabras."
+      "overLimit_many": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabras.",
+      "backToSummary": "Volver al resumen",
+      "toText": "Pegar un texto en su lugar",
+      "toList": "Pegar una lista de palabras en su lugar"
     },
     "meaning": {
       "title": "Revisa el significado",
-      "tabHint": { "ready": "No hay nada que confirmar: cada una de estas palabras tiene un solo significado, o uno claramente más probable.", "check": "Estas palabras tienen más de un significado probable. Confirma cada una, o elige otro significado.", "notFound": "El diccionario no tiene estas palabras. Complétalas en el resumen, o no se guardan." },
+      "tabHint": {
+        "ready": "No hay nada que confirmar: cada una de estas palabras tiene un solo significado, o uno claramente más probable.",
+        "check": "Estas palabras tienen más de un significado probable. Confirma cada una, o elige otro significado.",
+        "notFound": "El diccionario no tiene estas palabras. Complétalas en el resumen, o no se guardan."
+      },
       "toConfirm": "Por confirmar",
       "unconfirmed": "Sin confirmar",
       "confirmed": "Confirmada",
@@ -63,6 +79,7 @@
       "notSaved": "No se guarda",
       "build": "Preparar palabras",
       "building": "Preparando palabras…",
+      "buildingCount": "Preparando palabras: {{done}} de {{total}}",
       "failed": "No se pudieron comprobar tus palabras."
     },
     "summary": {
@@ -80,7 +97,10 @@
       "needTwo": "Una palabra necesita 2 o más idiomas",
       "nameTag": "Pon nombre al Tag nuevo para guardar.",
       "chooseTag": "Elige un Tag para guardar.",
-      "tagHint": { "existing": "Las palabras se añaden a uno de tus Tags.", "none": "Las palabras se guardan sin Tag." },
+      "tagHint": {
+        "existing": "Las palabras se añaden a uno de tus Tags.",
+        "none": "Las palabras se guardan sin Tag."
+      },
       "existing": "Existentes",
       "empty": "Aquí no hay palabras.",
       "keep": "Dejar así",
@@ -147,7 +167,8 @@
       "paste": "Entrada",
       "partOfSpeech": "Categoría gramatical",
       "meaning": "Significado",
-      "summary": "Resumen"
+      "summary": "Resumen",
+      "choose": "Elegir palabras"
     },
     "partOfSpeech": {
       "title": "Revisa la categoría gramatical",
@@ -161,7 +182,88 @@
       "undo": "Deshacer",
       "undoWord": "Recuperar {{word}}",
       "dropped": "Descartada"
-    }
+    },
+    "choose": {
+      "title": "Elegir palabras",
+      "tabsLabel": "Grupos de palabras",
+      "tabNew": "Nuevas",
+      "tabHave": "Existentes",
+      "tabCommon": "Comunes",
+      "tabNotFound": "No están en el diccionario",
+      "tabHint": {
+        "new": "Ladu ha encontrado estas palabras nuevas. Desmarca las palabras que no quieras.",
+        "have": "Ya tienes estas palabras. No están marcadas.",
+        "common": "Estas palabras son muy comunes. No están marcadas.",
+        "notFound": "El diccionario no tiene estas palabras. Si marcas una, puedes completarla en el resumen."
+      },
+      "emptyTab": "No hay palabras aquí.",
+      "noWords": "No se encontraron palabras en este texto.",
+      "max": "Máx. {{max}}",
+      "limit": "Quita una palabra para añadir otra.",
+      "selectAll": "Seleccionar todas",
+      "ambiguous": "Esta forma puede venir de más de una palabra.",
+      "chooseBase": "Elegir la forma base de {{word}}",
+      "owned": "Ya tienes esta palabra.",
+      "times": "×{{count}}",
+      "back": "Atrás",
+      "lookUp_one": "Buscar {{count}} palabra",
+      "lookUp_other": "Buscar {{count}} palabras",
+      "failed": "No se pudieron buscar tus palabras.",
+      "retry": "Intentar de nuevo"
+    },
+    "auto": {
+      "step": {
+        "extract": "Buscando palabras en tu texto…",
+        "resolve": "Buscando los significados…",
+        "drafts": "Creando las palabras…",
+        "resolveCount": "Buscando los significados: {{done}} de {{total}} palabras",
+        "draftsCount": "Creando las palabras: {{done}} de {{total}}"
+      },
+      "failed": "Ladu no pudo terminar. No cambió nada.",
+      "retry": "Intentar de nuevo",
+      "title": "Resultado",
+      "toAdd_one": "palabra nueva",
+      "toAdd_other": "palabras nuevas",
+      "guesses_one": "significado supuesto",
+      "guesses_other": "significados supuestos",
+      "have_one": "palabra que ya tienes",
+      "have_other": "palabras que ya tienes",
+      "discarded_one": "palabra descartada",
+      "discarded_other": "palabras descartadas",
+      "existing": "Existentes",
+      "showExisting": "Mostrar palabras existentes",
+      "discardedShort": "Descartadas",
+      "noPartOfSpeech": "No se encontró la categoría gramatical.",
+      "noMeaning": "No se encontró ningún significado.",
+      "showMore": "(más)",
+      "showLess": "(menos)",
+      "moreIncomplete_one": "Y se puede añadir {{count}} traducción incompleta.",
+      "moreIncomplete_other": "Y se pueden añadir {{count}} traducciones incompletas.",
+      "moreHint": "Sigue los pasos para añadirlas.",
+      "overLimit_one": "Y {{count}} palabra nueva más supera el límite de {{max}}. Sigue los pasos para elegirla.",
+      "overLimit_other": "Y {{count}} palabras nuevas más superan el límite de {{max}}. Sigue los pasos para elegirlas.",
+      "none": "Ladu no encontró palabras para añadir automáticamente.",
+      "toSteps": "Seguir los pasos",
+      "lines": {
+        "line1": "Leyendo entre tus líneas…",
+        "line2": "Pidiendo a los verbos que se porten bien…",
+        "line3": "Buscando diéresis perdidas…",
+        "line4": "Despertando al diccionario con educación…",
+        "line5": "Sacudiendo el texto hasta que caigan palabras…",
+        "line6": "Contando comas, por diversión…",
+        "line7": "Sobornando a un verbo irregular…",
+        "line8": "Emparejando sustantivos con sus géneros…"
+      },
+      "guessShort": "Suposición",
+      "haveTag": "Ladu las omite y les añade el tag.",
+      "haveNoTag": "Ladu las omite.",
+      "guessesWhy_one": "Esta palabra tiene más de un significado posible.",
+      "guessesWhy_other": "Estas palabras tienen más de un significado posible.",
+      "textHint": "Toca una palabra marcada para ver su significado.",
+      "finish": "Terminar automáticamente",
+      "estonianSlow": "El estonio puede hacer esto más lento, porque Ladu también consulta un diccionario en línea."
+    },
+    "notStored": "Ladu no pudo guardar esta lista en este dispositivo. Termínala antes de cerrar la página."
   },
   "addWordPage": {
     "title": "Nuevo {{currentPoS}}",
@@ -206,6 +308,24 @@
     "draftFailed": "No se pudo crear el borrador. Inténtalo de nuevo.",
     "noneSelected": "Elige una palabra para al menos un idioma.",
     "draftLookupFailed": "No se pudieron buscar las formas de esta palabra. Rellena la tarjeta a mano o prueba el autocompletado otra vez."
+  },
+  "startFromText": {
+    "title": "Empezar desde un texto",
+    "description": "Pega una página de texto en un solo idioma. Ladu encuentra sus palabras y tú eliges cuáles añadir.",
+    "button": "Pegar un texto"
+  },
+  "textPanel": {
+    "title": "Tu texto",
+    "show": "Mostrar texto",
+    "hint": {
+      "choose": "Toca una palabra para seleccionarla o quitarla.",
+      "partOfSpeech": "Cada color es una categoría gramatical. Toca una palabra para ir a su tarjeta.",
+      "meaning": "Cada palabra muestra su estado. Toca una palabra para ir a su tarjeta.",
+      "summary": "Cada palabra muestra su grupo en el resumen. Toca una palabra para ir a su fila."
+    },
+    "legend": "Colores de las categorías gramaticales",
+    "legendStatus": "Estados de las palabras",
+    "selected": "Seleccionada"
   },
   "apiErrors": {
     "wordNotFound": "No se pudo encontrar esta palabra.",

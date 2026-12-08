@@ -66,7 +66,8 @@ test('a user pastes a list, corrects one meaning, and saves the new words into a
     await page.getByRole('tab', { name: 'Not found (1)' }).click();
     await page.getByRole('button', { name: 'Drop zzintakenothing' }).click();
 
-    await page.getByRole('radio', { name: 'New tag' }).click();
+    await page.getByRole('button', { name: 'Tag', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'New tag' }).click();
     await page.getByRole('textbox', { name: 'Tag name' }).fill('Pasted words');
     await page.getByRole('button', { name: 'Save 2 words' }).click();
 

@@ -2,6 +2,7 @@
   "addWordsPage": {
     "link": "Start from a list of words",
     "title": "Add all words from a list",
+    "titleText": "Add all words from a text",
     "back": "Back to Add word",
     "startOver": "Start over",
     "startOverTitle": "Clear this list?",
@@ -33,12 +34,27 @@
       "tooLong": "This entry is too long ({{max}} characters at most): “{{start}}…”",
       "find": "Find words",
       "finding": "Finding words…",
+      "findAuto": "Get words automatically",
+      "moreWays": "More ways to get words",
       "failed": "Could not look up your words.",
-      "retry": "Retry"
+      "retry": "Retry",
+      "textLabel": "Text",
+      "textHint": "Paste a page of text in one language. Ladu finds the words in it.",
+      "textPlaceholder": "Paste your text",
+      "textCount": "{{current}} / {{max}} characters",
+      "textOverLimit_one": "The text is too long. Remove {{over}} character.",
+      "textOverLimit_other": "The text is too long. Remove {{over}} characters.",
+      "backToSummary": "Back to summary",
+      "toText": "Paste a text instead",
+      "toList": "Paste a word list instead"
     },
     "meaning": {
       "title": "Check the meaning",
-      "tabHint": { "ready": "Nothing to confirm here: each of these words has one meaning, or one that is clearly the most likely.", "check": "These words have more than one likely meaning. Confirm each one, or choose another meaning.", "notFound": "The dictionary does not have these words. Complete them on the summary, or they are not saved." },
+      "tabHint": {
+        "ready": "Nothing to confirm here: each of these words has one meaning, or one that is clearly the most likely.",
+        "check": "These words have more than one likely meaning. Confirm each one, or choose another meaning.",
+        "notFound": "The dictionary does not have these words. Complete them on the summary, or they are not saved."
+      },
       "toConfirm": "To confirm",
       "unconfirmed": "Unconfirmed",
       "confirmed": "Confirmed",
@@ -60,6 +76,7 @@
       "notSaved": "Not saved",
       "build": "Build words",
       "building": "Building words…",
+      "buildingCount": "Building words: {{done}} of {{total}}",
       "failed": "Could not check your words."
     },
     "summary": {
@@ -77,7 +94,10 @@
       "needTwo": "A word needs 2 or more languages",
       "nameTag": "Name the new tag to save.",
       "chooseTag": "Choose a tag to save.",
-      "tagHint": { "existing": "The words are added to one of your tags.", "none": "The words are saved with no tag." },
+      "tagHint": {
+        "existing": "The words are added to one of your tags.",
+        "none": "The words are saved with no tag."
+      },
       "existing": "Existing",
       "empty": "No words here.",
       "keep": "Keep as is",
@@ -142,7 +162,8 @@
       "paste": "Input",
       "partOfSpeech": "Part of speech",
       "meaning": "Meaning",
-      "summary": "Summary"
+      "summary": "Summary",
+      "choose": "Choose words"
     },
     "partOfSpeech": {
       "title": "Check the part of speech",
@@ -156,7 +177,88 @@
       "undo": "Undo",
       "undoWord": "Undo dropping {{word}}",
       "dropped": "Dropped"
-    }
+    },
+    "choose": {
+      "title": "Choose words",
+      "tabsLabel": "Groups of words",
+      "tabNew": "New",
+      "tabHave": "Existing",
+      "tabCommon": "Common",
+      "tabNotFound": "Not in the dictionary",
+      "tabHint": {
+        "new": "Ladu found these new words. Untick the words that you do not want.",
+        "have": "You already have these words. They are not ticked.",
+        "common": "These words are very common. They are not ticked.",
+        "notFound": "The dictionary does not have these words. If you tick one, you can complete it on the summary."
+      },
+      "emptyTab": "No words here.",
+      "noWords": "No words found in this text.",
+      "max": "Max {{max}}",
+      "limit": "Remove a word to add another.",
+      "selectAll": "Select all",
+      "ambiguous": "This form can come from more than one word.",
+      "chooseBase": "Choose the base form of {{word}}",
+      "owned": "You have this word.",
+      "times": "×{{count}}",
+      "back": "Back",
+      "lookUp_one": "Look up {{count}} word",
+      "lookUp_other": "Look up {{count}} words",
+      "failed": "Could not look up your words.",
+      "retry": "Try again"
+    },
+    "auto": {
+      "step": {
+        "extract": "Finding words in your text…",
+        "resolve": "Looking up meanings…",
+        "drafts": "Building words…",
+        "resolveCount": "Looking up meanings: {{done}} of {{total}} words",
+        "draftsCount": "Building words: {{done}} of {{total}}"
+      },
+      "failed": "Ladu could not finish. Nothing changed.",
+      "retry": "Try again",
+      "title": "Result",
+      "toAdd_one": "new word",
+      "toAdd_other": "new words",
+      "guesses_one": "guessed meaning",
+      "guesses_other": "guessed meanings",
+      "have_one": "word you already have",
+      "have_other": "words you already have",
+      "discarded_one": "discarded word",
+      "discarded_other": "discarded words",
+      "existing": "Existing",
+      "showExisting": "Show existing words",
+      "discardedShort": "Discarded",
+      "noPartOfSpeech": "No part of speech found.",
+      "noMeaning": "No meaning found.",
+      "showMore": "(more)",
+      "showLess": "(less)",
+      "moreIncomplete_one": "And {{count}} incomplete translation can be added.",
+      "moreIncomplete_other": "And {{count}} incomplete translations can be added.",
+      "moreHint": "Go through the steps to add them.",
+      "overLimit_one": "And {{count}} more new word is over the limit of {{max}}. Go through the steps to choose it.",
+      "overLimit_other": "And {{count}} more new words are over the limit of {{max}}. Go through the steps to choose them.",
+      "none": "Ladu found no words to add automatically.",
+      "toSteps": "Go through the steps",
+      "lines": {
+        "line1": "Reading between your lines…",
+        "line2": "Asking the verbs to behave…",
+        "line3": "Looking for lost umlauts…",
+        "line4": "Politely waking up the dictionary…",
+        "line5": "Shaking the text until words fall out…",
+        "line6": "Counting commas, just for fun…",
+        "line7": "Bribing an irregular verb…",
+        "line8": "Matching nouns with their genders…"
+      },
+      "guessShort": "Guess",
+      "haveTag": "Ladu skips them and adds the tag to them.",
+      "haveNoTag": "Ladu skips them.",
+      "guessesWhy_one": "This word has more than one possible meaning.",
+      "guessesWhy_other": "These words have more than one possible meaning.",
+      "textHint": "Tap a marked word to see its meaning.",
+      "finish": "Finish automatically",
+      "estonianSlow": "Estonian can make this slower, because Ladu also asks an online dictionary."
+    },
+    "notStored": "Ladu could not keep this list on this device. Finish it before you close the page."
   },
   "addWordPage": {
     "title": "New {{currentPoS}}",
@@ -201,6 +303,24 @@
     "draftFailed": "The draft could not be created. Try again.",
     "noneSelected": "Choose a word for at least one language.",
     "draftLookupFailed": "The forms for this word could not be looked up. Fill the card by hand, or try the autocomplete again."
+  },
+  "startFromText": {
+    "title": "Start from a text",
+    "description": "Paste a page of text in one language. Ladu finds its words, and you choose which ones to add.",
+    "button": "Paste a text"
+  },
+  "textPanel": {
+    "title": "Your text",
+    "show": "Show text",
+    "hint": {
+      "choose": "Tap a word to select it or clear it.",
+      "partOfSpeech": "Each colour is a part of speech. Tap a word to go to its card.",
+      "meaning": "Each word shows its status. Tap a word to go to its card.",
+      "summary": "Each word shows its group in the summary. Tap a word to go to its row."
+    },
+    "legend": "Colours of the parts of speech",
+    "legendStatus": "Statuses of the words",
+    "selected": "Selected"
   },
   "apiErrors": {
     "wordNotFound": "This word could not be found.",

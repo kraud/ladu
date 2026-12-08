@@ -2,6 +2,7 @@
   "addWordsPage": {
     "link": "Mit einer Wortliste beginnen",
     "title": "Alle Wörter aus einer Liste hinzufügen",
+    "titleText": "Alle Wörter aus einem Text hinzufügen",
     "back": "Zurück zu „Neues Wort“",
     "startOver": "Neu beginnen",
     "startOverTitle": "Diese Liste löschen?",
@@ -33,12 +34,27 @@
       "tooLong": "Dieser Eintrag ist zu lang (höchstens {{max}} Zeichen): „{{start}}…“",
       "find": "Wörter suchen",
       "finding": "Wörter werden gesucht…",
+      "findAuto": "Wörter automatisch holen",
+      "moreWays": "Weitere Wege, Wörter zu holen",
       "failed": "Deine Wörter konnten nicht nachgeschlagen werden.",
-      "retry": "Erneut versuchen"
+      "textLabel": "Text",
+      "textHint": "Füge eine Textseite in einer Sprache ein. Ladu findet die Wörter darin.",
+      "textPlaceholder": "Text einfügen",
+      "textCount": "{{current}} / {{max}} Zeichen",
+      "textOverLimit_one": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
+      "textOverLimit_other": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
+      "retry": "Erneut versuchen",
+      "backToSummary": "Zurück zur Übersicht",
+      "toText": "Stattdessen einen Text einfügen",
+      "toList": "Stattdessen eine Wortliste einfügen"
     },
     "meaning": {
       "title": "Prüfe die Bedeutung",
-      "tabHint": { "ready": "Nichts zu bestätigen: Jedes dieser Wörter hat eine Bedeutung oder eine, die klar am wahrscheinlichsten ist.", "check": "Diese Wörter haben mehr als eine wahrscheinliche Bedeutung. Bestätige jedes oder wähle eine andere Bedeutung.", "notFound": "Das Wörterbuch hat diese Wörter nicht. Vervollständige sie in der Zusammenfassung, sonst werden sie nicht gespeichert." },
+      "tabHint": {
+        "ready": "Nichts zu bestätigen: Jedes dieser Wörter hat eine Bedeutung oder eine, die klar am wahrscheinlichsten ist.",
+        "check": "Diese Wörter haben mehr als eine wahrscheinliche Bedeutung. Bestätige jedes oder wähle eine andere Bedeutung.",
+        "notFound": "Das Wörterbuch hat diese Wörter nicht. Vervollständige sie in der Zusammenfassung, sonst werden sie nicht gespeichert."
+      },
       "toConfirm": "Zu bestätigen",
       "unconfirmed": "Unbestätigt",
       "confirmed": "Bestätigt",
@@ -60,6 +76,7 @@
       "notSaved": "Wird nicht gespeichert",
       "build": "Wörter erstellen",
       "building": "Wörter werden erstellt…",
+      "buildingCount": "Wörter werden erstellt: {{done}} von {{total}}",
       "failed": "Deine Wörter konnten nicht geprüft werden."
     },
     "summary": {
@@ -77,7 +94,10 @@
       "needTwo": "Ein Wort braucht 2 oder mehr Sprachen",
       "nameTag": "Gib dem neuen Tag einen Namen, um zu speichern.",
       "chooseTag": "Wähle einen Tag, um zu speichern.",
-      "tagHint": { "existing": "Die Wörter kommen in einen deiner Tags.", "none": "Die Wörter werden ohne Tag gespeichert." },
+      "tagHint": {
+        "existing": "Die Wörter kommen in einen deiner Tags.",
+        "none": "Die Wörter werden ohne Tag gespeichert."
+      },
       "existing": "Vorhanden",
       "empty": "Hier sind keine Wörter.",
       "keep": "So lassen",
@@ -142,7 +162,8 @@
       "paste": "Eingabe",
       "partOfSpeech": "Wortart",
       "meaning": "Bedeutung",
-      "summary": "Übersicht"
+      "summary": "Übersicht",
+      "choose": "Wörter wählen"
     },
     "partOfSpeech": {
       "title": "Prüfe die Wortart",
@@ -156,7 +177,88 @@
       "undo": "Rückgängig",
       "undoWord": "{{word}} wiederherstellen",
       "dropped": "Verworfen"
-    }
+    },
+    "choose": {
+      "title": "Wörter wählen",
+      "tabsLabel": "Wortgruppen",
+      "tabNew": "Neu",
+      "tabHave": "Vorhanden",
+      "tabCommon": "Häufig",
+      "tabNotFound": "Nicht im Wörterbuch",
+      "tabHint": {
+        "new": "Ladu hat diese neuen Wörter gefunden. Entferne das Häkchen bei Wörtern, die du nicht willst.",
+        "have": "Du hast diese Wörter schon. Sie sind nicht angehakt.",
+        "common": "Diese Wörter sind sehr häufig. Sie sind nicht angehakt.",
+        "notFound": "Das Wörterbuch hat diese Wörter nicht. Wenn du eines ankreuzt, kannst du es in der Zusammenfassung vervollständigen."
+      },
+      "emptyTab": "Hier sind keine Wörter.",
+      "noWords": "In diesem Text wurden keine Wörter gefunden.",
+      "max": "Max. {{max}}",
+      "limit": "Entferne ein Wort, um ein anderes hinzuzufügen.",
+      "selectAll": "Alle auswählen",
+      "ambiguous": "Diese Form kann von mehr als einem Wort kommen.",
+      "chooseBase": "Grundform von {{word}} wählen",
+      "owned": "Du hast dieses Wort schon.",
+      "times": "×{{count}}",
+      "back": "Zurück",
+      "lookUp_one": "{{count}} Wort nachschlagen",
+      "lookUp_other": "{{count}} Wörter nachschlagen",
+      "failed": "Deine Wörter konnten nicht nachgeschlagen werden.",
+      "retry": "Erneut versuchen"
+    },
+    "auto": {
+      "step": {
+        "extract": "Wörter in deinem Text werden gesucht…",
+        "resolve": "Bedeutungen werden nachgeschlagen…",
+        "drafts": "Wörter werden erstellt…",
+        "resolveCount": "Bedeutungen werden nachgeschlagen: {{done}} von {{total}} Wörtern",
+        "draftsCount": "Wörter werden erstellt: {{done}} von {{total}}"
+      },
+      "failed": "Ladu konnte nicht fertig werden. Nichts wurde geändert.",
+      "retry": "Erneut versuchen",
+      "title": "Ergebnis",
+      "toAdd_one": "neues Wort",
+      "toAdd_other": "neue Wörter",
+      "guesses_one": "geratene Bedeutung",
+      "guesses_other": "geratene Bedeutungen",
+      "have_one": "Wort, das du schon hast",
+      "have_other": "Wörter, die du schon hast",
+      "discarded_one": "verworfenes Wort",
+      "discarded_other": "verworfene Wörter",
+      "existing": "Vorhanden",
+      "showExisting": "Vorhandene Wörter anzeigen",
+      "discardedShort": "Verworfen",
+      "noPartOfSpeech": "Keine Wortart gefunden.",
+      "noMeaning": "Keine Bedeutung gefunden.",
+      "showMore": "(mehr)",
+      "showLess": "(weniger)",
+      "moreIncomplete_one": "Außerdem kann {{count}} unvollständige Übersetzung hinzugefügt werden.",
+      "moreIncomplete_other": "Außerdem können {{count}} unvollständige Übersetzungen hinzugefügt werden.",
+      "moreHint": "Geh die Schritte durch, um sie hinzuzufügen.",
+      "overLimit_one": "Und {{count}} weiteres neues Wort liegt über dem Limit von {{max}}. Geh die Schritte durch, um es auszuwählen.",
+      "overLimit_other": "Und {{count}} weitere neue Wörter liegen über dem Limit von {{max}}. Geh die Schritte durch, um sie auszuwählen.",
+      "none": "Ladu hat keine Wörter gefunden, die es automatisch hinzufügen kann.",
+      "toSteps": "Schritte durchgehen",
+      "lines": {
+        "line1": "Wir lesen zwischen deinen Zeilen…",
+        "line2": "Wir bitten die Verben, sich zu benehmen…",
+        "line3": "Wir suchen verlorene Umlaute…",
+        "line4": "Wir wecken höflich das Wörterbuch…",
+        "line5": "Wir schütteln den Text, bis Wörter herausfallen…",
+        "line6": "Wir zählen Kommas, nur zum Spaß…",
+        "line7": "Wir bestechen ein unregelmäßiges Verb…",
+        "line8": "Wir verkuppeln Nomen mit ihrem Genus…"
+      },
+      "guessShort": "Geraten",
+      "haveTag": "Ladu überspringt sie und fügt ihnen den Tag hinzu.",
+      "haveNoTag": "Ladu überspringt sie.",
+      "guessesWhy_one": "Dieses Wort hat mehr als eine mögliche Bedeutung.",
+      "guessesWhy_other": "Diese Wörter haben mehr als eine mögliche Bedeutung.",
+      "textHint": "Tippe auf ein markiertes Wort, um seine Bedeutung zu sehen.",
+      "finish": "Automatisch abschließen",
+      "estonianSlow": "Estnisch kann das verlangsamen, weil Ladu auch ein Online-Wörterbuch fragt."
+    },
+    "notStored": "Ladu konnte diese Liste nicht auf diesem Gerät speichern. Schließ sie ab, bevor du die Seite schließt."
   },
   "addWordPage": {
     "title": "Neues {{currentPoS}}",
@@ -201,6 +303,24 @@
     "draftFailed": "Der Entwurf konnte nicht erstellt werden. Versuche es erneut.",
     "noneSelected": "Wähle für mindestens eine Sprache ein Wort.",
     "draftLookupFailed": "Die Formen dieses Wortes konnten nicht abgerufen werden. Fülle die Karte von Hand aus oder versuche die Autovervollständigung erneut."
+  },
+  "startFromText": {
+    "title": "Mit einem Text beginnen",
+    "description": "Füge eine Textseite in einer Sprache ein. Ladu findet ihre Wörter, und du wählst aus, welche du hinzufügst.",
+    "button": "Text einfügen"
+  },
+  "textPanel": {
+    "title": "Dein Text",
+    "show": "Text anzeigen",
+    "hint": {
+      "choose": "Tippe auf ein Wort, um es auszuwählen oder die Auswahl aufzuheben.",
+      "partOfSpeech": "Jede Farbe ist eine Wortart. Tippe auf ein Wort, um zu seiner Karte zu gehen.",
+      "meaning": "Jedes Wort zeigt seinen Status. Tippe auf ein Wort, um zu seiner Karte zu gehen.",
+      "summary": "Jedes Wort zeigt seine Gruppe in der Übersicht. Tippe auf ein Wort, um zu seiner Zeile zu gehen."
+    },
+    "legend": "Farben der Wortarten",
+    "legendStatus": "Status der Wörter",
+    "selected": "Ausgewählt"
   },
   "apiErrors": {
     "wordNotFound": "Dieses Wort konnte nicht gefunden werden.",

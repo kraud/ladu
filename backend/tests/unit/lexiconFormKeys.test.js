@@ -4,7 +4,9 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { FORM_CASES, METADATA_CASES } = require('../../lib/lexicon/formKeys');
+const { FORM_CASES, METADATA_CASES, INDEX_ONLY_CASES } = require('../../lib/lexicon/formKeys');
+// The case names of every field of the word form (a frontend test builds this file from the form).
+const WORD_RULES = require('../../lib/wordRulesData.json');
 
 const FIXTURES = path.join(__dirname, '../../scripts/lexicon/fixtures');
 
@@ -30,5 +32,21 @@ describe('lexicon case lists', () => {
 
     test('no key is in both lists', () => {
         expect(FORM_CASES.filter((key) => METADATA_CASES.includes(key))).toEqual([]);
+    });
+
+    test('every index-only case is a form case', () => {
+        expect(INDEX_ONLY_CASES.filter((key) => !FORM_CASES.includes(key))).toEqual([]);
+    });
+
+    test('a selector fills every index-only case (no typing error in the list)', () => {
+        const filled = ['en', 'es', 'de', 'fr'].flatMap((code) =>
+            Object.values(require(`../../lib/lexicon/selectors/${code}`)).flat().map((selector) => selector.caseName));
+        expect(INDEX_ONLY_CASES.filter((key) => !filled.includes(key))).toEqual([]);
+    });
+
+    test('no field of the word form has the name of an index-only case', () => {
+        const fields = Object.values(WORD_RULES).flatMap((languages) => Object.values(languages).flatMap((rules) => rules.cases));
+        expect(fields.length).toBeGreaterThan(0);
+        expect(INDEX_ONLY_CASES.filter((key) => fields.includes(key))).toEqual([]);
     });
 });

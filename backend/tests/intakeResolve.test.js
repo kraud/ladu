@@ -59,8 +59,8 @@ const seedRank = (partOfSpeech, word, frequencyRank) =>
     });
 
 /** One invented row of the form index. */
-const seedForm = (language, form, lemma, partOfSpeech, frequencyRank = null) =>
-    database.insert(lexemeForms).values({ language, formKey: searchKey(form), lemma, lemmaKey: searchKey(lemma), partOfSpeech, frequencyRank });
+const seedForm = (language, form, lemma, partOfSpeech, frequencyRank = null, lastChoice = false) =>
+    database.insert(lexemeForms).values({ language, formKey: searchKey(form), lemma, lemmaKey: searchKey(lemma), partOfSpeech, frequencyRank, lastChoice });
 
 describe('sense groups and the best guess', () => {
     it('answers one group, sure, for a word with one sense', async () => {
@@ -239,11 +239,12 @@ describe('validation', () => {
         ['the list language as a target', { targetLanguages: ['German'] }],
         ['a repeated target language', { targetLanguages: ['English', 'English'] }],
         ['no items', { items: [] }],
-        ['51 items', { items: Array(51).fill({ text: 'Haus' }) }],
+        ['101 items', { items: Array(101).fill({ text: 'Haus' }) }],
         ['a text that is empty after trim', { items: [{ text: '   ' }] }],
         ['a text of 101 characters', { items: [{ text: 'a'.repeat(101) }] }],
         ['a context of 501 characters', { items: [{ text: 'Haus', context: 'a'.repeat(501) }] }],
         ['an unknown part of speech', { items: [{ text: 'Haus', partOfSpeech: 'Pronoun' }] }],
+        ['baseForm that is not true', { items: [{ text: 'Haus', baseForm: 'yes' }] }],
         ['a meaning of the wrong shape', { items: [{ text: 'Haus', meaning: { lemma: 'house' } }] }],
     ])('refuses %s with 400', async (_name, change) => {
         const res = await send({ ...valid, ...change });
@@ -333,6 +334,28 @@ describe('an inflected word', () => {
         expect([capital.partsOfSpeech, capital.chosen]).toEqual([['Noun', 'Verb'], 'Noun|missive|a letter']);
     });
 
+    it('keeps a German noun first when the other base form is a last choice', async () => {
+        // As German "haus": the noun "Haus", and the imperative of "hausen".
+        await seedSense('Noun', 'missive', 'a letter', { German: 'Blum', Spanish: 'carta' });
+        await seedSense('Verb', 'write', 'to write', { German: 'blam', Spanish: 'escribir' });
+        await seedForm('German', 'blum', 'blam', 'Verb', 1, true);
+
+        const [item] = await resolve(['blum']);
+
+        expect([item.partsOfSpeech, item.chosen]).toEqual([['Noun', 'Verb'], 'Noun|missive|a letter']);
+    });
+
+    it('puts a last choice after the other base form, also when it is more frequent', async () => {
+        await seedSense('Verb', 'alpha', 'first', { German: 'blam', Spanish: 'uno' });
+        await seedSense('Verb', 'beta', 'second', { German: 'blim', Spanish: 'dos' });
+        await seedForm('German', 'blum', 'blam', 'Verb', 10, true);
+        await seedForm('German', 'blum', 'blim', 'Verb', 20);
+
+        const [item] = await resolve(['blum']);
+
+        expect(item.groups.map((group) => group.source.word)).toEqual(['blim', 'blam']);
+    });
+
     it('maps an English form to the English base form', async () => {
         const [item] = await resolve(['houses'], { language: 'English', targetLanguages: ['German'] });
 
@@ -349,5 +372,12 @@ describe('an inflected word', () => {
         await pool.query('TRUNCATE lexeme_forms');
 
         expect([await german(), await english()]).toEqual(withForms);
+    });
+
+    it('does not map an item with baseForm to the base form of another word', async () => {
+        const [mapped, direct] = await resolve(['Häuser', { text: 'Häuser', baseForm: true }]);
+
+        expect(mapped.status).toBe('found');
+        expect(direct).toMatchObject({ status: 'not-found', groups: [] });
     });
 });

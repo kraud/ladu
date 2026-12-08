@@ -21,6 +21,7 @@ const fs: typeof import('fs') = require('fs');
 const path: typeof import('path') = require('path');
 const { DATA_DIR, MANIFEST_FILE, POS_MAP, kaikkiFile, sampleFile, readLines, writeLexiconFile }: typeof import('./common') = require('./common');
 const { selectCases }: typeof import('../../lib/lexicon/select') = require('../../lib/lexicon/select');
+const { isFieldCase }: typeof import('../../lib/lexicon/formKeys') = require('../../lib/lexicon/formKeys');
 const { mergeAdpositionRows }: typeof import('../../lib/lexicon/adpositions') = require('../../lib/lexicon/adpositions');
 const de: typeof import('../../lib/lexicon/selectors/de') = require('../../lib/lexicon/selectors/de');
 const es: typeof import('../../lib/lexicon/selectors/es') = require('../../lib/lexicon/selectors/es');
@@ -106,7 +107,8 @@ type LexiconRow = import('./common').LexiconFileRow;
 /**
  * The cases a selector table fills from the lemma alone (fallbacks, "the lemma is the singular",
  * the bare English verb): found by running the table on an entry with no forms and no senses.
- * An entry is worth a row only if it fills at least one case NOT in this set. Comparing values
+ * An entry is worth a row only if it fills at least one field case NOT in this set (an index-only
+ * case is not a field). Comparing values
  * with the lemma instead would wrongly drop "sheep" (plural = singular).
  */
 const lemmaCopyCache = new Map<CaseSelector[], Set<string>>();
@@ -160,7 +162,7 @@ async function main(): Promise<void> {
         // Adjectives and adverbs with no forms beyond the lemma stay (D24): "lila", "rápidamente", "hier".
         // So do conjunctions and adpositions: most have only the word itself.
         const keepLemmaOnly = ['adj', 'adv', 'conj', 'prep', 'postp'].includes(entry.pos);
-        if (!keepLemmaOnly && !Object.keys(forms).some((caseName) => !lemmaCopies(selectors).has(caseName))) {
+        if (!keepLemmaOnly && !Object.keys(forms).some((caseName) => isFieldCase(caseName) && !lemmaCopies(selectors).has(caseName))) {
             skippedEmpty++;
             continue;
         }

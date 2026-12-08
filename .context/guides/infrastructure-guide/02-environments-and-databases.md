@@ -189,7 +189,7 @@ entry, built from Wiktionary data (CC BY-SA 4.0). The `lexeme_translations` tabl
 translations between the languages (from the English Wiktionary entries, about 300k rows), built
 by `ingest-translations.ts` into one file, `translations-en-<date>.jsonl.gz`, and loaded by the
 same playbook and script. The `lexeme_forms` table is the reverse index of `lexemes` (from a form to
-its base form, "wrote" to "write", about 1.9 million rows and 210 MB on a full load). All three
+its base form, "wrote" to "write", about 2.3 million rows and 280 MB on a full load). All three
 tables are **reference data, not user data**:
 
 - It is rebuilt from a **versioned file** (`lexicon-<lang>-<date>.jsonl.gz`, a few MB), made on a
@@ -219,6 +219,27 @@ fails, prod is not touched.
 
 After the load, run the meaning check in each environment (see "The meaning keys of the words").
 
+**The files with the text forms** (`lexicon-<en|es|de|fr>-2026-10-03-textforms.jsonl.gz`) hold the
+forms that a pasted text needs (participles, subjunctive, German adjective endings and more). They
+need the release with migration `0041` (`lexeme_forms.last_choice`). Load them **by hand, one
+environment at a time**: the playbook loads staging **and** prod by default, and an older release
+shows the new forms in the autofill of Add word. The release itself runs without the new files.
+
+1. Merge. Wait until the "Deploy" workflow is green (it deploys staging, then production).
+2. On the Mac, in `deploy/ansible/`, load staging only:
+   ```bash
+   for l in en es de fr; do
+     ansible-playbook lexicon.yml -e lexicon_file=../../backend/scripts/lexicon/.data/out/lexicon-$l-2026-10-03-textforms.jsonl.gz -e '{"lexicon_environments": ["staging"]}' || break
+   done
+   ```
+3. Check staging: paste "The dog was starving." on `/add-words-from-text` ("starving" gives
+   "starve"). Run the meaning check (see "The meaning keys of the words").
+4. Run the loop of step 2 again with `["prod"]`, then the meaning check in production.
+
+**Go back:** load the old files (no `-textforms` in the name) with the same commands. They are on
+the VPS in `/opt/ladu/lexicon/`, and on the Mac in `.data/out-before-text-forms/`. Do this
+**before** you roll back to a release without the index-only cases.
+
 **The translation file format.** The current format is `ladu-translations/2`: each row also has
 `senseTags`, the labels ("slang") of the English sense, stored in `lexeme_translations.sense_tags`.
 `load.js` still reads `/1`, with no labels. Load a `/2` file only after the release with migration
@@ -245,7 +266,7 @@ docker exec --user root backend-prod rm -f /tmp/lexicon-de-2026-10-03.jsonl.gz
 ```
 
 **Space** (full local load, December 2026): `lexemes` takes about 590 MB per database, with
-`lexeme_forms` about 210 MB more and the translations about 260 MB more. A reload deletes and re-inserts a language, so for a while the old rows still take
+`lexeme_forms` about 280 MB more and the translations about 260 MB more. A reload deletes and re-inserts a language, so for a while the old rows still take
 space; Postgres's autovacuum frees it for reuse on its own, nothing to do.
 
 **Check what is loaded:**

@@ -17,15 +17,16 @@ const { findMatches }: typeof import('../services/words/matcher') = require('../
 const { createWordInTx }: typeof import('../services/words/create') = require('../services/words/create');
 const { lockWords, mergeInTransaction }: typeof import('../services/words/merge') = require('../services/words/merge');
 const { TAG_VISIBILITIES, labelAlreadyUsedByAuthor, rethrowAsLabelConflict } = require('./tagController.ts');
-const { parseIntakeItems, parseLanguages, parseBatch }: typeof import('../services/intake/types') = require('../services/intake/types');
+const { parseIntakeItems, parseLanguages, parseBatch, parseExtractRequest }: typeof import('../services/intake/types') = require('../services/intake/types');
+const { extractWords }: typeof import('../services/intake/extract') = require('../services/intake/extract');
 const { resolveItems }: typeof import('../services/intake/resolve') = require('../services/intake/resolve');
 const { buildDrafts }: typeof import('../services/intake/drafts') = require('../services/intake/drafts');
 const { parseDraftItems }: typeof import('../services/intake/types') = require('../services/intake/types');
 
-// @desc    The parts of speech, sense groups and best guess of up to 50 words in one language. Reads only
+// @desc    The parts of speech, sense groups and best guess of up to 100 words in one language. Reads only
 //          (a POST because of the body).
 // @route   POST /api/dictionary/intake/resolve
-//          body { language, targetLanguages: [<account language>], items: [{ text, partOfSpeech?, meaning?, context? }] }
+//          body { language, targetLanguages: [<account language>], items: [{ text, partOfSpeech?, meaning?, context?, baseForm?: true }] }
 // @access  Private
 // @returns 200 { items: [ResolvedItem] } (same order)   400 "Invalid intake request"
 const resolveIntake = asyncHandler(async (req: any, res: any) => {
@@ -37,6 +38,22 @@ const resolveIntake = asyncHandler(async (req: any, res: any) => {
         throw new Error('Invalid intake request');
     }
     res.status(200).json({ items: await resolveItems(languages.language, languages.targetLanguages, parsed) });
+});
+
+// @desc    The words of a text (1 to 3,000 characters) in one account language: one row for each base form
+//          (or each form with 2 or more base forms, or none), with its forms, count, first sentence,
+//          candidates and group (common, not-found, owned, new). Reads only (a POST because of the body).
+// @route   POST /api/dictionary/intake/extract
+//          body { language, text }
+// @access  Private
+// @returns 200 { rows: [ExtractRow] (text order), tokens: [{ start, end, rowId }] (every word, text order) }   400 "Invalid extract request"
+const extractIntake = asyncHandler(async (req: any, res: any) => {
+    const parsed = parseExtractRequest(req.body, req.user.languages ?? []);
+    if (!parsed) {
+        res.status(400);
+        throw new Error('Invalid extract request');
+    }
+    res.status(200).json(await extractWords(req.user.id, parsed.language, parsed.text));
 });
 
 // @desc    For the chosen meaning of each row: the forms per language, what stops a save, and the user's own
@@ -101,7 +118,7 @@ async function linkMatchedWords(tx: MeaningExecutor, userId: string, tagId: stri
 // @route   POST /api/words/batch   (body limit 1 MB, app.js)
 //          body { tag?: { id } | { label, visibility }, linkMatches?: boolean,
 //                 items: [{ partOfSpeech, translations, meaning?, clue?, decision: 'add' | 'skip' | 'merge',
-//                           mergeWith?, merge?: { languages, clue?, origin? } }] }  (1 to 50)
+//                           mergeWith?, merge?: { languages, clue?, origin? } }] }  (1 to 100)
 //          `merge`: the new word goes into the own word `mergeWith`, as POST /api/words/merge (a: own, b: new)
 // @access  Private
 // @returns 200 { saved: [{ index, wordId }] (the added words), skipped, mergedCount, linkedCount, tag: { id, label } | null }
@@ -158,4 +175,4 @@ const saveWordBatch = asyncHandler(async (req: any, res: any) => {
     }
 });
 
-module.exports = { resolveIntake, draftIntake, saveWordBatch };
+module.exports = { resolveIntake, draftIntake, extractIntake, saveWordBatch };

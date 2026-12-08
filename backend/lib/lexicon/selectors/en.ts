@@ -53,6 +53,19 @@ function past(slot: string, personTags: string[]): FormSelector {
     };
 }
 
+/** A form that stands in from another word is not taken: "able" is marked `suppletive` for "can". */
+const participle = (caseName: string, time: 'present' | 'past'): CaseSelector => ({
+    kind: 'property',
+    caseName,
+    extract: (entry) => {
+        const standIns = (entry.forms ?? []).filter((row) => row.tags?.includes('suppletive')).map((row) => row.form);
+        return selectForm(
+            { ...entry, forms: entry.forms?.filter((row) => !standIns.includes(row.form)) },
+            { kind: 'form', caseName, tags: ['participle', time], excludeTags: ['multiword-construction', 'combined-form'] },
+        );
+    },
+});
+
 const bareVerb = (caseName: string): CaseSelector => ({ kind: 'property', caseName, extract: (entry) => entry.word });
 
 /**
@@ -118,6 +131,9 @@ export const VERB_SELECTORS_EN: CaseSelector[] = [
     ...SLOTS.map(([slot, tags]) => past(slot, tags)),
     ...SLOTS.map(([slot]) => bareVerb(`simpleFuture${slot}EN`)),
     ...SLOTS.map(([slot]) => bareVerb(`simpleConditional${slot}EN`)),
+    // For the form index only (INDEX_ONLY_CASES): "starving", "eaten".
+    participle('presentParticipleEN', 'present'),
+    participle('pastParticipleEN', 'past'),
 ];
 
 /** Conjunctions and adpositions (conjunctions-and-prepositions plan, slice 3b); see selectors/functionWords.ts. */

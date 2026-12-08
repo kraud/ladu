@@ -56,6 +56,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDebouncedCallback } from '@/lib/useDebouncedCallback';
+import { cn } from '@/lib/utils';
 import { useCreateTag, useTags } from '../hooks';
 import { tagErrorKey } from '../errors';
 import type { TagScope, TagSummary, TagVisibility } from '../types';
@@ -94,6 +95,8 @@ export interface TagComboboxProps {
     excludeIds?: ReadonlySet<string>;
     /** `mode="add"`: offer "Create new tag" (default). False when the host makes a new tag in its own save. */
     allowCreate?: boolean;
+    /** The box never takes a second line: for a narrow row (the bottom bar of word intake). */
+    oneLine?: boolean;
 }
 
 function disabledReason(tag: TagSummary, mode: TagComboboxMode, t: TFunction): string | undefined {
@@ -112,7 +115,7 @@ function isSameTag(a: TagComboboxItem, b: TagComboboxItem): boolean {
     return a.id === b.id;
 }
 
-export function TagCombobox({ mode, selected, onSelectedChange, restrictToIds, excludeIds, allowCreate = true }: TagComboboxProps) {
+export function TagCombobox({ mode, selected, onSelectedChange, restrictToIds, excludeIds, allowCreate = true, oneLine }: TagComboboxProps) {
     const { t } = useTranslation();
     const [query, setQuery] = useState('');
     // Picking a tag closes the list and clears the search: the next pick starts fresh.
@@ -172,11 +175,16 @@ export function TagCombobox({ mode, selected, onSelectedChange, restrictToIds, e
                 inputValue={query}
                 onInputValueChange={setQuery}
             >
-                <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-input bg-transparent px-2 py-1.5 text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-(--accent-soft)">
+                <div
+                    className={cn(
+                        'flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-input bg-transparent px-2 py-1.5 text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-(--accent-soft)',
+                        oneLine && 'flex-nowrap',
+                    )}
+                >
                     <MagnifyingGlassIcon size={14} className="shrink-0 text-(--muted)" />
-                    <ComboboxChips>
+                    <ComboboxChips className={cn(oneLine && 'min-w-0 flex-nowrap')}>
                         {selected.map((tag) => (
-                            <ComboboxChip key={tag.id}>
+                            <ComboboxChip key={tag.id} className={cn(oneLine && 'min-w-0')}>
                                 {tag.visibility === 'Private' && <LockIcon size={10} weight="bold" />}
                                 <span className="max-w-32 truncate">{tag.label}</span>
                                 <ComboboxChipRemove aria-label={t('tags:combobox.removeSelected', { label: tag.label })}>
@@ -184,7 +192,7 @@ export function TagCombobox({ mode, selected, onSelectedChange, restrictToIds, e
                                 </ComboboxChipRemove>
                             </ComboboxChip>
                         ))}
-                        <ComboboxInput placeholder={placeholder} aria-label={placeholder} />
+                        <ComboboxInput placeholder={placeholder} aria-label={placeholder} className={cn(oneLine && 'w-full min-w-0 text-ellipsis')} />
                     </ComboboxChips>
                     {query !== '' && (
                         <button

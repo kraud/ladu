@@ -169,10 +169,35 @@ function gradableDE(entry: LexiconEntry): string | undefined {
     return hasDegree ? 'Gradable' : undefined;
 }
 
+/**
+ * The declined forms, for the form index only (INDEX_ONLY_CASES). Every declined form of a degree ends
+ * in -e, -er, -es, -em or -en ("schöne", "schönerem"), so one cell of the strong declension per ending is enough.
+ */
+const ENDING_CELLS: [ending: string, tags: string[]][] = [
+    ['E', ['nominative', 'feminine']],
+    ['Er', ['nominative', 'masculine']],
+    ['Es', ['nominative', 'neuter']],
+    ['Em', ['dative', 'masculine']],
+    ['En', ['accusative', 'masculine']],
+];
+const DEGREES: [degree: string, options: Pick<FormSelector, 'tags' | 'excludeTags'>][] = [
+    ['positive', { tags: [], excludeTags: ['comparative', 'superlative'] }],
+    ['comparative', { tags: ['comparative'] }],
+    ['superlative', { tags: ['superlative'] }],
+];
+const DECLENSION_SELECTORS: FormSelector[] = DEGREES.flatMap(([degree, { tags, excludeTags }]) =>
+    ENDING_CELLS.map(([ending, cell]): FormSelector => ({
+        kind: 'form',
+        caseName: `${degree}Ending${ending}DE`,
+        tags: [...tags, ...cell, 'singular', 'strong', 'without-article'],
+        excludeTags,
+    })));
+
 export const ADJECTIVE_SELECTORS_DE: CaseSelector[] = [
     { kind: 'property', caseName: 'positiveDE', extract: (entry) => entry.word },
     { kind: 'form', caseName: 'komparativDE', ...COMPARATIVE_DE },
     { kind: 'form', caseName: 'superlativDE', ...SUPERLATIVE_DE },
+    ...DECLENSION_SELECTORS,
 ];
 
 export const ADVERB_SELECTORS_DE: CaseSelector[] = [
@@ -189,6 +214,15 @@ const SIMPLE = { excludeTags: ['multiword-construction'], preferTags: ['subordin
 // Subordinate compound rows put the auxiliary last ("angerufen habe"), so dropping the first word would be wrong.
 const COMPOUND = { excludeTags: ['subordinate-clause'], dropLeadingWords: 1, removeWords: REFLEXIVE_PRONOUNS };
 
+/** For the form index only (INDEX_ONLY_CASES): subjunctive I and II ("sei", "wäre"), imperative, present participle. */
+const INDEX_ONLY_VERB_SELECTORS: FormSelector[] = [
+    ...([['subjunctiveI', 'subjunctive-i'], ['subjunctiveII', 'subjunctive-ii']] as const).flatMap(([prefix, tag]) =>
+        PERSONS.map(([slot, personTags]): FormSelector => ({ kind: 'form', caseName: `${prefix}${slot}DE`, tags: ['subjunctive', tag, ...personTags], ...SIMPLE }))),
+    { kind: 'form', caseName: 'imperative2sDE', tags: ['imperative', 'second-person', 'singular'], ...SIMPLE },
+    { kind: 'form', caseName: 'imperative2plDE', tags: ['imperative', 'second-person', 'plural'], ...SIMPLE },
+    { kind: 'form', caseName: 'presentParticipleDE', tags: ['participle', 'present'], ...SIMPLE },
+];
+
 export const VERB_SELECTORS_DE: CaseSelector[] = [
     { kind: 'form', caseName: 'infinitiveDE', tags: ['infinitive'], excludeTags: ['multiword-construction'], removeWords: REFLEXIVE_PRONOUNS, fallbackToLemma: true },
     { kind: 'property', caseName: 'auxVerbDE', extract: auxVerbDE },
@@ -202,6 +236,7 @@ export const VERB_SELECTORS_DE: CaseSelector[] = [
     ...tense('indicativePerfect', ['perfect', 'multiword-construction'], COMPOUND),
     ...tense('indicativeSimpleFuture', ['future-i', 'multiword-construction'], COMPOUND),
     ...tense('indicativeSimplePast', ['preterite'], SIMPLE),
+    ...INDEX_ONLY_VERB_SELECTORS,
 ];
 
 /** Conjunctions and adpositions (conjunctions-and-prepositions plan, slice 3b); see selectors/functionWords.ts. */
