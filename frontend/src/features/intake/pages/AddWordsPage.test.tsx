@@ -1370,8 +1370,8 @@ describe('AddWordsPage — text mode', () => {
             expect(fake.draftRequests).toHaveLength(1);
             expect(fake.draftRequests[0]!.map((item) => item.partOfSpeech)).toEqual(['Verb', 'Noun']);
             const [toAdd] = screen.getByTestId('auto-counts').children;
-            expect(toAdd).toHaveTextContent('Noun: 1');
-            expect(toAdd).toHaveTextContent('Verb: 1');
+            expect(toAdd).toHaveTextContent('Noun 1');
+            expect(toAdd).toHaveTextContent('Verb 1');
             // "write" was doubtful: the run chose its meaning.
             expect(countOf('meaning is a guess')).toBe('1');
             expect(screen.getByText('This word has more than one possible meaning.')).toBeInTheDocument();
@@ -1532,6 +1532,28 @@ describe('AddWordsPage — text mode', () => {
             expect(autoButton()).toBeEnabled();
             expect(pasteBox()).not.toHaveValue('');
             expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument();
+        });
+
+        it('"Back to summary" returns to the result with no new run, only while the input is as before', async () => {
+            const { user, fake } = await find();
+            await result();
+            await user.click(screen.getByRole('button', { name: 'Edit' }));
+
+            await user.type(pasteBox(), 'x');
+            expect(screen.queryByRole('button', { name: 'Back to summary' })).not.toBeInTheDocument();
+            await user.type(pasteBox(), '{Backspace}');
+            await user.click(screen.getByRole('button', { name: 'Back to summary' }));
+
+            expect(await result()).toBeInTheDocument();
+            expect(fake.extractRequests).toHaveLength(1);
+        });
+
+        it('shows the loading screen while the run works', async () => {
+            await find({ wait: 200 });
+
+            expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+            await result();
+            expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
         });
 
         it('puts the counts before the text on a phone', async () => {

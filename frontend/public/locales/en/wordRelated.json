@@ -44,6 +44,7 @@
       "textCount": "{{current}} / {{max}} characters",
       "textOverLimit_one": "The text is too long. Remove {{over}} character.",
       "textOverLimit_other": "The text is too long. Remove {{over}} characters.",
+      "backToSummary": "Back to summary",
       "toText": "Paste a text instead",
       "toList": "Paste a word list instead"
     },
@@ -225,13 +226,22 @@
       "moreHint": "Go through the steps to add them.",
       "none": "Ladu found no words to add automatically.",
       "toSteps": "Go through the steps",
+      "lines": {
+        "line1": "Reading between your lines…",
+        "line2": "Asking the verbs to behave…",
+        "line3": "Looking for lost umlauts…",
+        "line4": "Politely waking up the dictionary…",
+        "line5": "Shaking the text until words fall out…",
+        "line6": "Counting commas, just for fun…",
+        "line7": "Bribing an irregular verb…",
+        "line8": "Matching nouns with their genders…"
+      },
       "guessShort": "Guess",
       "haveTag": "Ladu skips them and adds the tag to them.",
       "haveNoTag": "Ladu skips them.",
       "guessesWhy_one": "This word has more than one possible meaning.",
       "guessesWhy_other": "These words have more than one possible meaning.",
       "guessesChose": "Ladu chose the most likely one.",
-      "partOfSpeechCount": "<mark>{{partOfSpeech}}</mark>: {{count}}",
       "textHint": "Tap a marked word to see its meaning.",
       "guess": "Guess: check the meaning",
       "finish": "Finish automatically"

@@ -28,8 +28,9 @@ import { lookupRequest, selectedKeys } from '../chooseWords';
 import { StageTextPanel } from '../components/StageTextPanel';
 import { useBuildDrafts, useExtractText, useResolveIntake, useSaveBatch } from '../hooks';
 import { IntakeKindContext } from '../intakeKind';
-import { AUTO, draftRequest, initialState, isEmpty, useIntakeState, viewOf } from '../intakeState';
+import { AUTO, draftRequest, initialState, isEmpty, useIntakeState, canReturnToResult, viewOf } from '../intakeState';
 import { parseList } from '../parseList';
+import { AutoRunScreen } from '../components/AutoRunScreen';
 import { AutoResultView } from '../stages/AutoResultView';
 import { MeaningStage } from '../stages/MeaningStage';
 import { ChooseWordsStage } from '../stages/ChooseWordsStage';
@@ -296,6 +297,10 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
             // The path that failed. The list page has one only.
             onRetry={!isText ? findWords : extract.isError ? findByHand : auto.retry}
             progress={progress}
+            onReturn={isText && canReturnToResult(state) ? () => {
+                auto.reset();
+                dispatch({ type: 'goTo', stage: 'summary' });
+            } : undefined}
         />
     );
     const steps = (
@@ -367,6 +372,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 />
             )}
             {view === 'steps' && steps}
+            {auto.running && <AutoRunScreen step={progress ?? t('wordRelated:addWordsPage.paste.finding')} />}
 
             <ConfirmDialog
                 open={confirmingMerge}

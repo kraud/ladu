@@ -46,6 +46,7 @@
       "retry": "Réessayer",
       "count_many": "{{count}} mots",
       "overLimit_many": "Seuls les {{max}} premiers mots sont utilisés. Retire {{count}} mots.",
+      "backToSummary": "Retour au résumé",
       "toText": "Coller plutôt un texte",
       "toList": "Coller plutôt une liste de mots"
     },
@@ -230,13 +231,22 @@
       "moreHint": "Passe par les étapes pour les ajouter.",
       "none": "Ladu n’a trouvé aucun mot à ajouter automatiquement.",
       "toSteps": "Passer par les étapes",
+      "lines": {
+        "line1": "Lecture entre tes lignes…",
+        "line2": "On demande aux verbes de bien se tenir…",
+        "line3": "À la recherche des trémas perdus…",
+        "line4": "On réveille poliment le dictionnaire…",
+        "line5": "On secoue le texte pour faire tomber les mots…",
+        "line6": "On compte les virgules, juste pour le plaisir…",
+        "line7": "On soudoie un verbe irrégulier…",
+        "line8": "On associe les noms à leur genre…"
+      },
       "guessShort": "Supposition",
       "haveTag": "Ladu les ignore et leur ajoute l’étiquette.",
       "haveNoTag": "Ladu les ignore.",
       "guessesWhy_one": "Ce mot a plusieurs sens possibles.",
       "guessesWhy_other": "Ces mots ont plusieurs sens possibles.",
       "guessesChose": "Ladu a choisi le plus probable.",
-      "partOfSpeechCount": "<mark>{{partOfSpeech}}</mark> : {{count}}",
       "textHint": "Touche un mot marqué pour voir son sens.",
       "guess": "Supposition : vérifie le sens",
       "finish": "Terminer automatiquement"

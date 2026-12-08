@@ -44,6 +44,7 @@
       "textOverLimit_one": "Tekst on liiga pikk. Eemalda {{over}} märk.",
       "textOverLimit_other": "Tekst on liiga pikk. Eemalda {{over}} märki.",
       "retry": "Proovi uuesti",
+      "backToSummary": "Tagasi kokkuvõtte juurde",
       "toText": "Kleebi selle asemel tekst",
       "toList": "Kleebi selle asemel sõnade loend"
     },
@@ -225,13 +226,22 @@
       "moreHint": "Nende lisamiseks käi sammud läbi.",
       "none": "Ladu ei leidnud sõnu, mida automaatselt lisada.",
       "toSteps": "Käi sammud läbi",
+      "lines": {
+        "line1": "Loeme ridade vahelt…",
+        "line2": "Palume tegusõnadel viisakalt käituda…",
+        "line3": "Otsime kadunud täpitähti…",
+        "line4": "Äratame viisakalt sõnaraamatut…",
+        "line5": "Raputame teksti, kuni sõnad välja kukuvad…",
+        "line6": "Loeme komasid, niisama lõbu pärast…",
+        "line7": "Pistame ebareeglipärasele tegusõnale altkäemaksu…",
+        "line8": "Sobitame nimisõnu nende käänetega…"
+      },
       "guessShort": "Oletus",
       "haveTag": "Ladu jätab need vahele ja lisab neile Tagi.",
       "haveNoTag": "Ladu jätab need vahele.",
       "guessesWhy_one": "Sellel sõnal on mitu võimalikku tähendust.",
       "guessesWhy_other": "Neil sõnadel on mitu võimalikku tähendust.",
       "guessesChose": "Ladu valis kõige tõenäolisema.",
-      "partOfSpeechCount": "<mark>{{partOfSpeech}}</mark>: {{count}}",
       "textHint": "Puuduta märgitud sõna, et näha selle tähendust.",
       "guess": "Oletus: kontrolli tähendust",
       "finish": "Lõpeta automaatselt"

@@ -44,6 +44,7 @@
       "textOverLimit_one": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
       "textOverLimit_other": "Der Text ist zu lang. Entferne {{over}} Zeichen.",
       "retry": "Erneut versuchen",
+      "backToSummary": "Zurück zur Übersicht",
       "toText": "Stattdessen einen Text einfügen",
       "toList": "Stattdessen eine Wortliste einfügen"
     },
@@ -225,13 +226,22 @@
       "moreHint": "Geh die Schritte durch, um sie hinzuzufügen.",
       "none": "Ladu hat keine Wörter gefunden, die es automatisch hinzufügen kann.",
       "toSteps": "Schritte durchgehen",
+      "lines": {
+        "line1": "Wir lesen zwischen deinen Zeilen…",
+        "line2": "Wir bitten die Verben, sich zu benehmen…",
+        "line3": "Wir suchen verlorene Umlaute…",
+        "line4": "Wir wecken höflich das Wörterbuch…",
+        "line5": "Wir schütteln den Text, bis Wörter herausfallen…",
+        "line6": "Wir zählen Kommas, nur zum Spaß…",
+        "line7": "Wir bestechen ein unregelmäßiges Verb…",
+        "line8": "Wir verkuppeln Nomen mit ihrem Genus…"
+      },
       "guessShort": "Geraten",
       "haveTag": "Ladu überspringt sie und fügt ihnen den Tag hinzu.",
       "haveNoTag": "Ladu überspringt sie.",
       "guessesWhy_one": "Dieses Wort hat mehr als eine mögliche Bedeutung.",
       "guessesWhy_other": "Diese Wörter haben mehr als eine mögliche Bedeutung.",
       "guessesChose": "Ladu hat die wahrscheinlichste gewählt.",
-      "partOfSpeechCount": "<mark>{{partOfSpeech}}</mark>: {{count}}",
       "textHint": "Tippe auf ein markiertes Wort, um seine Bedeutung zu sehen.",
       "guess": "Geraten: prüfe die Bedeutung",
       "finish": "Automatisch abschließen"

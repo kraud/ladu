@@ -7,7 +7,7 @@
  * "Auto-select", so the part-of-speech select is hidden). A link goes to the other page.
  */
 import { Link } from '@tanstack/react-router';
-import { ListPlusIcon, MagnifyingGlassIcon, SparkleIcon, TextAaIcon, WarningIcon } from '@phosphor-icons/react';
+import { ArrowUUpLeftIcon, ListPlusIcon, MagnifyingGlassIcon, SparkleIcon, TextAaIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { FlagIcon } from '@/components/common/FlagIcon';
 import { LanguagePicker } from '@/components/common/LanguagePicker';
@@ -37,6 +37,7 @@ export function PasteStage({
     onSteps,
     onRetry = onFind,
     progress,
+    onReturn,
 }: {
     state: IntakeState;
     dispatch: (action: IntakeAction) => void;
@@ -50,6 +51,8 @@ export function PasteStage({
     onRetry?: () => void;
     /** Text mode, while the words are found: the part that runs. */
     progress?: string;
+    /** Text mode, after the edit button of the automatic result: back to it, with no new run. */
+    onReturn?: () => void;
 }) {
     const { t, i18n } = useTranslation();
     const { words, overLimit, tooLong } = parseList(state.text);
@@ -77,14 +80,22 @@ export function PasteStage({
                 <p className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.paste.hint')}</p>
                 {/* While the words are looked up, nothing changes: the answer belongs to what was sent. */}
                 <fieldset disabled={pending} className="card card-pad flex min-w-0 flex-col gap-5">
-                    {/* The other page. It is not a setting of this one, so a link and not a toggle. */}
-                    <Link
-                        to={isText ? '/add-words' : '/add-words-from-text'}
-                        className={cn(buttonVariants({ variant: 'link' }), 'h-auto self-start p-0')}
-                    >
-                        {isText ? <ListPlusIcon weight="bold" /> : <TextAaIcon weight="bold" />}
-                        {t(`wordRelated:addWordsPage.paste.${isText ? 'toList' : 'toText'}`)}
-                    </Link>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        {/* The other page. It is not a setting of this one, so a link and not a toggle. */}
+                        <Link
+                            to={isText ? '/add-words' : '/add-words-from-text'}
+                            className={cn(buttonVariants({ variant: 'link' }), 'h-auto p-0')}
+                        >
+                            {isText ? <ListPlusIcon weight="bold" /> : <TextAaIcon weight="bold" />}
+                            {t(`wordRelated:addWordsPage.paste.${isText ? 'toList' : 'toText'}`)}
+                        </Link>
+                        {onReturn && (
+                            <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={onReturn}>
+                                <ArrowUUpLeftIcon weight="bold" />
+                                {t('wordRelated:addWordsPage.paste.backToSummary')}
+                            </Button>
+                        )}
+                    </div>
                     <div className="flex flex-col gap-1.5">
                         {/* The two selects grow until the row, with the languages, is as wide as the card. */}
                         <div className="flex flex-wrap gap-4">

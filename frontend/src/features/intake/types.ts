@@ -253,5 +253,7 @@ export interface IntakeState {
      * list; none: the Input view (a run sets `auto`, "Go through the steps" sets `steps`, "Start over" clears it).
      */
     view?: 'auto' | 'steps';
+    /** Text mode: the input (`inputKey`) that the result was made from, set by the edit button of the result. */
+    returnTo?: string;
     savedAt: number;
 }

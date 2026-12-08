@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { buildDrafts, extractText, resolveIntake } from './api';
+import { autoRunTiming } from './autoRunTiming';
 import { applyAll, callsFrom, finished, meaningRule, summaryRule } from './autoFinish';
 import { lookupRequest } from './chooseWords';
 import { draftRequest, intakeReducer, type IntakeAction } from './intakeState';
@@ -53,7 +54,15 @@ export async function runPipeline(start: IntakeState, from: Stage, onPart: (part
 export function useAutoFinish(state: IntakeState, dispatch: (action: IntakeAction) => void) {
     const [part, setPart] = useState<AutoPart>();
     const mutation = useMutation({
-        mutationFn: ({ from, start }: { from: Stage; start: IntakeState }) => runPipeline(start, from, setPart),
+        mutationFn: async ({ from, start }: { from: Stage; start: IntakeState }) => {
+            // Also a failure waits: the loading screen does not flash.
+            const minimum = new Promise((resolve) => window.setTimeout(resolve, autoRunTiming.minMs));
+            try {
+                return await runPipeline(start, from, setPart);
+            } finally {
+                await minimum;
+            }
+        },
         onSuccess: (final) => dispatch({ type: 'autoFinished', state: final }),
         onSettled: () => setPart(undefined),
     });

@@ -62,6 +62,8 @@ export type IntakeAction =
     | { type: 'setSaveOptions'; options: Partial<Pick<IntakeState, 'tag' | 'linkMatches' | 'dismissIncomplete' | 'dismissNotFound' | 'summaryTab'>> }
     | { type: 'goTo'; stage: Stage }
     | { type: 'setView'; view: 'auto' | 'steps' }
+    /** The edit button of the automatic result: to the Input view; the result stays. */
+    | { type: 'editText' }
     | { type: 'reset'; state: IntakeState }
     /** The end of the automatic run: its final state, as one change (the run is atomic). */
     | { type: 'autoFinished'; state: IntakeState };
@@ -332,6 +334,8 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
             return { ...state, stage: action.stage };
         case 'setView':
             return { ...state, view: action.view };
+        case 'editText':
+            return { ...state, stage: 'paste', returnTo: inputKey(state) };
         case 'reset':
         case 'autoFinished':
             return action.state;
@@ -348,6 +352,13 @@ export function viewOf(state: IntakeState): 'input' | 'auto' | 'steps' {
     if (state.view === 'steps' || state.stage !== 'paste') return 'steps';
     return 'input';
 }
+
+/** What the user can change on the Input view of a text. */
+const inputKey = ({ pasteText, language, targetLanguages }: IntakeState): string => JSON.stringify([pasteText, language, targetLanguages]);
+
+/** The Input view that the edit button opened, with the input as the result has it: the result is still right. */
+export const canReturnToResult = (state: IntakeState): boolean =>
+    state.view === 'auto' && state.stage === 'paste' && state.returnTo === inputKey(state);
 
 /** Nothing that a user would miss. */
 export const isEmpty = (state: IntakeState): boolean => state.text === '' && state.pasteText === '' && state.rows.length === 0;

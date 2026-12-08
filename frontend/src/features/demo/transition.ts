@@ -2,6 +2,7 @@
  * The demo start transition (demo-access.md D18): its timing and the lines it shows. A plain
  * module, so `useStartDemo` and `DemoTransition` share one source, and tests can make it short.
  */
+import { pickRandom } from '@/lib/pickRandom';
 
 /** The line keys in the `demo` namespace (`transition.lines.*`). Each start shows `lineCount` of them. */
 export const DEMO_TRANSITION_LINES = ['line1', 'line2', 'line3', 'line4', 'line5', 'line6'] as const;
@@ -23,12 +24,7 @@ export function demoTransitionMinMs(): number {
 
 /** `count` different line keys in a random order, so a second demo does not show the same three. */
 export function pickDemoTransitionLines(count = demoTransitionTiming.lineCount, random: () => number = Math.random): string[] {
-    const pool: string[] = [...DEMO_TRANSITION_LINES];
-    for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j]!, pool[i]!];
-    }
-    return pool.slice(0, count);
+    return pickRandom<string>(DEMO_TRANSITION_LINES, count, random);
 }
 
 /** True when the visitor asks for less motion: the screen then has no fade and no line animation. */

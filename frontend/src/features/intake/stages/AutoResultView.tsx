@@ -1,6 +1,6 @@
 /**
- * The automatic result of the text page (view 2): what the save of the automatic choices does. From 921 px, two equal
- * columns: the marked text on the left (`AutoTextPanel`), the counts on the right (split `StatCard`s of `autoSummary`); no
+ * The automatic result of the text page (view 2): what the save of the automatic choices does. From 921 px, two
+ * columns (2/3 and 1/3): the marked text on the left (`AutoTextPanel`), the counts on the right (split `StatCard`s of `autoSummary`); no
  * side panel. On a phone, one column: the counts first, then the text. The bottom bar has the tag of the list
  * (`FooterTagPicker`), "Go through the steps" (the summary with the step list, where every choice can change) and
  * "Save N words": the save, the tag rules and the merge confirm of the summary (the page gives `onSave`), and the one
@@ -9,7 +9,7 @@
  */
 import { FloppyDiskIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { IconTooltip } from '@/components/common/IconTooltip';
 import { StatCard } from '@/components/common/StatCard';
 import { StickyFooter } from '@/components/common/StickyFooter';
@@ -65,31 +65,38 @@ export function AutoResultView({
             {items.map((item, index) => <span key={index}>{item}</span>)}
         </span>
     );
-    /** A part of speech as its words are marked in the text. */
-    const partOfSpeechLine = ({ partOfSpeech, count }: { partOfSpeech: string; count: number }) => {
-        const mark = markLook({ color: partOfSpeechColor(partOfSpeech) });
-        return (
-            <Trans
-                i18nKey={key('partOfSpeechCount')}
-                values={{ partOfSpeech: t(partOfSpeechLabelKey(partOfSpeech as PartOfSpeech)), count }}
-                components={{ mark: <span className={cn('px-1', mark.className)} style={mark.style} /> }}
-            />
-        );
-    };
+    /** A bar for each part of speech, as long as its share of the largest one, marked as its words in the text. */
+    const most = Math.max(1, ...counts.byPartOfSpeech.map(({ count }) => count));
+    const bars = (
+        <ul className="flex w-full flex-col gap-1">
+            {counts.byPartOfSpeech.map(({ partOfSpeech, count }) => {
+                const mark = markLook({ color: partOfSpeechColor(partOfSpeech) });
+                return (
+                    <li
+                        key={partOfSpeech}
+                        // Never shorter than its text: the name and the number stay inside.
+                        className={cn('flex min-w-fit items-center justify-between gap-2 px-2 py-0.5', mark.className)}
+                        style={{ ...mark.style, width: `${(count / most) * 100}%` }}
+                    >
+                        <span>{t(partOfSpeechLabelKey(partOfSpeech as PartOfSpeech))}</span>{' '}
+                        <span className="tabular-nums">{count}</span>
+                    </li>
+                );
+            })}
+        </ul>
+    );
 
     return (
         <>
             <h2 className="sr-only">{t(key('title'))}</h2>
-            <div className="grid items-start gap-4 min-[921px]:grid-cols-2">
+            <div className="grid items-start gap-4 min-[921px]:grid-cols-3">
                 {/* The counts first in the page order: on a phone they come before the text. */}
                 <div className="flex min-w-0 flex-col gap-4" data-testid="auto-counts">
                     <StatCard
                         split
                         value={String(counts.toAdd)}
                         label={t(key('toAdd'), { count: counts.toAdd })}
-                        sub={counts.toAdd === 0
-                            ? t(key('none'))
-                            : lines(counts.byPartOfSpeech.map(partOfSpeechLine))}
+                        sub={counts.toAdd === 0 ? t(key('none')) : bars}
                     />
                     {counts.guesses > 0 && (
                         <StatCard
@@ -118,13 +125,12 @@ export function AutoResultView({
                         />
                     )}
                 </div>
-                <div className="min-w-0 min-[921px]:order-first">
+                <div className="min-w-0 min-[921px]:order-first min-[921px]:col-span-2">
                     <AutoTextPanel
                         state={state}
                         summary={summary}
                         disabled={saving}
-                        // Stage 1 with the result's `view` is the Input view; the text and the choices stay.
-                        onEdit={() => dispatch({ type: 'goTo', stage: 'paste' })}
+                        onEdit={() => dispatch({ type: 'editText' })}
                     />
                 </div>
             </div>

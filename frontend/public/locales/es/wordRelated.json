@@ -46,6 +46,7 @@
       "retry": "Reintentar",
       "count_many": "{{count}} palabras",
       "overLimit_many": "Solo se usan las primeras {{max}} palabras. Quita {{count}} palabras.",
+      "backToSummary": "Volver al resumen",
       "toText": "Pegar un texto en su lugar",
       "toList": "Pegar una lista de palabras en su lugar"
     },
@@ -230,13 +231,22 @@
       "moreHint": "Sigue los pasos para añadirlas.",
       "none": "Ladu no encontró palabras para añadir automáticamente.",
       "toSteps": "Seguir los pasos",
+      "lines": {
+        "line1": "Leyendo entre tus líneas…",
+        "line2": "Pidiendo a los verbos que se porten bien…",
+        "line3": "Buscando diéresis perdidas…",
+        "line4": "Despertando al diccionario con educación…",
+        "line5": "Sacudiendo el texto hasta que caigan palabras…",
+        "line6": "Contando comas, por diversión…",
+        "line7": "Sobornando a un verbo irregular…",
+        "line8": "Emparejando sustantivos con sus géneros…"
+      },
       "guessShort": "Suposición",
       "haveTag": "Ladu las omite y les añade el tag.",
       "haveNoTag": "Ladu las omite.",
       "guessesWhy_one": "Esta palabra tiene más de un significado posible.",
       "guessesWhy_other": "Estas palabras tienen más de un significado posible.",
       "guessesChose": "Ladu eligió el más probable.",
-      "partOfSpeechCount": "<mark>{{partOfSpeech}}</mark>: {{count}}",
       "textHint": "Toca una palabra marcada para ver su significado.",
       "guess": "Suposición: revisa el significado",
       "finish": "Terminar automáticamente"

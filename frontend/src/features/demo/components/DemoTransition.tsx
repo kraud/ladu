@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrandLogo } from '@/components/common/BrandLogo';
+import { LoadingStory } from '@/components/common/LoadingStory';
 import { useUiStore } from '@/stores/uiStore';
 import { demoTransitionMinMs, demoTransitionTiming, prefersReducedMotion } from '../transition';
 
 /**
- * The screen between "Start the demo" and the dashboard (demo-access.md D18): the bubble logo, a
+ * The screen between "Start the demo" and the dashboard (demo-access.md D18; `LoadingStory`): the bubble logo, a
  * loading bar, and one funny line at a time, in the UI language. The bar fills to 90% in the
  * screen's shortest time and stays there while a slow server answers; it fills up when the screen
  * leaves. `useStartDemo` opens it and asks it to leave; it
@@ -41,24 +41,13 @@ export function DemoTransition() {
 
     const line = lines[index];
     return (
-        <div
-            className="demo-transition"
-            data-phase={phase}
-            style={{ transitionDuration: `${demoTransitionTiming.fadeMs}ms` }}
-            role="status"
-            aria-live="polite"
-            aria-label={t('transition.label')}
-        >
-            <BrandLogo variant="outline" height={112} />
-            {/* No value: the bar shows time passing, not a measured amount of work. */}
-            <div className="demo-transition-bar" role="progressbar" aria-label={t('transition.progress')}>
-                <span style={{ animationDuration: `${demoTransitionMinMs()}ms` }} />
-            </div>
-            {line && (
-                <p key={line} className="demo-transition-line">
-                    {t(`transition.lines.${line}`)}
-                </p>
-            )}
-        </div>
+        <LoadingStory
+            label={t('transition.label')}
+            progressLabel={t('transition.progress')}
+            line={line && t(`transition.lines.${line}`)}
+            barMs={demoTransitionMinMs()}
+            phase={phase}
+            fadeMs={demoTransitionTiming.fadeMs}
+        />
     );
 }
