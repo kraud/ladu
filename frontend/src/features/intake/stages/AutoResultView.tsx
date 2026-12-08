@@ -1,6 +1,6 @@
 /**
  * The automatic result of the text page (view 2): what the save of the automatic choices does. From 921 px, two
- * columns (2/3 and 1/3): the marked text on the left (`AutoTextPanel`), the counts on the right (split `StatCard`s of `autoSummary`); no
+ * columns (60% and 40%): the marked text on the left (`AutoTextPanel`), the counts on the right (split `StatCard`s of `autoSummary`); no
  * side panel. On a phone, one column: the counts first, then the text. The bottom bar has the tag of the list
  * (`FooterTagPicker`), "Go through the steps" (the summary with the step list, where every choice can change) and
  * "Save N words": the save, the tag rules and the merge confirm of the summary (the page gives `onSave`), and the one
@@ -89,7 +89,8 @@ export function AutoResultView({
     return (
         <>
             <h2 className="sr-only">{t(key('title'))}</h2>
-            <div className="grid items-start gap-4 min-[921px]:grid-cols-3">
+            {/* The negative margin: a smaller space above the bottom bar, so the text card can be higher. */}
+            <div className="grid items-start gap-4 min-[921px]:-mb-5 min-[921px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 {/* The counts first in the page order: on a phone they come before the text. */}
                 <div className="flex min-w-0 flex-col gap-4" data-testid="auto-counts">
                     <StatCard
@@ -120,17 +121,20 @@ export function AutoResultView({
                         <StatCard
                             split
                             value={String(notFound)}
-                            label={t(key('more'))}
+                            label={t(key('discarded'), { count: notFound })}
                             sub={incomplete > 0 ? t(key('moreIncomplete'), { count: incomplete }) : t(key('moreHint'))}
                         />
                     )}
                 </div>
-                <div className="min-w-0 min-[921px]:order-first min-[921px]:col-span-2">
+                <div className="min-w-0 min-[921px]:order-first">
                     <AutoTextPanel
                         state={state}
                         summary={summary}
                         disabled={saving}
-                        onEdit={() => dispatch({ type: 'editText' })}
+                        onEdit={() => {
+                            dispatch({ type: 'editText' });
+                            window.scrollTo(0, 0);
+                        }}
                     />
                 </div>
             </div>

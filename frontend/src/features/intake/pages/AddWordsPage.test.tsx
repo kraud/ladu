@@ -1373,9 +1373,9 @@ describe('AddWordsPage — text mode', () => {
             expect(toAdd).toHaveTextContent('Noun 1');
             expect(toAdd).toHaveTextContent('Verb 1');
             // "write" was doubtful: the run chose its meaning.
-            expect(countOf('meaning is a guess')).toBe('1');
+            expect(countOf('guessed meaning')).toBe('1');
             expect(screen.getByText('This word has more than one possible meaning.')).toBeInTheDocument();
-            expect(countOf('More words are possible')).toBe('1');
+            expect(countOf('discarded word')).toBe('1');
             expect(screen.getByText('Go through the steps to add them.')).toBeInTheDocument();
             expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument();
         });
@@ -1454,17 +1454,24 @@ describe('AddWordsPage — text mode', () => {
                 .toEqual(['Noun', 'Verb', 'Guess']);
         });
 
-        it('shows the base form, the part of speech, the words and the meaning of a tapped word, and says when it is a guess', async () => {
+        it('shows the base form, the part of speech, the words and the meaning of a tapped word, and marks the meaning of a guess', async () => {
             const { user } = await find();
             await result();
 
             await user.click(within(screen.getByTestId('text-panel')).getByRole('button', { name: 'wrote, Verb, Guess' }));
 
-            expect(await screen.findByText('Guess: check the meaning')).toBeInTheDocument();
-            const tooltip = screen.getByText('Guess: check the meaning').parentElement!;
-            expect(within(tooltip).getByText('write').tagName).toBe('STRONG');
+            const base = await screen.findByText('write', { selector: 'strong' });
+            const tooltip = base.parentElement!.parentElement!;
             expect(tooltip).toHaveTextContent('Verb');
-            expect(tooltip).toHaveTextContent('EN write-en');
+            // The languages are flags; the words come with "(more)".
+            const english = within(tooltip).getByRole('img', { name: 'English' }).parentElement!;
+            expect(english).not.toHaveTextContent('write-en');
+            await user.click(within(tooltip).getByRole('button', { name: '(more)' }));
+            expect(english).toHaveTextContent('write-en');
+            await user.click(within(tooltip).getByRole('button', { name: '(less)' }));
+            expect(english).not.toHaveTextContent('write-en');
+            // A guess: its meaning has the dashed line.
+            expect(within(tooltip).getByText(/^“.+”$/)).toHaveClass('border-dashed');
         });
 
         it('saves the words to add, sends a word that the user has for the tag, and opens the new tag', async () => {

@@ -1518,7 +1518,7 @@
   /* Two columns of a fixed first width, so the numbers of stacked cards are in line. */
   .stat-card.split {
     display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
+    grid-template-columns: 8rem minmax(0, 1fr);
     align-items: center;
     column-gap: 16px;
   }
@@ -2217,7 +2217,7 @@
     flex-wrap: wrap;
   }
   .stat-card.split {
-    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-template-columns: 7rem minmax(0, 1fr);
     column-gap: 12px;
   }
   .stat-card.split .s-num {
@@ -2283,6 +2283,25 @@
   opacity: 1;
   transition-property: opacity;
   transition-timing-function: ease;
+}
+.loading-story-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+/* Over a page area only: under the app header and a bottom bar, and in the middle of what the window shows. */
+.loading-story.loading-story-inline {
+  position: absolute;
+  z-index: 10;
+  justify-content: flex-start;
+  padding: 0 16px;
+}
+.loading-story-inline .loading-story-body {
+  position: sticky;
+  top: var(--app-header-h);
+  min-height: min(60dvh, 100%);
 }
 .loading-story[data-phase='leaving'] {
   opacity: 0;

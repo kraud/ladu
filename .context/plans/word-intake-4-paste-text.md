@@ -532,6 +532,10 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 19. Automatic result (2026-12-08): the text card has no title; its header has the legend, then the hint, and a line under it; an edit button (`common:buttons.edit`) next to the text goes back to the Input view and keeps the text; the count cards have two columns (`StatCard` `split`). 1 new test. No new string.
 20. Count cards (2026-12-08): bigger details in the body font; the part-of-speech names have the marks of the text (`partOfSpeechCount` uses `Trans`); the guess card has new lines and a dashed line under its number; the big number of "More words are possible" is only the not-found words, and its line counts the incomplete translations. The words over the limit of 100 are not shown (`autoSummary` has no `overLimit`).
 21. Last polish (2026-12-08): "Back to summary" on the Input view after the edit button; a loading screen for the automatic run, at least 2 s (`LoadingStory`, shared with the demo start; 8 lines approved by the user); the text column of the result is 2/3 wide; the parts of speech of the first count card are bars.
+22. The text column of the result is 60% wide; the loading of the automatic run covers only the page content, under the title (2026-12-08).
+23. The text card of the result fits the window from 921 px and only its text scrolls; the guess card says "guessed meanings" (2026-12-08).
+24. The scroll bar of the text is at the edge of the card, with the edit button over the top right; the word tooltip has flags, and the dashed line under the meaning replaces the guess sentence (2026-12-08).
+25. The third card says "discarded words"; the text card is higher (28 px above the bottom bar) with its scroll bar inside the corners; the word pop-up is a new `Popover` (approved) that shows flags, and the words only after "(more)" (2026-12-08).
 
 **Suggested commit message.** Written at the end of the slice, from the log.
 

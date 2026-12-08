@@ -358,7 +358,9 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
         </>
     );
     const content = (
-        <>
+        // `relative`: the loading of the automatic run covers this area only, not the page title.
+        <div className={cn('relative flex flex-col gap-4', auto.running && 'min-h-[60dvh]')}>
+            {auto.running && <AutoRunScreen step={progress ?? t('wordRelated:addWordsPage.paste.finding')} />}
             {view === 'input' && pasteStage}
             {view === 'auto' && summary && (
                 <AutoResultView
@@ -372,7 +374,6 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 />
             )}
             {view === 'steps' && steps}
-            {auto.running && <AutoRunScreen step={progress ?? t('wordRelated:addWordsPage.paste.finding')} />}
 
             <ConfirmDialog
                 open={confirmingMerge}
@@ -394,7 +395,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 confirmLabel={t('wordRelated:addWordsPage.startOverConfirm')}
                 onConfirm={startOver}
             />
-        </>
+        </div>
     );
 
     return (
@@ -408,7 +409,7 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                     sections={panelSections}
                     header={header}
                 >
-                    <div className="flex flex-col gap-4">{content}</div>
+                    {content}
                 </SidebarLayout>
             ) : (
                 <div className="flex flex-col gap-4">

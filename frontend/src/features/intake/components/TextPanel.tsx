@@ -10,12 +10,12 @@
  * tab order (a page has hundreds): a keyboard user works with the list or the cards, which do the same. A screen
  * reader and a tap still reach them. A word that has no card (`interactiveOf` false) is plain text with its mark.
  *
- * `tooltipOf` (the automatic result): a word with content has a tooltip (text only) that opens on hover, focus and a
+ * `detailsOf` (the automatic result): a word with content has a tooltip (text only) that opens on hover, focus and a
  * tap, as `IconTooltip`. That view has no list for the keyboard, so the first place of each such word (by `cardOf`,
  * else by row) is in the tab order; its other places are not. Only a word with content gets a tooltip.
  */
-import { Fragment, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Fragment, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { markLook, type MarkShape } from '../markLook';
 import type { ExtractToken } from '../types';
@@ -47,14 +47,15 @@ function look(mark: WordMark): { className: string; style?: CSSProperties; hover
     return { className: cn(className, mark.struck && 'text-(--muted) line-through'), style, hover: 'hover:brightness-95' };
 }
 
-/** A word button with a tooltip: hover and focus open it, and so does a tap (a phone has no hover). */
-function WordTooltip({ content, trigger }: { content: ReactNode; trigger: (onTap: () => void) => ReactElement }) {
-    const [open, setOpen] = useState(false);
+/** A word button with its details: hover, a tap and Enter open them (a phone has no hover). */
+function WordDetails({ word, content, trigger }: { word: string; content: ReactNode; trigger: ReactElement }) {
     return (
-        <Tooltip open={open} onOpenChange={setOpen}>
-            <TooltipTrigger closeOnClick={false} render={trigger(() => setOpen(true))} />
-            <TooltipContent className="max-w-72 text-left">{content}</TooltipContent>
-        </Tooltip>
+        <Popover>
+            <PopoverTrigger openOnHover render={trigger} />
+            <PopoverContent aria-label={word} className="max-w-72 text-left">
+                {content}
+            </PopoverContent>
+        </Popover>
     );
 }
 
@@ -66,7 +67,7 @@ export function TextPanel({
     disabledOf,
     interactiveOf,
     cardOf,
-    tooltipOf,
+    detailsOf,
     onWord,
 }: {
     text: string;
@@ -80,8 +81,8 @@ export function TextPanel({
     interactiveOf?: (rowId: string) => boolean;
     /** The id of the card that the word stands for (a stage with cards); it is `data-card`, for the way back. */
     cardOf?: (rowId: string) => string | undefined;
-    /** The text of the tooltip of a word; none: no tooltip. With it, the first place of each such word is in the tab order. */
-    tooltipOf?: (rowId: string) => ReactNode | undefined;
+    /** The details of a word, in a pop-up; none: no pop-up. With it, the first place of each such word is in the tab order. */
+    detailsOf?: (rowId: string) => ReactNode | undefined;
     onWord: (rowId: string) => void;
 }) {
     const parts: { key: string; before: string; token?: ExtractToken }[] = [];
@@ -122,11 +123,11 @@ export function TextPanel({
                         </Fragment>
                     );
                 }
-                const tooltip = tooltipOf?.(token.rowId);
+                const details = detailsOf?.(token.rowId);
                 const stop = cardOf?.(token.rowId) ?? token.rowId;
-                const first = tooltip !== undefined && !reached.has(stop);
+                const first = details !== undefined && !reached.has(stop);
                 if (first) reached.add(stop);
-                const button = (onTap?: () => void) => (
+                const button = (
                     <button
                         type="button"
                         tabIndex={first ? 0 : -1}
@@ -139,10 +140,7 @@ export function TextPanel({
                             hover,
                             'cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60',
                         )}
-                        onClick={() => {
-                            onWord(token.rowId);
-                            onTap?.();
-                        }}
+                        onClick={() => onWord(token.rowId)}
                     >
                         {word}
                     </button>
@@ -150,7 +148,7 @@ export function TextPanel({
                 return (
                     <Fragment key={key}>
                         {before}
-                        {tooltip === undefined ? button() : <WordTooltip content={tooltip} trigger={button} />}
+                        {details === undefined ? button : <WordDetails word={word} content={details} trigger={button} />}
                     </Fragment>
                 );
             })}

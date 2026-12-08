@@ -2,14 +2,20 @@
  * The text of the automatic result (text page, view 2), in the page column: a word that the save adds or merges has
  * the colour of its part of speech (`--pos-*`); a guess (`autoConfirmed`) has the same colour with a dashed line.
  * The name of the part of speech (and "Guess") is the title and the accessible name, so the colour never stands alone.
- * Any other word is plain text. A hover, focus or tap on a marked word opens a tooltip: the base form, the part of
- * speech, the words of the target languages and the meaning. The header of the card has a legend of the marks
+ * Any other word is plain text. A hover, focus or tap on a marked word opens a pop-up: the base form, the part of
+ * speech, the words of the target languages (as flags; "(more)" shows them)
+ * and the meaning, which has a dashed line when it is a guess. The header of the card has a legend of the marks
  * and the hint; the edit button next to the text goes back to the Input view.
+ * From 921 px the card is no higher than the window: the header and the button stay, the text scrolls.
  */
 import { PencilSimpleIcon } from '@phosphor-icons/react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FlagIcon } from '@/components/common/FlagIcon';
+import { Button } from '@/components/ui/button';
 import { senseLine } from '@/features/words/start-from-word/senseText';
 import { htmlLangByI18nCode, languageByLabel } from '@/lib/language';
+import { cn } from '@/lib/utils';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { intakeRowOfToken } from '../chooseWords';
@@ -18,6 +24,31 @@ import type { Summary, SummaryRow } from '../summary';
 import type { IntakeState } from '../types';
 import { MarkLegend, type LegendItem } from './MarkLegend';
 import { TextPanel, type WordMark } from './TextPanel';
+
+/** The languages of a word as flags; "(more)" shows the word of each one, to check it. */
+function TargetWords({ words }: { words: { language: string; word: string }[] }) {
+    const { t } = useTranslation();
+    const [open, setOpen] = useState(false);
+    return (
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+            {words.map(({ language, word }) => (
+                <span key={language} className="flex items-center gap-1">
+                    <FlagIcon lang={language} title={languageByLabel(language)?.native} width={14} height={14} />
+                    {open && word}
+                </span>
+            ))}
+            <Button
+                type="button"
+                variant="link"
+                className="h-auto p-0 text-xs text-background underline"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+            >
+                {t(`wordRelated:addWordsPage.auto.${open ? 'showLess' : 'showMore'}`)}
+            </Button>
+        </span>
+    );
+}
 
 export function AutoTextPanel({
     state,
@@ -55,7 +86,7 @@ export function AutoTextPanel({
         return { color: partOfSpeechColor(entry.partOfSpeech), border: guess ? 'dashed' : 'solid', label: guess ? `${name}, ${guessName}` : name };
     };
 
-    const tooltipOf = (extractRowId: string) => {
+    const detailsOf = (extractRowId: string) => {
         const entry = entryOf(extractRowId);
         if (!entry) return undefined;
         const meaning = entry.meaning && (senseLine({ english: entry.meaning.lemma, sense: entry.meaning.sense }, state.language) || entry.meaning.lemma);
@@ -66,17 +97,14 @@ export function AutoTextPanel({
                     <strong>{entry.word}</strong> · {partOfSpeechName(entry.partOfSpeech)}
                 </span>
                 {targets.length > 0 && (
-                    <span>
-                        {targets.map((language, index) => (
-                            <span key={language}>
-                                {index > 0 && ', '}
-                                <span className="font-mono text-[11px] opacity-80">{languageByLabel(language)?.key}</span> {entry.forms[language as Lang]}
-                            </span>
-                        ))}
+                    <TargetWords words={targets.map((language) => ({ language, word: entry.forms[language as Lang]! }))} />
+                )}
+                {meaning && (
+                    <span className="italic">
+                        {/* A guess has the dashed line of its word in the text, under each line of its meaning. */}
+                        <span className={cn(entry.row.autoConfirmed && 'border-b-2 border-dashed border-current')}>“{meaning}”</span>
                     </span>
                 )}
-                {meaning && <span className="italic">“{meaning}”</span>}
-                {entry.row.autoConfirmed && <span>{t('wordRelated:addWordsPage.auto.guess')}</span>}
             </span>
         );
     };
@@ -87,14 +115,18 @@ export function AutoTextPanel({
     if ([...saved.values()].some((entry) => entry.row.autoConfirmed)) legend.push({ key: 'guess', label: guessName, border: 'dashed' });
 
     return (
-        <section aria-label={t('wordRelated:textPanel.title')} className="card flex min-w-0 flex-col">
+        <section
+            aria-label={t('wordRelated:textPanel.title')}
+            // Two columns: the card fits in the window (title above, bottom bar below), and only its text scrolls.
+            className="card flex min-w-0 flex-col min-[921px]:max-h-[max(16rem,calc(100dvh-12.375rem-var(--bottom-nav-h)))]"
+        >
             <header className="flex flex-col gap-2 border-b border-(--border) px-5 py-3">
                 {legend.length > 0 && <MarkLegend label={t('wordRelated:textPanel.legend')} items={legend} />}
                 <p className="hint text-sm">{t('wordRelated:addWordsPage.auto.textHint')}</p>
             </header>
-            {/* The button has its own column, so it never covers the text. */}
-            <div className="flex items-start gap-2 py-3 pr-3 pl-5">
-                <div className="min-w-0 flex-1">
+            <div className="relative flex min-h-0 flex-col">
+                {/* The scroll bar is at the right edge, inside the rounded corners of the card. The right padding keeps the words clear of the button. */}
+                <div className="mr-1 mb-3 min-h-0 overflow-y-auto pt-3 pr-15 pl-5 [scrollbar-color:color-mix(in_srgb,var(--fg)_25%,transparent)_transparent] [scrollbar-width:thin]">
                     <TextPanel
                         text={extract.text}
                         tokens={extract.tokens}
@@ -102,11 +134,12 @@ export function AutoTextPanel({
                         markOf={markOf}
                         interactiveOf={(extractRowId) => entryOf(extractRowId) !== undefined}
                         cardOf={(extractRowId) => rowOfToken(extractRowId)?.id}
-                        tooltipOf={tooltipOf}
+                        detailsOf={detailsOf}
                         onWord={() => {}}
                     />
                 </div>
-                <button type="button" className="icon-btn shrink-0" aria-label={t('common:buttons.edit')} title={t('common:buttons.edit')} disabled={disabled} onClick={onEdit}>
+                {/* Over the top right corner, left of the place of the scroll bar. */}
+                <button type="button" className="icon-btn absolute top-3 right-5" aria-label={t('common:buttons.edit')} title={t('common:buttons.edit')} disabled={disabled} onClick={onEdit}>
                     <PencilSimpleIcon size={18} />
                 </button>
             </div>

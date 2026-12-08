@@ -1,5 +1,5 @@
 /**
- * The screen of the automatic run of a pasted text: `LoadingStory` with a line that changes, in a random order.
+ * The loading of the automatic run of a pasted text, over the page content: `LoadingStory` with a line that changes, in a random order.
  * `step` is the part that waits for the server; a screen reader gets it as the name.
  */
 import { useEffect, useState } from 'react';
@@ -13,6 +13,12 @@ export function AutoRunScreen({ step }: { step: string }) {
     const [lines] = useState(() => pickRandom(AUTO_RUN_LINES, AUTO_RUN_LINES.length));
     const [index, setIndex] = useState(0);
 
+    // The page title stays in view above the loading (on a phone the page can be scrolled far down).
+    // With braces: a browser can answer a Promise here, and an effect must return nothing.
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, []);
+
     useEffect(() => {
         const id = window.setInterval(() => setIndex((i) => i + 1), autoRunTiming.lineMs);
         return () => window.clearInterval(id);
@@ -25,6 +31,7 @@ export function AutoRunScreen({ step }: { step: string }) {
             line={t(`wordRelated:addWordsPage.auto.lines.${lines[index % lines.length]}`)}
             barMs={autoRunTiming.minMs}
             endless
+            inline
         />
     );
 }
