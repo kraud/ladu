@@ -124,7 +124,7 @@ describe('one row for each base form', () => {
 
         expect(rows['form:zzsaw'].candidates).toEqual([
             { lemma: 'zzsee', partsOfSpeech: ['Verb'], formPartsOfSpeech: ['Verb'], rank: 60, owned: false },
-            { lemma: 'zzsaw', partsOfSpeech: ['Noun', 'Verb'], formPartsOfSpeech: ['Noun', 'Verb'], rank: 700, owned: true },
+            { lemma: 'zzsaw', partsOfSpeech: ['Noun', 'Verb'], formPartsOfSpeech: ['Noun', 'Verb'], rank: 700, owned: true, own: expect.objectContaining({ partOfSpeech: 'Noun', forms: { English: 'zzsaw', German: 'Zzsaege' } }) },
         ]);
         expect(rows['form:zzsaw'].group).toBe('new');
         expect(rows['lemma:zzsee'].forms).toEqual(['zzsee']);

@@ -9,6 +9,7 @@
  * has it, so an outside source can never store a meaning that does not exist.
  */
 
+import type { MatchResponse } from '../words/matcher';
 import type { MeaningKey, MeaningTranslation } from '../dictionary/meaning';
 import type { TranslationWord } from '../dictionary/translate';
 import type { LanguageName } from '../../lib/languages';
@@ -209,6 +210,8 @@ export interface ExtractCandidate {
     rank: number | null;
     /** The user has a word with this base form. */
     owned: boolean;
+    /** That word (the best match), when `owned`. */
+    own?: MatchResponse['word'];
 }
 
 export type ExtractGroup = 'common' | 'not-found' | 'owned' | 'new';

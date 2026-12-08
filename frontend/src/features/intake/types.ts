@@ -5,7 +5,7 @@
 import type { DraftPick, DraftTranslation } from '@/features/autocomplete/types';
 import type { TagComboboxItem } from '@/features/tags/components/TagCombobox';
 import type { TagVisibility } from '@/features/tags/types';
-import type { ManualMergeChoices, TranslationInput, WordMatch } from '@/features/words/types';
+import type { ManualMergeChoices, TranslationInput, WordMatch, WordMatchSummary } from '@/features/words/types';
 
 /** One word that comes into Ladu from outside. A part of speech or meaning is a hint, checked by the server. */
 export interface IntakeItem {
@@ -30,6 +30,8 @@ export interface ExtractCandidate {
     formPartsOfSpeech?: string[];
     rank: number | null;
     owned: boolean;
+    /** The user's word with this base form, when `owned`. Missing in a state that was stored before. */
+    own?: WordMatchSummary;
 }
 
 export type ExtractGroup = 'common' | 'not-found' | 'owned' | 'new';

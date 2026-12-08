@@ -35,6 +35,15 @@ export function markLook({ color, border = color ? 'solid' : 'dashed', faint, ba
     };
 }
 
+/**
+ * The marks that the user can turn on in the automatic result. Both are neutral: the colours are for the new words.
+ * `existing`: a light grey marker. `discarded`: a dotted line only.
+ */
+export const RESULT_MARKS = {
+    existing: { color: 'transparent', background: 'var(--fg-soft2)' },
+    discarded: { border: 'dotted', background: 'transparent' },
+} satisfies Record<string, MarkShape>;
+
 /** The marks of the groups of "Choose words", by tab. "New" has the mark of a selected word: its words start so. */
 export const CHOOSE_MARKS = {
     new: { color: 'var(--accent)' },

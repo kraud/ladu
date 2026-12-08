@@ -2,7 +2,9 @@
  * The text of the automatic result (text page, view 2), in the page column: a word that the save adds or merges has
  * the colour of its part of speech (`--pos-*`); a guess (`autoConfirmed`) has the same colour with a dashed line.
  * The name of the part of speech (and "Guess") is the title and the accessible name, so the colour never stands alone.
- * Any other word is plain text. A hover, focus or tap on a marked word opens a pop-up: the base form, the part of
+ * Any other word is plain text. Two toggles in the legend, off at first, mark more words in neutral grey: the words
+ * that the user has ("Existing") and the words of the count "discarded words" ("Discarded"), whose pop-up says
+ * why. A hover, focus or tap on a marked word opens a pop-up: the base form, the part of
  * speech, the words of the target languages (as flags; "(more)" shows them)
  * and the meaning, which has a dashed line when it is a guess. The header of the card has a legend of the marks
  * and the hint; the edit button next to the text goes back to the Input view.
@@ -19,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
 import { intakeRowOfToken } from '../chooseWords';
+import { RESULT_MARKS } from '../markLook';
 import { partOfSpeechColor, partOfSpeechRank } from '../partOfSpeechColor';
 import type { Summary, SummaryRow } from '../summary';
 import type { IntakeState } from '../types';
@@ -63,6 +66,8 @@ export function AutoTextPanel({
     disabled?: boolean;
 }) {
     const { t } = useTranslation();
+    const [showExisting, setShowExisting] = useState(false);
+    const [showDiscarded, setShowDiscarded] = useState(false);
     const extract = state.extract;
     if (!extract?.text || !extract.tokens) return null;
 
@@ -78,41 +83,117 @@ export function AutoTextPanel({
     const partOfSpeechName = (partOfSpeech: string) => t(partOfSpeechLabelKey(partOfSpeech as PartOfSpeech));
     const guessName = t('wordRelated:addWordsPage.auto.guessShort');
 
+    const extractRows = new Map(extract.rows.map((row) => [row.id, row]));
+    const ticked = new Set(extract.ticked);
+    /** The user's words that the save skips, by intake row. */
+    const skipped = new Map(summary.have.filter((entry) => entry.decision === 'skip').map((entry) => [entry.row.id, entry.match!.word]));
+    /** The user's word at this place: a skipped duplicate, or an "Existing" word of the text that was not looked up. */
+    const ownOf = (extractRowId: string) => {
+        const row = rowOfToken(extractRowId);
+        if (row) return skipped.get(row.id);
+        const found = extractRows.get(extractRowId);
+        if (!found || found.group !== 'owned' || ticked.has(extractRowId)) return undefined;
+        const lemma = extract.choices[extractRowId];
+        return (found.candidates.find((candidate) => candidate.lemma === lemma) ?? found.candidates[0])?.own;
+    };
+    /** The same words as the count "discarded words", with the reason. */
+    const notFound = new Set(summary.notFound.filter((row) => !row.dropped).map((row) => row.id));
+    const discardedOf = (extractRowId: string) => {
+        const found = extractRows.get(extractRowId);
+        if (!found) return undefined;
+        const row = rowOfToken(extractRowId);
+        const discarded = row ? notFound.has(row.id) : found.group === 'not-found' && !ticked.has(extractRowId);
+        if (!discarded) return undefined;
+        // With no base form the dictionary cannot say what the word is; with one, it has no meaning for it.
+        return { word: row?.text ?? found.forms[0]!, reason: found.candidates.length === 0 ? 'noPartOfSpeech' : 'noMeaning' };
+    };
+    /** Which of the toggled marks a place has. */
+    const toggledOf = (extractRowId: string) => {
+        if (showExisting && ownOf(extractRowId)) return 'existing';
+        if (showDiscarded && discardedOf(extractRowId)) return 'discarded';
+        return undefined;
+    };
+    const existingName = t('wordRelated:addWordsPage.auto.existing');
+    const discardedName = t('wordRelated:addWordsPage.auto.discardedShort');
+
     const markOf = (extractRowId: string): WordMark => {
         const entry = entryOf(extractRowId);
-        if (!entry) return 'plain';
+        if (!entry) {
+            const toggled = toggledOf(extractRowId);
+            if (!toggled) return 'plain';
+            return { ...RESULT_MARKS[toggled], label: toggled === 'existing' ? existingName : discardedName };
+        }
         const guess = Boolean(entry.row.autoConfirmed);
         const name = partOfSpeechName(entry.partOfSpeech);
         return { color: partOfSpeechColor(entry.partOfSpeech), border: guess ? 'dashed' : 'solid', label: guess ? `${name}, ${guessName}` : name };
     };
 
-    const detailsOf = (extractRowId: string) => {
-        const entry = entryOf(extractRowId);
-        if (!entry) return undefined;
-        const meaning = entry.meaning && (senseLine({ english: entry.meaning.lemma, sense: entry.meaning.sense }, state.language) || entry.meaning.lemma);
-        const targets = state.targetLanguages.filter((language) => entry.forms[language as Lang]);
+    const wordDetails = ({ word, partOfSpeech, forms, targets, meaning, guess }: {
+        word: string;
+        partOfSpeech: string;
+        forms: Partial<Record<Lang, string>>;
+        targets: string[];
+        meaning?: { lemma: string; sense: string } | null;
+        guess?: boolean;
+    }) => {
+        const line = meaning && (senseLine({ english: meaning.lemma, sense: meaning.sense }, state.language) || meaning.lemma);
+        const shown = targets.filter((language) => forms[language as Lang]);
         return (
             <span className="flex flex-col gap-1">
                 <span>
-                    <strong>{entry.word}</strong> · {partOfSpeechName(entry.partOfSpeech)}
+                    <strong>{word}</strong> · {partOfSpeechName(partOfSpeech)}
                 </span>
-                {targets.length > 0 && (
-                    <TargetWords words={targets.map((language) => ({ language, word: entry.forms[language as Lang]! }))} />
-                )}
-                {meaning && (
+                {shown.length > 0 && <TargetWords words={shown.map((language) => ({ language, word: forms[language as Lang]! }))} />}
+                {line && (
                     <span className="italic">
                         {/* A guess has the dashed line of its word in the text, under each line of its meaning. */}
-                        <span className={cn(entry.row.autoConfirmed && 'border-b-2 border-dashed border-current')}>“{meaning}”</span>
+                        <span className={cn(guess && 'border-b-2 border-dashed border-current')}>“{line}”</span>
                     </span>
                 )}
             </span>
         );
     };
 
+    const detailsOf = (extractRowId: string) => {
+        const entry = entryOf(extractRowId);
+        if (entry) {
+            return wordDetails({ ...entry, targets: state.targetLanguages, guess: entry.row.autoConfirmed });
+        }
+        const toggled = toggledOf(extractRowId);
+        if (toggled === 'existing') {
+            const own = ownOf(extractRowId)!;
+            // All the languages of the user's word, not only the selected ones.
+            return wordDetails({
+                word: own.forms[state.language as Lang] ?? '',
+                partOfSpeech: own.partOfSpeech,
+                forms: own.forms,
+                targets: Object.keys(own.forms).filter((language) => language !== state.language),
+                meaning: own.meaning,
+            });
+        }
+        if (toggled === 'discarded') {
+            const { word, reason } = discardedOf(extractRowId)!;
+            return (
+                <span className="flex flex-col gap-1">
+                    <strong>{word}</strong>
+                    <span>{t(`wordRelated:addWordsPage.auto.${reason}`)}</span>
+                </span>
+            );
+        }
+        return undefined;
+    };
+
     const legend: LegendItem[] = [...new Set([...saved.values()].map((entry) => entry.partOfSpeech))]
         .sort((a, b) => partOfSpeechRank(a) - partOfSpeechRank(b))
         .map((partOfSpeech) => ({ key: partOfSpeech, label: partOfSpeechName(partOfSpeech), color: partOfSpeechColor(partOfSpeech) }));
     if ([...saved.values()].some((entry) => entry.row.autoConfirmed)) legend.push({ key: 'guess', label: guessName, border: 'dashed' });
+    // A toggle only when it would mark something.
+    if (extract.tokens.some((token) => ownOf(token.rowId))) {
+        legend.push({ key: 'existing', label: existingName, ...RESULT_MARKS.existing, pressed: showExisting, onToggle: () => setShowExisting(!showExisting) });
+    }
+    if (extract.tokens.some((token) => discardedOf(token.rowId))) {
+        legend.push({ key: 'discarded', label: discardedName, ...RESULT_MARKS.discarded, pressed: showDiscarded, onToggle: () => setShowDiscarded(!showDiscarded) });
+    }
 
     return (
         <section
@@ -132,7 +213,7 @@ export function AutoTextPanel({
                         tokens={extract.tokens}
                         lang={htmlLangByI18nCode(languageByLabel(state.language)?.i18n)}
                         markOf={markOf}
-                        interactiveOf={(extractRowId) => entryOf(extractRowId) !== undefined}
+                        interactiveOf={(extractRowId) => entryOf(extractRowId) !== undefined || toggledOf(extractRowId) !== undefined}
                         cardOf={(extractRowId) => rowOfToken(extractRowId)?.id}
                         detailsOf={detailsOf}
                         onWord={() => {}}

@@ -10,9 +10,9 @@
  * tab order (a page has hundreds): a keyboard user works with the list or the cards, which do the same. A screen
  * reader and a tap still reach them. A word that has no card (`interactiveOf` false) is plain text with its mark.
  *
- * `detailsOf` (the automatic result): a word with content has a tooltip (text only) that opens on hover, focus and a
- * tap, as `IconTooltip`. That view has no list for the keyboard, so the first place of each such word (by `cardOf`,
- * else by row) is in the tab order; its other places are not. Only a word with content gets a tooltip.
+ * `detailsOf` (the automatic result): a word with content has a pop-up (`Popover`) that opens on hover, a tap and
+ * Enter. That view has no list for the keyboard, so the first place of each such word (by `cardOf`,
+ * else by row) is in the tab order; its other places are not. Only a word with content gets a pop-up.
  */
 import { Fragment, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';

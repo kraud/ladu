@@ -42,7 +42,7 @@ const currentStep = () => within(screen.getByRole('list', { name: 'Steps' })).ge
 /** Text page: the big number of the count card of the automatic result with this label. */
 const countOf = (label: string) => screen.getByText(label).closest('.stat-card')?.querySelector('.s-num')?.textContent;
 /** Text page: the automatic result is on the screen. */
-const result = () => screen.findByText(/^words? to add$/);
+const result = () => screen.findByText(/^new words?$/);
 /** A reached stage in the step list. */
 const stepButton = (name: string) => within(screen.getByRole('list', { name: 'Steps' })).getByRole('button', { name: new RegExp(name) });
 /** Text page: from the automatic result to a stage, with the step list. */
@@ -1355,7 +1355,7 @@ describe('AddWordsPage — text mode', () => {
             const { fake } = await find();
 
             await result();
-            expect(countOf('words to add')).toBe('2');
+            expect(countOf('new words')).toBe('2');
             expect(fake.calls).toEqual(['extract', 'resolve', 'drafts']);
             expect(fake.extractRequests).toEqual([{ language: 'German', text: TEXT }]);
             expect(fake.resolveRequests).toEqual([{
@@ -1435,7 +1435,7 @@ describe('AddWordsPage — text mode', () => {
             const { fake } = await openText();
 
             await result();
-            expect(countOf('words to add')).toBe('2');
+            expect(countOf('new words')).toBe('2');
             expect(fake.calls).toEqual([]);
         });
 
@@ -1451,7 +1451,7 @@ describe('AddWordsPage — text mode', () => {
             expect(panel.queryByRole('button', { name: /^zorp/ })).not.toBeInTheDocument();
             expect(panel.queryByRole('button', { name: /^The/ })).not.toBeInTheDocument();
             expect(within(screen.getByRole('list', { name: 'Colours of the parts of speech' })).getAllByRole('listitem').map((item) => item.textContent))
-                .toEqual(['Noun', 'Verb', 'Guess']);
+                .toEqual(['Noun', 'Verb', 'Guess', 'Discarded']);
         });
 
         it('shows the base form, the part of speech, the words and the meaning of a tapped word, and marks the meaning of a guess', async () => {
@@ -1481,7 +1481,7 @@ describe('AddWordsPage — text mode', () => {
             );
             const { user, fake, router } = await find({ drafted: HAVE_HOUSE });
             await result();
-            expect(countOf('word to add')).toBe('1');
+            expect(countOf('new word')).toBe('1');
             expect(countOf('word you already have')).toBe('1');
             expect(screen.getByText('Ladu skips them.')).toBeInTheDocument();
 
@@ -1527,7 +1527,7 @@ describe('AddWordsPage — text mode', () => {
 
             expect(await screen.findByText('Could not save your words.')).toBeInTheDocument();
             expect(screen.getByRole('button', { name: 'Go through the steps' })).toBeInTheDocument();
-            expect(countOf('words to add')).toBe('2');
+            expect(countOf('new words')).toBe('2');
         });
 
         it('goes back to the Input view with the edit button, and keeps the text', async () => {
@@ -1561,6 +1561,41 @@ describe('AddWordsPage — text mode', () => {
             expect(await screen.findByRole('progressbar')).toBeInTheDocument();
             await result();
             expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+        });
+
+        it('shows the existing and the discarded words only with their toggle, each with its pop-up', async () => {
+            const tree = extractRow('tree', {
+                group: 'owned',
+                candidates: [{
+                    lemma: 'tree', partsOfSpeech: ['Noun'], rank: 1, owned: true,
+                    own: { id: 'own-tree', partOfSpeech: PartOfSpeech.noun, forms: { [Lang.DE]: 'tree', [Lang.EN]: 'tree-en' }, meaning: null },
+                }],
+            });
+            const name = extractRow('Zzq', { id: 'form:zzq', group: 'not-found', candidates: [] });
+            const { user } = await openText({ extractRows: [...RUN_ROWS, tree, name], resolved: RUN_RESOLVED });
+            await user.type(pasteBox(), `${TEXT} A tree. Zzq.`);
+            await user.click(autoButton());
+            await result();
+            const panel = within(screen.getByTestId('text-panel'));
+            expect(panel.queryByRole('button', { name: /tree|Zzq|zorp/ })).not.toBeInTheDocument();
+            // The two toggles are apart.
+            await user.click(screen.getByRole('button', { name: 'Existing' }));
+            expect(panel.queryByRole('button', { name: /Discarded/ })).not.toBeInTheDocument();
+            await user.click(screen.getByRole('button', { name: 'Discarded' }));
+
+            await user.click(panel.getByRole('button', { name: 'tree, Existing' }));
+            const own = await screen.findByRole('dialog', { name: 'tree' });
+            await user.click(within(own).getByRole('button', { name: '(more)' }));
+            expect(own).toHaveTextContent('tree-en');
+            await user.keyboard('{Escape}');
+
+            // Not in the dictionary at all, against found as a base form with no meaning.
+            await user.click(panel.getByRole('button', { name: 'Zzq, Discarded' }));
+            expect(await screen.findByText('No part of speech found.')).toBeInTheDocument();
+            await user.keyboard('{Escape}');
+            await user.click(panel.getByRole('button', { name: 'zorp, Discarded' }));
+            expect(await screen.findByText('No meaning found.')).toBeInTheDocument();
+            expect(countOf('discarded words')).toBe('2');
         });
 
         it('puts the counts before the text on a phone', async () => {
@@ -1997,7 +2032,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
 
             await result();
             expect(fake.resolveRequests.at(-1)!.items.map((item) => item.text)).toEqual(['see']);
-            expect(countOf('word to add')).toBe('1');
+            expect(countOf('new word')).toBe('1');
             await throughSteps(user, 'Input');
             expect(screen.queryByRole('button', { name: 'Finish automatically' })).not.toBeInTheDocument();
         });
@@ -2013,7 +2048,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
             await user.click(finishButton());
 
             await result();
-            expect(countOf('words to add')).toBe('2');
+            expect(countOf('new words')).toBe('2');
             expect(screen.queryByText(/^meanings? (is|are) a guess$/)).not.toBeInTheDocument();
             await user.click(screen.getByRole('button', { name: 'Save 2 words' }));
             await waitFor(() => expect(fake.batchRequests).toHaveLength(1));
@@ -2050,7 +2085,7 @@ describe('AddWordsPage — "Choose words", complete', () => {
             await user.click(within(alert).getByRole('button', { name: 'Try again' }));
 
             await result();
-            expect(countOf('word to add')).toBe('1');
+            expect(countOf('new word')).toBe('1');
         });
 
         it('"Start over" in the result opens the Input view with no step list', async () => {

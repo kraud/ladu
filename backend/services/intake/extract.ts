@@ -8,7 +8,7 @@
  */
 
 import type { LanguageName } from '../../lib/languages';
-import type { MatchDraft } from '../words/matcher';
+import type { MatchDraft, MatchResponse } from '../words/matcher';
 import type { ExtractAnswer, ExtractCandidate, ExtractGroup, ExtractRow } from './types';
 
 const { and, eq, inArray, min, sql }: typeof import('drizzle-orm') = require('drizzle-orm');
@@ -17,7 +17,7 @@ const { lexemeForms }: typeof import('../../src/db/schema') = require('../../src
 const { splitText, contextOf }: typeof import('../../lib/lexicon/splitText') = require('../../lib/lexicon/splitText');
 const { isStopWord }: typeof import('../../lib/lexicon/stopwords') = require('../../lib/lexicon/stopwords');
 const { BASE_FORM_CASES }: typeof import('../../lib/baseForms') = require('../../lib/baseForms');
-const { findMatches }: typeof import('../words/matcher') = require('../words/matcher');
+const { findMatches, toMatchResponse }: typeof import('../words/matcher') = require('../words/matcher');
 
 /** A base form of one form key, before the owned check. */
 interface Base {
@@ -62,8 +62,8 @@ async function baseFormsOf(language: LanguageName, keys: string[]): Promise<Map<
     ]));
 }
 
-/** For each base form: does the user have it? One draft for each part of speech, one matcher call. */
-async function ownedBases(userId: string, language: LanguageName, bases: Base[]): Promise<Set<string>> {
+/** The user's word of each base form that they have. One draft for each part of speech, one matcher call. */
+async function ownedBases(userId: string, language: LanguageName, bases: Base[]): Promise<Map<string, MatchResponse['word']>> {
     const drafts: MatchDraft[] = [];
     const owners: string[] = [];
     for (const base of bases) {
@@ -74,9 +74,13 @@ async function ownedBases(userId: string, language: LanguageName, bases: Base[])
             owners.push(base.lemmaKey);
         }
     }
-    if (drafts.length === 0) return new Set();
+    if (drafts.length === 0) return new Map();
     const results = await findMatches(db, userId, drafts);
-    return new Set(owners.filter((_, index) => results[index].matches.length > 0));
+    const owned = new Map<string, MatchResponse['word']>();
+    results.forEach(({ matches }, index) => {
+        if (matches[0] && !owned.has(owners[index])) owned.set(owners[index], toMatchResponse(matches[0]).word);
+    });
+    return owned;
 }
 
 export async function extractWords(userId: string, language: LanguageName, text: string): Promise<ExtractAnswer> {
@@ -120,6 +124,7 @@ export async function extractWords(userId: string, language: LanguageName, text:
                 formPartsOfSpeech: [...base.partsOfSpeech].filter((partOfSpeech) => perForm.every((parts) => parts.has(partOfSpeech))),
                 rank: base.rank,
                 owned: owned.has(base.lemmaKey),
+                ...(owned.has(base.lemmaKey) ? { own: owned.get(base.lemmaKey) } : {}),
             };
         });
         let group: ExtractGroup = 'new';
