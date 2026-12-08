@@ -1,6 +1,6 @@
 # Plan: Word intake 4b, limits for a pasted text and a pasted list
 
-Status: **In progress. Planned on 2026-12-08. Slices L1 and L2 built on 2026-12-08.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged; user decision, 2026-12-08). It runs after slice A5 of `.context/plans/word-intake-4b-auto-finish.md` and **before** slices 4b-5 (e2e, docs) and 4b-6 (close) of the step-4 plan, so the e2e and the docs of 4b-5 use the new limits. Slice 4b-6 also folds this plan into `features/word-intake.md` and deletes it.
+Status: **In progress. Planned on 2026-12-08. Slices L1 to L3 built on 2026-12-08.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged; user decision, 2026-12-08). It runs after slice A5 of `.context/plans/word-intake-4b-auto-finish.md` and **before** slices 4b-5 (e2e, docs) and 4b-6 (close) of the step-4 plan, so the e2e and the docs of 4b-5 use the new limits. Slice 4b-6 also folds this plan into `features/word-intake.md` and deletes it.
 
 Goal: a user can add more words from one text or one list, and the run stays safe and clear.
 
@@ -148,6 +148,8 @@ Browser (test account, 1280 px, an English text of 2,239 characters to Spanish, 
 Word intake, text: the automatic result says how many new words were left out because of the limit of 250. Word intake 4b, slice L3.
 ```
 
+**As built (L3, 2026-12-08).** OP-6 and the strings closed (Review log 11, 12). `autoSummary` has `more.overLimit` again (the code that commit `dbcf59c4` removed: rule R-1 of the auto-finish plan). The "Discarded words" card shows when `notFound + incomplete + overLimit > 0`; its big number stays the not-found words. Its lines are in one column: the incomplete translations, then the limit line; "Go through the steps to add them." shows only with no other line, because the limit line says it itself. Strings `auto.overLimit_one/_other` in the five files (Spanish and Estonian follow the wording of `moreHint`). Tests: `summary.test.ts` (the limit is counted, a word that the user unticked is not; 0 below the limit, +1); `AddWordsPage.test.tsx` +1 (252 new rows: the line on the "Discarded words" card, no hint). Frontend `npm test`: 2457 tests in 167 files, green; `npm run typecheck` green; `npm run lint` 0 errors (4 old warnings). Browser (test account, 1280 px, an English list-like text of 2,204 characters with 320 words): the card shows "5 discarded words", "And 37 incomplete translations can be added." and "And 45 more new words are over the limit of 250. Go through the steps to choose them."; no console error. Nothing saved.
+
 ### Slice L4: 250 words on a phone, and the stored state
 
 **Overview for the user (say this first).** This slice measures. It does not add a feature unless a measure fails. It checks that the stages work with 250 words on a phone, and that the stored state fits. A failed write of the stored state is silent today. At the start, present OP-7. If a measure fails, report it by severity and ask before a fix.
@@ -191,6 +193,8 @@ Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. The e2
 | 8 | Minor | OP-3: a count on the busy "Build words" button. | 2026-12-08, L2: yes, "Building words: 50 of 250", only with 2 or more groups (user). |
 | 9 | Minor | OP-4: where the Estonian warning shows. | 2026-12-08, L2, user chose (c), both: on the Input view before the run (a rough word count of the text, or the list count, when Estonian is the language or a target language), and while building (the loading screen and the busy "Build words" button, when the build has more than 50 rows and a row has Estonian). |
 | 10 | Minor | L2 strings. | 2026-12-08: approved as proposed (`auto.step.resolveCount`, `auto.step.draftsCount`, `meaning.buildingCount`, `auto.estonianSlow`). |
+| 11 | Minor | OP-6: how the result shows the words over the limit. | 2026-12-08, L3, user chose (b): one line on the "Discarded words" card. (Recommended was the "new words" card, as these words are not discarded.) |
+| 12 | Minor | L3 strings. | 2026-12-08: approved as proposed (`auto.overLimit_one`, `auto.overLimit_other`). |
 
 ## Decisions log
 

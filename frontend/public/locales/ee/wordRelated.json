@@ -235,6 +235,8 @@
       "moreIncomplete_one": "Lisada saab veel {{count}} mittetäieliku tõlke.",
       "moreIncomplete_other": "Lisada saab veel {{count}} mittetäielikku tõlget.",
       "moreHint": "Nende lisamiseks käi sammud läbi.",
+      "overLimit_one": "Ja veel {{count}} uus sõna ületab {{max}} sõna piiri. Selle valimiseks käi sammud läbi.",
+      "overLimit_other": "Ja veel {{count}} uut sõna ületab {{max}} sõna piiri. Nende valimiseks käi sammud läbi.",
       "none": "Ladu ei leidnud sõnu, mida automaatselt lisada.",
       "toSteps": "Käi sammud läbi",
       "lines": {

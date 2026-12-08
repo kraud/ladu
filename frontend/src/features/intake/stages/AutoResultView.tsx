@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import type { PartOfSpeech } from '@/ts/enums';
 import { AutoTextPanel } from '../components/AutoTextPanel';
 import { FooterTagPicker } from '../components/FooterTagPicker';
+import { MAX_SELECTED } from '../chooseWords';
 import type { IntakeAction } from '../intakeState';
 import { markLook } from '../markLook';
 import { partOfSpeechColor } from '../partOfSpeechColor';
@@ -56,7 +57,7 @@ export function AutoResultView({
     const reason = saveWaitReason(gate, tag);
     const waits = reason && t(`wordRelated:addWordsPage.${reason.key}`, { count: reason.count });
     const key = (name: string) => `wordRelated:addWordsPage.auto.${name}`;
-    const { notFound, fewLanguages, leftOut } = counts.more;
+    const { notFound, fewLanguages, leftOut, overLimit } = counts.more;
     const incomplete = fewLanguages + leftOut;
     /** A bar for each part of speech, as long as its share of the largest one, marked as its words in the text. */
     const most = Math.max(1, ...counts.byPartOfSpeech.map(({ count }) => count));
@@ -113,15 +114,19 @@ export function AutoResultView({
                             sub={t(key(tag.kind !== 'none' && linkMatches ? 'haveTag' : 'haveNoTag'))}
                         />
                     )}
-                    {notFound + incomplete > 0 && (
+                    {notFound + incomplete + overLimit > 0 && (
                         <StatCard
                             split
                             value={String(notFound)}
                             icon={<FunnelXIcon />}
                             label={t(key('discarded'), { count: notFound })}
                             sub={
-                                <span className="italic">
-                                    {incomplete > 0 ? t(key('moreIncomplete'), { count: incomplete }) : t(key('moreHint'))}
+                                // One column: the lines of a card do not stand side by side (R-13). The line of the limit
+                                // says "Go through the steps" itself, so the hint shows only with no other line.
+                                <span className="flex flex-col gap-1 italic">
+                                    {incomplete > 0 && <span>{t(key('moreIncomplete'), { count: incomplete })}</span>}
+                                    {overLimit > 0 && <span>{t(key('overLimit'), { count: overLimit, max: MAX_SELECTED })}</span>}
+                                    {incomplete + overLimit === 0 && <span>{t(key('moreHint'))}</span>}
                                 </span>
                             }
                         />

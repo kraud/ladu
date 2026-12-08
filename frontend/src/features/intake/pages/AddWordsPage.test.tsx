@@ -1673,6 +1673,18 @@ describe('AddWordsPage — text mode', () => {
             expect(countOf('discarded words')).toBe('2');
         });
 
+        it('says on the "Discarded words" card how many new words are over the limit', async () => {
+            const many = Array.from({ length: 252 }, (_, i) => extractRow(`word${String(i).padStart(3, '0')}`, { count: 260 - i }));
+            const { user } = await openText({ extractRows: many, resolved: { word000: own('word000', foundWord('Noun')) } });
+            await user.type(pasteBox(), 'Many words.');
+            await user.click(autoButton());
+            await result();
+
+            const line = screen.getByText('And 2 more new words are over the limit of 250. Go through the steps to choose them.');
+            expect(line.closest('.stat-card')).toHaveTextContent('discarded words');
+            expect(screen.queryByText('Go through the steps to add them.')).not.toBeInTheDocument();
+        });
+
         it('puts the counts before the text on a phone', async () => {
             mockMobileViewport();
             await find();

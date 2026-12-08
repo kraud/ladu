@@ -235,6 +235,8 @@
       "moreIncomplete_one": "Außerdem kann {{count}} unvollständige Übersetzung hinzugefügt werden.",
       "moreIncomplete_other": "Außerdem können {{count}} unvollständige Übersetzungen hinzugefügt werden.",
       "moreHint": "Geh die Schritte durch, um sie hinzuzufügen.",
+      "overLimit_one": "Und {{count}} weiteres neues Wort liegt über dem Limit von {{max}}. Geh die Schritte durch, um es auszuwählen.",
+      "overLimit_other": "Und {{count}} weitere neue Wörter liegen über dem Limit von {{max}}. Geh die Schritte durch, um sie auszuwählen.",
       "none": "Ladu hat keine Wörter gefunden, die es automatisch hinzufügen kann.",
       "toSteps": "Schritte durchgehen",
       "lines": {

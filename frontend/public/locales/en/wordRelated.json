@@ -235,6 +235,8 @@
       "moreIncomplete_one": "And {{count}} incomplete translation can be added.",
       "moreIncomplete_other": "And {{count}} incomplete translations can be added.",
       "moreHint": "Go through the steps to add them.",
+      "overLimit_one": "And {{count}} more new word is over the limit of {{max}}. Go through the steps to choose it.",
+      "overLimit_other": "And {{count}} more new words are over the limit of {{max}}. Go through the steps to choose them.",
       "none": "Ladu found no words to add automatically.",
       "toSteps": "Go through the steps",
       "lines": {

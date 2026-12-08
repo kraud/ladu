@@ -240,6 +240,8 @@
       "moreIncomplete_one": "Y se puede añadir {{count}} traducción incompleta.",
       "moreIncomplete_other": "Y se pueden añadir {{count}} traducciones incompletas.",
       "moreHint": "Sigue los pasos para añadirlas.",
+      "overLimit_one": "Y {{count}} palabra nueva más supera el límite de {{max}}. Sigue los pasos para elegirla.",
+      "overLimit_other": "Y {{count}} palabras nuevas más superan el límite de {{max}}. Sigue los pasos para elegirlas.",
       "none": "Ladu no encontró palabras para añadir automáticamente.",
       "toSteps": "Seguir los pasos",
       "lines": {
