@@ -129,7 +129,7 @@ Research: the cost and the gain of indexing every Eesthetic cell (rows, size, lo
 
 **Overview for the user (say this first).** We run the baseline script again and compare. The e2e walks a short Estonian text. Then the docs and the archive record.
 
-**Steps.** The baseline script; an e2e spec with the Ekilex stub (`e2e/fixtures/eki-stub`): a short Estonian text with an inflected noun finds its base form; the record `.context/archive/2027-xx-word-intake-estonian-data.md`; delete this plan.
+**Steps.** The baseline script; the e2e spec is done (2026-12-08, before the B3b answer): `e2e/tests/paste-text-estonian.spec.ts`, two case forms of a seeded noun give one saved word (its forms are local, so it needs no Ekilex stub); the record `.context/archive/2027-xx-word-intake-estonian-data.md`; delete this plan.
 
 ## Open points
 
