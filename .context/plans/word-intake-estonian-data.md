@@ -152,7 +152,7 @@ Research: the cost and the gain of indexing every Eesthetic cell (rows, size, lo
 | RL-5 | Moderate | B1: many cells have parallel forms ("majja", "majasse"); the plan maps one form for each cell. | B2 indexes every form. |
 | RL-6 | Moderate | B1: some words get a wrong first base form ("võiks" → "või"), from the spelling ranks. | The user chose a new rank (`lib/lexicon/estonian.ts`), 2026-12-08. |
 | RL-7 | Moderate | B1: pronoun forms and "pole" are not Estonian stop words ("selles" → "sell"). | The user approved every pronoun form, 2026-12-08. |
-| RL-9 | Major | B2 found: 100 Estonian lexemes had "#DEF#" as plural forms, so Add word filled the fields with it; two starter words had it. | Fixed in the ingest and in `pool-forms.json`. Open: words that users already saved with it. |
+| RL-9 | Major | B2 found: 100 Estonian lexemes had "#DEF#" as plural forms, so Add word filled the fields with it; two starter words had it. | Fixed in the ingest and in `pool-forms.json`. Saved words: migration `0043` deletes those forms and their practice stats in each environment at the deploy. |
 | RL-8 | Minor | B1: Estonian words of the translations are not in the form index. | B3, with the data of the adjectives and adverbs. |
 
 ## Decisions log
