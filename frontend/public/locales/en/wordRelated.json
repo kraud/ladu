@@ -257,7 +257,8 @@
       "textHint": "Tap a marked word to see its meaning.",
       "finish": "Finish automatically",
       "estonianSlow": "Estonian can make this slower, because Ladu also asks an online dictionary."
-    }
+    },
+    "notStored": "Ladu could not keep this list on this device. Finish it before you close the page."
   },
   "addWordPage": {
     "title": "New {{currentPoS}}",

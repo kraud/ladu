@@ -28,6 +28,23 @@ describe('the ticks of "Choose words"', () => {
 
         expect(next.extract?.ticked).toEqual(['lemma:write', 'lemma:walk']);
     });
+
+    it('stays at the limit with a new text: the kept ticks count first, then the most relevant new rows', () => {
+        // The first text: 10 words, all ticked; the user unticks one.
+        const first = Array.from({ length: 10 }, (_, i) => extractRow(`old${i}`));
+        let state = intakeReducer(extracted(first), { type: 'toggleTick', rowId: 'lemma:old0' });
+        // The new text has the 10 old words and MAX_SELECTED new ones; the last new ones are the least relevant.
+        const fresh = Array.from({ length: MAX_SELECTED }, (_, i) => extractRow(`new${String(i).padStart(3, '0')}`, { count: MAX_SELECTED + 10 - i }));
+
+        state = intakeReducer(state, { type: 'extracted', rows: [...first, ...fresh] });
+
+        expect(selectedKeys(state)).toHaveLength(MAX_SELECTED);
+        // The 9 kept ticks stay, the unticked word stays off, and the 9 least relevant new words are not ticked.
+        expect(state.extract?.ticked.filter((id) => id.startsWith('lemma:old'))).toHaveLength(9);
+        expect(state.extract?.ticked).not.toContain('lemma:old0');
+        expect(state.extract?.ticked).toContain(`lemma:new${String(MAX_SELECTED - 10).padStart(3, '0')}`);
+        expect(state.extract?.ticked).not.toContain(`lemma:new${String(MAX_SELECTED - 9).padStart(3, '0')}`);
+    });
 });
 
 describe('lookupRequest', () => {

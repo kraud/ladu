@@ -262,7 +262,8 @@
       "textHint": "Touche un mot marqué pour voir son sens.",
       "finish": "Terminer automatiquement",
       "estonianSlow": "L’estonien peut rendre cela plus lent, car Ladu consulte aussi un dictionnaire en ligne."
-    }
+    },
+    "notStored": "Ladu n’a pas pu garder cette liste sur cet appareil. Termine-la avant de fermer la page."
   },
   "addWordPage": {
     "title": "Nouveau mot ({{currentPoS}})",

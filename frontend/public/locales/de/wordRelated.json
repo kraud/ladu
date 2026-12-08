@@ -257,7 +257,8 @@
       "textHint": "Tippe auf ein markiertes Wort, um seine Bedeutung zu sehen.",
       "finish": "Automatisch abschließen",
       "estonianSlow": "Estnisch kann das verlangsamen, weil Ladu auch ein Online-Wörterbuch fragt."
-    }
+    },
+    "notStored": "Ladu konnte diese Liste nicht auf diesem Gerät speichern. Schließ sie ab, bevor du die Seite schließt."
   },
   "addWordPage": {
     "title": "Neues {{currentPoS}}",

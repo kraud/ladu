@@ -262,7 +262,8 @@
       "textHint": "Toca una palabra marcada para ver su significado.",
       "finish": "Terminar automáticamente",
       "estonianSlow": "El estonio puede hacer esto más lento, porque Ladu también consulta un diccionario en línea."
-    }
+    },
+    "notStored": "Ladu no pudo guardar esta lista en este dispositivo. Termínala antes de cerrar la página."
   },
   "addWordPage": {
     "title": "Nuevo {{currentPoS}}",

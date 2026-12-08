@@ -53,11 +53,12 @@ export function PartOfSpeechStage({
     });
 
     const container = useRef<HTMLDivElement>(null);
-    const columns = useWordColumns(container);
 
     // The open tab: the chosen one while it has words, else the first.
     const [chosen, setChosen] = useState<string>();
     const tab = groups.find((group) => group.partOfSpeech === chosen)?.partOfSpeech ?? groups[0]?.partOfSpeech ?? '';
+    // Measure again when the words of the open tab change: another tab, or a word that moves to another part of speech.
+    const columns = useWordColumns(container, `${tab}|${state.rows.map((row) => `${row.id}:${row.partOfSpeech ?? ''}`).join(',')}`);
     const tabValue = (partOfSpeech: string) => partOfSpeech || 'none';
     const label = (partOfSpeech: string) =>
         partOfSpeech ? name(partOfSpeech) : t('wordRelated:addWordsPage.partOfSpeech.unassigned');

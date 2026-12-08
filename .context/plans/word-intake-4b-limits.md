@@ -1,6 +1,6 @@
 # Plan: Word intake 4b, limits for a pasted text and a pasted list
 
-Status: **In progress. Planned on 2026-12-08. Slices L1 to L3 built on 2026-12-08.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged; user decision, 2026-12-08). It runs after slice A5 of `.context/plans/word-intake-4b-auto-finish.md` and **before** slices 4b-5 (e2e, docs) and 4b-6 (close) of the step-4 plan, so the e2e and the docs of 4b-5 use the new limits. Slice 4b-6 also folds this plan into `features/word-intake.md` and deletes it.
+Status: **In progress. Planned on 2026-12-08. Slices L1 to L4 built on 2026-12-08. Next: slices 4b-5 and 4b-6 of the step-4 plan.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged; user decision, 2026-12-08). It runs after slice A5 of `.context/plans/word-intake-4b-auto-finish.md` and **before** slices 4b-5 (e2e, docs) and 4b-6 (close) of the step-4 plan, so the e2e and the docs of 4b-5 use the new limits. Slice 4b-6 also folds this plan into `features/word-intake.md` and deletes it.
 
 Goal: a user can add more words from one text or one list, and the run stays safe and clear.
 
@@ -163,6 +163,14 @@ Word intake, text: the automatic result says how many new words were left out be
 
 **Suggested commit message.** Only if files change; write it then.
 
+**As built (L4, 2026-12-08).** The measures found two older defects; the user chose a fix for each (Review log 13 to 15).
+- Measured on a production build (`vite build` and `vite preview` against the dev backend; the dev build is 2 to 3 times slower), test account, a text of 2,204 characters with 310 new rows and about 250 selected, 375 px, CPU 4× slower. Before: one tick 0.7 to 0.9 s of blocking (desktop, no slowdown: about 0.2 s); "Look up" to "Part of speech" 1.2 s; "Next" to "Meaning" 1.0 s; "Build words" to "Summary" 0.47 s at most. After the fix: one tick 0.11 to 0.12 s; "Look up" to "Part of speech" 0.11 s; "Next" to "Meaning" 0.19 s. The columns stay as before (Part of speech: 2 on a phone, 3 on a desktop; Choose words: 3 on a desktop, 1 on a phone with a long word).
+- `useWordColumns(list, words)`: a second argument, a key of the words; `ChooseWordsStage` passes the tab, the text and the choices, `PartOfSpeechStage` the tab and the part of speech of each row.
+- The stored state: 1.63 million characters for one text with 254 words (the brief estimated about 0.5 MB for 100 words: it is about 3 times more). The limit measured about 5.2 million characters in Chromium and in WebKit (Playwright builds; a real iPhone was not tested). Writing takes about 18 ms on the slowed CPU. No size cut: not needed.
+- The toast text is the one of OP-7 (a); it says "list" also on the text page.
+- Known edge: `autoSummary` counts the words over the limit with `defaultTicks` of all rows (no kept ticks). After "Edit" with a text that shares words with the old one, the line of L3 can be off by the number of kept ticks. Not fixed (rare; the count is a hint).
+Tests: `chooseWords.test.ts` +1 (a new text stays at the limit: the kept ticks count first, the least relevant new rows are left out); `AddWordsPage.test.tsx` +1 (a refused write shows one toast, not one for each change). The measure has no unit test (jsdom has no layout); the browser numbers above are its check. Frontend `npm test`: 2459 tests in 167 files, green; `npm run typecheck` green; `npm run lint` 0 errors (4 old warnings).
+
 ### After L4
 
 Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. The e2e of 4b-5 does not walk 250 words (the flow tests cover the groups). Slice 4b-6 also folds this plan into `features/word-intake.md`, names it in the archive record, and deletes it.
@@ -195,6 +203,9 @@ Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. The e2
 | 10 | Minor | L2 strings. | 2026-12-08: approved as proposed (`auto.step.resolveCount`, `auto.step.draftsCount`, `meaning.buildingCount`, `auto.estonianSlow`). |
 | 11 | Minor | OP-6: how the result shows the words over the limit. | 2026-12-08, L3, user chose (b): one line on the "Discarded words" card. (Recommended was the "new words" card, as these words are not discarded.) |
 | 12 | Minor | L3 strings. | 2026-12-08: approved as proposed (`auto.overLimit_one`, `auto.overLimit_other`). |
+| 13 | Moderate | Found in L4: after "Edit" and a new text, the kept ticks of the rows in both texts and the default ticks of the new rows together passed the limit ("Look up 253 words"; `intakeState.ts`, case `extracted`). The lookup works in groups, but the save takes 250, so the save would fail. Older than this plan. | 2026-12-08, L4, user: cap the merge. `defaultTicks(rows, taken)`: the kept base forms count first, then the new rows by relevance up to 250. |
+| 14 | Moderate | Found in L4: with 250 words one tick on "Choose words" blocked a slow phone for 0.7 to 0.9 s (production build, 4× CPU); the stage changes 1.0 to 1.2 s. A CPU profile: 1.5 s of 2.9 s in `measure` of `useWordColumns.ts` (a style write and a width read for each of 310 rows, after every render). | 2026-12-08, L4, user: fix the measure (one write pass, one read pass; measure only when the words or the width change). After: 0.11 to 0.19 s. A virtual list is not needed. |
+| 15 | Minor | OP-7: a failed write of the stored state is silent. Measured: one text with 254 words is 1.63 million characters; the limit is about 5.2 million (Chromium, WebKit). | 2026-12-08, L4, user: one toast for each visit of the page (`addWordsPage.notStored`). |
 
 ## Decisions log
 

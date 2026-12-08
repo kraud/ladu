@@ -257,7 +257,8 @@
       "textHint": "Puuduta märgitud sõna, et näha selle tähendust.",
       "finish": "Lõpeta automaatselt",
       "estonianSlow": "Eesti keel võib seda aeglustada, sest Ladu küsib ka veebisõnastikult."
-    }
+    },
+    "notStored": "Ladu ei saanud seda loendit selles seadmes hoida. Lõpeta see enne, kui lehe sulged."
   },
   "addWordPage": {
     "title": "Uus {{currentPoS}}",

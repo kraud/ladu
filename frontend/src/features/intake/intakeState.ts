@@ -3,9 +3,11 @@
  * user), so a reload or a second tab does not lose it; the server keeps nothing. After 7 days it is
  * ignored. Every change goes through `intakeReducer`.
  */
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import { searchKey } from './parseList';
-import { defaultTicks } from './chooseWords';
+import { baseKeyOf, defaultTicks } from './chooseWords';
 import type { DraftedItem, DraftRequestItem, ExtractRow, ExtractToken, IntakeMode, IntakeRow, IntakeState, ResolvedItem, RowMerge, SenseGroup, Stage, TagChoice } from './types';
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -209,17 +211,19 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
         case 'setPasteText':
             return { ...state, pasteText: action.text };
         case 'extracted': {
-            // A row of the same id keeps its tick and its choice.
+            // A row of the same id keeps its tick and its choice. The new rows get the default ticks, but only while
+            // the different base forms stay at MAX_SELECTED: the kept ticks count first (plan word-intake-4b-limits.md, L4).
             const old = state.extract;
             const known = new Set(old?.rows.map((row) => row.id));
-            const ticks = new Set(defaultTicks(action.rows));
-            const ticked = action.rows.filter((row) => (known.has(row.id) ? old?.ticked.includes(row.id) : ticks.has(row.id))).map((row) => row.id);
             const choices = Object.fromEntries(
                 action.rows.flatMap((row) => {
                     const lemma = old?.choices[row.id];
                     return lemma !== undefined && row.candidates.some((candidate) => candidate.lemma === lemma) ? [[row.id, lemma]] : [];
                 }),
             );
+            const kept = action.rows.filter((row) => known.has(row.id) && old?.ticked.includes(row.id));
+            const ticks = new Set(defaultTicks(action.rows.filter((row) => !known.has(row.id)), new Set(kept.map((row) => baseKeyOf(row, choices)))));
+            const ticked = action.rows.filter((row) => (known.has(row.id) ? old?.ticked.includes(row.id) : ticks.has(row.id))).map((row) => row.id);
             return { ...state, stage: 'choose', extract: { rows: action.rows, tokens: action.tokens, text: action.text, ticked, choices } };
         }
         case 'toggleTick': {
@@ -378,12 +382,14 @@ export function read(key: string): IntakeState | null {
     }
 }
 
-export function write(key: string, state: IntakeState | null): void {
+/** False when the browser refused to store it (a full or blocked storage): the list then only lives while the page is open. */
+export function write(key: string, state: IntakeState | null): boolean {
     try {
         if (state === null) localStorage.removeItem(key);
         else localStorage.setItem(key, JSON.stringify({ ...state, savedAt: Date.now() }));
+        return true;
     } catch {
-        // A full or blocked storage: the list then only lives while the page is open.
+        return false;
     }
 }
 
@@ -420,6 +426,13 @@ function restore(key: string, accountLanguages: readonly string[], mode: IntakeM
 export function useIntakeState(userId: string, accountLanguages: readonly string[], mode: IntakeMode) {
     const key = storageKey(userId, mode);
     const [state, dispatch] = useReducer(intakeReducer, undefined, () => restore(key, accountLanguages, mode));
-    useEffect(() => write(key, isEmpty(state) ? null : state), [key, state]);
+    const { t } = useTranslation();
+    // One warning for each visit of the page, not one for each change (plan word-intake-4b-limits.md, OP-7).
+    const warned = useRef(false);
+    useEffect(() => {
+        if (write(key, isEmpty(state) ? null : state) || warned.current) return;
+        warned.current = true;
+        toast.warning(t('wordRelated:addWordsPage.notStored'));
+    }, [key, state, t]);
     return [state, dispatch] as const;
 }

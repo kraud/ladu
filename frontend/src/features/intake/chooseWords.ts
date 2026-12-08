@@ -29,8 +29,9 @@ export const candidateOf = (row: ExtractRow, choices: Record<string, string>) =>
  * The ids of the rows that are ticked at first: every "New" row. Over MAX_SELECTED different base forms,
  * the most relevant ones: the higher count in the text first; then the larger rank (the rarer word of the
  * dictionary); then a word with no rank; then the order of the text. The ids stay in text order.
+ * `taken`: base keys that are selected already (the user's ticks that a new text keeps); they count for the limit.
  */
-export function defaultTicks(rows: ExtractRow[]): string[] {
+export function defaultTicks(rows: ExtractRow[], taken: ReadonlySet<string> = new Set()): string[] {
     const fresh = rows.filter((row) => row.group === 'new');
     const key = (row: ExtractRow) => baseKeyOf(row, {});
     const rankOf = (row: ExtractRow) => row.candidates[0]?.rank ?? null;
@@ -47,7 +48,7 @@ export function defaultTicks(rows: ExtractRow[]): string[] {
             }
             return a.index - b.index;
         });
-    const keys = new Set<string>();
+    const keys = new Set<string>(taken);
     const chosen = new Set<string>();
     for (const { row } of relevant) {
         if (!keys.has(key(row)) && keys.size >= MAX_SELECTED) continue;

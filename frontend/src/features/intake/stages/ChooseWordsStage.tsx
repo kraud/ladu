@@ -47,9 +47,10 @@ export function ChooseWordsStage({
 }) {
     const { t } = useTranslation();
     const container = useRef<HTMLDivElement>(null);
-    const columns = useWordColumns(container);
     const [tab, setTab] = useState<ExtractGroup>('new');
     const { rows = [], ticked = [], choices = {} } = state.extract ?? {};
+    // Measure again when the words of the open tab change (a tab, a new text, another base form), not on a tick.
+    const columns = useWordColumns(container, `${tab}|${state.extract?.text ?? ''}|${JSON.stringify(choices)}`);
     const selected = selectedKeys(state);
     const full = selected.length >= MAX_SELECTED;
     const isBlocked = blockedRows(state);

@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { makeAutocompleteHandlers } from '@/test/msw/autocompleteHandlers';
 import { extractRow, foundWord, makeIntakeHandlers, type IntakeFakeOptions } from '@/test/msw/intakeHandlers';
 import { makeTagHandlers } from '@/test/msw/tagHandlers';
@@ -100,6 +100,24 @@ describe('AddWordsPage — the input stage', () => {
 
         expect(screen.getByText('This entry is too long (100 characters at most): “Ich habe sehr sehr s…”')).toBeInTheDocument();
         expect(findButton()).toBeDisabled();
+    });
+
+    it('warns once when the browser cannot store the list', async () => {
+        const setItem = Storage.prototype.setItem;
+        const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+            if (key.startsWith('ladu.intake.')) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+            setItem.call(this, key, value);
+        });
+        try {
+            const { user } = await open();
+            await user.type(textBox(), 'Haus, Baum, ');
+
+            expect(await screen.findByText('Ladu could not keep this list on this device. Finish it before you close the page.')).toBeInTheDocument();
+            await user.type(textBox(), 'Katze, ');
+            expect(screen.getAllByText(/could not keep this list/)).toHaveLength(1);
+        } finally {
+            full.mockRestore();
+        }
     });
 
     it('keeps the text and offers Retry when the lookup fails', async () => {
