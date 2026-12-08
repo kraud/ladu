@@ -1521,6 +1521,17 @@ describe('AddWordsPage — text mode', () => {
             expect(countOf('words to add')).toBe('2');
         });
 
+        it('goes back to the Input view with the edit button, and keeps the text', async () => {
+            const { user } = await find();
+            await result();
+
+            await user.click(screen.getByRole('button', { name: 'Edit' }));
+
+            expect(autoButton()).toBeEnabled();
+            expect(pasteBox()).not.toHaveValue('');
+            expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument();
+        });
+
         it('puts the counts before the text on a phone', async () => {
             mockMobileViewport();
             await find();

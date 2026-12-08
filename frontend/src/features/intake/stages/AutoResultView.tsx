@@ -1,6 +1,6 @@
 /**
  * The automatic result of the text page (view 2): what the save of the automatic choices does. From 921 px, two equal
- * columns: the marked text on the left (`AutoTextPanel`), the counts on the right (`StatCard`s of `autoSummary`); no
+ * columns: the marked text on the left (`AutoTextPanel`), the counts on the right (split `StatCard`s of `autoSummary`); no
  * side panel. On a phone, one column: the counts first, then the text. The bottom bar has the tag of the list
  * (`FooterTagPicker`), "Go through the steps" (the summary with the step list, where every choice can change) and
  * "Save N words": the save, the tag rules and the merge confirm of the summary (the page gives `onSave`), and the one
@@ -77,6 +77,7 @@ export function AutoResultView({
                 {/* The counts first in the page order: on a phone they come before the text. */}
                 <div className="flex min-w-0 flex-col gap-4" data-testid="auto-counts">
                     <StatCard
+                        split
                         value={String(counts.toAdd)}
                         label={t(key('toAdd'), { count: counts.toAdd })}
                         sub={counts.toAdd === 0
@@ -85,10 +86,11 @@ export function AutoResultView({
                                 t(key('partOfSpeechCount'), { partOfSpeech: t(partOfSpeechLabelKey(partOfSpeech as PartOfSpeech)), count })))}
                     />
                     {counts.guesses > 0 && (
-                        <StatCard value={String(counts.guesses)} label={t(key('guesses'), { count: counts.guesses })} sub={t(key('guessesHint'))} />
+                        <StatCard split value={String(counts.guesses)} label={t(key('guesses'), { count: counts.guesses })} sub={t(key('guessesHint'))} />
                     )}
                     {counts.have > 0 && (
                         <StatCard
+                            split
                             value={String(counts.have)}
                             label={t(key('have'), { count: counts.have })}
                             sub={t(key(tag.kind !== 'none' && linkMatches ? 'haveTag' : 'haveNoTag'))}
@@ -96,6 +98,7 @@ export function AutoResultView({
                     )}
                     {moreTotal > 0 && (
                         <StatCard
+                            split
                             value={String(moreTotal)}
                             label={t(key('more'))}
                             sub={lines([
@@ -106,7 +109,13 @@ export function AutoResultView({
                     )}
                 </div>
                 <div className="min-w-0 min-[921px]:order-first">
-                    <AutoTextPanel state={state} summary={summary} />
+                    <AutoTextPanel
+                        state={state}
+                        summary={summary}
+                        disabled={saving}
+                        // Stage 1 with the result's `view` is the Input view; the text and the choices stay.
+                        onEdit={() => dispatch({ type: 'goTo', stage: 'paste' })}
+                    />
                 </div>
             </div>
 

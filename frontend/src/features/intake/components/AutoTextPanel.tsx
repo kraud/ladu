@@ -3,8 +3,10 @@
  * the colour of its part of speech (`--pos-*`); a guess (`autoConfirmed`) has the same colour with a dashed line.
  * The name of the part of speech (and "Guess") is the title and the accessible name, so the colour never stands alone.
  * Any other word is plain text. A hover, focus or tap on a marked word opens a tooltip: the base form, the part of
- * speech, the words of the target languages and the meaning. A legend lists the marks.
+ * speech, the words of the target languages and the meaning. The header of the card has a legend of the marks
+ * and the hint; the edit button next to the text goes back to the Input view.
  */
+import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { senseLine } from '@/features/words/start-from-word/senseText';
 import { htmlLangByI18nCode, languageByLabel } from '@/lib/language';
@@ -17,7 +19,18 @@ import type { IntakeState } from '../types';
 import { MarkLegend, type LegendItem } from './MarkLegend';
 import { TextPanel, type WordMark } from './TextPanel';
 
-export function AutoTextPanel({ state, summary }: { state: IntakeState; summary: Summary }) {
+export function AutoTextPanel({
+    state,
+    summary,
+    onEdit,
+    disabled,
+}: {
+    state: IntakeState;
+    summary: Summary;
+    /** Back to the Input view, to change the text. */
+    onEdit: () => void;
+    disabled?: boolean;
+}) {
     const { t } = useTranslation();
     const extract = state.extract;
     if (!extract?.text || !extract.tokens) return null;
@@ -74,20 +87,29 @@ export function AutoTextPanel({ state, summary }: { state: IntakeState; summary:
     if ([...saved.values()].some((entry) => entry.row.autoConfirmed)) legend.push({ key: 'guess', label: guessName, border: 'dashed' });
 
     return (
-        <section className="card card-pad flex min-w-0 flex-col gap-3">
-            <h3 className="text-sm font-semibold">{t('wordRelated:textPanel.title')}</h3>
-            <p className="hint text-sm">{t('wordRelated:addWordsPage.auto.textHint')}</p>
-            {legend.length > 0 && <MarkLegend label={t('wordRelated:textPanel.legend')} items={legend} />}
-            <TextPanel
-                text={extract.text}
-                tokens={extract.tokens}
-                lang={htmlLangByI18nCode(languageByLabel(state.language)?.i18n)}
-                markOf={markOf}
-                interactiveOf={(extractRowId) => entryOf(extractRowId) !== undefined}
-                cardOf={(extractRowId) => rowOfToken(extractRowId)?.id}
-                tooltipOf={tooltipOf}
-                onWord={() => {}}
-            />
+        <section aria-label={t('wordRelated:textPanel.title')} className="card flex min-w-0 flex-col">
+            <header className="flex flex-col gap-2 border-b border-(--border) px-5 py-3">
+                {legend.length > 0 && <MarkLegend label={t('wordRelated:textPanel.legend')} items={legend} />}
+                <p className="hint text-sm">{t('wordRelated:addWordsPage.auto.textHint')}</p>
+            </header>
+            {/* The button has its own column, so it never covers the text. */}
+            <div className="flex items-start gap-2 py-3 pr-3 pl-5">
+                <div className="min-w-0 flex-1">
+                    <TextPanel
+                        text={extract.text}
+                        tokens={extract.tokens}
+                        lang={htmlLangByI18nCode(languageByLabel(state.language)?.i18n)}
+                        markOf={markOf}
+                        interactiveOf={(extractRowId) => entryOf(extractRowId) !== undefined}
+                        cardOf={(extractRowId) => rowOfToken(extractRowId)?.id}
+                        tooltipOf={tooltipOf}
+                        onWord={() => {}}
+                    />
+                </div>
+                <button type="button" className="icon-btn shrink-0" aria-label={t('common:buttons.edit')} title={t('common:buttons.edit')} disabled={disabled} onClick={onEdit}>
+                    <PencilSimpleIcon size={18} />
+                </button>
+            </div>
         </section>
     );
 }

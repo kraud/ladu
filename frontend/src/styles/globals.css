@@ -1515,6 +1515,19 @@
     align-items: center;
     gap: 5px;
   }
+  /* Two columns of a fixed first width, so the numbers of stacked cards are in line. */
+  .stat-card.split {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+  .stat-card.split .s-num {
+    font-size: 48px;
+  }
+  .stat-card.split .s-sub {
+    margin-top: 0;
+  }
   .stat-card.warn .s-num {
     color: var(--warning);
   }
@@ -2197,6 +2210,13 @@
   .stat-card .s-sub {
     font-size: 10.5px;
     flex-wrap: wrap;
+  }
+  .stat-card.split {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .stat-card.split .s-num {
+    font-size: 40px;
   }
   .sk-num {
     width: 100%;
