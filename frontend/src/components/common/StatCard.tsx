@@ -15,6 +15,8 @@ interface StatCardProps {
     warn?: boolean;
     /** Two columns: a bigger number with its label on the left, the meter and the sub lines on the right. */
     split?: boolean;
+    /** With `split`: classes of the number and label block. */
+    mainClassName?: string;
 }
 
 /** Fill width in percent: clamped to 0-100, and at least 2% while there is progress, so a small share is still visible. */
@@ -25,7 +27,7 @@ const meterWidth = (percent: number) => (percent <= 0 ? 0 : Math.min(100, Math.m
  * sub-line or a percent meter. Pure presentation — `UserInfoPanel` derives
  * every value via `selectors.ts` and owns the loading/data split.
  */
-export function StatCard({ value, label, sub, meterPercent, meterLabel, warn, split }: StatCardProps) {
+export function StatCard({ value, label, sub, meterPercent, meterLabel, warn, split, mainClassName }: StatCardProps) {
     const main = (
         <>
             <div className="s-num num">{value}</div>
@@ -34,7 +36,7 @@ export function StatCard({ value, label, sub, meterPercent, meterLabel, warn, sp
     );
     return (
         <div className={cn('card stat-card', warn && 'warn', split && 'split')}>
-            {split ? <div>{main}</div> : main}
+            {split ? <div className={mainClassName}>{main}</div> : main}
             {meterPercent != null && (
                 <div
                     className="meter"

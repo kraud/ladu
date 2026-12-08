@@ -107,11 +107,11 @@ describe('autoSummary', () => {
             byPartOfSpeech: [{ partOfSpeech: 'Noun', count: 2 }, { partOfSpeech: 'Verb', count: 1 }],
             guesses: 1,
             have: 1,
-            more: { notFound: 1, fewLanguages: 1, leftOut: 1, overLimit: 0 },
+            more: { notFound: 1, fewLanguages: 1, leftOut: 1 },
         });
     });
 
-    it('counts the new words over the limit and the not-found words of the text that are not ticked, not a word that the user unticked', () => {
+    it('counts the not-found words of the text that are not ticked, not the new words over the limit or a word that the user unticked', () => {
         const fresh = Array.from({ length: MAX_SELECTED + 2 }, (_, index) => extractRow(`w${index}`));
         let next = intakeReducer({ ...initialState(ACCOUNT), mode: 'text' }, {
             type: 'extracted',
@@ -119,6 +119,6 @@ describe('autoSummary', () => {
         });
         next = intakeReducer(next, { type: 'toggleTick', rowId: 'lemma:w0' });
 
-        expect(autoSummary(next, summarize(next)).more).toEqual({ notFound: 1, fewLanguages: 0, leftOut: 0, overLimit: 2 });
+        expect(autoSummary(next, summarize(next)).more).toEqual({ notFound: 1, fewLanguages: 0, leftOut: 0 });
     });
 });

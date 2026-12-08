@@ -530,6 +530,7 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 17. The tag in the bottom bar of the summary (2026-12-07): the tag card is gone from this page (`FooterTagPicker`; `SplitButton` got `mainDisabled`, `middle`, a ticked item); the reason of a disabled "Save" is an icon on a phone or a narrow bar. On a phone, with a tag, the whole tag control is one row above "Save", which fills its row.
 18. Phone step list and titles (2026-12-07): the step list is always one row; "Show text" and "Start over" share a row on a phone (alone, "Start over" takes the whole row); no stage title on the screen (`sr-only` headings); "Max 100" next to "Look up" replaces the counter of "Choose words".
 19. Automatic result (2026-12-08): the text card has no title; its header has the legend, then the hint, and a line under it; an edit button (`common:buttons.edit`) next to the text goes back to the Input view and keeps the text; the count cards have two columns (`StatCard` `split`). 1 new test. No new string.
+20. Count cards (2026-12-08): bigger details in the body font; the part-of-speech names have the marks of the text (`partOfSpeechCount` uses `Trans`); the guess card has new lines and a dashed line under its number; the big number of "More words are possible" is only the not-found words, and its line counts the incomplete translations. The words over the limit of 100 are not shown (`autoSummary` has no `overLimit`).
 
 **Suggested commit message.** Written at the end of the slice, from the log.
 

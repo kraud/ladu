@@ -10,7 +10,6 @@ import type { DraftTranslation } from '@/features/autocomplete/types';
 import type { WordMatch } from '@/features/words/types';
 import { primaryCaseWord } from '@/lib/words';
 import type { Lang, PartOfSpeech } from '@/ts/enums';
-import { baseKeyOf, defaultTicks, selectedKeys } from './chooseWords';
 import { chosenGroup, isNotFound } from './intakeState';
 import { partOfSpeechRank } from './partOfSpeechColor';
 import type { CompletedWord, DraftedItem, IntakeRow, IntakeState, RowMerge, SummaryTab, TagChoice } from './types';
@@ -248,8 +247,6 @@ export interface AutoSummary {
         fewLanguages: number;
         /** The languages that the words of `toAdd` are saved without ("Keep as is"). */
         leftOut: number;
-        /** New base forms that the default ticks left out (over MAX_SELECTED) and that are not selected. */
-        overLimit: number;
     };
 }
 
@@ -259,15 +256,6 @@ export function autoSummary(state: IntakeState, summary: Summary): AutoSummary {
     for (const entry of added) counts.set(entry.partOfSpeech, (counts.get(entry.partOfSpeech) ?? 0) + 1);
     const extract = state.extract;
     const ticked = new Set(extract?.ticked);
-    const choices = extract?.choices ?? {};
-    const ticks = new Set(defaultTicks(extract?.rows ?? []));
-    const selected = new Set(selectedKeys(state));
-    const overLimit = new Set(
-        (extract?.rows ?? [])
-            .filter((row) => row.group === 'new' && !ticks.has(row.id) && !ticked.has(row.id))
-            .map((row) => baseKeyOf(row, choices))
-            .filter((key) => !selected.has(key)),
-    );
     return {
         toAdd: added.length,
         byPartOfSpeech: [...counts]
@@ -280,7 +268,6 @@ export function autoSummary(state: IntakeState, summary: Summary): AutoSummary {
                 + summary.notFound.filter((row) => !row.dropped).length,
             fewLanguages: summary.incomplete.filter((entry) => !entry.row.dropped).length,
             leftOut: added.reduce((sum, entry) => sum + (entry.leftOut?.length ?? 0), 0),
-            overLimit: overLimit.size,
         },
     };
 }

@@ -8,7 +8,8 @@
  * the next one.
  */
 import { FloppyDiskIcon, WarningCircleIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { IconTooltip } from '@/components/common/IconTooltip';
 import { StatCard } from '@/components/common/StatCard';
 import { StickyFooter } from '@/components/common/StickyFooter';
@@ -20,8 +21,9 @@ import { cn } from '@/lib/utils';
 import type { PartOfSpeech } from '@/ts/enums';
 import { AutoTextPanel } from '../components/AutoTextPanel';
 import { FooterTagPicker } from '../components/FooterTagPicker';
-import { MAX_SELECTED } from '../chooseWords';
 import type { IntakeAction } from '../intakeState';
+import { markLook } from '../markLook';
+import { partOfSpeechColor } from '../partOfSpeechColor';
 import { autoSummary, saveGate, saveWaitReason, type Summary } from '../summary';
 import type { IntakeState, TagChoice } from '../types';
 
@@ -55,20 +57,25 @@ export function AutoResultView({
     const reason = saveWaitReason(gate, tag);
     const waits = reason && t(`wordRelated:addWordsPage.${reason.key}`, { count: reason.count });
     const key = (name: string) => `wordRelated:addWordsPage.auto.${name}`;
-    const { more } = counts;
-    const moreLines = [
-        ['moreNotFound', more.notFound],
-        ['moreFewLanguages', more.fewLanguages],
-        ['moreLeftOut', more.leftOut],
-        ['moreOverLimit', more.overLimit],
-    ] as const;
-    const moreTotal = more.notFound + more.fewLanguages + more.leftOut + more.overLimit;
+    const { notFound, fewLanguages, leftOut } = counts.more;
+    const incomplete = fewLanguages + leftOut;
     // The sub line of a card is a row (an icon and a text): several lines go in one column inside it.
-    const lines = (items: string[]) => (
-        <span className="flex flex-col gap-0.5">
-            {items.map((item) => <span key={item}>{item}</span>)}
+    const lines = (items: ReactNode[]) => (
+        <span className="flex flex-col gap-1">
+            {items.map((item, index) => <span key={index}>{item}</span>)}
         </span>
     );
+    /** A part of speech as its words are marked in the text. */
+    const partOfSpeechLine = ({ partOfSpeech, count }: { partOfSpeech: string; count: number }) => {
+        const mark = markLook({ color: partOfSpeechColor(partOfSpeech) });
+        return (
+            <Trans
+                i18nKey={key('partOfSpeechCount')}
+                values={{ partOfSpeech: t(partOfSpeechLabelKey(partOfSpeech as PartOfSpeech)), count }}
+                components={{ mark: <span className={cn('px-1', mark.className)} style={mark.style} /> }}
+            />
+        );
+    };
 
     return (
         <>
@@ -82,11 +89,17 @@ export function AutoResultView({
                         label={t(key('toAdd'), { count: counts.toAdd })}
                         sub={counts.toAdd === 0
                             ? t(key('none'))
-                            : lines(counts.byPartOfSpeech.map(({ partOfSpeech, count }) =>
-                                t(key('partOfSpeechCount'), { partOfSpeech: t(partOfSpeechLabelKey(partOfSpeech as PartOfSpeech)), count })))}
+                            : lines(counts.byPartOfSpeech.map(partOfSpeechLine))}
                     />
                     {counts.guesses > 0 && (
-                        <StatCard split value={String(counts.guesses)} label={t(key('guesses'), { count: counts.guesses })} sub={t(key('guessesHint'))} />
+                        <StatCard
+                            split
+                            value={String(counts.guesses)}
+                            label={t(key('guesses'), { count: counts.guesses })}
+                            // The dashed line of a guess in the text.
+                            mainClassName="w-fit border-b-2 border-dashed border-(--muted) pb-1"
+                            sub={lines([t(key('guessesWhy'), { count: counts.guesses }), t(key('guessesChose'))])}
+                        />
                     )}
                     {counts.have > 0 && (
                         <StatCard
@@ -96,15 +109,12 @@ export function AutoResultView({
                             sub={t(key(tag.kind !== 'none' && linkMatches ? 'haveTag' : 'haveNoTag'))}
                         />
                     )}
-                    {moreTotal > 0 && (
+                    {notFound + incomplete > 0 && (
                         <StatCard
                             split
-                            value={String(moreTotal)}
+                            value={String(notFound)}
                             label={t(key('more'))}
-                            sub={lines([
-                                ...moreLines.flatMap(([name, count]) => (count > 0 ? [t(key(name), { count, max: MAX_SELECTED })] : [])),
-                                t(key('moreHint')),
-                            ])}
+                            sub={incomplete > 0 ? t(key('moreIncomplete'), { count: incomplete }) : t(key('moreHint'))}
                         />
                     )}
                 </div>

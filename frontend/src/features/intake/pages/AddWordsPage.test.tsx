@@ -1369,11 +1369,13 @@ describe('AddWordsPage — text mode', () => {
             }]);
             expect(fake.draftRequests).toHaveLength(1);
             expect(fake.draftRequests[0]!.map((item) => item.partOfSpeech)).toEqual(['Verb', 'Noun']);
-            expect(screen.getByText('Noun: 1')).toBeInTheDocument();
-            expect(screen.getByText('Verb: 1')).toBeInTheDocument();
+            const [toAdd] = screen.getByTestId('auto-counts').children;
+            expect(toAdd).toHaveTextContent('Noun: 1');
+            expect(toAdd).toHaveTextContent('Verb: 1');
             // "write" was doubtful: the run chose its meaning.
             expect(countOf('meaning is a guess')).toBe('1');
-            expect(screen.getByText('1 not found, or with no part of speech')).toBeInTheDocument();
+            expect(screen.getByText('This word has more than one possible meaning.')).toBeInTheDocument();
+            expect(countOf('More words are possible')).toBe('1');
             expect(screen.getByText('Go through the steps to add them.')).toBeInTheDocument();
             expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument();
         });

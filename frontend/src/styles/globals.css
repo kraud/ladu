@@ -1525,8 +1525,13 @@
   .stat-card.split .s-num {
     font-size: 48px;
   }
+  /* The details are between a title and a caption: the body font, in the full ink. */
   .stat-card.split .s-sub {
     margin-top: 0;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--fg);
   }
   .stat-card.warn .s-num {
     color: var(--warning);
@@ -2217,6 +2222,9 @@
   }
   .stat-card.split .s-num {
     font-size: 40px;
+  }
+  .stat-card.split .s-sub {
+    font-size: 13.5px;
   }
   .sk-num {
     width: 100%;
