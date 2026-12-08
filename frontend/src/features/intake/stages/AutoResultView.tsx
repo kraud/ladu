@@ -7,8 +7,7 @@
  * rule of "Save" (`saveGate`, `saveWaitReason`). On a phone the tag control has its own row, and the two buttons share
  * the next one.
  */
-import { FloppyDiskIcon, WarningCircleIcon } from '@phosphor-icons/react';
-import type { ReactNode } from 'react';
+import { CheckCircleIcon, FloppyDiskIcon, FunnelXIcon, QuotesIcon, TranslateIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { IconTooltip } from '@/components/common/IconTooltip';
 import { StatCard } from '@/components/common/StatCard';
@@ -59,12 +58,6 @@ export function AutoResultView({
     const key = (name: string) => `wordRelated:addWordsPage.auto.${name}`;
     const { notFound, fewLanguages, leftOut } = counts.more;
     const incomplete = fewLanguages + leftOut;
-    // The sub line of a card is a row (an icon and a text): several lines go in one column inside it.
-    const lines = (items: ReactNode[]) => (
-        <span className="flex flex-col gap-1">
-            {items.map((item, index) => <span key={index}>{item}</span>)}
-        </span>
-    );
     /** A bar for each part of speech, as long as its share of the largest one, marked as its words in the text. */
     const most = Math.max(1, ...counts.byPartOfSpeech.map(({ count }) => count));
     const bars = (
@@ -96,6 +89,7 @@ export function AutoResultView({
                     <StatCard
                         split
                         value={String(counts.toAdd)}
+                        icon={<TranslateIcon />}
                         label={t(key('toAdd'), { count: counts.toAdd })}
                         sub={counts.toAdd === 0 ? t(key('none')) : bars}
                     />
@@ -103,16 +97,18 @@ export function AutoResultView({
                         <StatCard
                             split
                             value={String(counts.guesses)}
+                            icon={<QuotesIcon />}
                             label={t(key('guesses'), { count: counts.guesses })}
                             // The dashed line of a guess in the text.
                             mainClassName="w-fit border-b-2 border-dashed border-(--muted) pb-1"
-                            sub={lines([t(key('guessesWhy'), { count: counts.guesses }), t(key('guessesChose'))])}
+                            sub={<span className="italic">{t(key('guessesWhy'), { count: counts.guesses })}</span>}
                         />
                     )}
                     {counts.have > 0 && (
                         <StatCard
                             split
                             value={String(counts.have)}
+                            icon={<CheckCircleIcon />}
                             label={t(key('have'), { count: counts.have })}
                             sub={t(key(tag.kind !== 'none' && linkMatches ? 'haveTag' : 'haveNoTag'))}
                         />
@@ -121,8 +117,13 @@ export function AutoResultView({
                         <StatCard
                             split
                             value={String(notFound)}
+                            icon={<FunnelXIcon />}
                             label={t(key('discarded'), { count: notFound })}
-                            sub={incomplete > 0 ? t(key('moreIncomplete'), { count: incomplete }) : t(key('moreHint'))}
+                            sub={
+                                <span className="italic">
+                                    {incomplete > 0 ? t(key('moreIncomplete'), { count: incomplete }) : t(key('moreHint'))}
+                                </span>
+                            }
                         />
                     )}
                 </div>

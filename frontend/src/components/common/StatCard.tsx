@@ -17,6 +17,8 @@ interface StatCardProps {
     split?: boolean;
     /** With `split`: classes of the number and label block. */
     mainClassName?: string;
+    /** With `split`: an icon in the accent colour at the top right of the number, about half its height. */
+    icon?: ReactNode;
 }
 
 /** Fill width in percent: clamped to 0-100, and at least 2% while there is progress, so a small share is still visible. */
@@ -27,10 +29,18 @@ const meterWidth = (percent: number) => (percent <= 0 ? 0 : Math.min(100, Math.m
  * sub-line or a percent meter. Pure presentation — `UserInfoPanel` derives
  * every value via `selectors.ts` and owns the loading/data split.
  */
-export function StatCard({ value, label, sub, meterPercent, meterLabel, warn, split, mainClassName }: StatCardProps) {
+export function StatCard({ value, label, sub, meterPercent, meterLabel, warn, split, mainClassName, icon }: StatCardProps) {
+    const number = <div className="s-num num">{value}</div>;
     const main = (
         <>
-            <div className="s-num num">{value}</div>
+            {split && icon ? (
+                <div className="flex items-start gap-1.5">
+                    {number}
+                    <span aria-hidden className="s-icon">{icon}</span>
+                </div>
+            ) : (
+                number
+            )}
             <div className="s-label">{label}</div>
         </>
     );

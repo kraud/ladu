@@ -536,6 +536,8 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 23. The text card of the result fits the window from 921 px and only its text scrolls; the guess card says "guessed meanings" (2026-12-08).
 24. The scroll bar of the text is at the edge of the card, with the edit button over the top right; the word tooltip has flags, and the dashed line under the meaning replaces the guess sentence (2026-12-08).
 25. The third card says "discarded words"; the text card is higher (28 px above the bottom bar) with its scroll bar inside the corners; the word pop-up is a new `Popover` (approved) that shows flags, and the words only after "(more)" (2026-12-08).
+26. The count cards have an icon at the top right of the number (`StatCard` `icon`) (2026-12-08).
+27. The guess card lost "Ladu chose the most likely one."; the details of the guess card and of "discarded words" are in italics (2026-12-08).
 
 **Suggested commit message.** Written at the end of the slice, from the log.
 

@@ -249,7 +249,6 @@
       "haveNoTag": "Ladu les ignore.",
       "guessesWhy_one": "Ce mot a plusieurs sens possibles.",
       "guessesWhy_other": "Ces mots ont plusieurs sens possibles.",
-      "guessesChose": "Ladu a choisi le plus probable.",
       "textHint": "Touche un mot marqué pour voir son sens.",
       "finish": "Terminer automatiquement"
     }

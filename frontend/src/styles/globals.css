@@ -1525,6 +1525,16 @@
   .stat-card.split .s-num {
     font-size: 48px;
   }
+  /* The margin puts the top of the icon at the top of the digits. */
+  .stat-card.split .s-icon {
+    color: var(--accent);
+    margin-top: 6px;
+  }
+  .stat-card.split .s-icon > svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
   /* The details are between a title and a caption: the body font, in the full ink. */
   .stat-card.split .s-sub {
     margin-top: 0;
@@ -2222,6 +2232,13 @@
   }
   .stat-card.split .s-num {
     font-size: 40px;
+  }
+  .stat-card.split .s-icon {
+    margin-top: 5px;
+  }
+  .stat-card.split .s-icon > svg {
+    width: 18px;
+    height: 18px;
   }
   .stat-card.split .s-sub {
     font-size: 13.5px;
