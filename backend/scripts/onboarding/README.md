@@ -73,3 +73,8 @@ CC BY-SA 4.0. Frequency ranks from FrequencyWords (github.com/hermitdave/Frequen
 CC BY-SA 4.0. Topics from Open English WordNet (github.com/globalwordnet/english-wordnet),
 CC BY 4.0, derived from Princeton WordNet (WordNet 3.0 Copyright 2006 by Princeton University).
 This file is shared under CC BY-SA 4.0.
+
+The Estonian forms in `pool-forms.json` come from Ekilex (https://ekilex.ee), the dictionary system
+of the Institute of the Estonian Language (EKI), mostly the EKI Combined Dictionary: through
+Eesthetic v1.0.5 (https://doi.org/10.5281/zenodo.14069724) and the Ekilex API. CC BY 4.0. Changes:
+we keep only the forms the word form uses, and the first form when the source lists several.

@@ -240,6 +240,21 @@ shows the new forms in the autofill of Add word. The release itself runs without
 the VPS in `/opt/ladu/lexicon/`, and on the Mac in `.data/out-before-text-forms/`. Do this
 **before** you roll back to a release without the index-only cases.
 
+**The Estonian file with the text forms** (`lexicon-et-eesthetic-v1.0.5-textforms.jsonl.gz`)
+holds every case and mood, a new frequency rank, and no `#DEF#` ("the word has no such form").
+Build it on the Mac with `npx tsx scripts/lexicon/ingest-et.ts` in `backend/`. It needs the release
+that has `lib/lexicon/estonian.ts`: load it **by hand, after the deploy, staging first**. An older
+release does not know the new cases: it sends them with the autofill and does not index them.
+
+```bash
+ansible-playbook lexicon.yml -e lexicon_file=../../backend/scripts/lexicon/.data/out/lexicon-et-eesthetic-v1.0.5-textforms.jsonl.gz -e '{"lexicon_environments": ["staging"]}'
+```
+
+Check staging: paste "majas majja läheks" on `/add-words-from-text` (the words "maja" and
+"minema"). Then run it with `["prod"]`. **Go back:** load `lexicon-et-eesthetic-v1.0.5.jsonl.gz`
+(no `-textforms`), which is on the VPS in `/opt/ladu/lexicon/`. Do this **before** you roll back to an
+older release.
+
 **The translation file format.** The current format is `ladu-translations/2`: each row also has
 `senseTags`, the labels ("slang") of the English sense, stored in `lexeme_translations.sense_tags`.
 `load.js` still reads `/1`, with no labels. Load a `/2` file only after the release with migration

@@ -9,9 +9,12 @@
  *
  * - A new case key goes into one of the three lists (tests/unit/lexiconFormKeys.test.js).
  * - A form that no field of the word form shows goes into INDEX_ONLY_CASES; FORM_CASES includes them.
+ * - The Estonian index-only cases are made from the source cells (lib/lexicon/estonian.ts).
  * - A lexicon load fills `lexeme_forms` again with these lists. A new case needs a new lexicon file and
  *   its load, no migration. A change of the list for cases that a database already has needs a migration.
  */
+
+const { ESTONIAN_TEXT_CASES }: typeof import('./estonian') = require('./estonian');
 
 /** The word forms that a field of the word form shows. Sorted. */
 const FIELD_FORM_CASES: readonly string[] = [
@@ -204,7 +207,7 @@ const FIELD_FORM_CASES: readonly string[] = [
 
 /**
  * The word forms that exist for the form index only (.context/features/word-intake.md,
- * "The forms of the index"). No field of the word form has such a name. Sorted.
+ * "The forms of the index"). No field of the word form has such a name. Sorted, then the Estonian cases.
  */
 export const INDEX_ONLY_CASES: readonly string[] = [
     'comparativeEndingEDE',
@@ -284,6 +287,7 @@ export const INDEX_ONLY_CASES: readonly string[] = [
     'superlativeEndingEnDE',
     'superlativeEndingErDE',
     'superlativeEndingEsDE',
+    ...ESTONIAN_TEXT_CASES,
 ];
 
 /** The cases that hold a word form: the cases that the form index takes. */

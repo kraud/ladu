@@ -1,6 +1,6 @@
 # Plan: Better Estonian data for the word intake
 
-Status: **Planned on 2026-12-08. Not started. Research first.** Starts after PR 4b (`word-intake-4b-paste-text`) is merged. Its own branch (name chosen by the user) and its own PRs. Idea I-29 of `.context/backlog/deferred-ideas.md` became this plan (slice B2).
+Status: **Slice B0 done on 2026-12-08 (`.context/research/ekilex-api-terms.md`). Slice B1 done on 2026-12-08 (`.context/research/estonian-forms-cost.md`). Slice B2 done on 2026-12-08 (not loaded on staging or production). Next: B3a.** Starts after PR 4b (`word-intake-4b-paste-text`) is merged. Its own branch (name chosen by the user) and its own PRs. Idea I-29 of `.context/backlog/deferred-ideas.md` became this plan (slice B2).
 
 Goal: a pasted Estonian text, and a run with Estonian as a target language, give good results. Today many Estonian words in a text are "not found", and many words get no Estonian translation or no Estonian forms.
 
@@ -135,8 +135,8 @@ Research: the cost and the gain of indexing every Eesthetic cell (rows, size, lo
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
-| OP-1 | Major (if B0 confirms it) | B0 | I found no place where the app names EKI, Ekilex or Eesthetic. CC BY 4.0 asks for it, and we already use the data. | (a) **Recommended:** a short "Sources" part on an existing page (for example the landing site or the about page), in the five languages, in B0. (b) Wait for B3. |
-| OP-2 | Open | B1 | Whether B2 runs. | Decided by the B1 numbers. |
+| OP-1 | Closed | B0 | The credits page already named EKI, Ekilex and Eesthetic. It did not describe our changes. | Page text corrected in B0. No link inside the app (RL-1). |
+| OP-2 | Closed | B1 | Whether B2 runs. | Yes, with a new rank (2026-12-08). |
 | OP-3 | Major | B0 / B3 | The terms do not say whether bulk fetching and storage are allowed, and there is no known call limit. | (a) **Recommended:** B3 waits for a written answer from EKI (or a clear sentence in the API reference). (b) Build only the cache (B3a), with a slow rate, and wait for the harvest. |
 | OP-4 | Minor | B3 | The age limit of a cached answer. | (a) **Recommended:** 90 days; the frequent words come from the harvest file and do not expire. (b) 30 days. (c) No limit. |
 | OP-5 | Moderate | B3 | Where harvested Estonian translations go. Our lexicon senses come from Wiktionary; an Ekilex translation is another source. | (a) **Recommended:** a separate source in the lexicon file, marked as Ekilex, so the translate route can say where a word comes from (as `ekilex` in the answer today). (b) Mix them into the senses. |
@@ -145,6 +145,15 @@ Research: the cost and the gain of indexing every Eesthetic cell (rows, size, lo
 
 | # | Severity | Finding | Resolution |
 |---|---|---|---|
+| RL-1 | Moderate | The credits page did not describe our changes, the Ekilex translations or the dictionary name; the app has no direct link to it. | The user chose: correct the page text only (2026-12-08). |
+| RL-2 | Major | No stated call limit or bulk rule (OP-3). The licence does allow storage. | The user sent the email on 2026-12-08. B3b waits for the answer. |
+| RL-3 | Minor | `estonianEquivalents` searches all Ekilex datasets (`services/dictionary/eki.ts`). | B3: limit to `eki`, after a measure of what we lose. |
+| RL-4 | Note | `api/form/search/{form}` gives the base form of an inflected word. | Look at it after the B1 numbers. |
+| RL-5 | Moderate | B1: many cells have parallel forms ("majja", "majasse"); the plan maps one form for each cell. | B2 indexes every form. |
+| RL-6 | Moderate | B1: some words get a wrong first base form ("võiks" → "või"), from the spelling ranks. | The user chose a new rank (`lib/lexicon/estonian.ts`), 2026-12-08. |
+| RL-7 | Moderate | B1: pronoun forms and "pole" are not Estonian stop words ("selles" → "sell"). | The user approved every pronoun form, 2026-12-08. |
+| RL-9 | Major | B2 found: 100 Estonian lexemes had "#DEF#" as plural forms, so Add word filled the fields with it; two starter words had it. | Fixed in the ingest and in `pool-forms.json`. Open: words that users already saved with it. |
+| RL-8 | Minor | B1: Estonian words of the translations are not in the form index. | B3, with the data of the adjectives and adverbs. |
 
 ## Decisions log
 

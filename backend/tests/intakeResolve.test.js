@@ -270,6 +270,15 @@ describe('validation', () => {
 });
 
 describe('an inflected word', () => {
+    it('finds an Estonian base form from a case that no field of the word form shows', async () => {
+        await loadLexiconFile(pool, fixture('lexicon-et-fixture.jsonl'));
+
+        const [item] = await resolve(['majas'], { language: 'Estonian', targetLanguages: ['English'] });
+
+        expect(item.status).toBe('found');
+        expect(item.groups[0]).toMatchObject({ fromForm: 'majas', source: { word: 'maja' } });
+    });
+
     it('gives the meanings of its base form, with fromForm and the base form as the source', async () => {
         const [item] = await resolve(['Häuser']);
 

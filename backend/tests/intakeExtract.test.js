@@ -60,6 +60,23 @@ const saveNoun = (english, german) => request(app).post('/api/words').set('Autho
 
 const byId = (rows) => Object.fromEntries(rows.map((row) => [row.id, row]));
 
+describe('an Estonian text', () => {
+    it('finds the base form of every case and mood, and of a second form of a case', async () => {
+        await loadLexiconFile(pool, fixture('lexicon-et-fixture.jsonl'));
+        await request(app).post('/api/users').send({
+            name: 'Estonian User', email: 'eesti@test.com', username: 'eestiuser', password: 'pass123',
+            languages: ['English', 'Estonian'],
+        });
+        token = (await request(app).post('/api/users/login').send({ email: 'eesti@test.com', password: 'pass123' })).body.token;
+
+        // Inessive, both illatives and the conditional.
+        const rows = byId(await extract('majas majja majasse läheks', 'Estonian'));
+
+        expect(rows['lemma:maja'].forms).toEqual(['majas', 'majja', 'majasse']);
+        expect(rows['lemma:minema'].forms).toEqual(['läheks']);
+    });
+});
+
 describe('the groups', () => {
     it('puts a stop word, an unknown name, a word of the user and a new word in their groups', async () => {
         await seedForm('English', 'zzpet', 'zzpet', 'Noun', 900);
