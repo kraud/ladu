@@ -22,7 +22,8 @@ import { cn } from '@/lib/utils';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import type { PartOfSpeech } from '@/ts/enums';
 import { WordListInput } from '../components/WordListInput';
-import { MAX_TEXT_CHARACTERS } from '../chooseWords';
+import { ESTONIAN_SLOW_WORDS } from '../api';
+import { MAX_TEXT_CHARACTERS, roughWordCount } from '../chooseWords';
 import { AUTO, rememberLanguage, type IntakeAction } from '../intakeState';
 import { MAX_LIST_ITEMS, MAX_WORD_LENGTH, parseList } from '../parseList';
 import type { IntakeState } from '../types';
@@ -62,6 +63,9 @@ export function PasteStage({
     const textOver = textLength - MAX_TEXT_CHARACTERS;
     const number = new Intl.NumberFormat(htmlLangByI18nCode(i18n.language));
     const canFind = !noTarget && !pending && (isText ? state.pasteText.trim() !== '' && textOver <= 0 : words.length > 0 && !tooLong);
+    // Before the run, a rough count: the exact number is known only while the words are built (plan word-intake-4b-limits.md, OP-4).
+    const withEstonian = state.language === 'Estonian' || state.targetLanguages.includes('Estonian');
+    const slow = withEstonian && (isText ? roughWordCount(state.pasteText) : words.length) > ESTONIAN_SLOW_WORDS;
 
     const languageText = (label: string) => (
         <span className="flex items-center gap-2">
@@ -203,6 +207,8 @@ export function PasteStage({
                             )}
                         </div>
                     )}
+
+                    {slow && <p className="hint text-sm">{t('wordRelated:addWordsPage.auto.estonianSlow')}</p>}
 
                     {failed && !pending && (
                         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-(--danger)">

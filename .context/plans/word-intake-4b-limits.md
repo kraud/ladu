@@ -1,6 +1,6 @@
 # Plan: Word intake 4b, limits for a pasted text and a pasted list
 
-Status: **In progress. Planned on 2026-12-08. Slice L1 built on 2026-12-08.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged; user decision, 2026-12-08). It runs after slice A5 of `.context/plans/word-intake-4b-auto-finish.md` and **before** slices 4b-5 (e2e, docs) and 4b-6 (close) of the step-4 plan, so the e2e and the docs of 4b-5 use the new limits. Slice 4b-6 also folds this plan into `features/word-intake.md` and deletes it.
+Status: **In progress. Planned on 2026-12-08. Slices L1 and L2 built on 2026-12-08.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged; user decision, 2026-12-08). It runs after slice A5 of `.context/plans/word-intake-4b-auto-finish.md` and **before** slices 4b-5 (e2e, docs) and 4b-6 (close) of the step-4 plan, so the e2e and the docs of 4b-5 use the new limits. Slice 4b-6 also folds this plan into `features/word-intake.md` and deletes it.
 
 Goal: a user can add more words from one text or one list, and the run stays safe and clear.
 
@@ -124,6 +124,15 @@ Tests: backend: `extract` takes 3,000 characters and refuses 3,001; the batch sa
 Word intake: the loading screen of a run shows the real progress ("Building words: 100 of 250"), and LoadingStory takes an optional value. With Estonian in the run and more than 50 words, a line says that the run can be slow. Word intake 4b, slice L2.
 ```
 
+**As built (L2, 2026-12-08).** OP-3, OP-4, the bar and the strings closed (Review log 7 to 10). Differences from the plan:
+- The progress counts words, not groups: `GroupProgress` is `{ done, total, groups }` (`api.ts`); the count shows only with 2 or more groups.
+- `LoadingStory` got two props, not one: `value` (the measured bar, `aria-valuenow`, no fill animation; a width transition, none with reduced motion) and `note` (a line that stays). Section 0 of `05-components.md` names both.
+- OP-4 (user choice "both"): the Input view uses a rough count (`roughWordCount` in `chooseWords.ts`, runs of letters) for a text, and the list count for a list; while it builds, `isSlowBuild` (`api.ts`) gives the exact rule. On the steps view the line is next to the busy "Build words" button.
+- The footer button of the Input view keeps "Finding words…" during the whole run (as A2); the progress line next to it counts the words.
+Strings: `auto.step.resolveCount`, `auto.step.draftsCount`, `auto.estonianSlow`, `meaning.buildingCount`, in the five files.
+Tests: `api.test.ts` (the progress counts words; `isSlowBuild`, +1); new `useAutoFinish.test.ts` (`autoRunValue`, 2); `AddWordsPage.test.tsx` +5: the Input warning for 51 words with Estonian, not 50, not without Estonian; "Build words" of 60 Estonian rows (groups 25, 25, 10; the busy button "Building words: 25 of 60"; the warning); the automatic run of 60 Estonian rows (the warning before the run; the loading screen "Building words: 25 of 60" with the bar at 59 and the warning). Frontend `npm test`: 2455 tests in 167 files, green; `npm run typecheck` green; `npm run lint` 0 errors (4 old warnings). The backend did not change.
+Browser (test account, 1280 px, an English text of 2,239 characters to Spanish, German, Estonian and French, nothing saved): the Input view shows the warning; the bar went 0, 10, 18 (looking up 100 of 236), 30, 38, 45, 53, 61 (building in groups of 25 of 226); the warning stays under the changing line; the result had 224 new words; no console error. The local backend has no Ekilex key, so the Estonian calls failed fast; a real Ekilex is slower.
+
 ### Slice L3: The words over the limit in the result
 
 **Overview for the user (say this first).** When a text has more than 250 new base forms, the run uses the 250 most relevant (PT-5). The result view does not say this now. This slice shows it, as OP-6 decides. Show the strings first.
@@ -178,6 +187,10 @@ Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. The e2
 | 4 | Moderate | OP-1: a group fails in the middle of a run. | 2026-12-08, L1: resume. The page still changes only when every group succeeds; the browser keeps the answers of the finished groups, and the next call with the same group uses them (user). |
 | 5 | Moderate | OP-2: the size of a `drafts` group. | 2026-12-08, L1: 25 rows when Estonian is in the request (a pick in Estonian or `ekilexFor`), else 100 (user). |
 | 6 | Minor | OP-5: a rate limit on the intake routes. | 2026-12-08, L1: none now; Part B caches the Ekilex answers (user). |
+| 7 | Minor | L2: how the bar of the automatic run fills. | 2026-12-08, L2: one bar for the whole run, by fixed shares: finding words 10%, looking up 20%, building 70%; each part fills its share group by group; the bar never goes back (user). |
+| 8 | Minor | OP-3: a count on the busy "Build words" button. | 2026-12-08, L2: yes, "Building words: 50 of 250", only with 2 or more groups (user). |
+| 9 | Minor | OP-4: where the Estonian warning shows. | 2026-12-08, L2, user chose (c), both: on the Input view before the run (a rough word count of the text, or the list count, when Estonian is the language or a target language), and while building (the loading screen and the busy "Build words" button, when the build has more than 50 rows and a row has Estonian). |
+| 10 | Minor | L2 strings. | 2026-12-08: approved as proposed (`auto.step.resolveCount`, `auto.step.draftsCount`, `meaning.buildingCount`, `auto.estonianSlow`). |
 
 ## Decisions log
 

@@ -40,7 +40,7 @@ import { SummaryStage } from '../stages/SummaryStage';
 import { batchItem } from '../saveBody';
 import { summarize } from '../summary';
 import type { BatchBody, IntakeMode, TagChoice } from '../types';
-import { useAutoFinish } from '../useAutoFinish';
+import { autoRunValue, useAutoFinish } from '../useAutoFinish';
 
 const LABEL_USED = 'You already have a tag with this label.';
 
@@ -228,7 +228,11 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     /** The steps view of a text, after stage 1: "Finish automatically" runs the pipeline from the current stage (stage 1 has its own button). */
     const canFinish = isText && view === 'steps' && state.stage !== 'paste';
     const part = extract.isPending ? 'extract' : auto.part;
-    const progress = part && t(`wordRelated:addWordsPage.auto.step.${part}`);
+    // With 2 or more groups, the line counts the words ("Building words: 100 of 250").
+    const group = auto.progress?.group;
+    const progress = part && (group && group.groups > 1 && part !== 'extract'
+        ? t(`wordRelated:addWordsPage.auto.step.${part}Count`, { done: group.done, total: group.total })
+        : t(`wordRelated:addWordsPage.auto.step.${part}`));
     const header = (
         <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -332,7 +336,16 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
                 {state.stage === 'choose' && <ChooseWordsStage state={state} dispatch={dispatch} pending={resolve.isPending} failed={resolve.isError} onLookUp={lookUp} />}
                 {state.stage === 'partOfSpeech' && <PartOfSpeechStage state={state} dispatch={dispatch} focusRequest={focusRequest} />}
                 {state.stage === 'meaning' && (
-                    <MeaningStage state={state} dispatch={dispatch} pending={build.isPending} failed={build.isError} onBuild={buildWords} focusRequest={focusRequest} />
+                    <MeaningStage
+                        state={state}
+                        dispatch={dispatch}
+                        pending={build.isPending}
+                        progress={build.progress}
+                        slow={build.slow}
+                        failed={build.isError}
+                        onBuild={buildWords}
+                        focusRequest={focusRequest}
+                    />
                 )}
                 {summary && (
                     <SummaryStage
@@ -360,7 +373,13 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
     const content = (
         // `relative`: the loading of the automatic run covers this area only, not the page title.
         <div className={cn('relative flex flex-col gap-4', auto.running && 'min-h-[60dvh]')}>
-            {auto.running && <AutoRunScreen step={progress ?? t('wordRelated:addWordsPage.paste.finding')} />}
+            {auto.running && (
+                <AutoRunScreen
+                    step={progress ?? t('wordRelated:addWordsPage.paste.finding')}
+                    value={auto.progress && autoRunValue(auto.progress)}
+                    note={auto.progress?.slow ? t('wordRelated:addWordsPage.auto.estonianSlow') : undefined}
+                />
+            )}
             {view === 'input' && pasteStage}
             {view === 'auto' && summary && (
                 <AutoResultView

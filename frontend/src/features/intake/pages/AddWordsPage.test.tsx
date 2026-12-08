@@ -355,6 +355,45 @@ describe('AddWordsPage — the meaning stage', () => {
         expect(await screen.findByText('Ladu adds the Estonian word when you build the words.')).toBeInTheDocument();
     });
 
+    describe('a long list with Estonian', () => {
+        const ESTONIAN = { ...SESSION, languages: ['German', 'English', 'Estonian'] };
+        const SLOW = 'Estonian can make this slower, because Ladu also asks an online dictionary.';
+        const words = (count: number) => Array.from({ length: count }, (_, i) => `w${i}`);
+        /** Each word is sure, with an Estonian word that comes later (the build asks Ekilex). */
+        const resolvedFor = (list: string[]) =>
+            Object.fromEntries(list.map((word) => [word, answer([group(word, word, 'x', { English: { word: `${word}-en` } }, { ekilexNeeded: true })], 'sure')]));
+
+        async function paste(count: number, session = ESTONIAN) {
+            const opened = await open({ resolved: resolvedFor(words(count)), draftWait: 30 }, session);
+            await opened.user.click(textBox());
+            await opened.user.paste(words(count).join(','));
+            return opened;
+        }
+
+        it.each([
+            ['51 words with Estonian', 51, ESTONIAN, true],
+            ['50 words with Estonian', 50, ESTONIAN, false],
+            ['51 words without Estonian', 51, SESSION, false],
+        ])('on the Input view, the time warning for %s shows: %s', async (_name, count, session, shown) => {
+            await paste(count, session);
+
+            expect(screen.queryByText(SLOW) !== null).toBe(shown);
+        });
+
+        it('builds in groups of 25: the busy button counts the words, with the warning', async () => {
+            const { user, fake } = await paste(60);
+            await user.click(findButton());
+            await user.click(await screen.findByRole('button', { name: 'Next' }));
+            await screen.findByRole('heading', { name: 'Check the meaning' });
+            await user.click(buildButton());
+
+            expect(await screen.findByRole('button', { name: 'Building words: 25 of 60' })).toBeDisabled();
+            expect(screen.getByText(SLOW)).toBeInTheDocument();
+            await screen.findByRole('heading', { name: 'Summary' });
+            expect(fake.draftRequests.map((items) => items.length)).toEqual([25, 25, 10]);
+        });
+    });
+
     it('waits for the doubtful words: a press confirms and takes back, another meaning confirms too', async () => {
         const { user } = await openStage();
         expect(buildButton()).toBeDisabled();
@@ -1392,6 +1431,31 @@ describe('AddWordsPage — text mode', () => {
             expect(countOf('discarded word')).toBe('1');
             expect(screen.getByText('Go through the steps to add them.')).toBeInTheDocument();
             expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument();
+        });
+
+        it('fills one bar for the whole run and counts the words; with Estonian it warns, before and during the run', async () => {
+            const many = Array.from({ length: 60 }, (_, i) => `w${i}`);
+            const resolved = Object.fromEntries(many.map((word) => {
+                const found = own(word, foundWord('Noun'));
+                return [word, { ...found, groups: [{ ...found.groups[0]!, ekilexNeeded: true as const }] }];
+            }));
+            const app = await open(
+                { extractRows: many.map((word) => extractRow(word)), resolved, draftWait: 30 },
+                { ...SESSION, languages: ['German', 'English', 'Estonian'] },
+                'text',
+            );
+            await app.user.click(pasteBox());
+            await app.user.paste(many.join(' '));
+            const slow = 'Estonian can make this slower, because Ladu also asks an online dictionary.';
+            expect(screen.getByText(slow)).toBeInTheDocument();
+            await app.user.click(autoButton());
+
+            // After the first group of 25: the share of finding and looking up (30%), and 25 of 60 of building (70%).
+            const loading = await screen.findByRole('status', { name: 'Building words: 25 of 60' });
+            expect(within(loading).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '59');
+            expect(within(loading).getByText(slow)).toBeInTheDocument();
+            expect(await result()).toBeInTheDocument();
+            expect(app.fake.draftRequests.map((items) => items.length)).toEqual([25, 25, 10]);
         });
 
         it('says which part runs, and the text cannot change meanwhile', async () => {

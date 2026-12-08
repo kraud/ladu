@@ -76,6 +76,7 @@
       "notSaved": "Ei salvestata",
       "build": "Koosta sõnad",
       "building": "Sõnade koostamine…",
+      "buildingCount": "Sõnade koostamine: {{done}} / {{total}}",
       "failed": "Sinu sõnu ei õnnestunud kontrollida."
     },
     "summary": {
@@ -209,7 +210,9 @@
       "step": {
         "extract": "Sõnade otsimine sinu tekstist…",
         "resolve": "Tähenduste otsimine…",
-        "drafts": "Sõnade loomine…"
+        "drafts": "Sõnade loomine…",
+        "resolveCount": "Tähenduste otsimine: {{done}} / {{total}} sõna",
+        "draftsCount": "Sõnade loomine: {{done}} / {{total}}"
       },
       "failed": "Ladu ei saanud lõpetada. Midagi ei muutunud.",
       "retry": "Proovi uuesti",
@@ -250,7 +253,8 @@
       "guessesWhy_one": "Sellel sõnal on mitu võimalikku tähendust.",
       "guessesWhy_other": "Neil sõnadel on mitu võimalikku tähendust.",
       "textHint": "Puuduta märgitud sõna, et näha selle tähendust.",
-      "finish": "Lõpeta automaatselt"
+      "finish": "Lõpeta automaatselt",
+      "estonianSlow": "Eesti keel võib seda aeglustada, sest Ladu küsib ka veebisõnastikult."
     }
   },
   "addWordPage": {

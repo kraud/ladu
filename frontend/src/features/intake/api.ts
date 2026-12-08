@@ -22,9 +22,16 @@ export const ESTONIAN_DRAFT_GROUP_SIZE = 25;
  */
 export type GroupMemo = Map<string, unknown[]>;
 
+/** How far one grouped call is: items done, of how many, and in how many groups. */
+export interface GroupProgress {
+    done: number;
+    total: number;
+    groups: number;
+}
+
 export interface GroupOptions {
-    /** After each group: how many groups are done, of how many. Also once with 0 before the first. */
-    onGroup?: (done: number, total: number) => void;
+    /** Once before the first group (done 0), then after each group. */
+    onGroup?: (progress: GroupProgress) => void;
     memo?: GroupMemo;
 }
 
@@ -37,7 +44,8 @@ export function inGroups<T>(items: readonly T[], size: number): T[][] {
 
 async function inSequence<T, R>(groups: T[][], send: (group: T[]) => Promise<R[]>, keyOf: (group: T[]) => string, { onGroup, memo }: GroupOptions): Promise<R[]> {
     const answers: R[] = [];
-    onGroup?.(0, groups.length);
+    const total = groups.reduce((sum, group) => sum + group.length, 0);
+    onGroup?.({ done: 0, total, groups: groups.length });
     for (const [index, group] of groups.entries()) {
         const key = keyOf(group);
         let answer = memo?.get(key) as R[] | undefined;
@@ -46,7 +54,7 @@ async function inSequence<T, R>(groups: T[][], send: (group: T[]) => Promise<R[]
             memo?.set(key, answer);
         }
         answers.push(...answer);
-        onGroup?.(index + 1, groups.length);
+        onGroup?.({ done: Math.min(total, (index + 1) * groups[0].length), total, groups: groups.length });
     }
     return answers;
 }
@@ -71,6 +79,12 @@ export async function extractText(body: ExtractBody): Promise<ExtractAnswer> {
 
 /** A row that can make the server ask Ekilex: a word in Estonian, or no Estonian word yet. */
 const hasEstonian = (item: DraftRequestItem): boolean => item.ekilexFor !== undefined || item.picks.some((pick) => pick.language === 'Estonian');
+
+/** Over this many words with Estonian, the page says that the run can be slow (plan word-intake-4b-limits.md, OP-4). */
+export const ESTONIAN_SLOW_WORDS = 50;
+
+/** A build that can be slow: more than ESTONIAN_SLOW_WORDS rows, and a row with Estonian. */
+export const isSlowBuild = (items: DraftRequestItem[]): boolean => items.length > ESTONIAN_SLOW_WORDS && items.some(hasEstonian);
 
 /**
  * For the chosen meaning of each row: the forms, what stops a save, and the user's matching words. Reads only.

@@ -2381,6 +2381,18 @@
   text-align: center;
   animation: page-in 0.3s ease;
 }
+/* A measured bar (`value`): its width is the work that is done, not the time. */
+.loading-story-bar[data-measured] > span {
+  animation: none;
+  transition: width 0.3s ease;
+}
+/* A line that stays under the changing line, for example the Estonian warning of word intake. */
+.loading-story-note {
+  max-width: min(28rem, 85vw);
+  font-size: 14px;
+  color: var(--fg);
+  text-align: center;
+}
 @media (prefers-reduced-motion: reduce) {
   .loading-story {
     transition: none;
@@ -2389,6 +2401,9 @@
   .loading-story-bar[data-endless]::after,
   .loading-story-bar > span {
     animation: none;
+  }
+  .loading-story-bar[data-measured] > span {
+    transition: none;
   }
 }
 

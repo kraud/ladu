@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
 import { makeIntakeHandlers } from '@/test/msw/intakeHandlers';
-import { buildDrafts, inGroups, resolveIntake, type GroupMemo } from './api';
+import { buildDrafts, inGroups, isSlowBuild, resolveIntake, type GroupMemo } from './api';
 import type { DraftRequestItem } from './types';
 
 const words = (count: number) => Array.from({ length: count }, (_, i) => ({ text: `w${i}` }));
@@ -39,13 +39,13 @@ describe('resolveIntake', () => {
         expect(answers.map((answer) => answer.text)).toEqual(words(250).map((word) => word.text));
     });
 
-    it('says how many groups are done', async () => {
+    it('says how many words are done', async () => {
         fake();
         const progress: string[] = [];
 
-        await resolveIntake(body(250), { onGroup: (done, total) => progress.push(`${done}/${total}`) });
+        await resolveIntake(body(250), { onGroup: ({ done, total, groups }) => progress.push(`${done}/${total} in ${groups}`) });
 
-        expect(progress).toEqual(['0/3', '1/3', '2/3', '3/3']);
+        expect(progress).toEqual(['0/250 in 3', '100/250 in 3', '200/250 in 3', '250/250 in 3']);
     });
 
     it('fails when a group fails; the next call sends only the groups that are left', async () => {
@@ -85,5 +85,13 @@ describe('buildDrafts', () => {
         await buildDrafts([...drafts(29), { ...draft('house'), ekilexFor: 'Estonian' }]);
 
         expect(intake.draftRequests.map((items) => items.length)).toEqual([25, 5]);
+    });
+});
+
+describe('isSlowBuild', () => {
+    it('is true over 50 rows with Estonian, and only then', () => {
+        expect(isSlowBuild([...drafts(50), draft('maja', 'Estonian')])).toBe(true);
+        expect(isSlowBuild([...drafts(49), draft('maja', 'Estonian')])).toBe(false);
+        expect(isSlowBuild(drafts(250))).toBe(false);
     });
 });

@@ -8,7 +8,7 @@
  */
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { buildDrafts, extractText, resolveIntake, type GroupMemo } from './api';
+import { buildDrafts, extractText, isSlowBuild, resolveIntake, type GroupMemo, type GroupProgress } from './api';
 import { autoRunTiming } from './autoRunTiming';
 import { applyAll, callsFrom, finished, meaningRule, summaryRule } from './autoFinish';
 import { lookupRequest } from './chooseWords';
@@ -19,16 +19,32 @@ import type { IntakeState, ResolvedItem, Stage } from './types';
 /** The part of the run that waits for the server (the progress line names it). */
 export type AutoPart = 'extract' | 'resolve' | 'drafts';
 
+/** Where the run is: the part, how far its groups are, and (drafts) whether Estonian can make it slow. */
+export interface AutoProgress {
+    part: AutoPart;
+    group?: GroupProgress;
+    slow?: boolean;
+}
+
+/** The share of the bar of each part, from and to (user decision, plan word-intake-4b-limits.md): building is the slow part. */
+const SHARES: Record<AutoPart, [number, number]> = { extract: [0, 0.1], resolve: [0.1, 0.3], drafts: [0.3, 1] };
+
+/** The bar of the whole run, 0 to 1. A part that does not run is skipped, so the bar never goes back. */
+export function autoRunValue({ part, group }: AutoProgress): number {
+    const [from, to] = SHARES[part];
+    return from + (to - from) * (group && group.total > 0 ? group.done / group.total : 0);
+}
+
 /**
  * The pipeline on a copy of `start`, from the stage `from`. The server refuses an empty list: a call with no items is skipped.
  * `memo` keeps the answers of the groups that succeeded, so a retry after a failure sends only the groups that are left.
  */
-export async function runPipeline(start: IntakeState, from: Stage, onPart: (part: AutoPart) => void, memo?: GroupMemo): Promise<IntakeState> {
+export async function runPipeline(start: IntakeState, from: Stage, report: (progress: AutoProgress) => void, memo?: GroupMemo): Promise<IntakeState> {
     let copy = start;
     const calls = callsFrom(from);
     const extract = calls.extract || !copy.extract;
     if (extract) {
-        onPart('extract');
+        report({ part: 'extract' });
         const text = copy.pasteText;
         const { rows, tokens } = await extractText({ language: copy.language, text });
         copy = intakeReducer(copy, { type: 'extracted', rows, tokens, text });
@@ -37,8 +53,9 @@ export async function runPipeline(start: IntakeState, from: Stage, onPart: (part
         const { items, forms } = lookupRequest(copy);
         let answers: ResolvedItem[] = [];
         if (items.length > 0) {
-            onPart('resolve');
-            answers = await resolveIntake({ language: copy.language, targetLanguages: copy.targetLanguages, items }, { memo });
+            report({ part: 'resolve' });
+            const onGroup = (group: GroupProgress) => report({ part: 'resolve', group });
+            answers = await resolveIntake({ language: copy.language, targetLanguages: copy.targetLanguages, items }, { memo, onGroup });
         }
         copy = intakeReducer(copy, { type: 'resolved', items: answers, forms });
     }
@@ -46,8 +63,9 @@ export async function runPipeline(start: IntakeState, from: Stage, onPart: (part
     copy = applyAll(copy, meaningRule(copy));
     const { sent, items } = draftRequest(copy);
     if (items.length > 0) {
-        onPart('drafts');
-        const answers = await buildDrafts(items, { memo });
+        const slow = isSlowBuild(items);
+        report({ part: 'drafts', slow });
+        const answers = await buildDrafts(items, { memo, onGroup: (group) => report({ part: 'drafts', group, slow }) });
         copy = intakeReducer(copy, { type: 'drafted', sent, answers });
     }
     copy = applyAll(copy, summaryRule(summarize(copy)));
@@ -56,14 +74,14 @@ export async function runPipeline(start: IntakeState, from: Stage, onPart: (part
 
 /** Runs the pipeline from `from` on a copy of `state`; one `autoFinished` at the end; nothing on a failure. */
 export function useAutoFinish(state: IntakeState, dispatch: (action: IntakeAction) => void) {
-    const [part, setPart] = useState<AutoPart>();
+    const [progress, setProgress] = useState<AutoProgress>();
     const [memo] = useState<GroupMemo>(() => new Map());
     const mutation = useMutation({
         mutationFn: async ({ from, start }: { from: Stage; start: IntakeState }) => {
             // Also a failure waits: the loading screen does not flash.
             const minimum = new Promise((resolve) => window.setTimeout(resolve, autoRunTiming.minMs));
             try {
-                return await runPipeline(start, from, setPart, memo);
+                return await runPipeline(start, from, setProgress, memo);
             } finally {
                 await minimum;
             }
@@ -72,7 +90,7 @@ export function useAutoFinish(state: IntakeState, dispatch: (action: IntakeActio
             memo.clear();
             dispatch({ type: 'autoFinished', state: final });
         },
-        onSettled: () => setPart(undefined),
+        onSettled: () => setProgress(undefined),
     });
     const from = mutation.variables?.from;
     const run = (stage: Stage) => mutation.mutate({ from: stage, start: state });
@@ -81,7 +99,9 @@ export function useAutoFinish(state: IntakeState, dispatch: (action: IntakeActio
         /** The same stage as the failed run. */
         retry: () => from && run(from),
         running: mutation.isPending,
-        part: mutation.isPending ? part : undefined,
+        part: mutation.isPending ? progress?.part : undefined,
+        /** Where the run is (only while it runs). */
+        progress: mutation.isPending ? progress : undefined,
         failed: mutation.isError,
         /** Where the failed run started: its alert shows there. */
         from: mutation.isError ? from : undefined,

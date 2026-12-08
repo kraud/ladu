@@ -27,6 +27,7 @@ import { MeaningCard } from '../components/MeaningCard';
 import { AUTO, chosenGroup, formOrigin, isNotFound, meaningTab, needsConfirm, type IntakeAction, type MeaningTab } from '../intakeState';
 import { MEANING_MARKS } from '../markLook';
 import { showCard } from '../showCard';
+import type { GroupProgress } from '../api';
 import type { IntakeRow, IntakeState } from '../types';
 
 /** The tabs, in their order. */
@@ -37,6 +38,8 @@ export function MeaningStage({
     state,
     dispatch,
     pending,
+    progress,
+    slow,
     failed,
     onBuild,
     focusRequest,
@@ -44,6 +47,10 @@ export function MeaningStage({
     state: IntakeState;
     dispatch: (action: IntakeAction) => void;
     pending: boolean;
+    /** How far "Build words" is; with 2 or more groups the busy button counts the words. */
+    progress?: GroupProgress;
+    /** The build has more than 50 rows with Estonian: a line says that it can be slow. */
+    slow?: boolean;
     failed: boolean;
     onBuild: () => void;
     /** A tap on a word of the text panel: open the tab of the card of this row, and show the card (`showCard`). */
@@ -243,8 +250,13 @@ export function MeaningStage({
                             {t('wordRelated:addWordsPage.meaning.left', { count: unconfirmed.length })}
                         </span>
                     )}
+                    {slow && <span className="text-sm text-(--muted)">{t('wordRelated:addWordsPage.auto.estonianSlow')}</span>}
                     <Button type="button" onClick={onBuild} disabled={pending || unconfirmed.length > 0}>
-                        {pending ? t('wordRelated:addWordsPage.meaning.building') : t('wordRelated:addWordsPage.meaning.build')}
+                        {!pending
+                            ? t('wordRelated:addWordsPage.meaning.build')
+                            : progress && progress.groups > 1
+                              ? t('wordRelated:addWordsPage.meaning.buildingCount', { done: progress.done, total: progress.total })
+                              : t('wordRelated:addWordsPage.meaning.building')}
                     </Button>
                 </div>
             </StickyFooter>

@@ -14,6 +14,9 @@ export const MAX_TEXT_CHARACTERS = 3000;
  */
 export const MAX_SELECTED = 250;
 
+/** About how many words a text has, before `extract` splits it (runs of letters): only for a hint. */
+export const roughWordCount = (text: string): number => text.match(/\p{L}+/gu)?.length ?? 0;
+
 /** The base form of a row: the user's choice for an ambiguous row, else the first candidate; none when not found. */
 export const lemmaOf = (row: ExtractRow, choices: Record<string, string>): string | undefined =>
     row.candidates.find((candidate) => candidate.lemma === choices[row.id])?.lemma ?? row.candidates[0]?.lemma;

@@ -76,6 +76,7 @@
       "notSaved": "Not saved",
       "build": "Build words",
       "building": "Building words…",
+      "buildingCount": "Building words: {{done}} of {{total}}",
       "failed": "Could not check your words."
     },
     "summary": {
@@ -209,7 +210,9 @@
       "step": {
         "extract": "Finding words in your text…",
         "resolve": "Looking up meanings…",
-        "drafts": "Building words…"
+        "drafts": "Building words…",
+        "resolveCount": "Looking up meanings: {{done}} of {{total}} words",
+        "draftsCount": "Building words: {{done}} of {{total}}"
       },
       "failed": "Ladu could not finish. Nothing changed.",
       "retry": "Try again",
@@ -250,7 +253,8 @@
       "guessesWhy_one": "This word has more than one possible meaning.",
       "guessesWhy_other": "These words have more than one possible meaning.",
       "textHint": "Tap a marked word to see its meaning.",
-      "finish": "Finish automatically"
+      "finish": "Finish automatically",
+      "estonianSlow": "Estonian can make this slower, because Ladu also asks an online dictionary."
     }
   },
   "addWordPage": {

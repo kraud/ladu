@@ -76,6 +76,7 @@
       "notSaved": "Wird nicht gespeichert",
       "build": "Wörter erstellen",
       "building": "Wörter werden erstellt…",
+      "buildingCount": "Wörter werden erstellt: {{done}} von {{total}}",
       "failed": "Deine Wörter konnten nicht geprüft werden."
     },
     "summary": {
@@ -209,7 +210,9 @@
       "step": {
         "extract": "Wörter in deinem Text werden gesucht…",
         "resolve": "Bedeutungen werden nachgeschlagen…",
-        "drafts": "Wörter werden erstellt…"
+        "drafts": "Wörter werden erstellt…",
+        "resolveCount": "Bedeutungen werden nachgeschlagen: {{done}} von {{total}} Wörtern",
+        "draftsCount": "Wörter werden erstellt: {{done}} von {{total}}"
       },
       "failed": "Ladu konnte nicht fertig werden. Nichts wurde geändert.",
       "retry": "Erneut versuchen",
@@ -250,7 +253,8 @@
       "guessesWhy_one": "Dieses Wort hat mehr als eine mögliche Bedeutung.",
       "guessesWhy_other": "Diese Wörter haben mehr als eine mögliche Bedeutung.",
       "textHint": "Tippe auf ein markiertes Wort, um seine Bedeutung zu sehen.",
-      "finish": "Automatisch abschließen"
+      "finish": "Automatisch abschließen",
+      "estonianSlow": "Estnisch kann das verlangsamen, weil Ladu auch ein Online-Wörterbuch fragt."
     }
   },
   "addWordPage": {

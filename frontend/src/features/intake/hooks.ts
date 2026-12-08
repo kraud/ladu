@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { metricsKeys } from '@/features/metrics/keys';
 import { tagKeys } from '@/features/tags/keys';
 import { wordKeys } from '@/features/words/keys';
-import { buildDrafts, extractText, resolveIntake, saveBatch, type GroupMemo } from './api';
+import { buildDrafts, extractText, isSlowBuild, resolveIntake, saveBatch, type GroupMemo, type GroupProgress } from './api';
 import { storageKey, write } from './intakeState';
 import type { DraftRequestItem, IntakeMode, ResolveBody } from './types';
 
@@ -23,10 +23,23 @@ export function useResolveIntake() {
 /** The manual path of the text page; the automatic run calls `extractText` itself. */
 export const useExtractText = () => useMutation({ mutationFn: extractText });
 
-/** "Build words": `drafts` in groups, as `useResolveIntake`. */
+/**
+ * "Build words": `drafts` in groups, as `useResolveIntake`. `progress`: how far the groups are, while it runs;
+ * `slow`: the build has more than 50 rows with Estonian (the page says that it can be slow).
+ */
 export function useBuildDrafts() {
     const memo = useGroupMemo();
-    return useMutation({ mutationFn: (items: DraftRequestItem[]) => buildDrafts(items, { memo }), onSuccess: () => memo.clear() });
+    const [progress, setProgress] = useState<GroupProgress>();
+    const [slow, setSlow] = useState(false);
+    const mutation = useMutation({
+        mutationFn: (items: DraftRequestItem[]) => {
+            setSlow(isSlowBuild(items));
+            return buildDrafts(items, { memo, onGroup: setProgress });
+        },
+        onSuccess: () => memo.clear(),
+        onSettled: () => setProgress(undefined),
+    });
+    return { ...mutation, progress: mutation.isPending ? progress : undefined, slow: mutation.isPending && slow };
 }
 
 /** A saved list is done: its stored state goes, also when the user left the page during the save. */

@@ -79,6 +79,7 @@
       "notSaved": "Non enregistré",
       "build": "Créer les mots",
       "building": "Création des mots…",
+      "buildingCount": "Création des mots : {{done}} sur {{total}}",
       "failed": "Impossible de vérifier tes mots."
     },
     "summary": {
@@ -214,7 +215,9 @@
       "step": {
         "extract": "Recherche des mots dans ton texte…",
         "resolve": "Recherche des sens…",
-        "drafts": "Création des mots…"
+        "drafts": "Création des mots…",
+        "resolveCount": "Recherche des sens : {{done}} mots sur {{total}}",
+        "draftsCount": "Création des mots : {{done}} sur {{total}}"
       },
       "failed": "Ladu n’a pas pu terminer. Rien n’a changé.",
       "retry": "Réessayer",
@@ -255,7 +258,8 @@
       "guessesWhy_one": "Ce mot a plusieurs sens possibles.",
       "guessesWhy_other": "Ces mots ont plusieurs sens possibles.",
       "textHint": "Touche un mot marqué pour voir son sens.",
-      "finish": "Terminer automatiquement"
+      "finish": "Terminer automatiquement",
+      "estonianSlow": "L’estonien peut rendre cela plus lent, car Ladu consulte aussi un dictionnaire en ligne."
     }
   },
   "addWordPage": {

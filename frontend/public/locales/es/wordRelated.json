@@ -79,6 +79,7 @@
       "notSaved": "No se guarda",
       "build": "Preparar palabras",
       "building": "Preparando palabras…",
+      "buildingCount": "Preparando palabras: {{done}} de {{total}}",
       "failed": "No se pudieron comprobar tus palabras."
     },
     "summary": {
@@ -214,7 +215,9 @@
       "step": {
         "extract": "Buscando palabras en tu texto…",
         "resolve": "Buscando los significados…",
-        "drafts": "Creando las palabras…"
+        "drafts": "Creando las palabras…",
+        "resolveCount": "Buscando los significados: {{done}} de {{total}} palabras",
+        "draftsCount": "Creando las palabras: {{done}} de {{total}}"
       },
       "failed": "Ladu no pudo terminar. No cambió nada.",
       "retry": "Intentar de nuevo",
@@ -255,7 +258,8 @@
       "guessesWhy_one": "Esta palabra tiene más de un significado posible.",
       "guessesWhy_other": "Estas palabras tienen más de un significado posible.",
       "textHint": "Toca una palabra marcada para ver su significado.",
-      "finish": "Terminar automáticamente"
+      "finish": "Terminar automáticamente",
+      "estonianSlow": "El estonio puede hacer esto más lento, porque Ladu también consulta un diccionario en línea."
     }
   },
   "addWordPage": {
