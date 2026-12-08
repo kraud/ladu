@@ -188,6 +188,15 @@ const changeRow = (state: IntakeState, rowId: string, change: (row: IntakeRow) =
 const STAGES: Stage[] = ['paste', 'choose', 'partOfSpeech', 'meaning', 'summary'];
 export const stageIndex = (stage: Stage): number => STAGES.indexOf(stage);
 
+/**
+ * Text mode: the rows still answer the ticks and base forms of "Choose words", so a new lookup is not needed.
+ * A change of the text, the languages, a tick or a base form resets `reached` to the stage of the change (`sourceOf`),
+ * so a reached stage after "Choose words" means no such change since the last lookup.
+ */
+export function lookupCurrent(state: IntakeState): boolean {
+    return Boolean(state.extract) && stageIndex(state.reached ?? state.stage) > stageIndex('choose');
+}
+
 /** What the later stages are made from: after a change of it, they are passed again with their buttons. */
 const sourceOf = ({ mode, text, pasteText, extract, language, listPartOfSpeech, targetLanguages, rows }: IntakeState): string =>
     JSON.stringify([

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Lang, PartOfSpeech } from '@/ts/enums';
 import { foundWord } from '@/test/msw/intakeHandlers';
-import { applyAll, callsFrom, finished, meaningRule, summaryRule } from './autoFinish';
+import { applyAll, callsFrom, finished, finishWithoutCalls, meaningRule, summaryRule } from './autoFinish';
 import { initialState, intakeReducer } from './intakeState';
 import { summarize } from './summary';
 import type { DraftedItem, IntakeState, ResolvedItem } from './types';
@@ -16,11 +16,52 @@ function doubtful(text: string): ResolvedItem {
 }
 const resolved = (items: ResolvedItem[]): IntakeState => intakeReducer(initialState(ACCOUNT), { type: 'resolved', items });
 
+/** A text state after its first lookup, with the given rows: the stages up to Part of speech are reached. */
+const looked = (items: ResolvedItem[]): IntakeState => {
+    const extracted = intakeReducer(initialState(ACCOUNT), { type: 'extracted', rows: [], tokens: [], text: 'x' });
+    return intakeReducer(extracted, { type: 'resolved', items });
+};
+
 describe('callsFrom', () => {
     it('makes every call from Input, no extract from "Choose words", and only drafts from the later stages', () => {
-        expect(callsFrom('paste')).toEqual({ extract: true, resolve: true });
-        expect(callsFrom('choose')).toEqual({ extract: false, resolve: true });
-        for (const stage of ['partOfSpeech', 'meaning', 'summary'] as const) expect(callsFrom(stage)).toEqual({ extract: false, resolve: false });
+        const state = looked([sure('a')]);
+        expect(callsFrom(state, 'paste')).toEqual({ extract: true, resolve: true });
+        for (const stage of ['partOfSpeech', 'meaning', 'summary'] as const) expect(callsFrom(state, stage)).toEqual({ extract: false, resolve: false });
+    });
+
+    it('looks up again from "Choose words" only after a change there', () => {
+        const state = intakeReducer(looked([sure('a')]), { type: 'goTo', stage: 'choose' });
+        expect(callsFrom(state, 'choose')).toEqual({ extract: false, resolve: false });
+
+        const changed = intakeReducer(state, { type: 'toggleTick', rowId: 'r1' });
+        expect(callsFrom(changed, 'choose')).toEqual({ extract: false, resolve: true });
+    });
+
+    it('makes every call when the state has no extract', () => {
+        expect(callsFrom(resolved([sure('a')]), 'meaning')).toEqual({ extract: true, resolve: true });
+    });
+});
+
+describe('finishWithoutCalls', () => {
+    const drafted: DraftedItem = {
+        translations: ACCOUNT.map((language) => ({ language, word: 'x', status: 'found' as const, cases: [] })), problems: {}, complete: true, matches: [],
+    };
+    const built = (state: IntakeState) => intakeReducer(intakeReducer(state, { type: 'goTo', stage: 'meaning' }), {
+        type: 'drafted', sent: state.rows.map((row) => ({ rowId: row.id, version: row.version })), answers: state.rows.map(() => drafted),
+    });
+
+    it('gives the result at once when every word is built and the lookup is still valid', () => {
+        const state = intakeReducer(built(looked([doubtful('a')])), { type: 'goTo', stage: 'choose' });
+        const result = finishWithoutCalls(state, 'choose');
+
+        expect(result).toMatchObject({ stage: 'summary', view: 'auto', dismissIncomplete: true, dismissNotFound: true });
+        // The meaning rule ran: the doubtful word is a guess.
+        expect(result!.rows[0]).toMatchObject({ confirmed: true, autoConfirmed: true });
+    });
+
+    it('needs a call when a word is not built, or when the run starts on Input', () => {
+        expect(finishWithoutCalls(looked([sure('a')]), 'meaning')).toBeUndefined();
+        expect(finishWithoutCalls(built(looked([sure('a')])), 'paste')).toBeUndefined();
     });
 });
 

@@ -8,13 +8,17 @@
  *   2 good languages; the two "Dismiss all" ticks leave out the words that are not ready (they stay in their tabs).
  * See `.context/features/word-intake.md`, "Paste a text".
  */
-import { intakeReducer, needsConfirm, type IntakeAction } from './intakeState';
-import type { Summary } from './summary';
+import { draftRequest, intakeReducer, lookupCurrent, needsConfirm, type IntakeAction } from './intakeState';
+import { summarize, type Summary } from './summary';
 import type { IntakeState, Stage } from './types';
 
-/** Where the calls start: Input → extract; Choose words → resolve; later stages → drafts only. */
-export function callsFrom(stage: Stage): { extract: boolean; resolve: boolean } {
-    return { extract: stage === 'paste', resolve: stage === 'paste' || stage === 'choose' };
+/**
+ * The calls of a run from `stage`: Input → extract and resolve; Choose words → resolve, but only when the ticks
+ * or base forms changed since the last lookup (`lookupCurrent`); later stages → drafts only. No extract: from the start.
+ */
+export function callsFrom(state: IntakeState, stage: Stage): { extract: boolean; resolve: boolean } {
+    const extract = stage === 'paste' || !state.extract;
+    return { extract, resolve: extract || (stage === 'choose' && !lookupCurrent(state)) };
 }
 
 /** Stage 4: autoConfirm for each needsConfirm row that is not confirmed and not dropped ([] when none). */
@@ -45,4 +49,21 @@ export function applyAll(state: IntakeState, actions: IntakeAction[]): IntakeSta
 /** The state that `autoFinished` gets: the summary, reached, in the automatic result, on its first tab. */
 export function finished(state: IntakeState): IntakeState {
     return { ...state, stage: 'summary', reached: 'summary', view: 'auto', summaryTab: undefined };
+}
+
+/** The end of every run, after the words are built: the summary rule, then the result. */
+export function finishSummary(state: IntakeState): IntakeState {
+    return finished(applyAll(state, summaryRule(summarize(state))));
+}
+
+/**
+ * The result of a run from `stage` that needs no call, or undefined when it needs one. With no call there is no
+ * loading screen: the result opens at once (for example, back to the result after the user only looked at the steps).
+ * The meaning rule does not change a row's version, so it does not change the drafts.
+ */
+export function finishWithoutCalls(state: IntakeState, stage: Stage): IntakeState | undefined {
+    const calls = callsFrom(state, stage);
+    if (calls.extract || calls.resolve) return undefined;
+    const confirmed = applyAll(state, meaningRule(state));
+    return draftRequest(confirmed).items.length > 0 ? undefined : finishSummary(confirmed);
 }

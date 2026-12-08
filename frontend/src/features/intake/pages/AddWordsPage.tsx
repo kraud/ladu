@@ -28,7 +28,7 @@ import { lookupRequest, selectedKeys } from '../chooseWords';
 import { StageTextPanel } from '../components/StageTextPanel';
 import { useBuildDrafts, useExtractText, useResolveIntake, useSaveBatch } from '../hooks';
 import { IntakeKindContext } from '../intakeKind';
-import { AUTO, draftRequest, initialState, isEmpty, useIntakeState, canReturnToResult, viewOf } from '../intakeState';
+import { AUTO, draftRequest, initialState, isEmpty, lookupCurrent, useIntakeState, canReturnToResult, viewOf } from '../intakeState';
 import { parseList } from '../parseList';
 import { AutoRunScreen } from '../components/AutoRunScreen';
 import { AutoResultView } from '../stages/AutoResultView';
@@ -126,6 +126,11 @@ function IntakePage({ mode }: { mode: IntakeMode }) {
 
     /** Text mode: the ticked words of "Choose words" go to `resolve` as base forms. */
     function lookUp() {
+        // No tick and no base form changed since the last lookup: its answers, and the words built from them, stay.
+        if (lookupCurrent(state)) {
+            dispatch({ type: 'goTo', stage: state.listPartOfSpeech === AUTO ? 'partOfSpeech' : 'meaning' });
+            return;
+        }
         const { items, forms } = lookupRequest(state);
         resolve.mutate(
             { language: state.language, targetLanguages: state.targetLanguages, items },

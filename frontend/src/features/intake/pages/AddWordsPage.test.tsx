@@ -45,10 +45,10 @@ const countOf = (label: string) => screen.getByText(label).closest('.stat-card')
 const result = () => screen.findByText(/^new words?$/);
 /** A reached stage in the step list. */
 const stepButton = (name: string) => within(screen.getByRole('list', { name: 'Steps' })).getByRole('button', { name: new RegExp(name) });
-/** Text page: from the automatic result to a stage, with the step list. */
+/** Text page: from the automatic result to a stage, with the step list. "Go through the steps" opens "Choose words". */
 async function throughSteps(user: ReturnType<typeof userEvent.setup>, stage?: string) {
     await user.click(await screen.findByRole('button', { name: 'Go through the steps' }));
-    if (stage) await user.click(stepButton(stage));
+    if (stage && stage !== 'Choose words') await user.click(stepButton(stage));
 }
 
 async function choose(user: ReturnType<typeof userEvent.setup>, select: string, option: string) {
@@ -1350,8 +1350,7 @@ describe('AddWordsPage — text mode', () => {
         await user.click(autoButton());
         await throughSteps(user);
         expect(steps()).toEqual(['1Input', '2Choose words', '3Part of speech', '4Meaning', '5Summary']);
-        expect(currentStep()).toHaveTextContent('Summary');
-        await user.click(stepButton('Choose words'));
+        expect(currentStep()).toHaveTextContent('Choose words');
         await screen.findByRole('heading', { name: 'Choose words' });
         await user.click(screen.getByRole('button', { name: /^Look up/ }));
         await screen.findByRole('heading', { name: 'Check the part of speech' });
@@ -1514,12 +1513,14 @@ describe('AddWordsPage — text mode', () => {
             expect(await screen.findByText('No words found in this text.')).toBeInTheDocument();
         });
 
-        it('opens the summary with the step list from "Go through the steps"', async () => {
+        it('opens "Choose words" with the step list from "Go through the steps", and the later stages stay reached', async () => {
             const { user } = await find();
             await throughSteps(user);
 
+            expect(await screen.findByRole('heading', { name: 'Choose words' })).toBeInTheDocument();
+            expect(currentStep()).toHaveTextContent('Choose words');
+            await user.click(stepButton('Summary'));
             expect(await screen.findByRole('heading', { name: 'Summary' })).toBeInTheDocument();
-            expect(currentStep()).toHaveTextContent('Summary');
         });
 
         it('shows the stored result again after a reload, with no call', async () => {
@@ -2048,6 +2049,9 @@ describe('AddWordsPage — "Choose words", complete', () => {
 
         async function toSummary() {
             const app = await toChoose({ resolved: { write: verb('write'), see: verb('see') }, drafted: DRAFTED });
+            // A tick changed and back is a change: the lookup and the build run again, with no choice of the automatic run.
+            await app.user.click(screen.getByRole('checkbox', { name: 'write' }));
+            await app.user.click(screen.getByRole('checkbox', { name: 'write' }));
             await app.user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
             await app.user.click(await screen.findByRole('button', { name: 'Next' }));
             await app.user.click(await screen.findByRole('button', { name: 'Build words' }));
@@ -2103,7 +2107,9 @@ describe('AddWordsPage — "Choose words", complete', () => {
 
     it('shows an alert with "Try again" when the lookup fails', async () => {
         const { user, fake } = await toChoose({ resolved: { write: foundWord('Verb'), see: foundWord('Verb') } });
-        // The lookup of the automatic run worked; the next one fails.
+        // The lookup of the automatic run worked; the next one fails. A tick changed and back makes "Look up" call again.
+        await user.click(screen.getByRole('checkbox', { name: 'write' }));
+        await user.click(screen.getByRole('checkbox', { name: 'write' }));
         fake.failNext('resolve');
         await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
 
@@ -2171,6 +2177,29 @@ describe('AddWordsPage — "Choose words", complete', () => {
             await user.click(finishButton());
 
             await result();
+            expect(fake.calls).toHaveLength(calls);
+        });
+
+        it('opens the result at once from "Choose words" when nothing changed: no call and no loading screen', async () => {
+            const { user, fake } = await toChoose({ resolved: { write: verb('write'), see: verb('see') } });
+            const calls = fake.calls.length;
+
+            await user.click(finishButton());
+
+            // No wait: the result is on the screen right after the click.
+            expect(screen.getByText(/^new words?$/)).toBeInTheDocument();
+            expect(fake.calls).toHaveLength(calls);
+        });
+
+        it('"Look up" with no change makes no call and keeps the built words', async () => {
+            const { user, fake } = await toChoose({ resolved: { write: verb('write'), see: verb('see') } });
+            const calls = fake.calls.length;
+
+            await user.click(screen.getByRole('button', { name: 'Look up 2 words' }));
+
+            expect(await screen.findByRole('heading', { name: 'Check the part of speech' })).toBeInTheDocument();
+            await user.click(stepButton('Summary'));
+            expect(await screen.findByRole('heading', { name: 'Summary' })).toBeInTheDocument();
             expect(fake.calls).toHaveLength(calls);
         });
 

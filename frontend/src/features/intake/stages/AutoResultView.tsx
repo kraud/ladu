@@ -174,7 +174,11 @@ export function AutoResultView({
                             variant="outline"
                             className={cn(phone && 'flex-1')}
                             disabled={saving}
-                            onClick={() => dispatch({ type: 'setView', view: 'steps' })}
+                            onClick={() => {
+                                // The steps start at "Choose words"; stages 3 to 5 stay reached in the step list.
+                                dispatch({ type: 'setView', view: 'steps' });
+                                dispatch({ type: 'goTo', stage: 'choose' });
+                            }}
                         >
                             {t(key('toSteps'))}
                         </Button>

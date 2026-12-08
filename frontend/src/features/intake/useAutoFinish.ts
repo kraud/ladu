@@ -3,17 +3,17 @@
  * words, look them up, build them) and applies the rules of `autoFinish.ts`. It works on a local copy of the
  * state: the page gets one `autoFinished` with the final state, only after every call succeeded (atomic). A
  * failure changes nothing, and `retry` starts again from the same stage; the groups of `resolve` and `drafts`
- * that succeeded are not sent again (`GroupMemo`). A page that is left during the run
+ * that succeeded are not sent again (`GroupMemo`). A run that needs no call (nothing changed since the last one)
+ * gives its result at once, with no loading screen (`finishWithoutCalls`). A page that is left during the run
  * keeps its stored state as it was.
  */
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { buildDrafts, extractText, isSlowBuild, resolveIntake, type GroupMemo, type GroupProgress } from './api';
 import { autoRunTiming } from './autoRunTiming';
-import { applyAll, callsFrom, finished, meaningRule, summaryRule } from './autoFinish';
+import { applyAll, callsFrom, finishSummary, finishWithoutCalls, meaningRule } from './autoFinish';
 import { lookupRequest } from './chooseWords';
 import { draftRequest, intakeReducer, type IntakeAction } from './intakeState';
-import { summarize } from './summary';
 import type { IntakeState, ResolvedItem, Stage } from './types';
 
 /** The part of the run that waits for the server (the progress line names it). */
@@ -41,15 +41,14 @@ export function autoRunValue({ part, group }: AutoProgress): number {
  */
 export async function runPipeline(start: IntakeState, from: Stage, report: (progress: AutoProgress) => void, memo?: GroupMemo): Promise<IntakeState> {
     let copy = start;
-    const calls = callsFrom(from);
-    const extract = calls.extract || !copy.extract;
+    const { extract, resolve } = callsFrom(copy, from);
     if (extract) {
         report({ part: 'extract' });
         const text = copy.pasteText;
         const { rows, tokens } = await extractText({ language: copy.language, text });
         copy = intakeReducer(copy, { type: 'extracted', rows, tokens, text });
     }
-    if (extract || calls.resolve) {
+    if (resolve) {
         const { items, forms } = lookupRequest(copy);
         let answers: ResolvedItem[] = [];
         if (items.length > 0) {
@@ -68,8 +67,7 @@ export async function runPipeline(start: IntakeState, from: Stage, report: (prog
         const answers = await buildDrafts(items, { memo, onGroup: (group) => report({ part: 'drafts', group, slow }) });
         copy = intakeReducer(copy, { type: 'drafted', sent, answers });
     }
-    copy = applyAll(copy, summaryRule(summarize(copy)));
-    return finished(copy);
+    return finishSummary(copy);
 }
 
 /** Runs the pipeline from `from` on a copy of `state`; one `autoFinished` at the end; nothing on a failure. */
@@ -93,7 +91,16 @@ export function useAutoFinish(state: IntakeState, dispatch: (action: IntakeActio
         onSettled: () => setProgress(undefined),
     });
     const from = mutation.variables?.from;
-    const run = (stage: Stage) => mutation.mutate({ from: stage, start: state });
+    const run = (stage: Stage) => {
+        // Nothing to ask the server: the result opens at once, with no loading screen.
+        const local = finishWithoutCalls(state, stage);
+        if (local) {
+            mutation.reset();
+            dispatch({ type: 'autoFinished', state: local });
+            return;
+        }
+        mutation.mutate({ from: stage, start: state });
+    };
     return {
         run,
         /** The same stage as the failed run. */
