@@ -7,7 +7,7 @@
  * `words` says when to measure again: a value that changes when the words change (not when a word is ticked).
  * A resize measures too. The measure writes all styles first and then reads all widths, so the browser lays
  * out the page once, not once for each row (with 250 words one tick blocked a slow phone for about 0.8 s;
- * plan word-intake-4b-limits.md, L4).
+ * .context/features/word-intake.md, "Speed and storage with 250 words").
  */
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import { useIsMobile } from '@/lib/useMediaQuery';

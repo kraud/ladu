@@ -26,7 +26,7 @@ export interface AutoProgress {
     slow?: boolean;
 }
 
-/** The share of the bar of each part, from and to (user decision, plan word-intake-4b-limits.md): building is the slow part. */
+/** The share of the bar of each part, from and to (user decision, .context/features/word-intake.md, "Paste a text"): building is the slow part. */
 const SHARES: Record<AutoPart, [number, number]> = { extract: [0, 0.1], resolve: [0.1, 0.3], drafts: [0.3, 1] };
 
 /** The bar of the whole run, 0 to 1. A part that does not run is skipped, so the bar never goes back. */

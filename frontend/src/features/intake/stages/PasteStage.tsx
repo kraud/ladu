@@ -63,7 +63,7 @@ export function PasteStage({
     const textOver = textLength - MAX_TEXT_CHARACTERS;
     const number = new Intl.NumberFormat(htmlLangByI18nCode(i18n.language));
     const canFind = !noTarget && !pending && (isText ? state.pasteText.trim() !== '' && textOver <= 0 : words.length > 0 && !tooLong);
-    // Before the run, a rough count: the exact number is known only while the words are built (plan word-intake-4b-limits.md, OP-4).
+    // Before the run, a rough count: the exact number is known only while the words are built (.context/features/word-intake.md, "The progress and the Estonian warning").
     const withEstonian = state.language === 'Estonian' || state.targetLanguages.includes('Estonian');
     const slow = withEstonian && (isText ? roughWordCount(state.pasteText) : words.length) > ESTONIAN_SLOW_WORDS;
 

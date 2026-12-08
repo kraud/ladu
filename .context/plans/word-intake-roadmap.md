@@ -1,6 +1,6 @@
 # Roadmap: Word intake (add many words fast)
 
-Status: in progress. Written on 2026-11-28. Steps 0 to 3 are built (2026-11-29 to 2026-12-05). This is a roadmap for a feature category, not an implementation plan. Each step gets its own brainstorm and its own plan file in `.context/plans/`.
+Status: in progress. Written on 2026-11-28. Steps 0 to 4 are built (2026-11-29 to 2026-12-08). This is a roadmap for a feature category, not an implementation plan. Each step gets its own brainstorm and its own plan file in `.context/plans/`.
 
 Goal: a learner reads a poster, a book page or song lyrics, or hears a conversation, and gets all the useful words into Ladu at once. Ladu picks the right words and meanings and shows a short overview. The learner saves the words with a tag. Pasting text is as important as a photo or speech.
 
@@ -57,7 +57,7 @@ Estimated split (each step plan confirms it):
 | 1 | Duplicate warning and merge | 0 | Built 2026-11-30 ([record](../archive/2026-11-word-intake-1-duplicates-merge.md)) |
 | 2 | Duplicates in tags (follow and clone) | 1 | Built 2026-12-02 ([record](../archive/2026-12-word-intake-2-follow-clone.md)). PR 2a (follow hiding) and PR 2b (clone review and merge queue) |
 | 3 | Paste a word list (no LLM) | 1 | Built 2026-12-05 ([record](../archive/2026-12-word-intake-3-paste-list.md)). PR 3a (paste, review, save) and PR 3b (complete before the save, merge) |
-| 4 | Paste text (no LLM) | 3 | In progress: PR 4a built 2026-12-05 ([plan](word-intake-4-paste-text.md)) |
+| 4 | Paste text (no LLM) | 3 | Built 2026-12-08 ([record](../archive/2026-12-word-intake-4-paste-text.md)). PR 4a (form index, list mode) and PR 4b (paste a text) |
 | 5 | LLM foundation and meaning choice | 4 | Not started |
 | 6 | Photo to text | 4 | Not started |
 | 7 | Speech to text | 4 | Not started |
@@ -143,31 +143,7 @@ These rules apply to every step.
 
 ## Step 4: Paste text (no LLM)
 
-**Value on its own:** the user pastes a paragraph and gets its useful words.
-
-Scope:
-- Split the text into words.
-- Map each inflected form to its base form with the lexicon.
-- Remove very common words with a stop-word list per language.
-- Flag the words that the user already has (step 1 matcher), as step 3 does. The step plan decides how the review screen shows them (for example, collapsed by default).
-- Send the rest to the step 3 review screen.
-- The word list of step 3 also maps inflected forms to their base forms ("wrote" → "write"). Until step 4, an inflected form in a list shows as not found.
-- The review screen shows the change ("wrote → write"), so the user can check it.
-- A form can have more than one base form or part of speech ("saw": the past of "see", or the noun "saw"). The review screen shows all of them.
-
-Decided:
-- Add a dedicated reverse-lookup index or table for form → lexeme. Do not scan the `lexemes.forms` jsonb. This runs often, and the database load must stay low. It is rebuilt with the lexicon.
-
-Known limits without an LLM:
-- Multi-word verbs (German separable verbs, "stehe … auf").
-- Idioms.
-- Words with more than one meaning: the user chooses.
-- Estonian adjectives and adverbs have no local forms (Ekilex only), so the form → base map does not cover them.
-
-Open (for the step plan):
-- A personal "ignore these words" list.
-- The text length limit.
-- Language detection or a user choice. Recommended: the user picks the language.
+**Built** 2026-12-05 to 2026-12-08 ([record](../archive/2026-12-word-intake-4-paste-text.md)). A pasted list finds the base form of an inflected word ("wrote → write"), through the form index `lexeme_forms` (PR 4a). A pasted text of up to 3,000 characters gives its words, with the common words, the words the user has and the unknown words in their own groups; "Get words automatically" saves them in one step, or the user goes through the steps (PR 4b). The rules: `../features/word-intake.md`, "Paste a list" and "Paste a text". Still open without an LLM: multi-word forms (I-32) and a personal ignore list (I-31).
 
 ## Step 5: LLM foundation and meaning choice
 

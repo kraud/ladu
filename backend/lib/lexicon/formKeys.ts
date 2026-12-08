@@ -2,7 +2,7 @@
  * Which cases of `lexemes.forms` hold a word form, and which hold a fact about the word (metadata).
  * Only a word form goes into the reverse index `lexeme_forms` (form -> base form). A metadata value
  * would give wrong base forms: "das" would point to every neuter noun and "vor" to "vorstellen"
- * (.context/plans/word-intake-4-paste-text.md, PT-12).
+ * (.context/features/word-intake.md, PT-12).
  *
  * The index takes the FORM_CASES only. A case key that is in neither list is not indexed: a missed
  * form, never a wrong base form.

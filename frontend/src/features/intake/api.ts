@@ -5,7 +5,7 @@
  * request (`MAX_INTAKE_ITEMS`). So these two calls send their items in groups, one after the other, and
  * give the answers back in the order of the items. A group with Estonian goes to `drafts` in groups of 25:
  * each Estonian row can wait for several Ekilex calls, and one request must end well before the 100 s of
- * the proxy (plan word-intake-4b-limits.md, OP-2).
+ * the proxy (.context/features/word-intake.md, "The limit of 250 words").
  */
 import { apiClient } from '@/api/client';
 import type { BatchBody, BatchResult, DraftedItem, DraftRequestItem, ExtractAnswer, ExtractBody, ResolveBody, ResolvedItem } from './types';
@@ -80,7 +80,7 @@ export async function extractText(body: ExtractBody): Promise<ExtractAnswer> {
 /** A row that can make the server ask Ekilex: a word in Estonian, or no Estonian word yet. */
 const hasEstonian = (item: DraftRequestItem): boolean => item.ekilexFor !== undefined || item.picks.some((pick) => pick.language === 'Estonian');
 
-/** Over this many words with Estonian, the page says that the run can be slow (plan word-intake-4b-limits.md, OP-4). */
+/** Over this many words with Estonian, the page says that the run can be slow (.context/features/word-intake.md, "The progress and the Estonian warning"). */
 export const ESTONIAN_SLOW_WORDS = 50;
 
 /** A build that can be slow: more than ESTONIAN_SLOW_WORDS rows, and a row with Estonian. */

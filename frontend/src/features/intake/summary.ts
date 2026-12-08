@@ -249,8 +249,8 @@ export interface AutoSummary {
         /** The languages that the words of `toAdd` are saved without ("Keep as is"). */
         leftOut: number;
         /**
-         * New base forms that the default ticks left out (over MAX_SELECTED) and that are not selected (rule R-1 of the
-         * auto-finish plan; shown again by plan word-intake-4b-limits.md, L3). A word that the user unticked is not here.
+         * New base forms that the default ticks left out (over MAX_SELECTED) and that are not selected (.context/features/word-intake.md,
+         * "The counts"). A word that the user unticked is not here.
          */
         overLimit: number;
     };

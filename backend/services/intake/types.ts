@@ -25,7 +25,7 @@ const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../
 
 /**
  * The most items of one `resolve` or `drafts` request. A run of the browser can have up to MAX_BATCH_ITEMS
- * words: it sends them in groups (plan word-intake-4b-limits.md). 100 items keep the body under the
+ * words: it sends them in groups (.context/features/word-intake.md, LM-4). 100 items keep the body under the
  * default limit of 100 kB and the time of one request well under the 100 s of the proxy.
  */
 export const MAX_INTAKE_ITEMS = 100;

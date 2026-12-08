@@ -221,7 +221,7 @@ function apply(state: IntakeState, action: IntakeAction): IntakeState {
             return { ...state, pasteText: action.text };
         case 'extracted': {
             // A row of the same id keeps its tick and its choice. The new rows get the default ticks, but only while
-            // the different base forms stay at MAX_SELECTED: the kept ticks count first (plan word-intake-4b-limits.md, L4).
+            // the different base forms stay at MAX_SELECTED: the kept ticks count first (.context/features/word-intake.md, "Speed and storage with 250 words").
             const old = state.extract;
             const known = new Set(old?.rows.map((row) => row.id));
             const choices = Object.fromEntries(
@@ -436,7 +436,7 @@ export function useIntakeState(userId: string, accountLanguages: readonly string
     const key = storageKey(userId, mode);
     const [state, dispatch] = useReducer(intakeReducer, undefined, () => restore(key, accountLanguages, mode));
     const { t } = useTranslation();
-    // One warning for each visit of the page, not one for each change (plan word-intake-4b-limits.md, OP-7).
+    // One warning for each visit of the page, not one for each change (.context/features/word-intake.md, "Speed and storage with 250 words").
     const warned = useRef(false);
     useEffect(() => {
         if (write(key, isEmpty(state) ? null : state) || warned.current) return;

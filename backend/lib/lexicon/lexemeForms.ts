@@ -1,6 +1,6 @@
 /**
  * Builds the reverse index `lexeme_forms` (form -> base form) from `lexemes`, for one language
- * (.context/plans/word-intake-4-paste-text.md, PT-11 and PT-12). Migration `0040` holds a frozen
+ * (.context/features/word-intake.md, PT-11 and PT-12). Migration `0040` holds a frozen
  * copy of this SELECT for all languages; tests/lexiconLoad.test.js compares the two.
  */
 const { FORM_CASES, LAST_CHOICE_CASES }: typeof import('./formKeys') = require('./formKeys');
