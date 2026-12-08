@@ -21,10 +21,11 @@ DUMP_FILE="${BACKUP_DIR}/ladu_prod_${TIMESTAMP}.dump"
 # The autocomplete lexicon (tables `lexemes`, `lexeme_forms` and `lexeme_translations`) is reference
 # data rebuilt from versioned files, not user data: the dump keeps the table definitions but skips
 # their rows. After a restore, reload them
-# (infrastructure guide 02, "The autocomplete lexicon").
+# (infrastructure guide 02, "The autocomplete lexicon"). The Ekilex cache (`ekilex_cache`) is
+# skipped too: it fills itself again.
 docker compose -f /opt/ladu/platform/compose/platform.yml \
   --env-file /opt/ladu/platform/.env \
-  exec -T postgres pg_dump -Fc --exclude-table-data=public.lexemes --exclude-table-data=public.lexeme_forms --exclude-table-data=public.lexeme_translations -U "${POSTGRES_SUPERUSER}" -d ladu_prod > "${DUMP_FILE}"
+  exec -T postgres pg_dump -Fc --exclude-table-data=public.lexemes --exclude-table-data=public.lexeme_forms --exclude-table-data=public.lexeme_translations --exclude-table-data=public.ekilex_cache -U "${POSTGRES_SUPERUSER}" -d ladu_prod > "${DUMP_FILE}"
 
 rclone copy "${DUMP_FILE}" "b2:${B2_BUCKET_NAME}" --config "${BACKUP_DIR}/rclone.conf"
 

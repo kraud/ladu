@@ -38,13 +38,18 @@
  * - Translations (Slice F2, D22): `estonianEquivalents` reads the Estonian words of the meanings
  *   that list the query word in its own language. It fills the Estonian gap of the translate route.
  *
- * An unreachable service, a non-OK answer, a non-JSON body, a timeout or a missing key is an
- * HttpError 502: the form then shows the lookup as failed, not as "no such word".
+ * Every answer goes through the cache (./ekiCache.ts), with only the fields that this file reads
+ * (the `pick…` functions).
+ *
+ * An unreachable service, a non-OK answer, a body of another shape, a timeout or a missing key is an
+ * HttpError 502 when no stored answer is there: the form then shows the lookup as failed, not as
+ * "no such word".
  */
 
 import type { DictionaryAdapter, LookupCase, LookupResult } from './types';
 const { NOT_FOUND, toCases }: typeof import('./types') = require('./types');
 const { HttpError }: typeof import('../../lib/httpError') = require('../../lib/httpError');
+const { cached }: typeof import('./ekiCache') = require('./ekiCache');
 
 const TIMEOUT_MS = 5_000;
 /**
@@ -64,8 +69,8 @@ export interface WordDetails {
 }
 interface MeaningSearch { results?: { meaningWords?: { wordValue: string; lang: string }[] }[] }
 
-/** Read at call time, so tests and the e2e stub can point it elsewhere. */
-async function get<T>(path: string): Promise<T> {
+/** One call to Ekilex. The environment is read at call time, so tests and the e2e stub can point it elsewhere. */
+async function call(path: string): Promise<unknown> {
     const key = process.env.EKILEX_API_KEY;
     if (!key) {
         console.error('Estonian dictionary lookup failed: EKILEX_API_KEY is not set');
@@ -78,19 +83,64 @@ async function get<T>(path: string): Promise<T> {
             signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         if (!response.ok) throw new Error(`answered ${response.status}`);
-        return (await response.json()) as T;
+        return await response.json();
     } catch (error) {
         console.error('Estonian dictionary lookup failed:', error);
         throw new HttpError(502, 'Estonian dictionary lookup failed');
     }
 }
 
+/** A list answer. Another shape is a failed call, so it is not stored. */
+function listOf<T>(answer: unknown): T[] {
+    if (!Array.isArray(answer)) throw new HttpError(502, 'Estonian dictionary lookup failed');
+    return answer as T[];
+}
+
+const pickIds = (answer: unknown): number[] => listOf<number>(answer);
+
+const pickParadigms = (answer: unknown): Paradigm[] =>
+    listOf<Paradigm>(answer).map((paradigm) => ({
+        wordClass: paradigm.wordClass,
+        paradigmForms: (paradigm.paradigmForms ?? []).map(({ morphCode, value, questionable }) => ({ morphCode, value, questionable })),
+    }));
+
+function pickDetails(answer: unknown): WordDetails {
+    const details = answer as WordDetails;
+    return {
+        lexemes: (details.lexemes ?? []).map((lexeme) => ({
+            pos: (lexeme.pos ?? []).map(({ code }) => ({ code })),
+            governments: (lexeme.governments ?? []).map(({ value }) => ({ value })),
+        })),
+        wordRelationDetails: {
+            level1WordRelationGroups: (details.wordRelationDetails?.level1WordRelationGroups ?? [])
+                .filter((group) => group.groupTypeCode === 'komp' || group.groupTypeCode === 'superl')
+                .map(({ groupTypeCode, members }) => ({ groupTypeCode, members: (members ?? []).map(({ wordValue }) => ({ wordValue })) })),
+        },
+    };
+}
+
+/** Only Estonian and the languages that a translation can start from. */
+function pickMeanings(answer: unknown): MeaningSearch {
+    const wanted = new Set(['est', ...Object.values(EKILEX_LANGUAGE)]);
+    return {
+        results: ((answer as MeaningSearch).results ?? []).map((meaning) => ({
+            meaningWords: (meaning.meaningWords ?? []).filter((w) => wanted.has(w.lang)).map(({ wordValue, lang }) => ({ wordValue, lang })),
+        })),
+    };
+}
+
+const wordIds = (word: string) => {
+    const path = `api/word/ids/${encodeURIComponent(word)}/eki/est`;
+    return cached(path, () => call(path), pickIds);
+};
+const paradigmsOf = (id: number) => cached(`api/paradigm/details/${id}`, () => call(`api/paradigm/details/${id}`), pickParadigms);
+const detailsOf = (id: number) => cached(`api/word/details/${id}`, () => call(`api/word/details/${id}`), pickDetails);
+
 /** The word id and paradigm of the first homonym with the wanted word class, or undefined. */
 async function paradigmOf(word: string, wordClass: 'noomen' | 'verb' | 'muutumatu'): Promise<{ id: number; paradigm: Paradigm } | undefined> {
-    const ids = await get<number[]>(`api/word/ids/${encodeURIComponent(word)}/eki/est`);
-    for (const id of (Array.isArray(ids) ? ids : []).slice(0, MAX_HOMONYMS)) {
-        const paradigms = await get<Paradigm[]>(`api/paradigm/details/${id}`);
-        const match = (Array.isArray(paradigms) ? paradigms : []).find((p) => p.wordClass === wordClass);
+    const ids = await wordIds(word);
+    for (const id of ids.slice(0, MAX_HOMONYMS)) {
+        const match = (await paradigmsOf(id)).find((p) => p.wordClass === wordClass);
         if (match) return { id, paradigm: match };
     }
     return undefined;
@@ -213,7 +263,8 @@ const EKILEX_LANGUAGE: Record<string, string> = { English: 'eng', German: 'deu',
 export async function estonianEquivalents(word: string, language: string, partOfSpeech: string): Promise<string[]> {
     const code = EKILEX_LANGUAGE[language];
     if (!code) return [];
-    const search = await get<MeaningSearch>(`api/meaning/search/${encodeURIComponent(word)}`);
+    const path = `api/meaning/search/${encodeURIComponent(word)}`;
+    const search = await cached(path, () => call(path), pickMeanings);
     const wanted = word.trim().toLowerCase();
     const words = new Set<string>();
     for (const meaning of search.results ?? []) {
@@ -230,14 +281,14 @@ export const estonianNoun: DictionaryAdapter = async (query) => transformNoun((a
 export const estonianAdjective: DictionaryAdapter = async (query) => {
     const match = await paradigmOf(query, 'noomen');
     if (!match) return NOT_FOUND;
-    const details = await get<WordDetails>(`api/word/details/${match.id}`);
+    const details = await detailsOf(match.id);
     const isAdjective = (details.lexemes ?? []).some((lexeme) => (lexeme.pos ?? []).some((pos) => pos.code === 'adj'));
     return isAdjective ? transformAdjective(match.paradigm, details) : NOT_FOUND;
 };
 export const estonianAdverb: DictionaryAdapter = async (query) => {
     const match = await paradigmOf(query, 'muutumatu');
     if (!match) return NOT_FOUND;
-    const details = await get<WordDetails>(`api/word/details/${match.id}`);
+    const details = await detailsOf(match.id);
     const isAdverb = (details.lexemes ?? []).some((lexeme) => (lexeme.pos ?? []).some((pos) => pos.code === 'adv'));
     return isAdverb ? transformAdverb(match.paradigm, details) : NOT_FOUND;
 };
@@ -313,12 +364,11 @@ export function transformPreposition(paradigm: Paradigm | undefined, details: Wo
 
 /** The first "muutumatu" homonym (up to `MAX_HOMONYMS`) whose part-of-speech codes `accepts`, with its paradigm and details. */
 async function indeclinableWith(word: string, accepts: (details: WordDetails) => boolean): Promise<{ paradigm: Paradigm; details: WordDetails } | undefined> {
-    const ids = await get<number[]>(`api/word/ids/${encodeURIComponent(word)}/eki/est`);
-    for (const id of (Array.isArray(ids) ? ids : []).slice(0, MAX_HOMONYMS)) {
-        const paradigms = await get<Paradigm[]>(`api/paradigm/details/${id}`);
-        const paradigm = (Array.isArray(paradigms) ? paradigms : []).find((p) => p.wordClass === 'muutumatu');
+    const ids = await wordIds(word);
+    for (const id of ids.slice(0, MAX_HOMONYMS)) {
+        const paradigm = (await paradigmsOf(id)).find((p) => p.wordClass === 'muutumatu');
         if (!paradigm) continue;
-        const details = await get<WordDetails>(`api/word/details/${id}`);
+        const details = await detailsOf(id);
         if (accepts(details)) return { paradigm, details };
     }
     return undefined;

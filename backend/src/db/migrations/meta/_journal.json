@@ -295,6 +295,13 @@
       "when": 1796646063850,
       "tag": "0041_lexeme_forms_last_choice",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796749738371,
+      "tag": "0042_ekilex_cache",
+      "breakpoints": true
     }
   ]
 }

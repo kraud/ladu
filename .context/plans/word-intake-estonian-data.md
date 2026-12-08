@@ -1,6 +1,6 @@
 # Plan: Better Estonian data for the word intake
 
-Status: **Slice B0 done on 2026-12-08 (`.context/research/ekilex-api-terms.md`). Slice B1 done on 2026-12-08 (`.context/research/estonian-forms-cost.md`). Slice B2 done on 2026-12-08 (not loaded on staging or production). Next: B3a.** Starts after PR 4b (`word-intake-4b-paste-text`) is merged. Its own branch (name chosen by the user) and its own PRs. Idea I-29 of `.context/backlog/deferred-ideas.md` became this plan (slice B2).
+Status: **Slice B0 done on 2026-12-08 (`.context/research/ekilex-api-terms.md`). Slice B1 done on 2026-12-08 (`.context/research/estonian-forms-cost.md`). Slice B2 done on 2026-12-08 (not loaded on staging or production). Slice B3a (the cache) done on 2026-12-08. Next: B3b, after the answer of Ekilex.** Starts after PR 4b (`word-intake-4b-paste-text`) is merged. Its own branch (name chosen by the user) and its own PRs. Idea I-29 of `.context/backlog/deferred-ideas.md` became this plan (slice B2).
 
 Goal: a pasted Estonian text, and a run with Estonian as a target language, give good results. Today many Estonian words in a text are "not found", and many words get no Estonian translation or no Estonian forms.
 
@@ -138,7 +138,7 @@ Research: the cost and the gain of indexing every Eesthetic cell (rows, size, lo
 | OP-1 | Closed | B0 | The credits page already named EKI, Ekilex and Eesthetic. It did not describe our changes. | Page text corrected in B0. No link inside the app (RL-1). |
 | OP-2 | Closed | B1 | Whether B2 runs. | Yes, with a new rank (2026-12-08). |
 | OP-3 | Major | B0 / B3 | The terms do not say whether bulk fetching and storage are allowed, and there is no known call limit. | (a) **Recommended:** B3 waits for a written answer from EKI (or a clear sentence in the API reference). (b) Build only the cache (B3a), with a slow rate, and wait for the harvest. |
-| OP-4 | Minor | B3 | The age limit of a cached answer. | (a) **Recommended:** 90 days; the frequent words come from the harvest file and do not expire. (b) 30 days. (c) No limit. |
+| OP-4 | Closed (90 days, only the read fields; 2026-12-08) | B3 | The age limit of a cached answer. | (a) **Recommended:** 90 days; the frequent words come from the harvest file and do not expire. (b) 30 days. (c) No limit. |
 | OP-5 | Moderate | B3 | Where harvested Estonian translations go. Our lexicon senses come from Wiktionary; an Ekilex translation is another source. | (a) **Recommended:** a separate source in the lexicon file, marked as Ekilex, so the translate route can say where a word comes from (as `ekilex` in the answer today). (b) Mix them into the senses. |
 
 ## Review log

@@ -1078,3 +1078,16 @@ export const lexemeTranslations = pgTable(
         index('lexeme_translations_english_prefix_idx').on(table.englishSearchKey.op('text_pattern_ops')),
     ],
 );
+
+// ---------------------------------------------------------------------------
+// Ekilex cache (Estonian data plan, slice B3a): one stored answer of the Ekilex
+// API for each request path, with only the fields that the app reads
+// (services/dictionary/ekiCache.ts). Dictionary data, no user data: skipped by
+// the nightly backup, referenced by nothing, safe to empty at any time.
+// ---------------------------------------------------------------------------
+export const ekilexCache = pgTable('ekilex_cache', {
+    // "<version of the stored shape>:<request path>".
+    key:       text('key').primaryKey(),
+    answer:    jsonb('answer').notNull(),
+    fetchedAt: timestamp('fetched_at').notNull().defaultNow(),
+});

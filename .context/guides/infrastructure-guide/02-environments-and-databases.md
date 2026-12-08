@@ -182,6 +182,14 @@ expand/contract discipline is what keeps that combination safe rather than
 catastrophic — never edit a migration file that has already run against any
 shared environment; write a new one instead.
 
+## The Ekilex cache (table `ekilex_cache`)
+
+The backend stores each answer of the Ekilex API for 90 days (`../../features/autocomplete.md`).
+Migration `0042` makes the table; it fills itself. The nightly backup skips its rows. The backup
+script is on the VPS: after the merge, update it from `deploy/ansible/` with
+`ansible-playbook site.yml` (until then the backup also holds the cache rows, which does no harm).
+To empty the cache (for example after EKI corrects a word): `TRUNCATE ekilex_cache;`
+
 ## The autocomplete lexicon (tables `lexemes`, `lexeme_forms` and `lexeme_translations`)
 
 Autocomplete reads the word forms of a language from the `lexemes` table: one row per dictionary

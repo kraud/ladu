@@ -5,7 +5,7 @@
  * user had typed it. The noun gender of a translation chooses between homographs ("See": der / die).
  *
  * One language failing must not fail the others: a lookup that throws (Ekilex 502) comes back as
- * `status: 'error'` with no cases, and the other languages still fill. Nothing is saved or cached.
+ * `status: 'error'` with no cases, and the other languages still fill. Nothing is saved (an Ekilex answer is cached, ./ekiCache.ts).
  */
 
 import type { LookupCase } from './types';
