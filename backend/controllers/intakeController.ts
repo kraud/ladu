@@ -40,7 +40,7 @@ const resolveIntake = asyncHandler(async (req: any, res: any) => {
     res.status(200).json({ items: await resolveItems(languages.language, languages.targetLanguages, parsed) });
 });
 
-// @desc    The words of a text (1 to 5,000 characters) in one account language: one row for each base form
+// @desc    The words of a text (1 to 3,000 characters) in one account language: one row for each base form
 //          (or each form with 2 or more base forms, or none), with its forms, count, first sentence,
 //          candidates and group (common, not-found, owned, new). Reads only (a POST because of the body).
 // @route   POST /api/dictionary/intake/extract

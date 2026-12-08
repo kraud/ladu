@@ -206,9 +206,9 @@ describe('the tokens', () => {
 });
 
 describe('the request', () => {
-    it('takes 5,000 characters and refuses 5,001', async () => {
-        expect((await send({ language: 'English', text: 'a'.repeat(5000) })).statusCode).toBe(200);
-        expect((await send({ language: 'English', text: 'a'.repeat(5001) })).statusCode).toBe(400);
+    it('takes 3,000 characters and refuses 3,001', async () => {
+        expect((await send({ language: 'English', text: 'a'.repeat(3000) })).statusCode).toBe(200);
+        expect((await send({ language: 'English', text: 'a'.repeat(3001) })).statusCode).toBe(400);
     });
 
     it.each([

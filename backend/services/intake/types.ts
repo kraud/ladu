@@ -23,11 +23,18 @@ const { BASE_FORM_CASES }: typeof import('../../lib/baseForms') = require('../..
 const { isUuid }: typeof import('../exercises') = require('../exercises');
 const { LANGUAGE_NAMES }: typeof import('../../lib/languages') = require('../../lib/languages');
 
+/**
+ * The most items of one `resolve` or `drafts` request. A run of the browser can have up to MAX_BATCH_ITEMS
+ * words: it sends them in groups (plan word-intake-4b-limits.md). 100 items keep the body under the
+ * default limit of 100 kB and the time of one request well under the 100 s of the proxy.
+ */
 export const MAX_INTAKE_ITEMS = 100;
+/** The most words of one `POST /api/words/batch`: one transaction (about 560 kB of its 1 MB body limit). */
+export const MAX_BATCH_ITEMS = 250;
 export const MAX_TEXT_LENGTH = 100;
 export const MAX_CONTEXT_LENGTH = 500;
 /** The longest text that `extract` takes (`text.length`). */
-export const MAX_EXTRACT_TEXT_LENGTH = 5000;
+export const MAX_EXTRACT_TEXT_LENGTH = 3000;
 
 export interface IntakeItem {
     text: string;
@@ -161,7 +168,7 @@ export function parseBatch(body: unknown): Batch | 'meaning' | null {
     const { items, tag, linkMatches } = (body ?? {}) as Record<string, unknown>;
     const parsedTag = parseBatchTag(tag);
     if (parsedTag === undefined || (linkMatches !== undefined && typeof linkMatches !== 'boolean')) return null;
-    if (!Array.isArray(items) || items.length === 0 || items.length > MAX_INTAKE_ITEMS) return null;
+    if (!Array.isArray(items) || items.length === 0 || items.length > MAX_BATCH_ITEMS) return null;
 
     const parsed: BatchItem[] = [];
     for (const item of items) {

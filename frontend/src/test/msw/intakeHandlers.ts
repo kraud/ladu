@@ -28,6 +28,8 @@ export interface IntakeFakeOptions {
     drafted?: Record<string, Partial<DraftedItem>>;
     /** The batch save fails with this status and message, this one time. */
     saveFailure?: { status: number; message: string };
+    /** These calls of one kind fail with 500, counted from 1 (`{ resolve: [2] }`: the second `resolve` call). For a run in groups. */
+    failCalls?: Partial<Record<'resolve' | 'drafts', number[]>>;
 }
 
 export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
@@ -59,8 +61,8 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
             resolveRequests.push(body);
             calls.push('resolve');
             if (options.wait) await delay(options.wait);
-            if (failures > 0) {
-                failures -= 1;
+            if (failures > 0 || options.failCalls?.resolve?.includes(resolveRequests.length)) {
+                failures = Math.max(0, failures - 1);
                 return HttpResponse.json({ message: 'Internal server error' }, { status: 500 });
             }
             const items: ResolvedItem[] = body.items.map(({ text, partOfSpeech }) => ({
@@ -82,8 +84,8 @@ export function makeIntakeHandlers(options: IntakeFakeOptions = {}) {
             draftRequests.push(items);
             calls.push('drafts');
             if (options.draftWait) await delay(options.draftWait);
-            if (draftFailures > 0) {
-                draftFailures -= 1;
+            if (draftFailures > 0 || options.failCalls?.drafts?.includes(draftRequests.length)) {
+                draftFailures = Math.max(0, draftFailures - 1);
                 return HttpResponse.json({ message: 'Internal server error' }, { status: 500 });
             }
             return HttpResponse.json({

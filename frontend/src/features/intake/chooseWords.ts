@@ -6,10 +6,13 @@ import { searchKey } from './parseList';
 import type { ExtractRow, IntakeItem, IntakeRow, IntakeState } from './types';
 
 /** The longest text that `extract` takes (`MAX_EXTRACT_TEXT_LENGTH` of backend/services/intake/types.ts). */
-export const MAX_TEXT_CHARACTERS = 5000;
+export const MAX_TEXT_CHARACTERS = 3000;
 
-/** The most different base forms that one lookup takes (`MAX_INTAKE_ITEMS` of the server). */
-export const MAX_SELECTED = 100;
+/**
+ * The most different base forms of one run: one save takes them (`MAX_BATCH_ITEMS` of the server). The
+ * lookup and the build send them in groups (`api.ts`), as the server takes at most 100 in each request.
+ */
+export const MAX_SELECTED = 250;
 
 /** The base form of a row: the user's choice for an ambiguous row, else the first candidate; none when not found. */
 export const lemmaOf = (row: ExtractRow, choices: Record<string, string>): string | undefined =>

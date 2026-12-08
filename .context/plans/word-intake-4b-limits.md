@@ -1,6 +1,6 @@
 # Plan: Word intake 4b, limits for a pasted text and a pasted list
 
-Status: **Planned on 2026-12-08. Not started.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged; user decision, 2026-12-08). It runs after slice A5 of `.context/plans/word-intake-4b-auto-finish.md` and **before** slices 4b-5 (e2e, docs) and 4b-6 (close) of the step-4 plan, so the e2e and the docs of 4b-5 use the new limits. Slice 4b-6 also folds this plan into `features/word-intake.md` and deletes it.
+Status: **In progress. Planned on 2026-12-08. Slice L1 built on 2026-12-08.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged; user decision, 2026-12-08). It runs after slice A5 of `.context/plans/word-intake-4b-auto-finish.md` and **before** slices 4b-5 (e2e, docs) and 4b-6 (close) of the step-4 plan, so the e2e and the docs of 4b-5 use the new limits. Slice 4b-6 also folds this plan into `features/word-intake.md` and deletes it.
 
 Goal: a user can add more words from one text or one list, and the run stays safe and clear.
 
@@ -95,6 +95,15 @@ Success:
 Word intake: a text has at most 3,000 characters and one run takes up to 250 words, in a text and in a list. The browser sends resolve and drafts in groups; the server still takes 100 items for each call, and the batch save takes 250 (MAX_BATCH_ITEMS). Word intake 4b, slice L1.
 ```
 
+**As built (L1, 2026-12-08).** OP-1, OP-2 and OP-5 closed (Review log 4 to 6). Differences from the plan:
+- OP-2 (user choice c): `drafts` uses groups of 25 only when a row has Estonian (a pick in Estonian or `ekilexFor`), else 100 (`api.ts`, `ESTONIAN_DRAFT_GROUP_SIZE`). The rule reads the request, not the account languages.
+- OP-1 (resume): `GroupMemo` in `api.ts`, a map from the body of a group to its answer. The automatic run keeps one (`useAutoFinish`), and "Look up" and "Build words" keep one each (`hooks.ts`); a success clears it. `extract` is one call and is sent again on a retry.
+- `onGroup(done, total)` is in `api.ts` already; L2 uses it for the progress.
+- No string changed: every string with a limit takes it from the constant.
+- The test fake (`test/msw/intakeHandlers.ts`) has a new option `failCalls` (fail the n-th call of one kind).
+- Measured on the dev server (test account; 250 frequent English words; targets Spanish, German, French; nothing saved): `resolve` 65 to 104 ms for each group of 100; `drafts` 59 to 183 ms for each group of 100 (240 rows had a meaning); the batch body 483 kB for 240 words, so about 500 kB for 250 (the limit is 1 MB). **Not measured:** a `drafts` group with Estonian against the real Ekilex. The local `.env` has no `EKILEX_API_KEY`, so the local backend cannot call Ekilex.
+Tests: backend: `extract` takes 3,000 characters and refuses 3,001; the batch saves 250 words and refuses 251 (`wordBatch.test.js`, 1 new test); `resolve` and `drafts` still refuse 101. Frontend: new `api.test.ts` (7 tests: `inGroups`; `resolve` in groups of 100, in order; the progress callback; a failed group and the resume; `drafts` in groups of 100, and of 25 with an Estonian pick or with `ekilexFor`); 1 new page test (a list of 120 words: 2 groups, Retry sends only the second); the tests at the old limits now use the constants or 250 and 3,000. `npm test`: backend 3376 tests in 97 files, frontend 2447 tests in 166 files, green. `npm run typecheck` green in both. `npm run lint`: 0 errors (old warnings: 33 backend, 4 frontend).
+
 ### Slice L2: Real progress and the Estonian warning
 
 **Overview for the user (say this first).** The loading screen now shows how much of the run is done. When Estonian is in the run and the run has more than 50 words, the page says that it can be slow. Explain the determinate progress bar. `LoadingStory` is a shared part: it gets an optional value, and section 0 of `05-components.md` changes. At the start, present OP-3 and OP-4. Show the strings first.
@@ -166,6 +175,9 @@ Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. The e2
 | 1 | Moderate | The brief raised `MAX_INTAKE_ITEMS` to 250, but it limits `resolve`, `drafts` and the batch save for each request. 250 in one `resolve` call passes the 100 kB body limit. | Keep 100 for each `resolve` and `drafts` request; a new `MAX_BATCH_ITEMS = 250` for the save (user, 2026-12-08). |
 | 2 | Moderate | The steps view also calls `resolve` and `drafts` (`hooks.ts`), not only the automatic run. | L1 changes `api.ts`, so both paths get the groups. |
 | 3 | Minor | Slices 4b-5 and 4b-6 of PR 4b were open. | This plan goes into PR 4b before 4b-5 (user, 2026-12-08). |
+| 4 | Moderate | OP-1: a group fails in the middle of a run. | 2026-12-08, L1: resume. The page still changes only when every group succeeds; the browser keeps the answers of the finished groups, and the next call with the same group uses them (user). |
+| 5 | Moderate | OP-2: the size of a `drafts` group. | 2026-12-08, L1: 25 rows when Estonian is in the request (a pick in Estonian or `ekilexFor`), else 100 (user). |
+| 6 | Minor | OP-5: a rate limit on the intake routes. | 2026-12-08, L1: none now; Part B caches the Ekilex answers (user). |
 
 ## Decisions log
 

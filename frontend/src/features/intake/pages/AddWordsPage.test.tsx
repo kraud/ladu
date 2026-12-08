@@ -83,8 +83,8 @@ describe('AddWordsPage — the input stage', () => {
     it('needs one target language, and warns about words over the limit', async () => {
         const { user } = await open();
         await user.click(textBox());
-        await user.paste(Array.from({ length: 102 }, (_, i) => `w${i}`).join(','));
-        expect(screen.getByText('Only the first 100 words are used. Remove 2 words.')).toBeInTheDocument();
+        await user.paste(Array.from({ length: 252 }, (_, i) => `w${i}`).join(','));
+        expect(screen.getByText('Only the first 250 words are used. Remove 2 words.')).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'English' }));
         await user.click(screen.getByRole('button', { name: 'Español' }));
@@ -113,6 +113,20 @@ describe('AddWordsPage — the input stage', () => {
 
         await screen.findByRole('heading', { name: 'Check the part of speech' });
         expect(fake.resolveRequests).toHaveLength(2);
+    });
+
+    it('looks up a long list in groups of 100, and Retry sends only the groups that are left', async () => {
+        const { user, fake } = await open({ failCalls: { resolve: [2] } });
+        await user.click(textBox());
+        await user.paste(Array.from({ length: 120 }, (_, i) => `w${i}`).join(','));
+        await user.click(findButton());
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Could not look up your words.');
+        await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+        await waitFor(() => expect(currentStep()).toHaveTextContent('Part of speech'));
+        // Group 1 (100), group 2 (fails), then only group 2 again.
+        expect(fake.resolveRequests.map((request) => request.items.length)).toEqual([100, 20, 20]);
     });
 
     it('skips the part-of-speech stage for a list with one part of speech, and sends it with each word', async () => {
@@ -1219,13 +1233,13 @@ describe('AddWordsPage — text mode', () => {
         const { user } = await openText();
 
         expect(screen.queryByRole('combobox', { name: 'Part of speech' })).not.toBeInTheDocument();
-        expect(screen.getByText('0 / 5,000 characters')).toBeInTheDocument();
+        expect(screen.getByText('0 / 3,000 characters')).toBeInTheDocument();
         await user.type(pasteBox(), 'She wrote');
-        expect(screen.getByText('9 / 5,000 characters')).toBeInTheDocument();
+        expect(screen.getByText('9 / 3,000 characters')).toBeInTheDocument();
         expect(autoButton()).toBeEnabled();
     });
 
-    it('turns "Get words automatically" off for a text over 5,000 characters or only white space', async () => {
+    it('turns "Get words automatically" off for a text over 3,000 characters or only white space', async () => {
         const { user } = await openText();
 
         await user.type(pasteBox(), '   ');
@@ -1233,7 +1247,7 @@ describe('AddWordsPage — text mode', () => {
 
         await user.clear(pasteBox());
         await user.click(pasteBox());
-        await user.paste('a'.repeat(5001));
+        await user.paste('a'.repeat(3001));
         expect(screen.getByText('The text is too long. Remove 1 character.')).toBeInTheDocument();
         expect(autoButton()).toBeDisabled();
     });
@@ -1718,21 +1732,21 @@ describe('AddWordsPage — "Choose words", complete', () => {
         expect(screen.getByRole('checkbox', { name: 'the' })).not.toBeChecked();
     });
 
-    it('stops at 100 different base forms: the other boxes are off, with the reason', async () => {
-        const many = Array.from({ length: 102 }, (_, i) => extractRow(`word${String(i).padStart(3, '0')}`, { count: 110 - i }));
+    it('stops at 250 different base forms: the other boxes are off, with the reason', async () => {
+        const many = Array.from({ length: 252 }, (_, i) => extractRow(`word${String(i).padStart(3, '0')}`, { count: 260 - i }));
         const { user } = await toChoose({ extractRows: many });
 
-        expect(screen.getByRole('button', { name: 'Look up 100 words' })).toBeInTheDocument();
-        expect(screen.getByText('Max 100')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Look up 250 words' })).toBeInTheDocument();
+        expect(screen.getByText('Max 250')).toBeInTheDocument();
         // At the limit, an icon says why a box is off.
         expect(screen.getByRole('button', { name: 'Remove a word to add another.' })).toBeInTheDocument();
         // The two rarest-count words are not ticked, and cannot be.
-        expect(screen.getByRole('checkbox', { name: 'word100' })).toHaveAttribute('data-disabled');
-        expect(screen.getByRole('checkbox', { name: 'word101' })).toHaveAttribute('data-disabled');
-        expect(screen.getByRole('button', { name: 'Look up 100 words' })).toBeEnabled();
+        expect(screen.getByRole('checkbox', { name: 'word250' })).toHaveAttribute('data-disabled');
+        expect(screen.getByRole('checkbox', { name: 'word251' })).toHaveAttribute('data-disabled');
+        expect(screen.getByRole('button', { name: 'Look up 250 words' })).toBeEnabled();
 
         await user.click(screen.getByRole('checkbox', { name: 'word000' }));
-        expect(screen.getByRole('checkbox', { name: 'word100' })).not.toHaveAttribute('data-disabled');
+        expect(screen.getByRole('checkbox', { name: 'word250' })).not.toHaveAttribute('data-disabled');
     });
 
     it('shows the text in the side panel: the ticked words are marked, and a tap ticks and clears a word', async () => {
@@ -1765,10 +1779,10 @@ describe('AddWordsPage — "Choose words", complete', () => {
     });
 
     it('turns off a word of the panel that the limit blocks, as the checkbox of the list', async () => {
-        const many = Array.from({ length: 102 }, (_, i) => extractRow(`word${String(i).padStart(3, '0')}`, { count: 110 - i }));
+        const many = Array.from({ length: 252 }, (_, i) => extractRow(`word${String(i).padStart(3, '0')}`, { count: 260 - i }));
         const tokens = [
             { start: 4, end: 9, rowId: 'lemma:word000' },
-            { start: 13, end: 16, rowId: 'lemma:word101' },
+            { start: 13, end: 16, rowId: 'lemma:word251' },
         ];
         await toChoose({ extractRows: many, extractTokens: tokens });
 

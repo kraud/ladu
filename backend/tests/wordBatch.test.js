@@ -338,6 +338,15 @@ describe('a demo account', () => {
 });
 
 describe('the request', () => {
+    it('saves 250 words in one request', async () => {
+        const items = Array.from({ length: 250 }, (_, i) => noun(`zzbatch${i}`, `Zzbatch${i}`));
+
+        const res = await send({ items });
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body.saved).toHaveLength(250);
+    });
+
     it('reads a body larger than 100 kB', async () => {
         const long = 'a'.repeat(450); // a case value holds at most 500 characters
         const forms = ['singularNominativDE', 'pluralNominativDE', 'singularAkkusativDE', 'pluralAkkusativDE',
@@ -360,7 +369,7 @@ describe('the request', () => {
 
     it.each([
         ['no items', { items: [] }],
-        ['101 items', { items: Array(101).fill(noun('house', 'Haus')) }],
+        ['251 items', { items: Array(251).fill(noun('house', 'Haus')) }],
         ['an unknown decision', { items: [noun('house', 'Haus', { decision: 'merge' })] }],
         ['a skipped row of the wrong shape', { items: [{ partOfSpeech: 'Noun', translations: 'x', decision: 'skip' }] }],
         ['a tag id that is not an id', { tag: { id: '1' }, items: [noun('house', 'Haus')] }],
