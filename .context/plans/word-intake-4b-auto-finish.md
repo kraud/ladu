@@ -404,7 +404,7 @@ Tests: `AddWordsPage.test.tsx` +5 new in "'Finish automatically'": not on stage 
 
 ### After A4
 
-Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. Slice 4b-5 adds both paths to `e2e/tests/paste-text.spec.ts` (A1 wrote this into that plan). Slice 4b-6 also folds and deletes this plan.
+Run slices L1 to L4 of `.context/plans/word-intake-4b-limits.md` (added 2026-12-08), then slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. Slice 4b-5 adds both paths to `e2e/tests/paste-text.spec.ts` (A1 wrote this into that plan). Slice 4b-6 also folds and deletes this plan.
 
 ## Open points
 

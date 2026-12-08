@@ -1,0 +1,178 @@
+# Plan: Word intake 4b, limits for a pasted text and a pasted list
+
+Status: **Planned on 2026-12-08. Not started.** This plan adds to PR 4b of `.context/plans/word-intake-4-paste-text.md` (branch `word-intake-4b-paste-text`, not merged; user decision, 2026-12-08). It runs after slice A5 of `.context/plans/word-intake-4b-auto-finish.md` and **before** slices 4b-5 (e2e, docs) and 4b-6 (close) of the step-4 plan, so the e2e and the docs of 4b-5 use the new limits. Slice 4b-6 also folds this plan into `features/word-intake.md` and deletes it.
+
+Goal: a user can add more words from one text or one list, and the run stays safe and clear.
+
+Success:
+- (a) A text has 1 to 3,000 characters (now 5,000).
+- (b) One run takes up to 250 different base forms (now 100), in text mode and in list mode.
+- (c) The browser sends `resolve` and `drafts` in groups. The loading screen shows the real progress.
+- (d) When Estonian is the language of the text or list, or a target language, and the run has more than 50 words, the page says that the run can be slow.
+- (e) The automatic result says how many words were left out because of the limit.
+- (f) The server still takes at most 100 items for each `resolve` and `drafts` request. Only the batch save takes 250.
+
+## Branches and PRs
+
+| PR | Branch | Slices | What the user gets |
+|---|---|---|---|
+| 4b (open, #188) | `word-intake-4b-paste-text` | L1 to L4 of this plan, then 4b-5 and 4b-6 of the step-4 plan | 250 words in one run, a 3,000-character text, real progress, the Estonian warning, the over-limit line. |
+
+- Each slice is one commit. The user makes all commits. Never commit yourself.
+- After each slice, give a suggested commit message. End it with the attribution line that the session gives.
+
+## How to work through this plan
+
+- First read `CLAUDE.md` ("How we work together"). All writing is in ASD-STE100 Simplified Technical English. Then read `.context/guides/testing-policy.md` and `.context/features/word-intake.md` ("Paste a list", "Paste a text", "The automatic result").
+- Do one slice at a time. Start each slice with its "Overview for the user". Say it **before** you change a file. Stop at the end of each slice, give the commit message, and wait.
+- At the start of a slice, present its open points together, sorted by severity, recommended option first. Record each answer in the Review log.
+- Show the proposed English strings at the start of each UI slice. Write the approved strings in the five files `frontend/public/locales/{en,es,de,ee,fr}/wordRelated.json`.
+- Before you add or change a UI part, check `.context/design/05-components.md`, section 0.
+- After each slice, add an "As built" note under it.
+
+## Concepts (plain language)
+
+- **Per-request limit and total limit.** The server checks each request alone: "at most 100 items in this call". The browser holds the total: "at most 250 words in this run". The browser splits 250 words into calls of 100, 100 and 50. The server never sees more than 100 at a time.
+- **Body limit.** Express refuses a request body that is larger than a set size. The default is 100 kB. `resolve` with about 160 items is larger than that (PT-17). With groups of 100, the default limit stays safe.
+- **Proxy time limit.** Cloudflare, in front of the server, stops a request that takes more than about 100 s. A group must finish well before that.
+- **Determinate progress bar.** A bar that shows a measured amount ("2 of 3 parts done"), not only that time passes.
+
+## Facts from the code (checked on 2026-12-08)
+
+### Limits
+- Backend `backend/services/intake/types.ts`: `MAX_INTAKE_ITEMS = 100` (line 26) limits `parseIntakeItems` (resolve, line 100), `parseDraftItems` (drafts, line 122) **and** `parseBatch` (`/words/batch`, line 164). `MAX_EXTRACT_TEXT_LENGTH = 5000` (line 30).
+- Frontend: `MAX_TEXT_CHARACTERS = 5000` and `MAX_SELECTED = 100` in `features/intake/chooseWords.ts` (lines 9, 12); `MAX_LIST_ITEMS = 100` in `features/intake/parseList.ts` (line 4).
+- Body limits, `backend/app.js`: `/api/words/batch` has 1 MB (line 37); every other route has the default 100 kB (line 40), also `resolve` and `drafts`.
+- Measured in PT-17 (2026-12-06): `resolve` 180 ms for 100 items; `drafts` 1.4 to 2.1 s for 50; the batch body about 112 kB for 50 (so about 560 kB for 250).
+
+### Ekilex in `drafts`
+- `drafts` runs 4 rows at a time (`services/intake/drafts.ts:20`, `DRAFT_CONCURRENCY`).
+- Each Ekilex call has a 5 s timeout (`services/dictionary/eki.ts:49`). There is no cache ("Nothing is saved or cached", `services/dictionary/draft.ts:8`).
+- One Estonian row can make several calls in sequence: the meaning search (`ekilexEstonian`, when the dictionary has no Estonian word), then `api/word/ids`, then up to 3 `api/paradigm/details` (`MAX_HOMONYMS`), and `api/word/details` for an adjective. Worst case about 5 calls × 5 s = 25 s for one row.
+- Estonian nouns and verbs use the local lexicon first; adjectives, adverbs, conjunctions and prepositions always go to Ekilex (`services/dictionary/registry.ts:128-137`).
+- A group of 100 is 25 rows on each of the 4 lanes. At 1 s for each row that is about 25 s. With a slow Ekilex it can pass 100 s.
+
+### Rate limit
+- There is no rate limiter on `extract`, `resolve` or `drafts` (`routes/dictionaryRoutes.js:8-10`). Only `lib/demo.ts` has its own limiter. The backend has no `express-rate-limit` package. OP-5 of the step-4 plan decided "none" for `extract`, when the limit was 100.
+
+### Frontend calls
+- The automatic run: `runPipeline` in `features/intake/useAutoFinish.ts` makes one `resolveIntake` and one `buildDrafts` call. The run is atomic (AF-3): one `autoFinished` at the end; a failure changes nothing, and `retry` starts again from the same stage.
+- The steps view: "Look up" and "Build words" call `useResolveIntake` and `useBuildDrafts` (`features/intake/hooks.ts`, used in `pages/AddWordsPage.tsx:59-62`). They also need groups.
+- `AutoRunScreen` (`components/AutoRunScreen.tsx`) uses `LoadingStory` with `endless`; `LoadingStory` has no progress value ("No value: the bar shows time passing", `components/common/LoadingStory.tsx:43`).
+
+### Stored state
+- `write` in `intakeState.ts:381-388` catches a failed `localStorage.setItem` and does nothing. About 0.5 MB for each 100 words (estimate of the brief): about 1.25 MB for 250. The common browser limit is 5 MB for each site. Measure it in L4.
+
+### The over-limit count
+- `autoSummary` counted the new base forms over the limit until commit `dbcf59c4` (2026-12-08). The user removed that line ("New base forms over the limit of 100 are not counted", `features/word-intake.md:371`). This plan brings back a way to show it (OP-6).
+
+## Slices
+
+### Slice L1: The new limits and the groups (no new UI)
+
+**Overview for the user (say this first).** This slice changes the numbers and splits the calls. A text has at most 3,000 characters. One run has at most 250 words, in the text and in the list. The browser sends `resolve` and `drafts` in groups. The server still takes 100 for each call, and only the save takes 250. Explain "per-request limit" and "total limit", and the body limit. At the start, present OP-1, OP-2 and OP-5.
+
+**Files.**
+1. `backend/services/intake/types.ts`: `MAX_EXTRACT_TEXT_LENGTH = 3000`. New `MAX_BATCH_ITEMS = 250` for `parseBatch`. `MAX_INTAKE_ITEMS` stays 100 (comment: the browser sends groups; see this plan).
+2. Frontend `chooseWords.ts`: `MAX_TEXT_CHARACTERS = 3000`, `MAX_SELECTED = 250`. `parseList.ts`: `MAX_LIST_ITEMS = 250`. New constant `GROUP_SIZE` (100 for `resolve`; the size for `drafts` comes from OP-2), with a comment that names `MAX_INTAKE_ITEMS`.
+3. `features/intake/api.ts`: `resolveIntake` and `buildDrafts` split their items into groups and send them **one after the other**, and give the answers back in the order of the items. An optional `onGroup(done, total)` callback. One small pure helper `inGroups(items, size)`.
+4. `useAutoFinish.ts`: the run uses the grouped calls; the retry follows OP-1.
+5. `hooks.ts`: "Look up" and "Build words" use the same grouped calls.
+6. The strings that name a number take it from the constant (`{{max}}`). Check every string with "100" or "5,000" in the five files.
+7. Rate limit: as OP-5 decides.
+
+**Tests.**
+- Backend: `extract` with 3,001 characters answers 400; with 3,000, 200. `/words/batch` with 250 items is accepted, with 251 answers 400. `resolve` with 101 items still answers 400.
+- Frontend unit: `inGroups` (empty, 100, 101, 250). Flow (MSW): a list of 250 words makes 3 `resolve` calls of 100, 100 and 50, and the rows are in the right order. A failure in the second group: as OP-1.
+- Measure (write the numbers in "As built"): the batch body of 250 words; one `drafts` group with Estonian as a target language against the real Ekilex (local, test account).
+
+**Done check.** In `backend/` and `frontend/`: `npm test`, `npm run typecheck`, `npm run lint`.
+
+**Docs.** `features/word-intake.md`: PL-6 (250), PT-7 (3,000), PT-17 (100 for each request, 250 for the save, the groups); the API section.
+
+**Suggested commit message.**
+```
+Word intake: a text has at most 3,000 characters and one run takes up to 250 words, in a text and in a list. The browser sends resolve and drafts in groups; the server still takes 100 items for each call, and the batch save takes 250 (MAX_BATCH_ITEMS). Word intake 4b, slice L1.
+```
+
+### Slice L2: Real progress and the Estonian warning
+
+**Overview for the user (say this first).** The loading screen now shows how much of the run is done. When Estonian is in the run and the run has more than 50 words, the page says that it can be slow. Explain the determinate progress bar. `LoadingStory` is a shared part: it gets an optional value, and section 0 of `05-components.md` changes. At the start, present OP-3 and OP-4. Show the strings first.
+
+**Files.**
+1. `components/common/LoadingStory.tsx`: optional `value` (0 to 1). With a value, the bar shows it and has `aria-valuenow`; without it, the bar works as today. The demo start does not change.
+2. `AutoRunScreen.tsx`: takes the progress of the run. One step for `extract`, one for each `resolve` group, and one for each `drafts` group (the `drafts` groups take the most time). The step line keeps the part ("Building words…") and adds the count, for example "Building words: 100 of 250".
+3. The steps view: "Build words" shows the same count on its busy button (OP-3).
+4. The warning, as OP-4 decides. Proposed string: "Estonian can make this slower, because Ladu also asks an online dictionary." Shown only when Estonian is the language or a target language and the run has more than 50 words.
+5. `05-components.md` section 0: the `LoadingStory` row names the `value` prop.
+
+**Tests.** Flow: a run of 250 words shows the count after each group (MSW with a delay). The warning shows with Estonian and 51 words; it does not show with Estonian and 50 words, or without Estonian.
+
+**Docs.** `features/word-intake.md`, "The automatic result": the progress and the warning.
+
+**Suggested commit message.**
+```
+Word intake: the loading screen of a run shows the real progress ("Building words: 100 of 250"), and LoadingStory takes an optional value. With Estonian in the run and more than 50 words, a line says that the run can be slow. Word intake 4b, slice L2.
+```
+
+### Slice L3: The words over the limit in the result
+
+**Overview for the user (say this first).** When a text has more than 250 new base forms, the run uses the 250 most relevant (PT-5). The result view does not say this now. This slice shows it, as OP-6 decides. Show the strings first.
+
+**Files.** As OP-6 decides. For option (a): `autoSummary` in `summary.ts` counts again the new base forms that `defaultTicks` left out and that are not selected (rule R-1 of the auto-finish plan); `stages/AutoResultView.tsx` shows one line on the "Discarded words" card.
+
+**Tests.** Unit: the count (0 with fewer than 250 new base forms; N over the limit; a word that the user unticked is not counted). Flow: the line shows with 260 new base forms.
+
+**Docs.** `features/word-intake.md:371`: replace "not counted (user decision, 2026-12-08)" with the new rule.
+
+**Suggested commit message.**
+```
+Word intake, text: the automatic result says how many new words were left out because of the limit of 250. Word intake 4b, slice L3.
+```
+
+### Slice L4: 250 words on a phone, and the stored state
+
+**Overview for the user (say this first).** This slice measures. It does not add a feature unless a measure fails. It checks that the stages work with 250 words on a phone, and that the stored state fits. A failed write of the stored state is silent today. At the start, present OP-7. If a measure fails, report it by severity and ask before a fix.
+
+**Steps.**
+1. Browser (Playwright MCP, test account, the local dev server): a text with about 250 new base forms. At 375 px with 4× CPU slowdown: open "Choose words", tick and untick, change stages, open the result view. Write down the time of each step.
+2. The size of `ladu.intake.text.<user id>` and `ladu.intake.<user id>` with 250 words (in the browser: `localStorage.getItem(key).length`).
+3. A failed write, as OP-7 decides.
+
+**Done check.** The numbers are in "As built". A slow stage (more than about 200 ms for one tick) is reported to the user, with options. A virtual list would be a new part: ask first.
+
+**Suggested commit message.** Only if files change; write it then.
+
+### After L4
+
+Run slices 4b-5 and 4b-6 of `.context/plans/word-intake-4-paste-text.md`. The e2e of 4b-5 does not walk 250 words (the flow tests cover the groups). Slice 4b-6 also folds this plan into `features/word-intake.md`, names it in the archive record, and deletes it.
+
+## Open points
+
+| # | Severity | Closes in | Gap | Options (recommended first) |
+|---|---|---|---|---|
+| OP-1 | Moderate | L1 | A group fails in the middle of a run (for example group 3 of `drafts`). AF-3 says that a failure changes nothing. | (a) **Recommended:** the run stays atomic for the page, but the hook keeps the answers of the groups that are done in memory; "Try again" sends only the groups that failed or did not run. (b) "Try again" starts the whole run again (simple, but slow with Estonian). |
+| OP-2 | Moderate | L1 | The size of a `drafts` group. With 100 and a slow Ekilex, one group can pass the 100 s of Cloudflare. | (a) **Recommended:** 25 rows for each `drafts` group (about 6 s each at 1 s for each row; 10 groups for 250; smoother progress). (b) 100, as `resolve`; measure first. (c) 25 only when Estonian is in the run, else 100. |
+| OP-3 | Minor | L2 | The steps view has no loading screen; "Build words" is a busy button. | (a) **Recommended:** the busy button shows the count ("Building words: 50 of 250"). (b) No count in the steps view. |
+| OP-4 | Minor | L2 | Where and when the Estonian warning shows. Before `extract`, the number of words in a text is not known. | (a) **Recommended:** on the loading screen and on the busy "Build words" button, under the progress line, when the `drafts` part has more than 50 rows. The number is then exact. (b) On the Input view, under the button, from a rough word count of the text and from the list count. (c) Both. |
+| OP-5 | Minor | L1 | Rate limit. 250 words now make up to about 10 `drafts` calls, and each Estonian row can make several Ekilex calls with our API key. | (a) **Recommended:** none in this plan, as OP-5 of the step-4 plan; Part B (`word-intake-estonian-data.md`) caches the Ekilex answers. (b) A limiter for each user on the three intake routes (a new dependency). |
+| OP-6 | Minor | L3 | How the result shows the words over the limit. | (a) **Recommended:** one line on the "Discarded words" card: "N more words are over the limit of 250. Go through the steps to choose them." (b) A muted mark on those words in the text, with a legend entry. (c) Both. |
+| OP-7 | Minor | L4 | A failed write of the stored state is silent. | (a) **Recommended:** one toast, once for each page visit: "Ladu could not keep this list on this device. Finish it before you close the page." (b) Keep it silent (the size is far under 5 MB). |
+
+## Review log
+
+| # | Severity | Finding | Resolution |
+|---|---|---|---|
+| 1 | Moderate | The brief raised `MAX_INTAKE_ITEMS` to 250, but it limits `resolve`, `drafts` and the batch save for each request. 250 in one `resolve` call passes the 100 kB body limit. | Keep 100 for each `resolve` and `drafts` request; a new `MAX_BATCH_ITEMS = 250` for the save (user, 2026-12-08). |
+| 2 | Moderate | The steps view also calls `resolve` and `drafts` (`hooks.ts`), not only the automatic run. | L1 changes `api.ts`, so both paths get the groups. |
+| 3 | Minor | Slices 4b-5 and 4b-6 of PR 4b were open. | This plan goes into PR 4b before 4b-5 (user, 2026-12-08). |
+
+## Decisions log
+
+| # | Date | Decision | Rejected |
+|---|---|---|---|
+| LM-1 | 2026-12-08 | Part A (limits) and Part B (Estonian data) are two plans. Part B: `word-intake-estonian-data.md`. | One plan. |
+| LM-2 | 2026-12-08 | This plan is part of PR 4b, before 4b-5. | Finish 4b first; a new PR after 4b. |
+| LM-3 | 2026-12-08 | The pasted word list also takes 250 words. | Keep 100 for the list. |
+| LM-4 | 2026-12-08 | 100 items for each `resolve` and `drafts` request; 250 for one batch save (one transaction, about 560 kB of the 1 MB limit). | 250 on all three; the save in groups of 100 (a failure in the middle saves only some words). |
+| LM-5 | 2026-12-08 | A text has at most 3,000 characters. | 5,000. |

@@ -1,6 +1,6 @@
 # Plan: Word intake step 4, paste a text (no LLM)
 
-Status: **in progress. PR 4a built on 2026-12-05. Planned on 2026-12-05.** This is step 4 of the roadmap ("Step 4: Paste text (no LLM)", `.context/plans/word-intake-roadmap.md`). It needs step 3, which is built (`.context/features/word-intake.md`, "Paste a list"). In slice 4a-1, link this plan in the roadmap status table (row 4: "In progress", link to this file). The row in `.context/README.md`, "Plans in flight", was added on 2026-12-05. Slices 4b-5 and 4b-6 wait for `.context/plans/word-intake-4b-auto-finish.md` (the automatic path).
+Status: **in progress. PR 4a built on 2026-12-05. Planned on 2026-12-05.** This is step 4 of the roadmap ("Step 4: Paste text (no LLM)", `.context/plans/word-intake-roadmap.md`). It needs step 3, which is built (`.context/features/word-intake.md`, "Paste a list"). In slice 4a-1, link this plan in the roadmap status table (row 4: "In progress", link to this file). The row in `.context/README.md`, "Plans in flight", was added on 2026-12-05. Slices 4b-5 and 4b-6 wait for `.context/plans/word-intake-4b-auto-finish.md` (the automatic path). They also wait for `.context/plans/word-intake-4b-limits.md` (3,000 characters, 250 words, groups; added 2026-12-08).
 
 Goal: a learner pastes a paragraph (a book page, a poster, song lyrics) in one language. Ladu finds the useful words in it, with their base forms. The learner chooses the words and saves them with a tag, in the same review-and-save flow as step 3 on `/add-words`. The list mode of step 3 also maps an inflected form to its base form ("wrote" → "write"). Today such a word shows "Not found".
 
@@ -606,6 +606,7 @@ Added the e2e spec paste-text: a text with an inflected form, a stop word, a wor
 - `.context/README.md`: remove the row of this plan from "Plans in flight"; update the roadmap row (step 4 built).
 - Delete `.context/plans/word-intake-4-paste-text.md`. Point any code comment that names this plan to the feature file.
 - Also fold `word-intake-4b-auto-finish.md` into `features/word-intake.md`, name it in the archive record, and delete it.
+- Also fold `word-intake-4b-limits.md` into `features/word-intake.md`, name it in the archive record, and delete it.
 
 **Done check.** `grep -rn "word-intake-4-paste-text" .context backend frontend e2e` finds only the archive record and its links.
 
