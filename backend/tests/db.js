@@ -130,6 +130,7 @@ const clearDB = async () => {
             access_settings,
             lexemes,
             lexeme_translations,
+            ekilex_cache,
             demo_starts,
             demo_refusals
         RESTART IDENTITY CASCADE

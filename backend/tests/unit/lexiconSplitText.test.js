@@ -105,7 +105,8 @@ describe('stop lists', () => {
         const file = path.join(__dirname, '../../lib/lexicon/stopwords', `${LANGUAGE_INFO[language].wiktionary}.json`);
         const words = JSON.parse(fs.readFileSync(file, 'utf8'));
         expect(words.length).toBeGreaterThanOrEqual(100);
-        expect(words.length).toBeLessThanOrEqual(250);
+        // Estonian has every case form of its pronouns (about 30 each).
+        expect(words.length).toBeLessThanOrEqual(language === 'Estonian' ? 900 : 250);
         for (const word of words) expect(word).toBe(searchKey(word));
         expect(new Set(words).size).toBe(words.length);
     });

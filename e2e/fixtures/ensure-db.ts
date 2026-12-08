@@ -2,6 +2,8 @@
  * Creates the e2e database when it is missing. Runs first in the backend `webServer` command
  * (`playwright.config.ts`), before the migrations. When the database is there (CI creates it with the
  * Postgres service), nothing changes.
+ *
+ * Then it empties the Ekilex cache, which would keep the answers of the stub of an earlier run.
  */
 import pg from 'pg';
 import { e2eDatabaseName, e2eDatabaseUrl } from './env';
@@ -25,6 +27,15 @@ async function main(): Promise<void> {
         }
     } finally {
         await client.end();
+    }
+
+    const database = new pg.Client({ connectionString: url });
+    await database.connect();
+    try {
+        const { rows } = await database.query(`SELECT to_regclass('public.ekilex_cache') AS cache`);
+        if (rows[0].cache) await database.query('TRUNCATE ekilex_cache');
+    } finally {
+        await database.end();
     }
 }
 

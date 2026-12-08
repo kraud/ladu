@@ -8,10 +8,17 @@
  * Eesthetic cell ids (estonian_cells.csv): nom.sg → singularNimetavEE, ind.prs.1sg →
  * kindelPresent1sEE, … The short form is the illative singular row tagged `aditive` (Ekilex
  * SgAdt). Several forms in one cell: the first listed (decision D19). Homonyms keep Eesthetic's
- * order (entryOrder, decision D15). Eesthetic has (almost) no adjectives: adjective lookups go
+ * order (entryOrder, decision D15).
+ *
+ * Every other form of every cell goes into an index-only case (lib/lexicon/estonian.ts), so a text
+ * finds its base form; the word form does not show it. "#DEF#" (the word has no such form) is never
+ * taken, nor a form marked questionable as an index-only form.
+ *
+ * Frequency rank: `estonianRanks` (the subtitle counts of the forms that only one base form has),
+ * with the Pikhof rank for a tie. Eesthetic has (almost) no adjectives: adjective lookups go
  * to Ekilex.
  *
- * Output: .data/out/lexicon-et-eesthetic-v1.0.5.jsonl.gz, or with --fixture the committed
+ * Output: .data/out/lexicon-et-eesthetic-v1.0.5-textforms.jsonl.gz, or with --fixture the committed
  * scripts/lexicon/fixtures/lexicon-et-fixture.jsonl.
  *
  *   cd backend && npx tsx scripts/lexicon/ingest-et.ts [--fixture]
@@ -19,17 +26,21 @@
 
 const fs: typeof import('fs') = require('fs');
 const path: typeof import('path') = require('path');
-const { DATA_DIR, EESTHETIC_DIR, PIKHOF_FILE, writeLexiconFile }: typeof import('./common') = require('./common');
+const { DATA_DIR, EESTHETIC_DIR, PIKHOF_FILE, frequencyFile, writeLexiconFile }: typeof import('./common') = require('./common');
+const { ESTONIAN_CELL_SLOTS, estonianTextCase, estonianRanks }: typeof import('../../lib/lexicon/estonian') = require('../../lib/lexicon/estonian');
+const { searchKey }: typeof import('../../lib/lexicon/searchKey') = require('../../lib/lexicon/searchKey');
 type LexiconFileRow = import('./common').LexiconFileRow;
 
 const VERSION = 'v1.0.5';
 const ATTRIBUTION =
     'Eesthetic: Estonian Paradigms in Phonemic Notation, v1.0.5 (https://doi.org/10.5281/zenodo.14069724), ' +
-    'built from EKI Ekilex data, CC BY 4.0. Frequency ranks from the Estonian Wordlist Enriched with Ekilex ' +
+    'built from EKI Ekilex data, CC BY 4.0. Frequency ranks from the counts of FrequencyWords ' +
+    '(github.com/hermitdave/FrequencyWords) and the Estonian Wordlist Enriched with Ekilex ' +
     '(github.com/KristjanPikhof/Estonian-Wordlist-Enriched-Ekilex), CC BY-SA 4.0.';
 
 /** [Eesthetic cell, required overabundance tag or null, app case names]. One cell can fill several cases. */
 type CellMap = [cell: string, tag: string | null, caseNames: string[]][];
+interface Form { form: string; tag: string; questionable: boolean }
 const PERSONS: [cell: string, slot: string][] = [['1sg', '1s'], ['2sg', '2s'], ['3sg', '3s'], ['1pl', '1pl'], ['2pl', '2pl'], ['3pl', '3pl']];
 const NOUN_CELLS: CellMap = [
     ['nom.sg', null, ['singularNimetavEE']],
@@ -64,7 +75,28 @@ function csvRows(file: string): string[][] {
     return fs.readFileSync(path.join(EESTHETIC_DIR, file), 'utf8').split('\n').slice(1).filter(Boolean).map((line) => line.split(','));
 }
 
-function frequencyRanks(): Map<string, number> {
+/** FrequencyWords: "word count" per line, lower case. */
+function corpusCounts(): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const line of fs.readFileSync(frequencyFile('et'), 'utf8').split('\n')) {
+        const [word, count] = line.split(' ');
+        if (word && Number(count) > 0) counts.set(searchKey(word), Number(count));
+    }
+    return counts;
+}
+
+/** The index-only forms of one lexeme: every form of a cell that the field of the cell does not have. */
+function textForms(byCell: Map<string, Form[]>, fieldOfCell: Map<string, string>): Record<string, string> {
+    const forms: Record<string, string> = {};
+    for (const [cell, all] of byCell) {
+        const extra = [...new Set(all.filter((f) => !f.questionable).map((f) => f.form))].filter((form) => form !== fieldOfCell.get(cell));
+        if (extra.length > (ESTONIAN_CELL_SLOTS[cell] ?? 0)) throw new Error(`cell "${cell}" has ${extra.length} forms: update ESTONIAN_CELL_SLOTS (${extra.join(', ')})`);
+        extra.forEach((form, i) => { forms[estonianTextCase(cell, i + 1)] = form; });
+    }
+    return forms;
+}
+
+function pikhofRanks(): Map<string, number> {
     const ranks = new Map<string, number>();
     for (const line of fs.readFileSync(PIKHOF_FILE, 'utf8').split('\n').slice(1)) {
         const [word, rank] = line.split('\t');
@@ -75,14 +107,13 @@ function frequencyRanks(): Map<string, number> {
 
 function main(): void {
     const fixture = process.argv.includes('--fixture');
-    const ranks = frequencyRanks();
 
     /** lexeme id → cell → forms in file order, with their overabundance tag. */
-    const cells = new Map<string, Map<string, { form: string; tag: string }[]>>();
-    for (const [, lexeme, cell, , , orth, , overabundance] of csvRows('estonian_paradigms.csv')) {
-        if (!lexeme || !orth) continue;
+    const cells = new Map<string, Map<string, Form[]>>();
+    for (const [, lexeme, cell, , , orth, , overabundance, , epistemic] of csvRows('estonian_paradigms.csv')) {
+        if (!lexeme || !orth || orth === '#DEF#') continue;
         const byCell = cells.get(lexeme) ?? cells.set(lexeme, new Map()).get(lexeme)!;
-        (byCell.get(cell) ?? byCell.set(cell, []).get(cell)!).push({ form: orth, tag: overabundance ?? '' });
+        (byCell.get(cell) ?? byCell.set(cell, []).get(cell)!).push({ form: orth, tag: overabundance ?? '', questionable: epistemic?.trim() === 'questionable' });
     }
 
     const rows: LexiconFileRow[] = [];
@@ -91,11 +122,14 @@ function main(): void {
     for (const [id, lemma, , , pos] of csvRows('estonian_lexemes.csv')) {
         const config = POS[pos];
         if (!config) continue;
-        const byCell = cells.get(id) ?? new Map();
+        const byCell = cells.get(id) ?? new Map<string, Form[]>();
         const forms: Record<string, string> = {};
+        const fieldOfCell = new Map<string, string>();
         for (const [cell, tag, caseNames] of config.cells) {
-            const first = (byCell.get(cell) ?? []).find((f: { tag: string }) => tag === null || f.tag === tag)?.form;
-            if (first) for (const caseName of caseNames) forms[caseName] = first;
+            const first = (byCell.get(cell) ?? []).find((f) => tag === null || f.tag === tag)?.form;
+            if (!first) continue;
+            fieldOfCell.set(cell, first);
+            for (const caseName of caseNames) forms[caseName] = first;
         }
         // Keep only entries that fill more than the lemma itself.
         if (!Object.keys(forms).some((caseName) => caseName !== config.lemmaCase)) {
@@ -105,8 +139,11 @@ function main(): void {
         const key = `${config.partOfSpeech}|${lemma}`;
         const entryOrder = entriesPerLemma.get(key) ?? 0;
         entriesPerLemma.set(key, entryOrder + 1);
-        rows.push({ partOfSpeech: config.partOfSpeech, lemma, frequencyRank: ranks.get(lemma) ?? null, entryOrder, forms });
+        rows.push({ partOfSpeech: config.partOfSpeech, lemma, frequencyRank: null, entryOrder, forms: { ...forms, ...textForms(byCell, fieldOfCell) } });
     }
+    // The rank needs the forms of every word, so it comes after the loop.
+    const ranks = estonianRanks(rows, corpusCounts(), pikhofRanks());
+    for (const row of rows) row.frequencyRank = ranks.get(searchKey(row.lemma)) ?? null;
 
     const wanted = new Set(FIXTURE_WORDS.map((pair) => {
         const [word, pos] = pair.split('|');
@@ -115,7 +152,7 @@ function main(): void {
     const output = fixture ? rows.filter((row) => wanted.has(`${row.partOfSpeech}|${row.lemma}`)) : rows;
     const file = fixture
         ? path.join(__dirname, 'fixtures', 'lexicon-et-fixture.jsonl')
-        : path.join(DATA_DIR, 'out', `lexicon-et-eesthetic-${VERSION}.jsonl.gz`);
+        : path.join(DATA_DIR, 'out', `lexicon-et-eesthetic-${VERSION}-textforms.jsonl.gz`);
     writeLexiconFile(file, { language: 'Estonian', source: 'eesthetic', licence: 'CC BY 4.0', sourceVersion: VERSION, attribution: ATTRIBUTION }, output);
 
     const byPos = output.reduce<Record<string, number>>((acc, row) => ({ ...acc, [row.partOfSpeech]: (acc[row.partOfSpeech] ?? 0) + 1 }), {});

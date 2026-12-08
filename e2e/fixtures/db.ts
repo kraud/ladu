@@ -614,8 +614,11 @@ export interface SeedSense {
     senseOrder?: number;
     /** The plural of the English word, as a form that finds it (`lexeme_forms`). */
     plural?: string;
-    /** Language → the word of the sense. */
-    words: Record<string, { word: string; gender?: string }>;
+    /**
+     * Language → the word of the sense. `forms` (case name → form) also gives that word its own
+     * dictionary entry and rows of the form index, so a text in that language can find it.
+     */
+    words: Record<string, { word: string; gender?: string; forms?: Record<string, string> }>;
 }
 
 /** The same key as `backend/lib/lexicon/searchKey.ts`. */
@@ -624,6 +627,7 @@ const searchKey = (word: string) => word.normalize('NFC').trim().toLowerCase();
 /**
  * Noun senses, plus the English dictionary entry of each English word (an English noun has no
  * fallback: without an entry its translation cannot be filled) and its rows of the form index.
+ * A word with `forms` gets the same in its own language.
  */
 export async function seedDictionaryNouns(senses: SeedSense[]): Promise<void> {
     for (const { english, sense, senseOrder = 0, words } of senses) {
@@ -652,12 +656,27 @@ export async function seedDictionaryNouns(senses: SeedSense[]): Promise<void> {
             );
         }
     }
+    for (const [language, { word, forms }] of senses.flatMap((s) => Object.entries(s.words))) {
+        if (!forms) continue;
+        await getPool().query(
+            `INSERT INTO lexemes (language, part_of_speech, lemma, search_key, forms, source, licence, source_version)
+             VALUES ($1, 'Noun', $2, $3, $4, 'e2e', 'test', 'e2e')`,
+            [language, word, searchKey(word), JSON.stringify(forms)],
+        );
+        for (const form of new Set([word, ...Object.values(forms)])) {
+            await getPool().query(
+                `INSERT INTO lexeme_forms (language, form_key, lemma, lemma_key, part_of_speech)
+                 VALUES ($1, $2, $3, $4, 'Noun')`,
+                [language, searchKey(form), word, searchKey(word)],
+            );
+        }
+    }
 }
 
-/** Removes the rows of `seedDictionaryNouns` whose English word starts with `prefix`. */
+/** Removes the rows of `seedDictionaryNouns` whose words start with `prefix`. */
 export async function deleteDictionaryNouns(prefix: string): Promise<void> {
     await getPool().query(`DELETE FROM lexeme_translations WHERE source = 'e2e' AND english_search_key LIKE $1`, [`${prefix}%`]);
     await getPool().query(`DELETE FROM lexemes WHERE source = 'e2e' AND search_key LIKE $1`, [`${prefix}%`]);
     // No `source` column: the prefix of the invented words is the mark.
-    await getPool().query(`DELETE FROM lexeme_forms WHERE language = 'English' AND lemma_key LIKE $1`, [`${prefix}%`]);
+    await getPool().query(`DELETE FROM lexeme_forms WHERE lemma_key LIKE $1`, [`${prefix}%`]);
 }
