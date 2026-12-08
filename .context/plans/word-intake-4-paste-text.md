@@ -539,6 +539,7 @@ The "Choose words" stage of /add-words is complete: tabs New, You have, Common a
 26. The count cards have an icon at the top right of the number (`StatCard` `icon`) (2026-12-08).
 27. The guess card lost "Ladu chose the most likely one."; the details of the guess card and of "discarded words" are in italics (2026-12-08).
 28. The first count card says "new words"; "Existing" and "Discarded" toggles in the legend of the automatic result, with their pop-ups; `extract` answers the user's word of an owned base form (`candidates[].own`) (2026-12-08).
+29. "Discarded" is always marked, in the legend before "Guess"; "Existing" is the checkbox "Show existing words" after the hint (`MarkLegend` has no toggle) (2026-12-08).
 
 **Suggested commit message.** Written at the end of the slice, from the log.
 

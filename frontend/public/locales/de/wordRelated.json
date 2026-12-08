@@ -223,6 +223,7 @@
       "discarded_one": "verworfenes Wort",
       "discarded_other": "verworfene Wörter",
       "existing": "Vorhanden",
+      "showExisting": "Vorhandene Wörter anzeigen",
       "discardedShort": "Verworfen",
       "noPartOfSpeech": "Keine Wortart gefunden.",
       "noMeaning": "Keine Bedeutung gefunden.",

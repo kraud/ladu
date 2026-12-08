@@ -223,6 +223,7 @@
       "discarded_one": "kõrvale jäetud sõna",
       "discarded_other": "kõrvale jäetud sõna",
       "existing": "Olemasolevad",
+      "showExisting": "Näita olemasolevaid sõnu",
       "discardedShort": "Kõrvale jäetud",
       "noPartOfSpeech": "Sõnaliiki ei leitud.",
       "noMeaning": "Tähendust ei leitud.",

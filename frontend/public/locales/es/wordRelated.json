@@ -228,6 +228,7 @@
       "discarded_one": "palabra descartada",
       "discarded_other": "palabras descartadas",
       "existing": "Existentes",
+      "showExisting": "Mostrar palabras existentes",
       "discardedShort": "Descartadas",
       "noPartOfSpeech": "No se encontró la categoría gramatical.",
       "noMeaning": "No se encontró ningún significado.",

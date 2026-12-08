@@ -228,6 +228,7 @@
       "discarded_one": "mot écarté",
       "discarded_other": "mots écartés",
       "existing": "Existants",
+      "showExisting": "Afficher les mots existants",
       "discardedShort": "Écartés",
       "noPartOfSpeech": "Aucune classe grammaticale trouvée.",
       "noMeaning": "Aucun sens trouvé.",

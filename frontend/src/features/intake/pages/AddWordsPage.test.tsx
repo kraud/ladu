@@ -1447,11 +1447,11 @@ describe('AddWordsPage — text mode', () => {
             const wrote = panel.getByRole('button', { name: 'wrote, Verb, Guess' });
             expect(wrote).toHaveAttribute('tabindex', '0');
             expect(panel.getByRole('button', { name: 'house, Noun' })).toBeInTheDocument();
-            // "zorp" is not saved, and "the" is common: text only.
-            expect(panel.queryByRole('button', { name: /^zorp/ })).not.toBeInTheDocument();
+            // "zorp" is discarded; "the" is common: text only.
+            expect(panel.getByRole('button', { name: 'zorp, Discarded' })).toBeInTheDocument();
             expect(panel.queryByRole('button', { name: /^The/ })).not.toBeInTheDocument();
             expect(within(screen.getByRole('list', { name: 'Colours of the parts of speech' })).getAllByRole('listitem').map((item) => item.textContent))
-                .toEqual(['Noun', 'Verb', 'Guess', 'Discarded']);
+                .toEqual(['Noun', 'Verb', 'Discarded', 'Guess']);
         });
 
         it('shows the base form, the part of speech, the words and the meaning of a tapped word, and marks the meaning of a guess', async () => {
@@ -1563,7 +1563,7 @@ describe('AddWordsPage — text mode', () => {
             expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
         });
 
-        it('shows the existing and the discarded words only with their toggle, each with its pop-up', async () => {
+        it('marks the discarded words, and the existing words with "Show existing words", each with its pop-up', async () => {
             const tree = extractRow('tree', {
                 group: 'owned',
                 candidates: [{
@@ -1577,11 +1577,8 @@ describe('AddWordsPage — text mode', () => {
             await user.click(autoButton());
             await result();
             const panel = within(screen.getByTestId('text-panel'));
-            expect(panel.queryByRole('button', { name: /tree|Zzq|zorp/ })).not.toBeInTheDocument();
-            // The two toggles are apart.
-            await user.click(screen.getByRole('button', { name: 'Existing' }));
-            expect(panel.queryByRole('button', { name: /Discarded/ })).not.toBeInTheDocument();
-            await user.click(screen.getByRole('button', { name: 'Discarded' }));
+            expect(panel.queryByRole('button', { name: /tree/ })).not.toBeInTheDocument();
+            await user.click(screen.getByRole('checkbox', { name: 'Show existing words' }));
 
             await user.click(panel.getByRole('button', { name: 'tree, Existing' }));
             const own = await screen.findByRole('dialog', { name: 'tree' });

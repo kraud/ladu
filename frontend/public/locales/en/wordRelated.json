@@ -223,6 +223,7 @@
       "discarded_one": "discarded word",
       "discarded_other": "discarded words",
       "existing": "Existing",
+      "showExisting": "Show existing words",
       "discardedShort": "Discarded",
       "noPartOfSpeech": "No part of speech found.",
       "noMeaning": "No meaning found.",

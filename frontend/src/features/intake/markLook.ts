@@ -36,7 +36,7 @@ export function markLook({ color, border = color ? 'solid' : 'dashed', faint, ba
 }
 
 /**
- * The marks that the user can turn on in the automatic result. Both are neutral: the colours are for the new words.
+ * The marks of the automatic result besides the parts of speech (`existing` only while "Show existing words" is on). Both are neutral: the colours are for the new words.
  * `existing`: a light grey marker. `discarded`: a dotted line only.
  */
 export const RESULT_MARKS = {

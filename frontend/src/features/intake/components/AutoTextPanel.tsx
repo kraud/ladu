@@ -2,9 +2,9 @@
  * The text of the automatic result (text page, view 2), in the page column: a word that the save adds or merges has
  * the colour of its part of speech (`--pos-*`); a guess (`autoConfirmed`) has the same colour with a dashed line.
  * The name of the part of speech (and "Guess") is the title and the accessible name, so the colour never stands alone.
- * Any other word is plain text. Two toggles in the legend, off at first, mark more words in neutral grey: the words
- * that the user has ("Existing") and the words of the count "discarded words" ("Discarded"), whose pop-up says
- * why. A hover, focus or tap on a marked word opens a pop-up: the base form, the part of
+ * The words of the count "discarded words" have a neutral dotted line ("Discarded"), and their pop-up says why. The
+ * checkbox "Show existing words" after the hint, off at first, also marks in light grey the words that the user has.
+ * Any other word is plain text. A hover, focus or tap on a marked word opens a pop-up: the base form, the part of
  * speech, the words of the target languages (as flags; "(more)" shows them)
  * and the meaning, which has a dashed line when it is a guess. The header of the card has a legend of the marks
  * and the hint; the edit button next to the text goes back to the Input view.
@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlagIcon } from '@/components/common/FlagIcon';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { senseLine } from '@/features/words/start-from-word/senseText';
 import { htmlLangByI18nCode, languageByLabel } from '@/lib/language';
 import { cn } from '@/lib/utils';
@@ -67,7 +68,6 @@ export function AutoTextPanel({
 }) {
     const { t } = useTranslation();
     const [showExisting, setShowExisting] = useState(false);
-    const [showDiscarded, setShowDiscarded] = useState(false);
     const extract = state.extract;
     if (!extract?.text || !extract.tokens) return null;
 
@@ -107,10 +107,10 @@ export function AutoTextPanel({
         // With no base form the dictionary cannot say what the word is; with one, it has no meaning for it.
         return { word: row?.text ?? found.forms[0]!, reason: found.candidates.length === 0 ? 'noPartOfSpeech' : 'noMeaning' };
     };
-    /** Which of the toggled marks a place has. */
-    const toggledOf = (extractRowId: string) => {
+    /** Which of the neutral marks a place has. */
+    const neutralOf = (extractRowId: string) => {
         if (showExisting && ownOf(extractRowId)) return 'existing';
-        if (showDiscarded && discardedOf(extractRowId)) return 'discarded';
+        if (discardedOf(extractRowId)) return 'discarded';
         return undefined;
     };
     const existingName = t('wordRelated:addWordsPage.auto.existing');
@@ -119,9 +119,9 @@ export function AutoTextPanel({
     const markOf = (extractRowId: string): WordMark => {
         const entry = entryOf(extractRowId);
         if (!entry) {
-            const toggled = toggledOf(extractRowId);
-            if (!toggled) return 'plain';
-            return { ...RESULT_MARKS[toggled], label: toggled === 'existing' ? existingName : discardedName };
+            const neutral = neutralOf(extractRowId);
+            if (!neutral) return 'plain';
+            return { ...RESULT_MARKS[neutral], label: neutral === 'existing' ? existingName : discardedName };
         }
         const guess = Boolean(entry.row.autoConfirmed);
         const name = partOfSpeechName(entry.partOfSpeech);
@@ -159,8 +159,8 @@ export function AutoTextPanel({
         if (entry) {
             return wordDetails({ ...entry, targets: state.targetLanguages, guess: entry.row.autoConfirmed });
         }
-        const toggled = toggledOf(extractRowId);
-        if (toggled === 'existing') {
+        const neutral = neutralOf(extractRowId);
+        if (neutral === 'existing') {
             const own = ownOf(extractRowId)!;
             // All the languages of the user's word, not only the selected ones.
             return wordDetails({
@@ -171,7 +171,7 @@ export function AutoTextPanel({
                 meaning: own.meaning,
             });
         }
-        if (toggled === 'discarded') {
+        if (neutral === 'discarded') {
             const { word, reason } = discardedOf(extractRowId)!;
             return (
                 <span className="flex flex-col gap-1">
@@ -186,14 +186,13 @@ export function AutoTextPanel({
     const legend: LegendItem[] = [...new Set([...saved.values()].map((entry) => entry.partOfSpeech))]
         .sort((a, b) => partOfSpeechRank(a) - partOfSpeechRank(b))
         .map((partOfSpeech) => ({ key: partOfSpeech, label: partOfSpeechName(partOfSpeech), color: partOfSpeechColor(partOfSpeech) }));
-    if ([...saved.values()].some((entry) => entry.row.autoConfirmed)) legend.push({ key: 'guess', label: guessName, border: 'dashed' });
-    // A toggle only when it would mark something.
-    if (extract.tokens.some((token) => ownOf(token.rowId))) {
-        legend.push({ key: 'existing', label: existingName, ...RESULT_MARKS.existing, pressed: showExisting, onToggle: () => setShowExisting(!showExisting) });
-    }
+    // "Discarded" is a mark as the parts of speech, before "Guess".
     if (extract.tokens.some((token) => discardedOf(token.rowId))) {
-        legend.push({ key: 'discarded', label: discardedName, ...RESULT_MARKS.discarded, pressed: showDiscarded, onToggle: () => setShowDiscarded(!showDiscarded) });
+        legend.push({ key: 'discarded', label: discardedName, ...RESULT_MARKS.discarded });
     }
+    if ([...saved.values()].some((entry) => entry.row.autoConfirmed)) legend.push({ key: 'guess', label: guessName, border: 'dashed' });
+    // The checkbox only when it would mark something.
+    const hasExisting = extract.tokens.some((token) => ownOf(token.rowId));
 
     return (
         <section
@@ -203,7 +202,20 @@ export function AutoTextPanel({
         >
             <header className="flex flex-col gap-2 border-b border-(--border) px-5 py-3">
                 {legend.length > 0 && <MarkLegend label={t('wordRelated:textPanel.legend')} items={legend} />}
-                <p className="hint text-sm">{t('wordRelated:addWordsPage.auto.textHint')}</p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <p className="hint text-sm">{t('wordRelated:addWordsPage.auto.textHint')}</p>
+                    {hasExisting && (
+                        <label className="flex cursor-pointer items-center gap-1.5 text-[13px]">
+                            {/* The grey square of the mark; the check says that it is on. */}
+                            <Checkbox
+                                checked={showExisting}
+                                onCheckedChange={setShowExisting}
+                                className="size-3.5 border-0 bg-(--fg-soft2) text-foreground data-checked:bg-(--fg-soft2)"
+                            />
+                            {t('wordRelated:addWordsPage.auto.showExisting')}
+                        </label>
+                    )}
+                </div>
             </header>
             <div className="relative flex min-h-0 flex-col">
                 {/* The scroll bar is at the right edge, inside the rounded corners of the card. The right padding keeps the words clear of the button. */}
@@ -213,7 +225,7 @@ export function AutoTextPanel({
                         tokens={extract.tokens}
                         lang={htmlLangByI18nCode(languageByLabel(state.language)?.i18n)}
                         markOf={markOf}
-                        interactiveOf={(extractRowId) => entryOf(extractRowId) !== undefined || toggledOf(extractRowId) !== undefined}
+                        interactiveOf={(extractRowId) => entryOf(extractRowId) !== undefined || neutralOf(extractRowId) !== undefined}
                         cardOf={(extractRowId) => rowOfToken(extractRowId)?.id}
                         detailsOf={detailsOf}
                         onWord={() => {}}
