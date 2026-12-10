@@ -17,12 +17,12 @@
     "stub:eki": "tsx fixtures/eki-stub/server.ts"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^24.19.2",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
-    "jose": "^6.2.18",
+    "jose": "^6.3.0",
     "pg": "^8.23.1",
     "tsx": "^4.23.15"
   }
