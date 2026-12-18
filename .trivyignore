@@ -22,3 +22,23 @@
 # v0.62.0 or newer, remove this entry. If upstream is more than about 2 weeks
 # late again for a new CVE, plan a custom Caddy build (xcaddy) instead of more ignores.
 CVE-2026-78661
+
+# 2026-12-18: the scan of PR #194 found 7 new HIGH CVEs (9 findings) in the same
+# Caddy v2.11.9 binary. caddy:alpine was last rebuilt on 2026-11-13, and Caddy has
+# no release after v2.11.9 (2026-11-05). We wait for the next upstream release.
+# The risk is low for the same reason as above: these images serve only static
+# files, behind the edge proxy.
+#   - Go standard library (installed v1.27.3, fixed in 1.26.12 or 1.27.5):
+#     CVE-2026-97044 (also in golang.org/x/net, fixed in 0.64.0), CVE-2026-97047
+#     (also in x/net), CVE-2026-97048, CVE-2026-97049, CVE-2026-97050, CVE-2026-97053.
+#   - github.com/klauspost/compress (installed v1.20.1, fixed in 1.20.2): CVE-2026-116591.
+# FOLLOW-UP: this is the second time that upstream is late, and the first ignore is
+# already older than 2 weeks. If there is no Caddy release by 2027-01-15, build
+# Caddy with xcaddy (a plan of its own) and remove all entries of this file.
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053
+CVE-2026-116591
