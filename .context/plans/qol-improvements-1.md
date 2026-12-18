@@ -1,0 +1,95 @@
+# Plan: Quality-of-life improvements, batch 1
+
+Status: **Started on 2026-12-18. QOL-1 is planned, not built.** Branch `QOL-changes-1` (made by the user). One PR for the whole batch. More items join this plan when the user asks for them; each new item gets a row in the item table and its own section.
+
+Goal: small changes that make the daily use of Ladu faster. Each item is small, is built in its own steps, and has its tests and docs in the same step.
+
+## How to work through this plan
+
+- Read `CLAUDE.md`, `.context/guides/testing-policy.md` and `.context/design/05-components.md` (section 0) before you build.
+- One item at a time, and one step at a time. Say the overview of the step in plain language before you change a file.
+- Ask before assuming. Report problems by severity and ask how to act on them (`CLAUDE.md`, "Present issues by severity").
+- The user makes all commits and branches. After each step, give a suggested commit message with the attribution line of the session.
+- A new item: add a row to the item table, a section below, and its open points. Ask the user to approve the section before you build it.
+
+## Items
+
+| # | Item | Status | Steps |
+|---|---|---|---|
+| QOL-1 | Shift+click selects a range of rows (`/words`, `/tag/:id`, the "Choose words" step of `/add-words`) | Planned | 1a, 1b, 1c |
+
+## Close-out (when the PR is ready)
+
+1. Fold the lasting rules of each item into its live spec in `features/` (the item section says which).
+2. Write the record `.context/archive/YYYY-MM-qol-improvements-1.md` (30 lines or fewer, the fields of `archive/README.md`).
+3. Delete this plan, and move its row in `.context/README.md` ("Plans in flight") away.
+4. Do not archive while an open point has no decision of the user.
+
+---
+
+## QOL-1: Shift+click selects a range of rows
+
+**Why.** Today the user selects many rows one by one, or with the "select all" checkbox of the header (the whole page). A range is faster when the user wants part of a page.
+
+**Where the site has row selection** (checked on 2026-12-18):
+
+| Place | How the user selects today | In QOL-1 |
+|---|---|---|
+| `/words` (`features/words/review/ReviewTable.tsx`) | A checkbox column on desktop (`buildSelectColumn` in `review/columns.tsx`); a long press on a phone (`useRowPress`). The state is in `useWordSelection`. | Yes |
+| `/tag/:id` (`features/tags/components/TagWordsTable.tsx`) | The same column, hook and state as `/words`. | Yes |
+| `/add-words`, text mode, "Choose words" (`features/intake/stages/ChooseWordsStage.tsx`) | A grid of word cards, each with a checkbox. The ticks are in the intake reducer (`toggleTick`, `setTicks`). At most 100 base forms (`MAX_SELECTED`, `tickAllIds`). | Yes |
+| Word picker (`features/tags/components/WordPicker.tsx`) | No real selection: a click moves the word to the "Selected" list. The checkbox is decoration. | No |
+
+The other checkboxes of the site are single options, not lists.
+
+**Behaviour (decisions QD-1 to QD-3).**
+- Desktop only. A phone has no Shift key; the long press does not change.
+- A click on a checkbox without Shift sets the **anchor** (the start of a range) and changes that row only, as today.
+- A Shift+click on a checkbox, or on the row itself, changes every row from the anchor to the clicked row, both included.
+- The range gets the new state of the clicked row: if the click selects it, the range is selected; if the click clears it, the range is cleared (QD-2).
+- A Shift+click on a row does not open the word. A plain click on a row still opens it.
+- The range is in the order on screen, on the page on screen. When the anchor is not on the page (another page, another tab, another filter), a Shift+click acts as a plain click and sets a new anchor.
+- A Shift+click does not select the text of the page.
+- "Choose words": the range is in the order of the open tab and skips the blocked cards. A range that selects keeps the 100-word limit in the same way as "Select all" (`tickAllIds`).
+
+**Built once.** New `frontend/src/lib/shiftRange.ts`: a pure function that gives the ids between the anchor and the target, and a small hook that keeps the anchor. All three places use it.
+- The word tables: the checkbox part goes into the shared `buildSelectColumn`, so `/words` and `/tag/:id` get it from one place. Shift+click on a row needs one call in the row click of each table, because each table still draws its own rows (see QOL-1 OP-1).
+- "Choose words": the card checkbox and the card call the same helper, then dispatch `setTicks`.
+
+### Step 1a: the helper, `/words` and `/tag/:id`
+
+- `lib/shiftRange.ts` and its unit tests (range down, range up, anchor missing, anchor equals target).
+- `buildSelectColumn`: read `shiftKey` from the event of `onCheckedChange`; with an anchor on the page, set the range.
+- `ReviewTable` and `TagWordsTable`: on desktop, a Shift+click on the row sets the range and does not open the word; no text selection on Shift+click.
+- Tests: `ReviewTable.test.tsx` and `TagWordsTable.test.tsx`, one functional test each (Shift+click on a checkbox selects the range; Shift+click on a row selects and does not open the word; a range that clears).
+
+### Step 1b: "Choose words"
+
+- `ChooseWordsStage.tsx`: Shift+click on the checkbox or the card sets the range in the open tab, with `tickAllIds` for a range that selects.
+- Tests: the stage tests (a range selects; a range clears; the limit of 100 holds).
+
+### Step 1c: e2e, docs, gate
+
+- New `e2e/tests/words-shift-select.spec.ts`: on `/words`, click the first row's checkbox, Shift+click the fourth, expect four selected rows in the action bar.
+- Docs: `features/words-list.md` (selection), `features/tags.md` (the word list of a tag), `features/word-intake.md` ("Choose words"), `design/05-components.md` section 0 (a note on the select column and the new helper).
+- `npm run test:e2e` is green.
+
+### QOL-1 open points
+
+| # | Severity | Closes in | Gap | Options (recommended first) |
+|---|---|---|---|---|
+| OP-1 | Minor | Later (not in this plan) | `ReviewTable` and `TagWordsTable` each draw their own `<table>`, header, rows, row classes, loading rows and empty states. A change to the rows is made twice. | (a) **Recommended:** a separate item: one shared `WordDataTable` that both tables use. (b) Keep two tables. |
+
+## Decisions log
+
+| # | Date | Decision | Rejected |
+|---|---|---|---|
+| QD-1 | 2026-12-18 | Shift+click works on the checkbox and on the row. A Shift+click on a row does not open the word. | The checkbox only. |
+| QD-2 | 2026-12-18 | The range gets the new state of the clicked row (it can select or clear). | The range always selects. |
+| QD-3 | 2026-12-18 | "Choose words" of `/add-words` gets the range in the same item as the word tables. | A later item. |
+
+## Review log
+
+| # | Severity | Finding | Resolution |
+|---|---|---|---|
+| — | — | No review yet. | — |
