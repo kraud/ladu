@@ -21,6 +21,7 @@
  *
  * `selectable` (a tag the user owns or follows, not in remove mode): rows can be selected, for Practice
  * only — a checkbox column on desktop, a long press on a phone (`useRowPress`, shared with `/words`).
+ * On desktop a Shift+click on a checkbox or a row selects a range (QOL-1, `lib/shiftRange.ts`).
  * The page owns the selection and the action bar (`bar`, shown between the toolbar and the table).
  */
 import { useMemo, type ReactNode } from 'react';
@@ -34,6 +35,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { TablePagination } from '@/components/common/TablePagination';
 import type { PageSize } from '@/lib/pagination';
+import { preventShiftTextSelection, useShiftRange } from '@/lib/shiftRange';
 import {
     buildLanguageColumns,
     buildOwnerColumn,
@@ -43,7 +45,7 @@ import {
 import type { LanguageSort } from '@/features/words/review/useLanguageSort';
 import { isPlainRowClick } from '@/features/words/review/rowClick';
 import { useRowPress } from '@/features/words/review/useRowPress';
-import { wordTableFeatures, type WordColumnDef } from '@/features/words/review/wordTable';
+import { selectRows, wordTableFeatures, type WordColumnDef } from '@/features/words/review/wordTable';
 import { useIsMobile } from '@/lib/useMediaQuery';
 import type { LangKey, WordSimpleBE } from '@/features/words/types';
 
@@ -172,7 +174,8 @@ export function TagWordsTable({
     });
     // Stable between renders: the other columns are rebuilt on every render, which re-mounts their cells, and a
     // checkbox that re-mounts loses the keyboard focus after a Space press.
-    const selectColumn = useMemo(() => buildSelectColumn(t), [t]);
+    const range = useShiftRange<string>();
+    const selectColumn = useMemo(() => buildSelectColumn(t, range), [t, range]);
     const columns: WordColumnDef[] = [
         // Desktop: a checkbox column. On a phone rows are selected by a long press.
         ...(selectable && !isMobile ? [selectColumn] : []),
@@ -392,11 +395,21 @@ export function TagWordsTable({
                                                   toggle: () => row.toggleSelected(),
                                                   onTap: openWord ? () => openWord(row.id) : undefined,
                                               })
-                                            : {
-                                                  onClick: openWord
-                                                      ? (event: React.MouseEvent) => isPlainRowClick(event) && openWord(row.id)
-                                                      : undefined,
-                                              })}
+                                            : selectable
+                                              ? {
+                                                    // Desktop: Shift+click on the row selects a range, with the new state of this row (QOL-1).
+                                                    onMouseDown: preventShiftTextSelection,
+                                                    onClick: (event: React.MouseEvent) => {
+                                                        if (!isPlainRowClick(event)) return;
+                                                        if (event.shiftKey) selectRows(table, range, row.id, !row.getIsSelected(), true);
+                                                        else openWord?.(row.id);
+                                                    },
+                                                }
+                                              : {
+                                                    onClick: openWord
+                                                        ? (event: React.MouseEvent) => isPlainRowClick(event) && openWord(row.id)
+                                                        : undefined,
+                                                })}
                                     >
                                         {row.getAllCells().map((cell) => {
                                             const isLangCol = cell.column.id.startsWith('lang_');

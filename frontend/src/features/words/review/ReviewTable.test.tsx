@@ -221,6 +221,52 @@ describe('ReviewTable — a click on the row opens the word', () => {
     });
 });
 
+describe('ReviewTable — Shift+click selects a range (QOL-1)', () => {
+    const rows = ['a', 'b', 'c', 'd'].map((id) => makeRow({ id, dataEN: id, storedLanguages: ['English'] }));
+    /** The row checkboxes (the first checkbox is the header). */
+    const rowBoxes = () => screen.getAllByRole('checkbox').slice(1);
+    const checked = () => rowBoxes().map((box) => box.getAttribute('aria-checked') === 'true');
+
+    async function shiftClick(user: ReturnType<typeof userEvent.setup>, target: Element) {
+        await user.keyboard('{Shift>}');
+        await user.click(target);
+        await user.keyboard('{/Shift}');
+    }
+
+    it('a Shift+click on a checkbox selects every row from the last clicked one', async () => {
+        const user = userEvent.setup();
+        renderWithProviders(<ControlledTable {...baseProps} rows={rows} total={4} />);
+
+        await user.click(rowBoxes()[3]!);
+        await shiftClick(user, rowBoxes()[1]!);
+
+        expect(checked()).toEqual([false, true, true, true]);
+    });
+
+    it('a Shift+click on the row selects the range and does not open the word', async () => {
+        const onOpenWord = vi.fn();
+        const user = userEvent.setup();
+        renderWithProviders(<ControlledTable {...baseProps} rows={rows} total={4} onOpenWord={onOpenWord} />);
+
+        await user.click(rowBoxes()[0]!);
+        await shiftClick(user, document.querySelectorAll('tbody tr')[2]!.querySelectorAll('td')[1]!);
+
+        expect(checked()).toEqual([true, true, true, false]);
+        expect(onOpenWord).not.toHaveBeenCalled();
+    });
+
+    it('a Shift+click that clears a row clears the range', async () => {
+        const user = userEvent.setup();
+        renderWithProviders(<ControlledTable {...baseProps} rows={rows} total={4} />);
+
+        await user.click(screen.getAllByRole('checkbox')[0]!);
+        await user.click(rowBoxes()[1]!);
+        await shiftClick(user, rowBoxes()[3]!);
+
+        expect(checked()).toEqual([true, false, false, false]);
+    });
+});
+
 describe('ReviewTable — phone selection (compact)', () => {
     const rows = [makeRow({ id: 'a', dataEN: 'apple', storedLanguages: ['English'] }), makeRow({ id: 'b', dataEN: 'bread', storedLanguages: ['English'] })];
 

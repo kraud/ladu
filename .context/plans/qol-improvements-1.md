@@ -1,6 +1,6 @@
 # Plan: Quality-of-life improvements, batch 1
 
-Status: **Started on 2026-12-18. QOL-1 is planned, not built.** Branch `QOL-changes-1` (made by the user). One PR for the whole batch. More items join this plan when the user asks for them; each new item gets a row in the item table and its own section.
+Status: **Started on 2026-12-18. QOL-1: step 1a done on 2026-12-18; next is step 1b.** Branch `QOL-changes-1` (made by the user). One PR for the whole batch. More items join this plan when the user asks for them; each new item gets a row in the item table and its own section.
 
 Goal: small changes that make the daily use of Ladu faster. Each item is small, is built in its own steps, and has its tests and docs in the same step.
 
@@ -16,7 +16,8 @@ Goal: small changes that make the daily use of Ladu faster. Each item is small, 
 
 | # | Item | Status | Steps |
 |---|---|---|---|
-| QOL-1 | Shift+click selects a range of rows (`/words`, `/tag/:id`, the "Choose words" step of `/add-words`) | Planned | 1a, 1b, 1c |
+| QOL-1 | Shift+click selects a range of rows (`/words`, `/tag/:id`, the "Choose words" step of `/add-words`) | In progress (1a done) | 1a, 1b, 1c |
+| QOL-2 | Docs: load the full lexicon into the local dev database (a pasted text found 1 word locally, 57 on the deployed site: the dev database had only the fixtures) | Done 2026-12-18 | One step |
 
 ## Close-out (when the PR is ready)
 
@@ -56,7 +57,10 @@ The other checkboxes of the site are single options, not lists.
 - The word tables: the checkbox part goes into the shared `buildSelectColumn`, so `/words` and `/tag/:id` get it from one place. Shift+click on a row needs one call in the row click of each table, because each table still draws its own rows (see QOL-1 OP-1).
 - "Choose words": the card checkbox and the card call the same helper, then dispatch `setTicks`.
 
-### Step 1a: the helper, `/words` and `/tag/:id`
+### Step 1a: the helper, `/words` and `/tag/:id` (done 2026-12-18)
+
+Built: `lib/shiftRange.ts` (`idsBetween`, `useShiftRange`, `isShiftEvent`, `preventShiftTextSelection`) and `selectRows` in `features/words/review/wordTable.ts` (applies a range to the TanStack selection). `buildSelectColumn(t, range)` reads Shift from the change event of the checkbox: React fires the change of a checkbox from the click, and Base UI copies the modifier keys onto that click. Each table owns its anchor (`useShiftRange`) and passes it to the column and to its row click. Not yet checked in a real browser: the e2e of step 1c does it.
+
 
 - `lib/shiftRange.ts` and its unit tests (range down, range up, anchor missing, anchor equals target).
 - `buildSelectColumn`: read `shiftKey` from the event of `onCheckedChange`; with an anchor on the page, set the range.
@@ -80,6 +84,12 @@ The other checkboxes of the site are single options, not lists.
 |---|---|---|---|---|
 | OP-1 | Minor | Later (not in this plan) | `ReviewTable` and `TagWordsTable` each draw their own `<table>`, header, rows, row classes, loading rows and empty states. A change to the rows is made twice. | (a) **Recommended:** a separate item: one shared `WordDataTable` that both tables use. (b) Keep two tables. |
 
+## QOL-2: The full lexicon in the local dev database (done 2026-12-18)
+
+**Why.** The same song lyrics gave 1 word locally and 57 on the deployed site. Cause: the local dev database had only the test fixtures of the lexicon (for example 47 English entries); the deployed site has the full files. No guide step loaded the full files locally.
+
+**Done.** New section "Load the full lexicon into the local dev database" in `.context/guides/infrastructure-guide/02-environments-and-databases.md`. The six files of `backend/scripts/lexicon/.data/out/` were loaded into `keelapp_v2_dev` (English 611,993 entries, Spanish 109,349, German 88,621, French 84,873, Estonian 10,551, 413,356 translations). The meaning check found 0 problems. The dev database is now 840 MB. Nothing to fold into `features/`: the guide is the lasting place.
+
 ## Decisions log
 
 | # | Date | Decision | Rejected |
@@ -87,6 +97,7 @@ The other checkboxes of the site are single options, not lists.
 | QD-1 | 2026-12-18 | Shift+click works on the checkbox and on the row. A Shift+click on a row does not open the word. | The checkbox only. |
 | QD-2 | 2026-12-18 | The range gets the new state of the clicked row (it can select or clear). | The range always selects. |
 | QD-3 | 2026-12-18 | "Choose words" of `/add-words` gets the range in the same item as the word tables. | A later item. |
+| QD-4 | 2026-12-18 | The local lexicon stays in the Docker volume on the SSD (about 1.1 GB of 53 GB free). | The database on the D drive (an NTFS hard disk: no Linux permissions, slow, must be mounted at boot); only the 35 MB of files on D (saves almost nothing). |
 
 ## Review log
 
