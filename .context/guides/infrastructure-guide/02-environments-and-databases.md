@@ -305,6 +305,60 @@ Local dev and test databases load the same way (`node scripts/lexicon/load.js <f
 language, and `translations-en-fixture.jsonl` with the translations of 13 English words) are
 enough for tests and e2e (`npm run lexicon:load:fixture -w backend`).
 
+### Load the full lexicon into the local dev database
+
+**Why.** The fixtures are enough for the tests, but not to use the app by hand. With only the
+fixtures, a pasted text or a word list on `/add-words` finds almost nothing locally ("1 word" where
+staging finds 57), and autocomplete offers few words. Do this once on a new machine, after
+`npm run docker:up`, or after the dev volume was deleted.
+
+**Check first** what the dev database has (the queries of "Check what is loaded"). Fixtures only
+means a few dozen rows in `lexemes` for each language. The full lexicon means hundreds of
+thousands (English about 611,000, Estonian 10,551).
+
+**The files.** Use the same versions as staging and production. They are git-ignored, in
+`backend/scripts/lexicon/.data/out/` on the machine that built them:
+
+| File | Content |
+|---|---|
+| `lexicon-<en\|es\|de\|fr>-2026-10-03-textforms.jsonl.gz` | English, Spanish, German, French (with the text forms) |
+| `lexicon-et-eesthetic-v1.0.5-textforms.jsonl.gz` | Estonian (Eesthetic, every case and mood) |
+| `translations-en-2026-10-03.jsonl.gz` | The translations between the languages (all of them, one file) |
+
+On a machine without these files, build them (`backend/scripts/lexicon/README.md`: download,
+then `ingest.ts`, `ingest-et.ts`, `ingest-translations.ts`), or copy them from the VPS
+(`/opt/ladu/lexicon/`, every loaded version is kept there).
+
+**Load.** In `backend/`, with the Docker Postgres running:
+
+```bash
+for f in scripts/lexicon/.data/out/lexicon-{en,es,de,fr}-2026-10-03-textforms.jsonl.gz \
+         scripts/lexicon/.data/out/lexicon-et-eesthetic-v1.0.5-textforms.jsonl.gz \
+         scripts/lexicon/.data/out/translations-en-2026-10-03.jsonl.gz; do
+  node scripts/lexicon/load.js "$f" || break
+done
+```
+
+- **The target is the `DATABASE_URL` of the repo-root `.env`** (`keelapp_v2_dev`). `load.js`
+  lets that file override a `DATABASE_URL` that you set in the shell; set
+  `LADU_KEEP_PROCESS_ENV=1` to use the shell value instead. The test database and the e2e database
+  keep their fixtures, so the tests do not change.
+- Each lexicon file replaces one language, and the translation file replaces all translations,
+  in one transaction. A failed load changes nothing. The English file takes the longest
+  (a few minutes).
+- **Space:** about 1.1 GB in the Docker volume (`keelapp-v2_pgdata`, see "Space" above). Keep the
+  volume on the SSD: Postgres needs Linux file owners and permissions, so an NTFS disk does not
+  work well, and a hard disk makes the load and the queries slow (user decision, 2026-12-18).
+
+**After the load:**
+1. Run the meaning check: `npm run meaning -w backend -- --check` (from the repo root). If it
+   finds keys, run it again with `--repair` (see "The meaning keys of the words").
+2. Check it: paste a short text on `/add-words-from-text` (for example "The dog was starving."
+   gives "starve").
+
+**Go back to the fixtures:** `node scripts/lexicon/load.js <fixture>` for each file in
+`scripts/lexicon/fixtures/` (without `--if-empty`, which skips a language that has rows).
+
 ### The meaning keys of the words (after a reload)
 
 Each word stores a **meaning key**: the dictionary sense that it is (the `meaning_*` columns of
