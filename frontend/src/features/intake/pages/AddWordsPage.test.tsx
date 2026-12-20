@@ -1844,6 +1844,48 @@ describe('AddWordsPage — "Choose words", complete', () => {
         expect(screen.getByRole('checkbox', { name: 'word250' })).not.toHaveAttribute('data-disabled');
     });
 
+    describe('Shift+click selects a range (QOL-1)', () => {
+        const FOUR = ['alpha', 'bravo', 'charlie', 'delta'].map((word) => extractRow(word));
+        const box = (name: string) => screen.getByRole('checkbox', { name });
+        const ticked = () => ['alpha', 'bravo', 'charlie', 'delta'].map((name) => box(name).getAttribute('aria-checked') === 'true');
+
+        it('clears a range from a checkbox, then ticks a range from the box of a word', async () => {
+            const { user } = await toChoose({ extractRows: FOUR });
+            expect(ticked()).toEqual([true, true, true, true]);
+
+            await user.click(box('alpha'));
+            await user.keyboard('{Shift>}');
+            await user.click(box('charlie'));
+            expect(ticked()).toEqual([false, false, false, true]);
+
+            await user.keyboard('{/Shift}');
+            await user.click(box('bravo'));
+            await user.keyboard('{Shift>}');
+            // The box itself (not its checkbox or its word) of a word that is not ticked: the range is ticked.
+            await user.click(screen.getAllByTestId('choose-row')[2]!);
+            await user.keyboard('{/Shift}');
+            expect(ticked()).toEqual([false, true, true, true]);
+            expect(screen.getByRole('button', { name: 'Look up 3 words' })).toBeInTheDocument();
+        });
+
+        it('a range that ticks stops at the limit', async () => {
+            const many = Array.from({ length: 252 }, (_, i) => extractRow(`word${String(i).padStart(3, '0')}`, { count: 260 - i }));
+            const { user } = await toChoose({ extractRows: many });
+            await user.click(box('word000'));
+            await user.click(box('word001'));
+            await user.click(box('word000'));
+            expect(screen.getByRole('button', { name: 'Look up 249 words' })).toBeInTheDocument();
+
+            await user.keyboard('{Shift>}');
+            await user.click(box('word251'));
+            await user.keyboard('{/Shift}');
+
+            expect(screen.getByRole('button', { name: 'Look up 250 words' })).toBeInTheDocument();
+            expect(box('word001')).toBeChecked();
+            expect(box('word251')).not.toBeChecked();
+        });
+    });
+
     it('shows the text in the side panel: the ticked words are marked, and a tap ticks and clears a word', async () => {
         const { user } = await toChoose();
 

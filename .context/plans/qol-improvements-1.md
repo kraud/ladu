@@ -1,6 +1,6 @@
 # Plan: Quality-of-life improvements, batch 1
 
-Status: **Started on 2026-12-18. QOL-1: step 1a done on 2026-12-18; next is step 1b.** Branch `QOL-changes-1` (made by the user). One PR for the whole batch. More items join this plan when the user asks for them; each new item gets a row in the item table and its own section.
+Status: **Started on 2026-12-18. QOL-1: steps 1a and 1b done (2026-12-18, 2026-12-19); next is step 1c.** Branch `QOL-changes-1` (made by the user). One PR for the whole batch. More items join this plan when the user asks for them; each new item gets a row in the item table and its own section.
 
 Goal: small changes that make the daily use of Ladu faster. Each item is small, is built in its own steps, and has its tests and docs in the same step.
 
@@ -16,7 +16,7 @@ Goal: small changes that make the daily use of Ladu faster. Each item is small, 
 
 | # | Item | Status | Steps |
 |---|---|---|---|
-| QOL-1 | Shift+click selects a range of rows (`/words`, `/tag/:id`, the "Choose words" step of `/add-words`) | In progress (1a done) | 1a, 1b, 1c |
+| QOL-1 | Shift+click selects a range of rows (`/words`, `/tag/:id`, the "Choose words" step of `/add-words`) | In progress (1a, 1b done) | 1a, 1b, 1c |
 | QOL-2 | Docs: load the full lexicon into the local dev database (a pasted text found 1 word locally, 57 on the deployed site: the dev database had only the fixtures) | Done 2026-12-18 | One step |
 
 ## Close-out (when the PR is ready)
@@ -38,7 +38,7 @@ Goal: small changes that make the daily use of Ladu faster. Each item is small, 
 |---|---|---|
 | `/words` (`features/words/review/ReviewTable.tsx`) | A checkbox column on desktop (`buildSelectColumn` in `review/columns.tsx`); a long press on a phone (`useRowPress`). The state is in `useWordSelection`. | Yes |
 | `/tag/:id` (`features/tags/components/TagWordsTable.tsx`) | The same column, hook and state as `/words`. | Yes |
-| `/add-words`, text mode, "Choose words" (`features/intake/stages/ChooseWordsStage.tsx`) | A grid of word cards, each with a checkbox. The ticks are in the intake reducer (`toggleTick`, `setTicks`). At most 100 base forms (`MAX_SELECTED`, `tickAllIds`). | Yes |
+| `/add-words`, text mode, "Choose words" (`features/intake/stages/ChooseWordsStage.tsx`) | A grid of word cards, each with a checkbox. The ticks are in the intake reducer (`toggleTick`, `setTicks`). At most 250 base forms (`MAX_SELECTED`, `tickAllIds`). | Yes |
 | Word picker (`features/tags/components/WordPicker.tsx`) | No real selection: a click moves the word to the "Selected" list. The checkbox is decoration. | No |
 
 The other checkboxes of the site are single options, not lists.
@@ -51,7 +51,7 @@ The other checkboxes of the site are single options, not lists.
 - A Shift+click on a row does not open the word. A plain click on a row still opens it.
 - The range is in the order on screen, on the page on screen. When the anchor is not on the page (another page, another tab, another filter), a Shift+click acts as a plain click and sets a new anchor.
 - A Shift+click does not select the text of the page.
-- "Choose words": the range is in the order of the open tab and skips the blocked cards. A range that selects keeps the 100-word limit in the same way as "Select all" (`tickAllIds`).
+- "Choose words": the range is in the order of the open tab and skips the blocked cards. A range that selects keeps the limit of 250 base forms in the same way as "Select all" (`tickAllIds`).
 
 **Built once.** New `frontend/src/lib/shiftRange.ts`: a pure function that gives the ids between the anchor and the target, and a small hook that keeps the anchor. All three places use it.
 - The word tables: the checkbox part goes into the shared `buildSelectColumn`, so `/words` and `/tag/:id` get it from one place. Shift+click on a row needs one call in the row click of each table, because each table still draws its own rows (see QOL-1 OP-1).
@@ -67,10 +67,12 @@ Built: `lib/shiftRange.ts` (`idsBetween`, `useShiftRange`, `isShiftEvent`, `prev
 - `ReviewTable` and `TagWordsTable`: on desktop, a Shift+click on the row sets the range and does not open the word; no text selection on Shift+click.
 - Tests: `ReviewTable.test.tsx` and `TagWordsTable.test.tsx`, one functional test each (Shift+click on a checkbox selects the range; Shift+click on a row selects and does not open the word; a range that clears).
 
-### Step 1b: "Choose words"
+### Step 1b: "Choose words" (done 2026-12-19)
 
 - `ChooseWordsStage.tsx`: Shift+click on the checkbox or the card sets the range in the open tab, with `tickAllIds` for a range that selects.
-- Tests: the stage tests (a range selects; a range clears; the limit of 100 holds).
+- Tests: the stage tests (a range selects; a range clears; the limit of 250 holds).
+
+Built: `tick` in `ChooseWordsStage.tsx`. A click without a range still dispatches `toggleTick`; a range dispatches `setTicks` (a tick through `tickAllIds`). A Shift+click on the card goes through `isPlainRowClick`, so the word button and the base-form select keep their own action. A Shift+click on a card that the limit blocks does nothing, as its disabled checkbox. Tests: the block "Shift+click selects a range (QOL-1)" in `pages/AddWordsPage.test.tsx` (the stage has no test file of its own).
 
 ### Step 1c: e2e, docs, gate
 
