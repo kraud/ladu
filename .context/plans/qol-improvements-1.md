@@ -1,6 +1,6 @@
 # Plan: Quality-of-life improvements, batch 1
 
-Status: **Started on 2026-12-18. QOL-1: steps 1a and 1b done (2026-12-18, 2026-12-19); next is step 1c.** Branch `QOL-changes-1` (made by the user). One PR for the whole batch. More items join this plan when the user asks for them; each new item gets a row in the item table and its own section.
+Status: **Started on 2026-12-18. QOL-1 done (steps 1a, 1b, 1c; 2026-12-18 to 2026-12-23), with one open point (OP-2).** Branch `QOL-changes-1` (made by the user). One PR for the whole batch. More items join this plan when the user asks for them; each new item gets a row in the item table and its own section.
 
 Goal: small changes that make the daily use of Ladu faster. Each item is small, is built in its own steps, and has its tests and docs in the same step.
 
@@ -16,7 +16,7 @@ Goal: small changes that make the daily use of Ladu faster. Each item is small, 
 
 | # | Item | Status | Steps |
 |---|---|---|---|
-| QOL-1 | Shift+click selects a range of rows (`/words`, `/tag/:id`, the "Choose words" step of `/add-words`) | In progress (1a, 1b done) | 1a, 1b, 1c |
+| QOL-1 | Shift+click selects a range of rows (`/words`, `/tag/:id`, the "Choose words" step of `/add-words`) | Done 2026-12-23 | 1a, 1b, 1c |
 | QOL-2 | Docs: load the full lexicon into the local dev database (a pasted text found 1 word locally, 57 on the deployed site: the dev database had only the fixtures) | Done 2026-12-18 | One step |
 
 ## Close-out (when the PR is ready)
@@ -74,17 +74,20 @@ Built: `lib/shiftRange.ts` (`idsBetween`, `useShiftRange`, `isShiftEvent`, `prev
 
 Built: `tick` in `ChooseWordsStage.tsx`. A click without a range still dispatches `toggleTick`; a range dispatches `setTicks` (a tick through `tickAllIds`). A Shift+click on the card goes through `isPlainRowClick`, so the word button and the base-form select keep their own action. A Shift+click on a card that the limit blocks does nothing, as its disabled checkbox. Tests: the block "Shift+click selects a range (QOL-1)" in `pages/AddWordsPage.test.tsx` (the stage has no test file of its own).
 
-### Step 1c: e2e, docs, gate
+### Step 1c: e2e, docs, gate (done 2026-12-23)
 
 - New `e2e/tests/words-shift-select.spec.ts`: on `/words`, click the first row's checkbox, Shift+click the fourth, expect four selected rows in the action bar.
 - Docs: `features/words-list.md` (selection), `features/tags.md` (the word list of a tag), `features/word-intake.md` ("Choose words"), `design/05-components.md` section 0 (a note on the select column and the new helper).
 - `npm run test:e2e` is green.
+
+Built: the spec (it also clears a part of the range with a Shift+click on a row, and checks that no page text is selected) and the docs. The gate was green with `--workers=2` (all 164 tests), not with the default worker count (see OP-2). Two old specs got a fix: see the review log.
 
 ### QOL-1 open points
 
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
 | OP-1 | Minor | Later (not in this plan) | `ReviewTable` and `TagWordsTable` each draw their own `<table>`, header, rows, row classes, loading rows and empty states. A change to the rows is made twice. | (a) **Recommended:** a separate item: one shared `WordDataTable` that both tables use. (b) Keep two tables. |
+| OP-2 | Moderate | Before the PR | `npm run test:e2e` with the default 4 workers was red on the Linux development machine (8 threads): 9 failed, 39 did not run. The same spec files passed with 1 worker. | (a) **Recommended:** set `workers: 2` for local runs in `e2e/playwright.config.ts`. (b) Keep the default and pass `--workers=2` by hand. |
 
 ## QOL-2: The full lexicon in the local dev database (done 2026-12-18)
 
@@ -105,4 +108,5 @@ Built: `tick` in `ChooseWordsStage.tsx`. A click without a range still dispatche
 
 | # | Severity | Finding | Resolution |
 |---|---|---|---|
-| — | — | No review yet. | — |
+| 1 | Moderate | `e2e/tests/paste-text.spec.ts`: its two tests ran in two workers. Each worker runs the hooks, so one test could delete the dictionary words that the other test needs. | Fixed 2026-12-23: the file runs in one worker (`mode: 'default'`). |
+| 2 | Minor | `e2e/tests/phase-4-tags.spec.ts`, the two-user journey: about 25 s of a 30 s limit, so it timed out on a busy machine. | Fixed 2026-12-23: the limit of this test is 60 s. |
