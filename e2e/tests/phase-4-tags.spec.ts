@@ -195,6 +195,7 @@ test.describe.serial('Phase 4 — tags', () => {
     test('A creates a tag, bulk-adds it from Review; B discovers, follows, keeps read-only access through a Private/Public flip, then clones a different tag', async ({
         browser,
     }) => {
+        test.setTimeout(60_000); // a long journey with two users: about 25 s on a quiet machine
         const pageA = await freshPage(browser);
         const pageB = await freshPage(browser);
 

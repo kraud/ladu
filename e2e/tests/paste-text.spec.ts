@@ -19,6 +19,10 @@ const PETS = `${PET}s`;
 const HOME = `${PREFIX}home`;
 const TEXT = `The ${PETS} and the ${HOME} of Zzqname.`;
 
+// One worker for the whole file. With `fullyParallel`, each test gets its own worker, and each worker runs the
+// hooks below: the first test to finish deletes the dictionary words that the other one still needs.
+test.describe.configure({ mode: 'default' });
+
 test.beforeAll(async () => {
     await deleteDictionaryNouns(PREFIX);
     await seedDictionaryNouns([
