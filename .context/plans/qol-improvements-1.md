@@ -18,6 +18,9 @@ Goal: small changes that make the daily use of Ladu faster. Each item is small, 
 |---|---|---|---|
 | QOL-1 | Shift+click selects a range of rows (`/words`, `/tag/:id`, the "Choose words" step of `/add-words`) | Done 2026-12-23 | 1a, 1b, 1c |
 | QOL-2 | Docs: load the full lexicon into the local dev database (a pasted text found 1 word locally, 57 on the deployed site: the dev database had only the fixtures) | Done 2026-12-18 | One step |
+| QOL-3 | The gender filter shows only the languages of the user (`/words`, `/tag/:id`) | Done 2026-12-27 | One step |
+| QOL-4 | Add word: show that the user already has a word, before it is added (own words and followed-tag words) | Approved 2026-12-27, not built | 4a, 4b, 4c, 4d |
+| QOL-5 | Add word by hand: optional suggestions for the other languages, from the first translation | To explore, not approved | Not set |
 
 ## Close-out (when the PR is ready)
 
@@ -87,13 +90,60 @@ Built: the spec (it also clears a part of the range with a Shift+click on a row,
 | # | Severity | Closes in | Gap | Options (recommended first) |
 |---|---|---|---|---|
 | OP-1 | Minor | Later (not in this plan) | `ReviewTable` and `TagWordsTable` each draw their own `<table>`, header, rows, row classes, loading rows and empty states. A change to the rows is made twice. | (a) **Recommended:** a separate item: one shared `WordDataTable` that both tables use. (b) Keep two tables. |
-| OP-2 | Moderate | Before the PR | `npm run test:e2e` with the default 4 workers was red on the Linux development machine (8 threads): 9 failed, 39 did not run. The same spec files passed with 1 worker. | (a) **Recommended:** set `workers: 2` for local runs in `e2e/playwright.config.ts`. (b) Keep the default and pass `--workers=2` by hand. |
+| OP-2 | Moderate | Before the PR | `npm run test:e2e` with the default 4 workers was red on the Linux development machine (8 threads): 9 failed, 39 did not run. The same spec files passed with 1 worker. 2026-12-27: with 2 workers, 2 failed and 36 did not run; with 1 worker all 164 passed (22.6 min). | (a) **Recommended:** set `workers: 2` for local runs in `e2e/playwright.config.ts`. (b) Keep the default and pass `--workers=2` by hand. |
 
 ## QOL-2: The full lexicon in the local dev database (done 2026-12-18)
 
 **Why.** The same song lyrics gave 1 word locally and 57 on the deployed site. Cause: the local dev database had only the test fixtures of the lexicon (for example 47 English entries); the deployed site has the full files. No guide step loaded the full files locally.
 
 **Done.** New section "Load the full lexicon into the local dev database" in `.context/guides/infrastructure-guide/02-environments-and-databases.md`. The six files of `backend/scripts/lexicon/.data/out/` were loaded into `keelapp_v2_dev` (English 611,993 entries, Spanish 109,349, German 88,621, French 84,873, Estonian 10,551, 413,356 translations). The meaning check found 0 problems. The dev database is now 840 MB. Nothing to fold into `features/`: the guide is the lasting place.
+
+## QOL-3: The gender filter follows the languages of the user (done 2026-12-27)
+
+**Why.** The user removed French, but the "Gender" filter still shows the French chips. Cause: `GENDER_BY_LANGUAGE` in `features/words/review/FilterBar.tsx` is a fixed list (DE, ES, FR). The section does not read the languages of the user. The part of speech, tags and owner filters have no language part.
+
+**Behaviour.**
+- The "Gender" section shows a group only for an active language (see QOL-3 OP-1).
+- With no active language that has a gender (for example EN and EE only), the section is not shown.
+- A `?gender=` value of a language that is not active (an old link or bookmark) does not filter and is not counted.
+- The change is in the shared `useFilterSections`, so `/words` and `/tag/:id` get it from one place. The backend does not change.
+
+**Step.** Code, one functional test for each page, and the rule in `features/words-list.md` and `features/tags.md`.
+
+Built: `genderForLanguages` and `GENDER_BY_LANGUAGE` in `features/words/review/search.ts`; `useFilterSections` takes `languages` (the visible columns, QD-5). The rule is in `features/words-list.md` and `features/tags.md`.
+
+## QOL-4: Show that a word exists, before it is added (approved 2026-12-27)
+
+**Why (the user).** When the user adds one word at a time, they must see that they already have it, before they add it. Two colours: own words and words of followed tags.
+
+**The two cases of the user.**
+1. "Start from a word": an icon on a line of the type-ahead list when the account already has that meaning.
+2. Manual entry: an icon next to "Save word" in the footer.
+
+**What exists today (code read on 2026-12-27).**
+- Manual entry and a "Start from a word" draft already show `DuplicateNote`, a banner directly above the footer bar (create mode). It checks the **own** words only (`word-intake.md`, DM-10). Words of followed tags are not checked.
+- The type-ahead list (`SenseTypeAhead`) shows no sign.
+- The matcher (`services/words/matcher.ts`) is the only duplicate rule. This item uses it and does not add a second one. The warning never blocks (WI-9).
+
+**Other places of the one-word process.**
+- The preview after a pick (`SensePreview`), before the draft is made: no sign.
+- Edit of a word: a new translation can duplicate another word. Edit mode sends no check.
+- The clone dialog of a followed word has the banner (FC-21). The pasted list and text have their own "Existing" handling: not in this item.
+
+### QOL-4 steps
+
+- **4a, server:** the matcher also searches the words of followed tags, and each match says its source (own or followed). The clone and follow rules that call the matcher do not change. Tests in the backend.
+- **4b, banner and Save:** `DuplicateNote` shows the two colours; a small icon next to "Save word". Read `design/05-components.md`, section 0, first.
+- **4c, "Start from a word":** the sign on a line of the type-ahead list and in `SensePreview`. A line matches by meaning, else by the matcher rule on the text; a weak match looks different.
+- **4d, e2e, docs, gate:** `features/word-intake.md` (the warning; DM-10 changes) and `features/autocomplete.md`.
+
+## QOL-5: Suggestions for the other languages in manual entry (to explore, added 2026-12-27)
+
+**The idea (the user).** The user types the first translation with no help (at least the required fields). Then, for each other language, Ladu offers type-ahead-like suggestions of matching words. The query is the base form of the first translation. The feature stays optional.
+
+**To explore before a design.** Where and how the suggestions show, so that they stay optional. No code before the user approves a flow.
+
+**What exists that it can use (route list read on 2026-12-27).** `GET /api/dictionary/translate/:fromLanguage/:partOfSpeech/:query` gives the senses of a word with the words of all languages and the noun gender; the app does not call it today (`autocomplete.md`, section 1). Not yet checked: the quality of its answers for this use, and how a pick fills the forms.
 
 ## Decisions log
 
@@ -103,6 +153,11 @@ Built: the spec (it also clears a part of the range with a Shift+click on a row,
 | QD-2 | 2026-12-18 | The range gets the new state of the clicked row (it can select or clear). | The range always selects. |
 | QD-3 | 2026-12-18 | "Choose words" of `/add-words` gets the range in the same item as the word tables. | A later item. |
 | QD-4 | 2026-12-18 | The local lexicon stays in the Docker volume on the SSD (about 1.1 GB of 53 GB free). | The database on the D drive (an NTFS hard disk: no Linux permissions, slow, must be mounted at boot); only the 35 MB of files on D (saves almost nothing). |
+| QD-5 | 2026-12-27 | QOL-3: the gender filter follows the language columns on screen (OP-1 of QOL-3). | All the languages of the account. |
+| QD-6 | 2026-12-27 | QOL-4: the warning covers followed-tag words too; the matcher gives the source (changes DM-10). | Own words only. |
+| QD-7 | 2026-12-27 | QOL-4: keep the banner, give it the two colours, add a small icon next to Save. | Icon only; banner only. |
+| QD-8 | 2026-12-27 | QOL-4: a type-ahead line matches by meaning, else by the text rule (weak looks different). | Meaning only. |
+| QD-9 | 2026-12-27 | QOL-4: add the sign to `SensePreview`; edit mode does not change. | Edit mode too; neither. |
 
 ## Review log
 

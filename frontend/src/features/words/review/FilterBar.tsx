@@ -3,6 +3,8 @@
  * Part of speech, Tags and Owner (Mine / Not mine; one at a time) (`TagCombobox`, mode="filter", D15/D17 — additive/OR,
  * applies instantly like the other groups, no Save step). Language order moved to the
  * "Display options" section (`DisplayOptions`): it changes the columns, it does not filter rows.
+ * Gender chips are per language (`GENDER_BY_LANGUAGE`, `search.ts`), one stored case value each, and only
+ * for the languages with a column on screen (QOL-3). With none of them, there is no Gender section.
  * The layout draws the frame — the docked panel, the icon rail, the phone's
  * slide-in menu — so there is no collapse toggle, position toggle or top bar
  * here any more; the filters are always a column.
@@ -16,12 +18,13 @@ import { useTranslation } from 'react-i18next';
 import { GenderIntersexIcon, TagIcon, TextAaIcon, UserIcon } from '@phosphor-icons/react';
 import { FlagIcon } from '@/components/common/FlagIcon';
 import type { SidebarSection } from '@/components/layout/sidebar/SidebarLayout';
-import { GenderDE, GenderES, GenderFR, PartOfSpeech } from '@/ts/enums';
+import { PartOfSpeech } from '@/ts/enums';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import { TagCombobox } from '@/features/tags/components/TagCombobox';
 import type { TagSummary } from '@/features/tags/types';
-import type { WordOwner } from '@/features/words/types';
+import type { LangKey, WordOwner } from '@/features/words/types';
 import { posAbbrKey } from './columns';
+import { GENDER_BY_LANGUAGE } from './search';
 
 /** The shipped parts of speech, matching `PartOfSpeechSelector`'s `SHIPPED_POS`. */
 const SHIPPED_POS: readonly PartOfSpeech[] = [
@@ -35,21 +38,9 @@ const SHIPPED_POS: readonly PartOfSpeech[] = [
 
 const OWNER_OPTIONS: readonly WordOwner[] = ['me', 'others'];
 
-/**
- * Gender chips are per-language, not merged across languages (revised from
- * the initial D16 cross-language grouping after user review — a combined
- * "Neuter" chip matching both German `das` and Spanish `el/la` at once was
- * more than the current scope needs; a multi-language badge is left for a
- * future pass if it turns out to be wanted). Each chip toggles exactly one
- * stored case value.
- */
-const GENDER_BY_LANGUAGE: readonly { key: 'DE' | 'ES' | 'FR'; values: readonly string[] }[] = [
-    { key: 'DE', values: [GenderDE.M, GenderDE.F, GenderDE.N] },
-    { key: 'ES', values: [GenderES.M, GenderES.F, GenderES.N] },
-    { key: 'FR', values: [GenderFR.M, GenderFR.F, GenderFR.N] },
-];
-
 export interface FilterBarProps {
+    /** The language columns on screen: they decide which gender chips there are. */
+    languages: readonly LangKey[];
     gender: string[];
     pos: PartOfSpeech[];
     /** Whether the toolbar search box currently has a value — counted in the active-filter summary. */
@@ -81,6 +72,7 @@ export function activeFilterCount(
 }
 
 export function useFilterSections({
+    languages,
     gender,
     pos,
     selectedTags,
@@ -93,6 +85,7 @@ export function useFilterSections({
     onOwnerChange,
 }: FilterBarProps): SidebarSection[] {
     const { t } = useTranslation();
+    const genderGroups = GENDER_BY_LANGUAGE.filter((group) => languages.includes(group.key));
 
     function toggleGenderValue(value: string) {
         const next = gender.includes(value) ? gender.filter((v) => v !== value) : [...gender, value];
@@ -120,7 +113,7 @@ export function useFilterSections({
             content: (
                 <div className="fb-group">
                     <div className="flex flex-col gap-1.5">
-                        {GENDER_BY_LANGUAGE.map((group) => (
+                        {genderGroups.map((group) => (
                             <div key={group.key} className="flex flex-wrap items-center gap-2">
                                 <span className="hint flex items-center gap-1">
                                     <FlagIcon lang={group.key} /> {group.key}
@@ -213,5 +206,10 @@ export function useFilterSections({
             ),
         },
     ];
-    return all.filter((section) => shown.includes(section.id) && (section.id !== 'owner' || onOwnerChange));
+    return all.filter(
+        (section) =>
+            shown.includes(section.id) &&
+            (section.id !== 'gender' || genderGroups.length > 0) &&
+            (section.id !== 'owner' || onOwnerChange),
+    );
 }

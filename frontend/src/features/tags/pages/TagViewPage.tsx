@@ -38,7 +38,7 @@ import { useIsMobile } from '@/lib/useMediaQuery';
 import { useDebouncedCallback } from '@/lib/useDebouncedCallback';
 import { startLoadingToast, resolveLoadingToastSuccess, resolveLoadingToastError } from '@/lib/toast';
 import { useAuthStore } from '@/stores/authStore';
-import { accountLanguageOrder, resolveLanguageOrder } from '@/features/words/review/search';
+import { accountLanguageOrder, genderForLanguages, resolveLanguageOrder, reviewSearchToSort } from '@/features/words/review/search';
 import { buildDisplaySection } from '@/features/words/review/DisplayOptions';
 import { LanguageOrderControl } from '@/features/words/review/LanguageOrderControl';
 import { useFilterSections } from '@/features/words/review/FilterBar';
@@ -49,7 +49,6 @@ import { BulkActionBar } from '@/features/words/review/BulkActionBar';
 import { useWordSelection } from '@/features/words/review/useWordSelection';
 import { useTagWordIds, useWordsPage } from '@/features/words/hooks';
 import { nextLanguageSort, sortFilters } from '@/features/words/review/useLanguageSort';
-import { reviewSearchToSort } from '@/features/words/review/search';
 import { pageCountFor, readStoredPageSize, storePageSize, type PageSize } from '@/lib/pagination';
 import type { LangKey, WordListFilters } from '@/features/words/types';
 import { useDeleteTag, useFollowTag, useTag, useUnfollowTag, useUnlinkTagsFromWords, useHiddenWords, useStartClone } from '../hooks';
@@ -81,6 +80,8 @@ export function TagViewPage() {
     const userLanguages = user?.languages ?? [];
     const allLanguages = useMemo(() => accountLanguageOrder(userLanguages), [userLanguages]);
     const languages = useMemo(() => resolveLanguageOrder(search.lang, userLanguages), [search.lang, userLanguages]);
+    // Only the gender picks of a column on screen filter (QOL-3).
+    const gender = useMemo(() => genderForLanguages(search.gender, languages), [search.gender, languages]);
     const isMobile = useIsMobile();
 
     const tagQuery = useTag(tagId);
@@ -131,7 +132,7 @@ export function TagViewPage() {
     const pageSize: PageSize = search.size ?? storedPageSize;
     const page = search.page ?? 1;
 
-    const wordsQuery = useWordsPage({ tag: [tagId], q: search.q, pos: search.pos, gender: search.gender, ...sortFilters(sort) }, { page, pageSize });
+    const wordsQuery = useWordsPage({ tag: [tagId], q: search.q, pos: search.pos, gender, ...sortFilters(sort) }, { page, pageSize });
     const wordRows = useMemo(() => wordsQuery.data?.items ?? [], [wordsQuery.data]);
     const wordTotal = wordsQuery.data?.total ?? 0;
     const pageCount = pageCountFor(wordTotal, pageSize);
@@ -182,8 +183,8 @@ export function TagViewPage() {
     const earlyRelation = tagQuery.data ? tagRelation(tagQuery.data) : undefined;
     const canSelect = (earlyRelation === 'owned' || earlyRelation === 'followed') && !removeMode;
     const selectionFilters = useMemo<WordListFilters>(
-        () => ({ tag: [tagId], q: search.q, pos: search.pos, gender: search.gender }),
-        [tagId, search.q, search.pos, search.gender],
+        () => ({ tag: [tagId], q: search.q, pos: search.pos, gender }),
+        [tagId, search.q, search.pos, gender],
     );
     const selection = useWordSelection({
         rows: wordRows,
@@ -208,7 +209,8 @@ export function TagViewPage() {
     );
     const tagHasNouns = tagPartsOfSpeech.includes(PartOfSpeech.noun);
     const filterSections = useFilterSections({
-        gender: search.gender ?? [],
+        languages,
+        gender: gender ?? [],
         pos: search.pos ?? [],
         hasQuery: search.q !== undefined,
         selectedTags: [],
@@ -241,7 +243,7 @@ export function TagViewPage() {
             onShowPosChange: setShowPos,
         }),
     ];
-    const activeFilterTotal = (search.gender?.length ?? 0) + (search.pos?.length ?? 0);
+    const activeFilterTotal = (gender?.length ?? 0) + (search.pos?.length ?? 0);
 
     if (tagQuery.isPending) {
         return (
