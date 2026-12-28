@@ -19,7 +19,7 @@ Goal: small changes that make the daily use of Ladu faster. Each item is small, 
 | QOL-1 | Shift+click selects a range of rows (`/words`, `/tag/:id`, the "Choose words" step of `/add-words`) | Done 2026-12-23 | 1a, 1b, 1c |
 | QOL-2 | Docs: load the full lexicon into the local dev database (a pasted text found 1 word locally, 57 on the deployed site: the dev database had only the fixtures) | Done 2026-12-18 | One step |
 | QOL-3 | The gender filter shows only the languages of the user (`/words`, `/tag/:id`) | Done 2026-12-27 | One step |
-| QOL-4 | Add word: show that the user already has a word, before it is added (own words and followed-tag words) | Approved 2026-12-27, not built | 4a, 4b, 4c, 4d |
+| QOL-4 | Add word: show that the user already has a word, before it is added (own words and followed-tag words) | Step 4a done 2026-12-27 | 4a, 4b, 4c, 4d |
 | QOL-5 | Add word by hand: optional suggestions for the other languages, from the first translation | To explore, not approved | Not set |
 
 ## Close-out (when the PR is ready)
@@ -132,7 +132,7 @@ Built: `genderForLanguages` and `GENDER_BY_LANGUAGE` in `features/words/review/s
 
 ### QOL-4 steps
 
-- **4a, server:** the matcher also searches the words of followed tags, and each match says its source (own or followed). The clone and follow rules that call the matcher do not change. Tests in the backend.
+- **4a, server:** the matcher also searches the words of followed tags, and each match says its source (own or followed). The clone and follow rules that call the matcher do not change. Tests in the backend. **Done 2026-12-27:** the client asks with `includeFollowed: true` (the merge check of the word page does not, a merge is for own words only). Step 4b sends it and must not offer "Save and merge" on a followed match.
 - **4b, banner and Save:** `DuplicateNote` shows the two colours; a small icon next to "Save word". Read `design/05-components.md`, section 0, first.
 - **4c, "Start from a word":** the sign on a line of the type-ahead list and in `SensePreview`. A line matches by meaning, else by the matcher rule on the text; a weak match looks different.
 - **4d, e2e, docs, gate:** `features/word-intake.md` (the warning; DM-10 changes) and `features/autocomplete.md`.

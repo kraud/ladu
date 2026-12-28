@@ -77,6 +77,7 @@ describe('POST /api/words/matches', () => {
             },
             strength: 'strong',
             matchedLanguages: ['English', 'German'],
+            source: 'own',
         }]);
     });
 
@@ -184,6 +185,68 @@ describe('POST /api/words/matches', () => {
         const res = await request(app).post('/api/words/matches').send({ partOfSpeech: 'Noun', translations: [] });
 
         expect(res.statusCode).toBe(401);
+    });
+});
+
+describe('POST /api/words/matches with includeFollowed', () => {
+    const dog = { English: 'dog', German: 'Hund' };
+    let author;
+    beforeEach(async () => {
+        author = await registerAndLogin('author');
+    });
+
+    /** A Public tag of the author with these words, that the owner follows. */
+    const followTagWith = async (wordIds) => {
+        const tag = (await as(author.token)('post', '/api/tags')
+            .send({ label: 'animals', visibility: 'Public', wordIds })).body;
+        await as(owner.token)('post', `/api/tags/${tag.id}/follow`).expect(200);
+        return tag;
+    };
+    const sources = (res) => res.body.matches.map(({ word, source }) => [word.id, source]);
+
+    it('also answers with a word of a followed tag, after the own words', async () => {
+        const followed = await saveNoun(dog, {}, author.token);
+        await followTagWith([followed]);
+        const own = await saveNoun({ German: 'Hund', Spanish: 'perro' }); // weak: still first
+
+        const res = await checkNoun(dog, { includeFollowed: true });
+
+        expect(sources(res)).toEqual([[own, 'own'], [followed, 'followed']]);
+    });
+
+    it('answers with a followed word of the same meaning', async () => {
+        const followed = await saveNoun(dog, { meaning: ANIMAL }, author.token);
+        await followTagWith([followed]);
+
+        const res = await checkNoun({ English: 'doggy', Spanish: 'perro' }, { meaning: ANIMAL, includeFollowed: true });
+
+        expect(summary(res)).toEqual([[followed, 'meaning']]);
+        expect(sources(res)).toEqual([[followed, 'followed']]);
+    });
+
+    it('does not answer with followed words without the flag', async () => {
+        await followTagWith([await saveNoun(dog, {}, author.token)]);
+
+        expect((await checkNoun(dog)).body).toEqual({ matches: [] });
+    });
+
+    it('answers with the copy, not with the followed word that it comes from', async () => {
+        const followed = await saveNoun(dog, {}, author.token);
+        await followTagWith([followed]);
+        const copy = (await as(owner.token)('post', `/api/words/${followed}/clone`).expect(201)).body;
+
+        expect(sources(await checkNoun(dog, { includeFollowed: true }))).toEqual([[copy.id, 'own']]);
+    });
+
+    it('does not answer with a word of a tag that turned Private', async () => {
+        const tag = await followTagWith([await saveNoun(dog, {}, author.token)]);
+        await as(author.token)('patch', `/api/tags/${tag.id}`).send({ visibility: 'Private' }).expect(200);
+
+        expect((await checkNoun(dog, { includeFollowed: true })).body).toEqual({ matches: [] });
+    });
+
+    it('refuses a flag that is not a boolean', async () => {
+        expect((await checkNoun(dog, { includeFollowed: 'yes' })).statusCode).toBe(400);
     });
 });
 

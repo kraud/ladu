@@ -35,7 +35,7 @@ Code map:
 | DM-2 | A meaning key with status `inferred_tie` counts as **no** key: the matcher compares the text. `chosen` and `inferred` are trusted. | Trust a tie (a wrong guess joins or splits words); a tie gives only a weak match. |
 | DM-7 | One SQL query on the stored forms finds the candidates, with an expression index. | A table of base forms (a copy to keep true in every write path); load all words of the part of speech. |
 | DM-9 | The rule order of `classifyMatch` (see "Matcher"). | — |
-| DM-10 | `POST /api/words/matches` compares only the user's own words and answers with at most 5 duplicates. Words of followed tags are step 2. | — |
+| DM-10 | `POST /api/words/matches` compares the user's own words and answers with at most 5 duplicates. With `includeFollowed`, it also compares the words of followed tags (QOL-4). | A second route for followed words. |
 | O-1 | The SQL trim removes space, tab, line feed, carriage return and no-break space. The index is `(case_name, expression)`, not partial. | `btrim` with no list (misses tab and no-break space); a partial index. |
 | O-3 | The frontend asks again when anything in the draft changes (trimmed, lower case; clue and tags do not count). | A copy of the base-form list in the frontend (two lists that can drift). |
 | O-5 | "Open my word" asks first, then opens the word in a new tab, so the draft stays. | Navigate in the same tab (the draft is lost). |
@@ -116,11 +116,11 @@ Migration `0036` also indexes the foreign keys `translations.word_id`, `translat
 
 ### API: `POST /api/words/matches`
 
-Signed-in users. Body: `{ partOfSpeech, translations, meaning?, excludeWordId? }`. `translations` has the shape of `POST /api/words`. The draft can be incomplete: the mandatory fields are not checked.
+Signed-in users. Body: `{ partOfSpeech, translations, meaning?, excludeWordId?, includeFollowed? }`. `translations` has the shape of `POST /api/words`. The draft can be incomplete: the mandatory fields are not checked.
 
-Answer: `{ matches: [{ word: { id, partOfSpeech, forms, meaning }, strength, matchedLanguages }] }`. At most 5, only `meaning`, `strong` and `weak`, the best first. `forms` holds one display spelling of the base form per language.
+Answer: `{ matches: [{ word: { id, partOfSpeech, forms, meaning }, strength, matchedLanguages, source }] }`. `source` is `own` or `followed`. At most 5, only `meaning`, `strong` and `weak`: the own words first, then the followed ones, each the best first. A followed word that the user has a copy of is left out (the copy answers). `forms` holds one display spelling of the base form per language.
 
-Errors: 400 "Invalid draft" (unknown part of speech or language, more than 5 translations, a case that is not `{ caseName, word }` text, `excludeWordId` that is not a UUID), 400 "Invalid meaning", 401.
+Errors: 400 "Invalid draft" (unknown part of speech or language, more than 5 translations, a case that is not `{ caseName, word }` text, `excludeWordId` that is not a UUID, `includeFollowed` that is not a boolean), 400 "Invalid meaning", 401.
 
 ### The warning (Add word)
 

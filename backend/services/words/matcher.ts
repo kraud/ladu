@@ -10,7 +10,8 @@
  *             stroll / caminar). Two concepts that share a translation: not a duplicate.
  * - none:     no match.
  *
- * `findMatches` compares drafts with the words of one user: one SQL query finds the words that can
+ * `findMatches` compares drafts with the words of one user (and, when the caller gives their ids, words of
+ * followed tags): one SQL query finds the words that can
  * match (`findCandidates`), then `classifyMatch` decides the strength of each.
  * `findOwnMatchesOf` does the same for stored words of other users: one SQL query finds the candidate
  * pairs, one loads their base forms (.context/features/word-intake.md, FC-1 and FC-2).
@@ -108,10 +109,15 @@ export interface WordMatch extends MatchResult {
 export interface MatchOptions {
     /** Words that are never an answer, for example the word that the draft comes from. */
     excludeWordIds?: string[];
+    /**
+     * Words of other users that can also be an answer: the words of the followed tags. The caller decides
+     * who may read them.
+     */
+    followedWordIds?: string[];
 }
 
 /**
- * Per draft, the ids of the user's words that can match it: the same trusted meaning key, or a base
+ * Per draft, the ids of the words in scope (the user's own, and `followedWordIds`) that can match it: the same trusted meaning key, or a base
  * form with the same search key. One query for all drafts. `classifyMatch` decides what really matches.
  */
 export async function findCandidates(
@@ -137,13 +143,18 @@ export async function findCandidates(
 
     const found: string[][] = drafts.map(() => []);
     const excluded = sql.param(options.excludeWordIds ?? []);
+    // The words that can be an answer. With no followed word, the plain owner condition keeps its index.
+    const followed = options.followedWordIds ?? [];
+    const inScope = followed.length > 0
+        ? sql`(w.user_id = ${userId} OR w.id = ANY(${sql.param(followed)}::uuid[]))`
+        : sql`w.user_id = ${userId}`;
     const tables: SQL[] = [];
     const branches: SQL[] = [];
     if (keyRows.length > 0) {
         tables.push(sql`key_wanted(draft, part_of_speech, lemma, sense) AS (VALUES ${sql.join(keyRows, sql`, `)})`);
         branches.push(sql`
             SELECT k.draft, w.id FROM key_wanted k
-              JOIN ${words} w ON w.user_id = ${userId} AND w.part_of_speech = k.part_of_speech
+              JOIN ${words} w ON ${inScope} AND w.part_of_speech = k.part_of_speech
                              AND w.meaning_lemma = k.lemma AND w.meaning_sense = k.sense
                              AND w.meaning_status IN ('chosen', 'inferred')
              WHERE w.id <> ALL(${excluded}::uuid[])`);
@@ -154,7 +165,7 @@ export async function findCandidates(
             SELECT DISTINCT f.draft, w.id FROM form_wanted f
               JOIN ${translationCases} tc ON tc.case_name = f.case_name AND ${searchKeySql(sql`tc.word`)} = f.search_key
               JOIN ${translationsTable} t ON t.id = tc.translation_id
-              JOIN ${words} w ON w.id = t.word_id AND w.user_id = ${userId} AND w.part_of_speech = f.part_of_speech
+              JOIN ${words} w ON w.id = t.word_id AND ${inScope} AND w.part_of_speech = f.part_of_speech
              WHERE w.id <> ALL(${excluded}::uuid[])`);
     }
     if (branches.length === 0) return found;
@@ -231,7 +242,8 @@ export const toMatchResponse = ({ word, strength, matchedLanguages }: WordMatch)
 export type MatchResponse = ReturnType<typeof toMatchResponse>;
 
 /**
- * Per draft, the user's own words that are duplicates of it (`matches`: meaning, strong and weak) and
+ * Per draft, the words in scope (the user's own, and `followedWordIds`) that are duplicates of it
+ * (`matches`: meaning, strong and weak) and
  * the words that share a translation but are another concept (`conflicts`). Both best first. The
  * caller chooses what to show.
  */
