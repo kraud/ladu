@@ -59,6 +59,8 @@ Paths are under `frontend/src/`.
 | Action bar at the bottom of a page | `components/common/StickyFooter.tsx` (inside a `SidebarLayout` with a docked panel it starts after the panel, `useDockedPanel`); a sidebar page can also use the `footer` of `SidebarLayout` | A new fixed bar |
 | Empty, page error, loading | `components/common/EmptyState.tsx`, `ErrorState.tsx`, `LoadingScreen.tsx`, `components/ui/skeleton.tsx` | — |
 | Pages of a table | `components/common/TablePagination.tsx` | — |
+| Select rows of a word table (`/words`, `/tag/:id`) | The checkbox column `buildSelectColumn` (`features/words/review/columns.tsx`): it has "Select all" for the page and Shift+click for a range; the row click calls `selectRows` (`features/words/review/wordTable.ts`) | A second checkbox column |
+| Shift+click for a range, in any list with several ticks | `lib/shiftRange.ts`: `useShiftRange` (keeps the anchor), `isShiftEvent` (Shift from a checkbox event), `preventShiftTextSelection` (`onMouseDown` of the row or card). The word tables and "Choose words" of `/add-words` use it (QOL-1, 2026-12-18) | A second anchor or range rule |
 | Progress of a word or item | `components/common/CompletionRing.tsx` | — |
 | Steps of a wizard | Inside a page: `features/intake/components/IntakeStepper.tsx` (a reached step is a button, back or forward; on a desktop, the full width with a line between two steps). Full screen: the onboarding rail. | — |
 

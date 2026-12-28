@@ -5,6 +5,8 @@
  * one word has a caret select of its base forms. "Look up N words" sends the ticked words to `resolve` (the
  * page makes the call); the step list then goes on as with a word list.
  * The words are in a grid, like the part-of-speech stage: 3 columns on a large screen, fewer when a word wraps.
+ * A Shift+click on a checkbox or a box changes every box of the open tab from the last clicked one, with the new
+ * state of the clicked box (QOL-1, `lib/shiftRange.ts`); a range that ticks keeps the limit, as "Select all".
  */
 import { useRef, useState } from 'react';
 import { ChecksIcon, PlusCircleIcon, QuestionIcon, StackIcon, UserIcon, WarningCircleIcon, type Icon } from '@phosphor-icons/react';
@@ -16,6 +18,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { TextWordButton } from '../components/TextWordButton';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { isShiftEvent, preventShiftTextSelection, useShiftRange } from '@/lib/shiftRange';
+import { isPlainRowClick } from '@/features/words/review/rowClick';
 import { CountTabsList } from '../components/CountTabsList';
 import { CHOOSE_MARKS } from '../markLook';
 import { blockedRows, candidateOf, lemmaOf, MAX_SELECTED, selectedKeys, tickAllIds } from '../chooseWords';
@@ -55,6 +59,23 @@ export function ChooseWordsStage({
     const full = selected.length >= MAX_SELECTED;
     const isBlocked = blockedRows(state);
     const inTab = (group: ExtractGroup) => rows.filter((row) => row.group === group);
+    const range = useShiftRange<string>();
+
+    /**
+     * A click that ticks (`on`) or clears a box. Without Shift (or with no anchor in the tab) it changes this box
+     * only; with Shift, every box of its tab from the anchor. A tick goes through `tickAllIds`: the limit holds.
+     */
+    function tick(row: ExtractRow, on: boolean, shift: boolean) {
+        const list = inTab(row.group);
+        const ids = range.pick(list.map((candidate) => candidate.id), row.id, shift);
+        if (ids.length === 1) {
+            dispatch({ type: 'toggleTick', rowId: row.id });
+            return;
+        }
+        dispatch(on
+            ? { type: 'setTicks', rowIds: tickAllIds(state, list.filter((candidate) => ids.includes(candidate.id))), on: true }
+            : { type: 'setTicks', rowIds: ids, on: false });
+    }
     const tabs = TABS.map(({ group, name, icon }) => ({ value: group, label: t(`wordRelated:addWordsPage.choose.${name}`), count: inTab(group).length, icon, mark: CHOOSE_MARKS[group] }));
 
     const card = (row: ExtractRow) => {
@@ -65,12 +86,21 @@ export function ChooseWordsStage({
         // At the limit, a word with a new base form cannot be added; a word with a selected base form can.
         const blocked = isBlocked(row);
         return (
-            <li key={row.id} data-testid="choose-row" className="card flex min-h-11 items-center gap-1 py-1.5 pr-1.5 pl-3">
+            <li
+                key={row.id}
+                data-testid="choose-row"
+                className="card flex min-h-11 items-center gap-1 py-1.5 pr-1.5 pl-3"
+                // Shift+click on the box itself (not on its checkbox, word or select): a range (QOL-1).
+                onMouseDown={preventShiftTextSelection}
+                onClick={(event) => {
+                    if (event.shiftKey && !pending && !(blocked && !isTicked) && isPlainRowClick(event)) tick(row, !isTicked, true);
+                }}
+            >
                 <Checkbox
                     aria-label={lemma}
                     checked={isTicked}
                     disabled={pending || blocked}
-                    onCheckedChange={() => dispatch({ type: 'toggleTick', rowId: row.id })}
+                    onCheckedChange={(checked, details) => tick(row, checked, isShiftEvent(details.event))}
                 />
                 <div data-word-box className="ml-2 min-w-0 flex-1 break-words">
                     <span data-word className="font-medium"><TextWordButton rowId={row.id}>{lemma}</TextWordButton></span>

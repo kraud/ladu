@@ -31,7 +31,7 @@
  */
 import type { LangKey } from '@/features/words/types';
 import type { WordListFilters, WordOwner } from '@/features/words/types';
-import { PartOfSpeech } from '@/ts/enums';
+import { GenderDE, GenderES, GenderFR, PartOfSpeech } from '@/ts/enums';
 import { UI_LANGUAGES, languageByLabel } from '@/lib/language';
 import { parsePageSize, type PageSize } from '@/lib/pagination';
 import type { LanguageSort } from './useLanguageSort';
@@ -142,6 +142,22 @@ export function validateReviewSearch(search: Record<string, unknown>): ReviewSea
 /** The sort in the URL, as the table's `LanguageSort`; `null` is the default order (newest first). */
 export function reviewSearchToSort(search: ReviewSearch): LanguageSort | null {
     return search.sort ? { lang: search.sort, dir: search.dir ?? 'asc' } : null;
+}
+
+/** The gender values of each language that has one: the chips of the Gender filter. */
+export const GENDER_BY_LANGUAGE: readonly { key: LangKey; values: readonly string[] }[] = [
+    { key: 'DE', values: [GenderDE.M, GenderDE.F, GenderDE.N] },
+    { key: 'ES', values: [GenderES.M, GenderES.F, GenderES.N] },
+    { key: 'FR', values: [GenderFR.M, GenderFR.F, GenderFR.N] },
+];
+
+/**
+ * The `?gender=` picks that filter: only those of a language with a column on screen (QOL-3). A pick of
+ * another language (hidden, or removed from the account; an old link) has no chip to clear it, so it is ignored.
+ */
+export function genderForLanguages(gender: string[] | undefined, languages: readonly LangKey[]): string[] | undefined {
+    const offered = new Set(GENDER_BY_LANGUAGE.filter((group) => languages.includes(group.key)).flatMap((group) => group.values));
+    return orUndefined((gender ?? []).filter((value) => offered.has(value)));
 }
 
 /** Search params -> the list-query filters. `lang` is display-only and never reaches the query key. */

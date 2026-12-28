@@ -44,6 +44,7 @@ import { useWordSelection } from '../review/useWordSelection';
 import { nextLanguageSort, sortFilters } from '../review/useLanguageSort';
 import {
     accountLanguageOrder,
+    genderForLanguages,
     hasActiveFilters,
     resolveLanguageOrder,
     reviewSearchToFilters,
@@ -71,7 +72,9 @@ export function ReviewPage() {
         [search.lang, userLanguages],
     );
 
-    const filters = useMemo(() => reviewSearchToFilters(search), [search]);
+    // Only the gender picks of a column on screen filter (QOL-3).
+    const gender = useMemo(() => genderForLanguages(search.gender, languages), [search.gender, languages]);
+    const filters = useMemo(() => reviewSearchToFilters({ ...search, gender }), [search, gender]);
     const filtersKey = JSON.stringify(filters);
 
     // Sort, page and page size live in the URL (the page size falls back to the one the user chose last).
@@ -210,7 +213,8 @@ export function ReviewPage() {
     }
 
     const filterBarProps = {
-        gender: search.gender ?? [],
+        languages,
+        gender: gender ?? [],
         pos: search.pos ?? [],
         hasQuery: search.q !== undefined,
         owner: search.owner,
@@ -340,7 +344,7 @@ export function ReviewPage() {
                         onSort={toggleSort}
                         rowSelection={rowSelection}
                         onRowSelectionChange={setRowSelection}
-                        hasActiveFilters={hasActiveFilters(search)}
+                        hasActiveFilters={hasActiveFilters({ ...search, gender })}
                         onClearFilters={() =>
                             void navigate({ search: (prev) => ({ lang: prev.lang, size: prev.size, sort: prev.sort, dir: prev.dir }) })
                         }

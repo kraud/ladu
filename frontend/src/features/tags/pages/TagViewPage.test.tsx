@@ -726,7 +726,7 @@ describe('TagViewPage — side menu', () => {
             [{ id: 'tag-1', authorId: ME, label: 'Kitchen', visibility: 'Public', wordIds: ['w1'], partsOfSpeech: ['Noun', 'Verb'] }],
             [verbSeed('simmer', 'w1', 'tag-1')],
         );
-        await renderApp({ initialEntry: '/tag/tag-1', session: SESSION });
+        await renderApp({ initialEntry: '/tag/tag-1', session: { ...SESSION, languages: ['English', 'German'] } });
         await screen.findByText('simmer');
 
         const panel = screen.getByRole('complementary', { name: 'Filters' });
@@ -763,6 +763,20 @@ describe('TagViewPage — side menu', () => {
 
         await waitFor(() => expect(router.state.location.search).toMatchObject({ pos: ['Verb'] }));
         await waitFor(() => expect(wordFake.simpleQueries.at(-1)).toContain('pos=Verb'));
+    });
+});
+
+describe('TagViewPage — gender filter', () => {
+    it('ignores the gender of a language the account does not have, and offers no Gender section (QOL-3)', async () => {
+        const { wordFake } = setUp(
+            [{ id: 'tag-1', authorId: ME, label: 'Kitchen', visibility: 'Public', wordIds: ['w1'] }],
+            [verbSeed('simmer', 'w1', 'tag-1')],
+        );
+        await renderApp({ initialEntry: '/tag/tag-1?gender=le', session: SESSION });
+
+        expect(await screen.findByText('simmer')).toBeInTheDocument();
+        expect(wordFake.simpleQueries.every((query) => !query.includes('gender'))).toBe(true);
+        expect(screen.queryByRole('heading', { name: 'Gender' })).not.toBeInTheDocument();
     });
 });
 

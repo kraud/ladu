@@ -170,6 +170,30 @@ describe('TagWordsTable — selecting words (for Practice)', () => {
     });
 });
 
+describe('TagWordsTable — Shift+click selects a range (QOL-1)', () => {
+    const rows = ['a', 'b', 'c', 'd'].map((id) => makeRow(id, id));
+    const rowBoxes = () => screen.getAllByRole('checkbox').slice(1);
+    const checked = () => rowBoxes().map((box) => box.getAttribute('aria-checked') === 'true');
+
+    it('a Shift+click on a checkbox, then on a row, selects the ranges and does not open the word', async () => {
+        const onOpenWord = vi.fn();
+        const user = userEvent.setup();
+        renderWithProviders(<SelectableTable {...baseProps} rows={rows} total={4} selectable onOpenWord={onOpenWord} />);
+
+        await user.click(rowBoxes()[0]!);
+        await user.keyboard('{Shift>}');
+        await user.click(rowBoxes()[1]!);
+        expect(checked()).toEqual([true, true, false, false]);
+
+        // The anchor is now the second row; a Shift+click on the last row's own cell selects to it.
+        await user.click(document.querySelectorAll('tbody tr')[3]!.querySelectorAll('td')[1]!);
+        await user.keyboard('{/Shift}');
+
+        expect(checked()).toEqual([true, true, true, true]);
+        expect(onOpenWord).not.toHaveBeenCalled();
+    });
+});
+
 describe('TagWordsTable — phone: long press selects, a tap toggles or opens the word', () => {
     const rows = [makeRow('a', 'apple'), makeRow('b', 'bread')];
 

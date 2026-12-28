@@ -8,12 +8,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { TablePagination } from '@/components/common/TablePagination';
 import type { PageSize } from '@/lib/pagination';
+import { preventShiftTextSelection, useShiftRange } from '@/lib/shiftRange';
 import type { LangKey, WordSimpleBE } from '@/features/words/types';
 import { buildWordColumns } from './columns';
 import type { LanguageSort } from './useLanguageSort';
 import { isPlainRowClick } from './rowClick';
 import { useRowPress } from './useRowPress';
-import { wordTableFeatures } from './wordTable';
+import { selectRows, wordTableFeatures } from './wordTable';
 
 const SKELETON_ROWS = 8;
 
@@ -66,7 +67,8 @@ export interface ReviewTableProps {
     onOpenCell?: (wordId: string, langKey: LangKey) => void;
     /**
      * A click on the row itself (not on a button, link, checkbox or the checkbox cell) asks to open the
-     * word. On a phone a tap does it too, unless a selection is active (then a tap selects).
+     * word. On a phone a tap does it too, unless a selection is active (then a tap selects). On desktop a
+     * Shift+click on the row selects a range instead (QOL-1).
      */
     onOpenWord?: (wordId: string) => void;
     /** Toolbar "Display owner" switch — gates the owner column. */
@@ -125,6 +127,8 @@ export function ReviewTable({
     compact = false,
 }: ReviewTableProps) {
     const { t } = useTranslation();
+    // The anchor of Shift+click, for the checkbox column and the row click (QOL-1).
+    const range = useShiftRange<string>();
 
     const columns = useMemo(
         () =>
@@ -135,6 +139,7 @@ export function ReviewTable({
                 showGender,
                 showProgress,
                 selectable: !compact,
+                range,
                 showOwner,
                 showPos,
                 t,
@@ -143,7 +148,7 @@ export function ReviewTable({
                 sort,
                 onSort,
             }),
-        [languages, userId, userName, showGender, showProgress, compact, showOwner, showPos, t, onOpenCell, onOpenTags, sort, onSort],
+        [languages, userId, userName, showGender, showProgress, compact, range, showOwner, showPos, t, onOpenCell, onOpenTags, sort, onSort],
     );
 
     const table = useTable({
@@ -231,10 +236,14 @@ export function ReviewTable({
                                                 onTap: onOpenWord ? () => onOpenWord(row.id) : undefined,
                                             })
                                           : {})}
-                                      {...(!compact && onOpenWord
+                                      {...(!compact
                                           ? {
+                                                // Shift+click on the row: a range, with the new state of this row (QOL-1).
+                                                onMouseDown: preventShiftTextSelection,
                                                 onClick: (event: React.MouseEvent) => {
-                                                    if (isPlainRowClick(event)) onOpenWord(row.id);
+                                                    if (!isPlainRowClick(event)) return;
+                                                    if (event.shiftKey) selectRows(table, range, row.id, !row.getIsSelected(), true);
+                                                    else onOpenWord?.(row.id);
                                                 },
                                             }
                                           : {})}

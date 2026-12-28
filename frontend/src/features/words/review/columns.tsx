@@ -4,12 +4,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { FlagIcon } from '@/components/common/FlagIcon';
 import { TagChip } from '@/components/common/TagChip';
 import { avatarInitials } from '@/lib/avatar';
+import { isShiftEvent, type ShiftRange } from '@/lib/shiftRange';
 import { partOfSpeechLabelKey } from '@/lib/words';
 import { PartOfSpeech } from '@/ts/enums';
 import type { LangKey } from '@/features/words/types';
 import { WordCell } from './WordCell';
 import type { LanguageSort } from './useLanguageSort';
-import type { WordColumnDef } from './wordTable';
+import { selectRows, type WordColumnDef } from './wordTable';
 
 /** `Noun` -> `"review:table.posAbbr.noun"`, mirroring `lib/words.ts`'s `partOfSpeechLabelKey`. Exported for `FilterBar`'s PoS chips (Slice 7), same abbreviations as the Type column. */
 export function posAbbrKey(pos: PartOfSpeech): string {
@@ -31,6 +32,8 @@ export interface BuildColumnsOptions {
     showProgress: boolean;
     /** Desktop: a checkbox column selects rows. Phone: rows are selected by a long press, so no column. */
     selectable: boolean;
+    /** The anchor of Shift+click (`useShiftRange`), shared by the checkbox column and the row click. */
+    range: ShiftRange<string>;
     /** Toolbar "Display owner" switch — gates the owner column. */
     showOwner: boolean;
     /** Toolbar "Display word type" switch — gates the word-type column. */
@@ -214,8 +217,11 @@ export function buildOwnerColumn(t: TFunction, userId: string, userName: string)
  * on a phone rows are selected by a long press (`useRowPress`). Shared by `/words` and `/tag/:id`.
  *
  * The header checkbox shows the page on screen only: words selected on other pages do not change it.
+ *
+ * A Shift+click on a row checkbox gives every row from the anchor (the last clicked row) the new state
+ * of the clicked one (QOL-1, `lib/shiftRange.ts`). `range` must be stable, so the checkboxes keep focus.
  */
-export function buildSelectColumn(t: TFunction): WordColumnDef {
+export function buildSelectColumn(t: TFunction, range: ShiftRange<string>): WordColumnDef {
     return {
         id: 'select',
         header: ({ table }) => (
@@ -226,11 +232,13 @@ export function buildSelectColumn(t: TFunction): WordColumnDef {
                 aria-label={t('review:table.selectAll')}
             />
         ),
-        cell: ({ row }) => (
+        cell: ({ row, table }) => (
             <Checkbox
                 checked={row.getIsSelected()}
                 disabled={!row.getCanSelect()}
-                onCheckedChange={(checked) => row.toggleSelected(Boolean(checked))}
+                onCheckedChange={(checked, details) =>
+                    selectRows(table, range, row.id, Boolean(checked), isShiftEvent(details.event))
+                }
                 aria-label={t('review:table.selectRow')}
             />
         ),
@@ -242,13 +250,13 @@ export function buildSelectColumn(t: TFunction): WordColumnDef {
  * and Type columns come and go with their display switches.
  */
 export function buildWordColumns(options: BuildColumnsOptions): WordColumnDef[] {
-    const { languages, userId, userName, showGender, showProgress, selectable, showOwner, showPos, t, onOpenCell, onOpenTags, sort, onSort } =
+    const { languages, userId, userName, showGender, showProgress, selectable, range, showOwner, showPos, t, onOpenCell, onOpenTags, sort, onSort } =
         options;
 
     const languageColumns = buildLanguageColumns({ languages, userId, showGender, showProgress, onOpenCell, sort, onSort, t });
 
     return [
-        ...(selectable ? [buildSelectColumn(t)] : []),
+        ...(selectable ? [buildSelectColumn(t, range)] : []),
         ...(showOwner ? [buildOwnerColumn(t, userId, userName)] : []),
         ...(showPos ? [buildPartOfSpeechColumn(t)] : []),
         ...languageColumns,

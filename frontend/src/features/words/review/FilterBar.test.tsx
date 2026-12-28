@@ -31,6 +31,7 @@ beforeEach(() => {
 });
 
 const baseProps: FilterBarProps = {
+    languages: ['EN', 'DE', 'ES', 'FR'],
     gender: [],
     pos: [],
     hasQuery: false,
@@ -138,6 +139,16 @@ describe('FilterBar — gender chips (per-language, revised per user review)', (
         const genderGroup = screen.getByRole('heading', { name: 'Gender' }).closest('section') as HTMLElement;
         expect(within(genderGroup).getByText('DE')).toBeInTheDocument();
         expect(within(genderGroup).getByText('ES')).toBeInTheDocument();
+    });
+
+    it('offers only the genders of the columns on screen, and no section without one', () => {
+        const { rerender } = renderWithProviders(<FilterBar {...baseProps} languages={['EN', 'DE']} />);
+        expect(screen.getByRole('button', { name: 'der' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'el' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'le' })).not.toBeInTheDocument();
+
+        rerender(<FilterBar {...baseProps} languages={['EN', 'EE']} />);
+        expect(screen.queryByRole('heading', { name: 'Gender' })).not.toBeInTheDocument();
     });
 
     it('toggles a single German value on, independent of any other language', async () => {

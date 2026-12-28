@@ -351,6 +351,25 @@ describe('ReviewPage — Slice 7: filter bar writes the URL', () => {
         await waitFor(() => expect(screen.queryByText('Katze')).not.toBeInTheDocument());
     });
 
+    it('hiding a language column drops its gender chips and its pick from the request (QOL-3)', async () => {
+        const session = { ...SESSION, languages: ['English', 'German', 'Spanish'] };
+        const fake = makeWordHandlers({ callerId: SESSION.id, seed: [germanNounSeed('Baum', 'der', 'w1')] });
+        server.use(...fake.handlers);
+
+        const user = userEvent.setup();
+        await renderApp({ initialEntry: '/words?gender=el', session });
+        await waitFor(() => expect(fake.simpleQueries).toHaveLength(1));
+        expect(fake.simpleQueries[0]).toContain('gender=el');
+
+        await user.click(screen.getByRole('button', { name: 'Hide Español' }));
+
+        await waitFor(() => expect(fake.simpleQueries).toHaveLength(2));
+        expect(fake.simpleQueries[1]).not.toContain('gender');
+        expect(screen.queryByRole('button', { name: 'el' })).not.toBeInTheDocument();
+        expect(screen.queryByTestId('gender-count')).not.toBeInTheDocument();
+        expect(await screen.findByText('Baum')).toBeInTheDocument();
+    });
+
     it('a filter applied through the filter bar survives a reload', async () => {
         const fake = makeWordHandlers({
             callerId: SESSION.id,
